@@ -39,12 +39,26 @@ export type TabsApi = Record<TabsMethod, (...args: unknown[]) => void> & {
 
 export type RuntimeMessageListener = (message: unknown) => void;
 
+/** A message listener that may answer: it returns true and calls `reply` later. */
+export type RuntimeReplyListener = (message: unknown, sender: unknown, reply: (response: unknown) => void) => boolean;
+
+/** The part of a `chrome.runtime.Port` the window uses. */
+export interface RuntimePort {
+  readonly name?: string;
+  postMessage(message: unknown): void;
+  readonly onMessage: { addListener(listener: (message: unknown) => void): void };
+  readonly onDisconnect: { addListener(listener: () => void): void };
+}
+
+export type RuntimeConnectListener = (port: RuntimePort) => void;
+
 export interface ChromeApi extends BookmarksHost, StorageHost {
   tabs?: TabsApi | undefined;
   runtime?:
     | {
         lastError?: { message?: string } | undefined;
-        onMessage?: ChromeEvent<RuntimeMessageListener> | undefined;
+        onMessage?: ChromeEvent<RuntimeMessageListener | RuntimeReplyListener> | undefined;
+        onConnect?: ChromeEvent<RuntimeConnectListener> | undefined;
         sendMessage?: ((...args: unknown[]) => void) | undefined;
       }
     | undefined;

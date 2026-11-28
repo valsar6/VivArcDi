@@ -1,9 +1,9 @@
 import type { WindowPrefsApi } from '../../modules/settingspage/bridge/WindowPrefsProtocol.js';
+import { WORKSPACE_NAME_PREF } from '../../shared/spaces/WorkspaceNamePref.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 import { CheckboxRow } from '../widgets/CheckboxRow.js';
 
-export const WORKSPACE_NAME_PREF = 'vivaldi.workspaces.button.show_name';
 export const OPTION_STATUS_ATTRIBUTE = 'data-vivarcdi-status';
 export const OPTION_LABEL = 'Show only the icon of the workspace';
 export const OPTION_EXPLANATION = 'The workspace button shows its icon and hides its name, whatever the tab bar position.';

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ModuleContext } from '../../../src/core/boot/Module.js';
+import { BrowserRuntime } from '../../../src/core/browser/BrowserRuntime.js';
+import type { ChromeApi } from '../../../src/core/browser/BrowserTabs.js';
+import { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
 import { Notices } from '../../../src/core/dom/Notices.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { SETTINGS_PAGE_OPTIONS, type SettingsPageOptions } from '../../../src/modules/settingspage/SettingsPageOptions.js';
@@ -15,6 +18,17 @@ class KeyDocument extends DomDocument {
   public location = { origin: ORIGIN };
 }
 
+class RuntimeChrome {
+  public messages: unknown[] = [];
+  public connects: unknown[] = [];
+  public api = {
+    runtime: {
+      onMessage: { addListener: (l: unknown): void => void this.messages.push(l), removeListener: (l: unknown): void => void (this.messages = this.messages.filter((known) => known !== l)) },
+      onConnect: { addListener: (l: unknown): void => void this.connects.push(l), removeListener: (l: unknown): void => void (this.connects = this.connects.filter((known) => known !== l)) },
+    },
+  } as unknown as ChromeApi;
+}
+
 interface Setup {
   context: ModuleContext<SettingsPageOptions>;
   document: KeyDocument;
@@ -23,7 +37,10 @@ interface Setup {
   created: unknown[];
 }
 
-function setUp(tabs: { available: boolean; create: (properties: unknown) => Promise<unknown> }): Setup {
+function setUp(
+  tabs: { available: boolean; create: (properties: unknown) => Promise<unknown> },
+  fakeChrome: ChromeApi = new RuntimeChrome().api,
+): Setup {
   const document = new KeyDocument();
   const toast = new RecordingToast();
   const sink = new SilentSink();
@@ -33,6 +50,8 @@ function setUp(tabs: { available: boolean; create: (properties: unknown) => Prom
     logger: new Logger('test', sink),
     options: SETTINGS_PAGE_OPTIONS.defaults,
     notices: new Notices(toast),
+    runtime: new BrowserRuntime(fakeChrome),
+    prefs: new BrowserPrefs(undefined),
     tabs: { available: tabs.available, create: (properties: unknown): Promise<unknown> => (created.push(properties), tabs.create(properties)) },
   } as unknown as ModuleContext<SettingsPageOptions>;
   return { context, document, toast, sink, created };
@@ -71,4 +90,29 @@ test('starts normally when the settings page is missing', async () => {
   assert.deepEqual(working.created, [{ url: `${ORIGIN}/vivarcdi/settings.html` }]);
   assert.deepEqual(working.toast.shown, []);
   third.stop();
+});
+
+test('answers the settings page through one listener on the window runtime', async () => {
+  const chrome = new RuntimeChrome();
+  const { context } = setUp({ available: true, create: () => Promise.resolve({}) }, chrome.api);
+  const module = new SettingsPage();
+  module.start(context);
+  assert.equal(chrome.messages.length, 1);
+  assert.equal(chrome.connects.length, 1);
+  const reply = await new Promise((resolve) => {
+    const handled = (chrome.messages[0] as (m: unknown, s: unknown, r: (value: unknown) => void) => boolean)({ vivarcdi: 'window-prefs', call: 'get', key: 'vivaldi.other' }, {}, resolve);
+    assert.equal(handled, true);
+  });
+  assert.deepEqual(reply, { ok: false, error: 'refused', message: 'the preference "vivaldi.other" is not on the allow-list' });
+  module.stop();
+  assert.equal(chrome.messages.length, 0);
+  assert.equal(chrome.connects.length, 0);
+});
+
+test('starts without the bridge when the window runtime has no messages', () => {
+  const { context, sink } = setUp({ available: true, create: () => Promise.resolve({}) }, {});
+  const module = new SettingsPage();
+  module.start(context);
+  assert.deepEqual(sink.lines.map(([level]) => level), ['warn']);
+  module.stop();
 });
