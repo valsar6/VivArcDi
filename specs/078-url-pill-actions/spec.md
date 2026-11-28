@@ -161,7 +161,7 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action, first without a popup and then, once the extension gives it one, with a popup that opens in Vivaldi's own popup. | live: `extension shortcut opens the extension action` |
 | AC-18 | THE icons SHALL look like Arc's in the light and the dark theme, and sit well in the field. | manual |
 | AC-19 | THE extension shortcut SHALL show the extension named by `extensionId`, else the first visible one, with its icon and tooltip. | auto: `extension shortcut shows the first visible extension` |
-| AC-20 | IF the native button is gone at the click and the action has no popup, THEN THE module SHALL call `executeExtensionAction` with the window id; for an action with a popup it SHALL NOT. | auto: `extension shortcut falls back to the extension action only without a popup` |
+| AC-20 | IF the native button is gone at the click, THEN THE module SHALL call `executeExtensionAction` with the window id, which runs an action without a popup; for an action with a popup it runs nothing and the module only logs a warning. | auto: `extension shortcut falls back to the extension action only without a popup` |
 | AC-21 | THE extension shortcut SHALL NOT be drawn in a private window. | auto: `extension shortcut is not drawn in a private window` |
 
 AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual check for all three icons.

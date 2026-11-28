@@ -79,8 +79,8 @@ var(--colorFg)` at 70 % opacity, full opacity on hover, a `:focus-visible` outli
 `:disabled` is 40 % opacity and `pointer-events: none`. Colors come from the tokens of `_tokens.scss`
 (NFR-2); the file adds the few tokens it needs there, with no literals in the rules.
 
-**`nativeClick`** (`src/shared/dom/NativeClick.ts`, new; modules never import each other, so the helper
-is in `shared/`): `nativeClick(element: HTMLElement): void` dispatches, in order, `PointerEvent('pointerdown')`,
+**`nativeClick`** (`src/modules/addressactions/NativeClick.ts`; both users are in this module, so it
+is not in `shared/`): `nativeClick(element: HTMLElement): void` dispatches, in order, `PointerEvent('pointerdown')`,
 `MouseEvent('mousedown')`, `PointerEvent('pointerup')`, `MouseEvent('mouseup')`, `MouseEvent('click')`, with
 `{ bubbles: true, composed: true, cancelable: true, button: 0 }`. `SiteControlsAction` (FR-3) and
 `ExtensionShortcutAction` (FR-4) both use it, so the sequence is written once.
@@ -118,7 +118,7 @@ test names unchanged and the import path updated.
 | `src/modules/addressactions/AddressState.ts` | Whether the active tab has an address, refreshed on tab events | Observer |
 | `src/modules/addressactions/AddressIcons.ts` | The three SVG drawings | – |
 | `src/shared/clipboard/UrlCopier.ts`, `CopyTexts.ts` | Moved from `copy-url` | – |
-| `src/shared/dom/NativeClick.ts` | The pointer sequence on a native button, used by parts A and C | – |
+| `src/modules/addressactions/NativeClick.ts` | The pointer sequence on a native button, used by parts A and C | – |
 | `src/modules/addressactions/ExtensionShortcutAction.ts` | Part C: the extension button and its click | Command |
 | `src/modules/addressactions/ExtensionChoice.ts` | Part C: picks the extension from the toolbar list | Strategy |
 | `src/core/browser/BrowserExtensions.ts` | Part C: the one place that touches `chrome.management` and `vivaldi.extensionActionUtils` | Facade |

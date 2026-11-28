@@ -29,7 +29,7 @@ one at a time. T11 and T12 are owned by the lead.
   labelled and keyboard reachable`, `a disabled address button is not drawn`, `address buttons write
   nothing to storage`. Move `UrlCopier.test.ts` to `tests/shared/clipboard/` with the import changed
   (red until T3). Done when each fails for the right reason.
-- [ ] **T3. Move `UrlCopier`.** Also `src/shared/dom/NativeClick.ts` (the pointer sequence of the design,
+- [ ] **T3. Move `UrlCopier`.** Also `src/modules/addressactions/NativeClick.ts` (the pointer sequence of the design,
   used by T5 and T17). In every red test it touches, replace the `loadSource()` dynamic imports and the
   local `*Source` / `*Shape` interfaces of `tests/modules/addressactions/fakes.ts` by static imports of
   the real classes; T5 and T6 do the same on their files, and the last of the three deletes `loadSource`
@@ -57,7 +57,7 @@ one at a time. T11 and T12 are owned by the lead.
 - [ ] **T7. Style tests.** A test in `tests/styles/` that the stylesheet has no literal color, starts
   every rule from `#{$root}`, collapses the native icon without `display: none`, and gives
   `:focus-visible` an outline. Green with T5.
-- [ ] **T8. Run the scenarios.** With Tore's agreement, `npm run live -- 078` on a lab profile: the
+- [ ] **T8. Run the scenarios.** With Tore's agreement, `npm run live -- --only 078` on a lab profile: the
   four scenarios turn green, or the design returns to its Risks (popup anchor, container cleared).
   The popup is expected at the native button, at the left of the field.
   `address buttons survive a toolbar rebuild` needs 074 on the base.
@@ -112,7 +112,7 @@ lead and cover part C as well.
   the wiring in `AddressActions.start` (private window, API, native button, redraw on `onActivated`),
   and the `img` rule in `address-actions.scss`. Green: the five tests of T15 and the style tests.
 - [ ] **T18. Run the scenario.** With Tore's agreement, `npm run live -- --extension
-  tests/live/fixtures/extension` (and `078`) on a lab profile: `extension shortcut opens the extension
+  tests/live/fixtures/extension --only 078` on a lab profile: `extension shortcut opens the extension
   action` turns green, or the design returns to its Risks (Vivaldi listens to other events).
 - [ ] **T19. Note for another spec.** Not built here: one line in the PR description that
   `vivaldi.address_bar.show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
