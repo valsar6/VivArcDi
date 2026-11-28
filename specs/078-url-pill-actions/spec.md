@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | |
+| Approved | Tore, 2026-11-28. Scope note: parts A (site controls) and B (copy link) are approved with design and tasks; part C (extension shortcut) is approved in intent only and stays gated on the spike of Q-2: its design and tasks are written after the spike result is added to this spec. |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -126,41 +126,50 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action. | live: `extension shortcut opens the extension action` |
 | AC-18 | THE icons SHALL look like Arc's in the light and the dark theme, and sit well in the field. | manual |
 
-AC-15 to AC-17 belong to part C and are in force only if Tore keeps part C in this spec (Q-1).
+AC-15 to AC-17 belong to part C. Tore keeps part C in this spec (Q-1), but it is gated: it is built only after the spike of Q-2 is recorded here and its design and tasks are written.
 
 ## Out of scope
 
 - A settings page entry for the options: it belongs to [075](../075-settings-page/spec.md).
-- A QR code button (Q-4), the PWA install button and the "show hidden extensions" toggles.
+- A QR code button (Q-4, to be looked at in another area), the PWA install button and the "show hidden extensions" toggles.
 - Changing the Vivaldi popup of site info, or building a popup of VivArcDi's own.
 - Showing every extension, or an extension menu: only one shortcut.
 - The Back, Forward and Reload row and the waves ([074](../074-toolbar-waves/spec.md)).
 
 ## Open questions
 
-- [ ] **Q-1.** Which of the three icons are in this spec? Recommendation: copy link and site controls
+- [x] **Q-1.** Which of the three icons are in this spec? Recommendation: copy link and site controls
   (parts A and B) in, the extension shortcut (part C) as a second, optional step of this spec, started
   only when Q-2 is proven by a spike; if it is not, part C and AC-15 to AC-17 move to a spec of their
   own and nothing of A and B waits for it.
-- [ ] **Q-2.** Is the extension shortcut feasible? `chrome.management` (list extensions) and
+  **Answered (Tore, 2026-11-28):** all three icons are in this spec, in this priority: site controls
+  first, then the extension shortcut if the spike proves it feasible, then copy link. Part A is the
+  site controls, part B the copy link, part C the extension shortcut. If the spike says no, part C and
+  AC-15 to AC-17 move to a spec of their own, and A and B do not wait for it.
+- [x] **Q-2.** Is the extension shortcut feasible? `chrome.management` (list extensions) and
   `chrome.action` / `chrome.browserAction` (run an action) are not used anywhere in `src/` and the
   lab has no extension. Recommendation: a spike on a lab with one extension installed, to learn
   whether `window.html` reaches those APIs and whether an action can be run from there; its outcome
   is written in this spec before approval of part C. Which extension (the first one, or one chosen in
   the options) is decided then.
-- [ ] **Q-3.** Icon drawings. Recommendation: draw them as inline SVG, 16 px, stroke only, as the other
+- [x] **Q-3.** Icon drawings. Recommendation: draw them as inline SVG, 16 px, stroke only, as the other
   icons of the Arc look, and have Tore approve a screenshot of the three before the look is
   final (AC-18).
-- [ ] **Q-4.** QR on `http(s)` pages. `show_qr_generator` showed nothing on a `file://` tab, not
+  **Answered (Tore, 2026-11-28):** as recommended.
+- [x] **Q-4.** QR on `http(s)` pages. `show_qr_generator` showed nothing on a `file://` tab, not
   verified on a web page. Recommendation: out of this spec; check it once on a web page in the spike
   of Q-2, and give it a spec of its own only if it shows there.
-- [ ] **Q-5.** Keep Vivaldi's `SiteInfoButton` or replace it? Recommendation: keep it for its popup and
+  **Answered (Tore, 2026-11-28):** out of this spec, to be looked at in another area. Follow-up, one
+  line: check `show_qr_generator` on a web page, and give it a spec only if it shows there.
+- [x] **Q-5.** Keep Vivaldi's `SiteInfoButton` or replace it? Recommendation: keep it for its popup and
   hide only its icon (visually, not `display: none`, so it stays clickable by the forwarded click),
   and show VivArcDi's sliders icon in its place, which keeps FR-3 simple and the popup native. The
   alternative, a second button next to the native one, shows two controls of the same kind.
-- [ ] **Q-6.** Where do the buttons live: inside `.toolbar-insideinput` or after it? Recommendation:
+  **Answered (Tore, 2026-11-28):** as recommended.
+- [x] **Q-6.** Where do the buttons live: inside `.toolbar-insideinput` or after it? Recommendation:
   inside it, as the last children through `KeptElement`, because the field already reserves the room
   there; the spike of the implementation checks that Vivaldi does not clear that container.
+  **Answered (Tore, 2026-11-28):** as recommended.
 
 ## References
 
