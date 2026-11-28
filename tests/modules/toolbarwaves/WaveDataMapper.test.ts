@@ -13,7 +13,7 @@ const EXPECTED = [
   { id: 'still-water', name: 'Still water', italianName: "Specchio d'acqua", preview: { before: [row(1)], after: [row(1), group(2)] } },
   { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', preview: { before: [row(1), group(3)], after: [] } },
   { id: 'swell', name: 'Swell', italianName: 'Flutto', preview: { before: [row(1), group(2)], after: [group(3), row(1)] } },
-  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', preview: { before: [group(1)], after: [group(3), row(1), spacer, row(1)] } },
+  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', preview: { before: [group(1)], after: [spacer, row(1), spacer, row(1)] } },
 ];
 
 test('serves the waves with a JSON-safe preview', () => {

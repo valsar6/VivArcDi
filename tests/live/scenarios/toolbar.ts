@@ -25,7 +25,7 @@ export const SWELL: ToolbarLists = {
 
 export const BREAKING_WAVE: ToolbarLists = {
   before: ['Spacer'],
-  after: ['FlexibleSpacer', 'TabsTrash', 'FlexibleSpacer', 'WorkspaceButton', 'FlexibleSpacer', 'NewTab'],
+  after: ['FlexibleSpacer', 'WorkspaceButton', 'FlexibleSpacer', 'NewTab'],
 };
 
 export interface ShownToolbars {

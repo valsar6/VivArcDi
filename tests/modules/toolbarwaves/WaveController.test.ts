@@ -21,7 +21,7 @@ import {
 const CONFIRMED = { confirmed: true };
 const UNCONFIRMED = { confirmed: false };
 
-const KEPT_BEFORE = ['Extensions', ...NAVIGATION, 'AddressField'];
+const KEPT_BEFORE = [...NAVIGATION, 'AddressField'];
 
 const writesOf = (lists: ToolbarLists): Array<{ path: string; value: unknown }> => [
   { path: BEFORE_KEY, value: lists.before },
@@ -271,7 +271,7 @@ test('composes the written lists with the buttons the wave does not manage', asy
   await controller.start();
   assert.equal(controller.needsConfirmation(), true);
   await controller.choose('swell', CONFIRMED);
-  const written = { before: [...SWELL.before, ...KEPT_BEFORE], after: [...SWELL.after, 'UpdateButton'] };
+  const written = { before: [...SWELL.before, 'FlexibleSpacer', ...KEPT_BEFORE], after: [...SWELL.after, 'UpdateButton'] };
   assert.deepEqual(prefs.writes, writesOf(written));
   assert.deepEqual(store.read(), { wave: 'swell', backup: USER_LISTS });
   assert.equal(bodyMark(document), 'swell');
@@ -361,4 +361,18 @@ test('recognizes the wave after the navigation buttons were added', async () => 
   assert.equal(again.controller.current(), 'ripple');
   assert.equal(again.controller.needsConfirmation(), false);
   again.controller.stop();
+});
+
+test('still water restores the extensions button from the backup', async () => {
+  const { controller, prefs, store } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  for (const id of ['ripple', 'swell', 'breaking-wave'] as const) {
+    await controller.choose(id, CONFIRMED);
+    assert.ok(![...prefs.lists().before, ...prefs.lists().after].includes('Extensions'), id);
+    assert.ok([...(store.read().backup?.before ?? [])].includes('Extensions'), id);
+  }
+  await controller.choose('still-water', UNCONFIRMED);
+  assert.deepEqual(prefs.lists(), USER_LISTS);
+  assert.ok(prefs.lists().before.includes('Extensions'));
+  controller.stop();
 });

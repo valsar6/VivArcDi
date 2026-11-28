@@ -8,7 +8,8 @@ const USER_LIKE: ToolbarLists = {
   after: ['NewTab', 'FlexibleSpacer', 'FlexibleSpacer', 'UpdateButton'],
 };
 
-const KEPT = ['AddressField', 'Extensions', 'UpdateButton'];
+const KEPT = ['AddressField', 'UpdateButton'];
+const DROPPED = 'Extensions';
 
 interface Box {
   left: number;
@@ -64,6 +65,9 @@ async function expectKept(driver: Driver, toolbars: Toolbars, wave: string): Pro
   const layout = await measure(driver).catch((): FieldLayout => ({ found: false, toolbar: null, display: null, box: null, groups: [], names: { before: [], after: [] } }));
   if (missing.length > 0) {
     throw new Error(`${wave} lost ${missing.join(', ')}: the lists are ${JSON.stringify(lists)}; layout ${JSON.stringify(layout)}`);
+  }
+  if (all.includes(DROPPED)) {
+    throw new Error(`${wave} kept ${DROPPED}: the lists are ${JSON.stringify(lists)}`);
   }
   await driver.waitFor(`document.querySelector('[data-name="AddressField"]')`).catch(() => undefined);
   const settled = await measure(driver);

@@ -36,7 +36,7 @@ export const SWELL: ToolbarLists = {
 
 export const BREAKING: ToolbarLists = {
   before: ['Spacer'],
-  after: ['FlexibleSpacer', 'TabsTrash', 'FlexibleSpacer', 'WorkspaceButton', 'FlexibleSpacer', 'NewTab'],
+  after: ['FlexibleSpacer', 'WorkspaceButton', 'FlexibleSpacer', 'NewTab'],
 };
 
 export const ADDRESS_FIELD = 'AddressField';
@@ -49,7 +49,7 @@ export const USER_LISTS: ToolbarLists = {
 export const NAVIGATION = ['Back', 'Forward', 'Reload'];
 
 export const USER_WITHOUT_ADDRESS: ToolbarLists = {
-  before: ['WorkspaceButton', 'TabButton', 'Extensions', 'FlexibleSpacer', 'Spacer'],
+  before: ['WorkspaceButton', 'TabButton', 'Extensions', 'ReadingList', 'FlexibleSpacer', 'Spacer'],
   after: ['NewTab', 'FlexibleSpacer', 'FlexibleSpacer', 'UpdateButton'],
 };
 

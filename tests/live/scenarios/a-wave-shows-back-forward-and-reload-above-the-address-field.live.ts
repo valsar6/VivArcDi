@@ -5,6 +5,8 @@ import type { ToolbarLists } from './toolbar.js';
 
 const ADDRESS_BAR_VISIBLE = 'vivaldi.address_bar.visible';
 const NAVIGATION = ['Back', 'Forward', 'Reload'];
+const SPACER = 'FlexibleSpacer';
+const EDGE_TOLERANCE = 8;
 const FIRST_PAGE = 'file:///';
 const SECOND_PAGE = 'file:///usr/';
 
@@ -32,6 +34,7 @@ interface NavigationLayout {
   buttons: ButtonState[];
   field: { display: string | null; box: Box | null };
   groups: Box[];
+  toolbar: Box | null;
 }
 
 const MEASURE = `(() => {
@@ -49,7 +52,9 @@ const MEASURE = `(() => {
     return { name, display: getComputedStyle(element).display, box: box(element), group: group ? groups.indexOf(group) : null };
   });
   const field = find('AddressField');
+  const holder = find('Reload')?.closest(bars);
   return {
+    toolbar: holder ? box(holder) : null,
     buttons,
     field: field ? { display: getComputedStyle(field).display, box: box(field) } : { display: null, box: null },
     groups: groups.map(box),
@@ -103,9 +108,10 @@ async function activeUrlIs(driver: Driver, tabId: number, url: string): Promise<
 function expectListed(wave: string, lists: ToolbarLists): void {
   const holder = lists.before.includes('AddressField') ? lists.before : lists.after;
   const at = holder.indexOf('AddressField');
-  const before = holder.slice(Math.max(0, at - NAVIGATION.length), at);
-  if (at < 0 || JSON.stringify(before) !== JSON.stringify(NAVIGATION)) {
-    throw new Error(`${wave}: Back, Forward and Reload are not directly before AddressField in ${JSON.stringify(lists)}`);
+  const expected = [SPACER, ...NAVIGATION];
+  const before = holder.slice(Math.max(0, at - expected.length), at);
+  if (at < 0 || JSON.stringify(before) !== JSON.stringify(expected)) {
+    throw new Error(`${wave}: a FlexibleSpacer, Back, Forward and Reload are not directly before AddressField in ${JSON.stringify(lists)}`);
   }
 }
 
@@ -118,6 +124,22 @@ function groupOf(layout: NavigationLayout, note: string): number {
   return group;
 }
 
+const boxOf = (layout: NavigationLayout, name: string): Box | null => layout.buttons.find((button) => button.name === name)?.box ?? null;
+
+function expectRight(layout: NavigationLayout, note: string): void {
+  const [reload, back, toolbar] = [boxOf(layout, 'Reload'), boxOf(layout, 'Back'), layout.toolbar];
+  if (reload === null || back === null || toolbar === null) {
+    throw new Error(`the buttons or their toolbar have no box; ${note}`);
+  }
+  const gap = toolbar.left + toolbar.width - (reload.left + reload.width);
+  if (Math.abs(gap) > EDGE_TOLERANCE) {
+    throw new Error(`Reload does not end at the right edge of the toolbar; ${note}`);
+  }
+  if (back.left <= toolbar.left + toolbar.width / 2) {
+    throw new Error(`the group is not in the right half of the toolbar; ${note}`);
+  }
+}
+
 function expectDrawn(wave: string, layout: NavigationLayout): void {
   const note = `${wave}: layout ${JSON.stringify(layout)}`;
   const hidden = layout.buttons.filter(({ box, display }) => !shown(box, display));
@@ -128,6 +150,7 @@ function expectDrawn(wave: string, layout: NavigationLayout): void {
   if (!shown(layout.field.box, layout.field.display)) {
     throw new Error(`the address field is not visible; ${note}`);
   }
+  expectRight(layout, note);
   const bottom = layout.groups[group]?.bottom ?? Number.POSITIVE_INFINITY;
   if (bottom > (layout.field.box?.top ?? 0) + 0.5) {
     throw new Error(`the group is not above the address field row; ${note}`);
