@@ -1,11 +1,14 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { GROUP, TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
+import { GROUP, TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
 
 const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
 const EXTENSION_POPUP = 'div.extension-popup';
 const FIXTURE_NAME = 'VivArcDi fixture extension';
 const WAIT_MS = 3000;
+const ACTION_URL = 'chrome://version/';
+const NAVIGATE_WAIT_MS = 10_000;
+const POPUP_SETTLE_MS = 1500;
 
 const badgeText = (driver: Driver): Promise<string | null> =>
   driver.evaluate<string | null>(`new Promise((resolve) => vivaldi.extensionActionUtils.getToolbarExtensions((list) => {
@@ -22,6 +25,14 @@ const scenario: Scenario = {
   spec: '078',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
+      await driver.evaluate(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => chrome.tabs.update(tab.id, { url: ${JSON.stringify(ACTION_URL)} }, () => resolve(true))))`);
+      const navigated = Date.now() + NAVIGATE_WAIT_MS;
+      while ((await activeUrl(driver)) !== ACTION_URL) {
+        if (Date.now() > navigated) {
+          throw new Error(`the active tab did not reach ${ACTION_URL}`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
       const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;
       try {
         await driver.waitForElement(button);
@@ -45,6 +56,7 @@ const scenario: Scenario = {
         await new Promise((resolve) => setTimeout(resolve, 100));
         badge = await badgeText(driver);
       }
+      await new Promise((resolve) => setTimeout(resolve, POPUP_SETTLE_MS));
       await driver.click(button);
       try {
         await driver.waitForElement(EXTENSION_POPUP);
