@@ -16,7 +16,7 @@ export class StillWaterWave extends WaveStrategy {
     return context.backup ?? context.defaults;
   }
 
-  public override matches(): boolean {
+  public override matches(_lists: ToolbarLists): boolean {
     return false;
   }
 }

@@ -1,6 +1,6 @@
 import { ToolbarButtons } from './ToolbarButtons.js';
 import { WAVE_ICONS } from './WaveIcons.js';
-import type { PreviewShape, ToolbarLists, WaveId } from './WaveStrategy.js';
+import type { PreviewShape, ToolbarLists, WaveContext, WaveId } from './WaveStrategy.js';
 import { fitGroup, fullRow, WaveStrategy } from './WaveStrategy.js';
 
 const BUTTONS_BELOW = 3;
@@ -20,7 +20,7 @@ export class SwellWave extends WaveStrategy {
 
   public readonly replacesUserLists = true;
 
-  public lists(): ToolbarLists {
+  public lists(_context: WaveContext): ToolbarLists {
     return SWELL_LISTS;
   }
 }

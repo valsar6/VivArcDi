@@ -105,6 +105,10 @@
       "enabled": true,
       "palette": "arclight"
     },
+    "toolbar-waves": {
+      "enabled": true,
+      "wave": "none"
+    },
     "workspace-sync": {
       "enabled": true,
       "folder": "VivArcDi Sync",

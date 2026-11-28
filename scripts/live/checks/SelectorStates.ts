@@ -37,6 +37,20 @@ async function closeWorkspacePopup(driver: Driver): Promise<void> {
   }
 }
 
+const RIPPLE_LISTS = {
+  before: ['WorkspaceButton', 'FlexibleSpacer', 'TabsTrash', 'TabButton'],
+  after: [] as string[],
+};
+
+const VIVALDI_LISTS = {
+  before: ['WorkspaceButton'],
+  after: ['NewTab', 'FlexibleSpacer', 'TabButton'],
+};
+
+const writeLists = (lists: { before: string[]; after: string[] }): string =>
+  `vivaldi.prefs.set({ path: 'vivaldi.toolbars.tabbar_before', value: ${JSON.stringify(lists.before)} });
+   vivaldi.prefs.set({ path: 'vivaldi.toolbars.tabbar_after', value: ${JSON.stringify(lists.after)} })`;
+
 /**
  * The interface states some selectors need, each with the way into it and back out.
  */
@@ -58,6 +72,15 @@ export const SELECTOR_STATES: Record<string, SelectorState> = {
     },
     leave: async (driver) => {
       await driver.evaluate(`document.querySelector('.CustomizePanelPopup button.close')?.click()`);
+    },
+  },
+  'toolbar-trash': {
+    enter: async (driver) => {
+      await driver.evaluate(writeLists(RIPPLE_LISTS));
+      await driver.waitForElement(driver.selector('trashButton'));
+    },
+    leave: async (driver) => {
+      await driver.evaluate(writeLists(VIVALDI_LISTS));
     },
   },
   'workspace-popup': { enter: openWorkspacePopup, leave: closeWorkspacePopup },

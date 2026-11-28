@@ -34,5 +34,9 @@
   "panelAddButton": "#panels button[data-name=\"PanelWeb\"]",
   "panelAddressField": ".CustomizePanelPopup input.address",
   "panelAddSubmit": ".CustomizePanelPopup button.FormButton",
-  "webPanelButton": "#panels button[data-name^=\"WEBPANEL_\"]"
+  "webPanelButton": "#panels button[data-name^=\"WEBPANEL_\"]",
+  "toolbarBefore": ".toolbar-tabbar-before",
+  "toolbarAfter": ".toolbar-tabbar-after",
+  "nestedButtons": ".tabbar-nested-buttons",
+  "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]"
 }
