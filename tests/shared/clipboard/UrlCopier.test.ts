@@ -1,9 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UrlCopier } from '../../../src/modules/copyurl/UrlCopier.js';
-import { FakeTabs } from '../favorites/fakes.js';
-import type { FakeTab } from '../favorites/fakes.js';
-import { asDocument, CopyDocument, FakeClipboard } from './fakes.js';
+import { FakeTabs } from '../../modules/favorites/fakes.js';
+import type { FakeTab } from '../../modules/favorites/fakes.js';
+import { loadSource } from '../../modules/addressactions/fakes.js';
+import { asDocument, CopyDocument, FakeClipboard } from '../../modules/copyurl/fakes.js';
+
+interface CopierSource {
+  UrlCopier: {
+    for(tabs: FakeTabs, document: Document, clipboard: FakeClipboard | undefined): { copyActive(): Promise<string> };
+  };
+}
+
+const loadCopier = async (): Promise<CopierSource['UrlCopier']> => (await loadSource<CopierSource>('shared/clipboard/UrlCopier')).UrlCopier;
 
 const inCurrentWindow = (id: number, active: boolean, url: string): FakeTab => {
   const tab = { id, active, currentWindow: true, url };
@@ -14,6 +22,7 @@ const activeTabs = (): FakeTabs =>
   new FakeTabs([inCurrentWindow(1, false, 'https://other.example/'), inCurrentWindow(2, true, 'https://active.example/page?q=1')]);
 
 test('copy writes the address of the active tab to the clipboard', async () => {
+  const UrlCopier = await loadCopier();
   const tabs = activeTabs();
   const clipboard = new FakeClipboard();
   const document = new CopyDocument({}, clipboard);
@@ -25,6 +34,7 @@ test('copy writes the address of the active tab to the clipboard', async () => {
 });
 
 test('copy falls back to a hidden field when the clipboard refuses', async () => {
+  const UrlCopier = await loadCopier();
   const clipboard = new FakeClipboard();
   clipboard.refuse = true;
   const document = new CopyDocument({}, clipboard);
@@ -35,12 +45,14 @@ test('copy falls back to a hidden field when the clipboard refuses', async () =>
 });
 
 test('copy falls back to a hidden field when the clipboard is missing', async () => {
+  const UrlCopier = await loadCopier();
   const document = new CopyDocument({}, undefined);
   await UrlCopier.for(activeTabs(), asDocument(document), undefined).copyActive();
   assert.deepEqual(document.copiedFromField, ['https://active.example/page?q=1']);
 });
 
 test('copy fails when every way to copy is refused', async () => {
+  const UrlCopier = await loadCopier();
   const clipboard = new FakeClipboard();
   clipboard.refuse = true;
   const document = new CopyDocument({}, clipboard);
@@ -50,6 +62,7 @@ test('copy fails when every way to copy is refused', async () => {
 });
 
 test('copy fails when the active tab has no address', async () => {
+  const UrlCopier = await loadCopier();
   const clipboard = new FakeClipboard();
   const tabs = new FakeTabs([inCurrentWindow(3, true, '')]);
   await assert.rejects(UrlCopier.for(tabs, asDocument(new CopyDocument({}, clipboard)), clipboard).copyActive(), /no address/);
