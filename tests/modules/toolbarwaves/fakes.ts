@@ -39,6 +39,13 @@ export const BREAKING: ToolbarLists = {
   after: ['FlexibleSpacer', 'TabsTrash', 'FlexibleSpacer', 'WorkspaceButton', 'FlexibleSpacer', 'NewTab'],
 };
 
+export const ADDRESS_FIELD = 'AddressField';
+
+export const USER_LISTS: ToolbarLists = {
+  before: ['WorkspaceButton', 'TabButton', 'Extensions', 'FlexibleSpacer', ADDRESS_FIELD, 'Spacer'],
+  after: ['NewTab', 'FlexibleSpacer', 'FlexibleSpacer', 'UpdateButton'],
+};
+
 export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 export interface PrefWrite {

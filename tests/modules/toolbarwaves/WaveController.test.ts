@@ -10,6 +10,7 @@ import {
   CUSTOM,
   RIPPLE,
   SWELL,
+  USER_LISTS,
   VIVALDI_DEFAULTS,
   bodyMark,
   controllerSetUp,
@@ -18,6 +19,8 @@ import {
 
 const CONFIRMED = { confirmed: true };
 const UNCONFIRMED = { confirmed: false };
+
+const KEPT_BEFORE = ['Extensions', 'AddressField'];
 
 const writesOf = (lists: ToolbarLists): Array<{ path: string; value: unknown }> => [
   { path: BEFORE_KEY, value: lists.before },
@@ -259,5 +262,66 @@ test('chooses a wave it has no special case for', async () => {
   assert.equal(controller.current(), 'breaking-wave');
   assert.equal(bodyMark(document), 'breaking-wave');
   assert.deepEqual(store.read(), { wave: 'breaking-wave', backup: CUSTOM });
+  controller.stop();
+});
+
+test('composes the written lists with the buttons the wave does not manage', async () => {
+  const { controller, prefs, store, document } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  assert.equal(controller.needsConfirmation(), true);
+  await controller.choose('swell', CONFIRMED);
+  const written = { before: [...SWELL.before, ...KEPT_BEFORE], after: [...SWELL.after, 'UpdateButton'] };
+  assert.deepEqual(prefs.writes, writesOf(written));
+  assert.deepEqual(store.read(), { wave: 'swell', backup: USER_LISTS });
+  assert.equal(bodyMark(document), 'swell');
+  await settle();
+  assert.equal(controller.current(), 'swell');
+  controller.stop();
+});
+
+test('recognizes the chosen wave among core buttons on start', async () => {
+  const { controller, prefs } = controllerSetUp({ before: [...RIPPLE.before, ...KEPT_BEFORE], after: ['UpdateButton'] });
+  await controller.start();
+  assert.equal(controller.current(), 'ripple');
+  assert.equal(controller.needsConfirmation(), false);
+  assert.deepEqual(prefs.writes, []);
+  controller.stop();
+});
+
+test('does not ask when only core buttons differ from the defaults', async () => {
+  const { controller } = controllerSetUp({ before: [...VIVALDI_DEFAULTS.before, ...KEPT_BEFORE], after: [...VIVALDI_DEFAULTS.after, 'UpdateButton'] });
+  await controller.start();
+  assert.equal(controller.needsConfirmation(), false);
+  controller.stop();
+});
+
+test('still water restores the full backup', async () => {
+  const { controller, prefs, store } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  for (const id of ['ripple', 'swell', 'breaking-wave'] as const) {
+    await controller.choose(id, CONFIRMED);
+    assert.ok([...prefs.lists().before, ...prefs.lists().after].includes('AddressField'), id);
+  }
+  prefs.writes = [];
+  await controller.choose('still-water', UNCONFIRMED);
+  assert.deepEqual(prefs.writes, writesOf(USER_LISTS));
+  assert.deepEqual(prefs.lists(), USER_LISTS);
+  assert.deepEqual(store.read(), { wave: 'still-water', backup: USER_LISTS });
+  controller.stop();
+});
+
+test('refuses a pair without the address field', async () => {
+  const { controller, prefs, store } = controllerSetUp({ before: [...SWELL.before, ...KEPT_BEFORE], after: SWELL.after });
+  await store.save({ wave: 'swell', backup: CUSTOM });
+  await controller.start();
+  assert.equal(controller.current(), 'swell');
+  await assert.rejects(controller.choose('still-water', UNCONFIRMED), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /address field would be lost/);
+    return true;
+  });
+  assert.deepEqual(prefs.writes, []);
+  assert.equal(controller.current(), 'swell');
+  assert.deepEqual(store.read(), { wave: 'swell', backup: CUSTOM });
   controller.stop();
 });

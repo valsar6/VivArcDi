@@ -6,6 +6,7 @@ import { StillWaterWave } from '../../../src/modules/toolbarwaves/StillWaterWave
 import { SwellWave } from '../../../src/modules/toolbarwaves/SwellWave.js';
 import type { WaveStrategy } from '../../../src/modules/toolbarwaves/WaveStrategy.js';
 import { BREAKING, CUSTOM, RIPPLE, SWELL, VIVALDI_DEFAULTS } from './fakes.js';
+import { WaveFactory } from '../../../src/modules/toolbarwaves/WaveFactory.js';
 
 const NO_BACKUP = { backup: null, defaults: VIVALDI_DEFAULTS };
 const WITH_BACKUP = { backup: CUSTOM, defaults: VIVALDI_DEFAULTS };
@@ -54,4 +55,19 @@ test('still water never matches a pair of lists', () => {
   const wave = new StillWaterWave();
   assert.equal(wave.matches(VIVALDI_DEFAULTS), false);
   assert.equal(wave.matches(CUSTOM), false);
+});
+
+test('recognizes a wave among core buttons', () => {
+  const ripple = { before: ['Extensions', ...RIPPLE.before.slice(0, 2), 'AddressField', ...RIPPLE.before.slice(2)], after: ['UpdateButton'] };
+  const swell = { before: [...SWELL.before, 'Extensions', 'AddressField'], after: [...SWELL.after, 'UpdateButton'] };
+  const breaking = { before: [...BREAKING.before, 'AddressField'], after: ['UpdateButton', ...BREAKING.after] };
+  assert.equal(new RippleWave().matches(ripple), true);
+  assert.equal(new SwellWave().matches(swell), true);
+  assert.equal(new BreakingWave().matches(breaking), true);
+  assert.equal(new RippleWave().matches(swell), false);
+  assert.equal(new SwellWave().matches({ before: [...SWELL.before, 'AddressField'], after: SWELL.after.slice(1) }), false);
+  const factory = new WaveFactory(VIVALDI_DEFAULTS);
+  assert.equal(factory.matching(ripple)?.id, 'ripple');
+  assert.equal(factory.matching(swell)?.id, 'swell');
+  assert.equal(factory.matching(breaking)?.id, 'breaking-wave');
 });
