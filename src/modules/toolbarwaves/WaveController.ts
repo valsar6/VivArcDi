@@ -1,5 +1,7 @@
 import type { BrowserPrefs } from '../../core/browser/BrowserPrefs.js';
 import type { Logger } from '../../core/support/Logger.js';
+import { ListComposer } from './ListComposer.js';
+import { LAYOUT_BUTTONS } from './ToolbarButtons.js';
 import { ToolbarListsPrefs } from './ToolbarListsPrefs.js';
 import type { WaveFactory } from './WaveFactory.js';
 import type { WaveMarker } from './WaveMarker.js';
@@ -21,6 +23,7 @@ const sameLists = (left: ToolbarLists, right: ToolbarLists): boolean => sameName
 /** Decides the current wave, chooses a wave and follows the toolbar lists. It names no wave. */
 export class WaveController {
   readonly #lists: ToolbarListsPrefs;
+  readonly #composer = new ListComposer(new Set(LAYOUT_BUTTONS));
   readonly #store: WaveStore;
   readonly #marker: WaveMarker;
   readonly #waves: WaveFactory;
@@ -81,7 +84,7 @@ export class WaveController {
 
   /** @returns Whether the lists equal no wave and not Vivaldi's defaults, so a choice needs a confirmation. */
   public needsConfirmation(): boolean {
-    return this.#waves.matching(this.#now) === null && !sameLists(this.#now, this.#waves.context.defaults);
+    return this.#waves.matching(this.#now) === null && !sameLists(this.#composer.layoutOf(this.#now), this.#composer.layoutOf(this.#waves.context.defaults));
   }
 
   /**
@@ -96,8 +99,16 @@ export class WaveController {
       throw new Error('replacing the toolbar lists needs a confirmation');
     }
     const wave = this.#waves.byId(id);
-    const backup = await this.#backupFor(wave);
-    this.#write(wave.lists({ backup, defaults: this.#waves.context.defaults }));
+    const backup = this.#backupFor(wave);
+    const layout = wave.lists({ backup, defaults: this.#waves.context.defaults });
+    const lists = wave.replacesUserLists ? this.#composer.compose(layout, this.#now) : layout;
+    if (this.#composer.lacksAddressField(lists, this.#now)) {
+      throw new Error('the address field would be lost');
+    }
+    if (backup !== this.#state.backup) {
+      await this.#store.save({ wave: this.#state.wave, backup });
+    }
+    this.#write(lists);
     this.#state = { wave: wave.id, backup };
     this.#shown = wave.id;
     await this.#store.save(this.#state);
@@ -123,12 +134,11 @@ export class WaveController {
     return !wave.replacesUserLists || wave.matches(this.#now) ? stored : null;
   }
 
-  async #backupFor(wave: WaveStrategy): Promise<ToolbarLists | null> {
+  #backupFor(wave: WaveStrategy): ToolbarLists | null {
     const holdsUserLists = !this.#shownWave()?.replacesUserLists;
     if (!wave.replacesUserLists || !holdsUserLists) {
       return this.#state.backup;
     }
-    await this.#store.save({ wave: this.#state.wave, backup: this.#now });
     return this.#now;
   }
 

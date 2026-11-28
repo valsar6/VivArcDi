@@ -1,3 +1,6 @@
+import { ListComposer } from './ListComposer.js';
+import { LAYOUT_BUTTONS } from './ToolbarButtons.js';
+
 /** The id of a wave. */
 export type WaveId = 'still-water' | 'ripple' | 'swell' | 'breaking-wave';
 
@@ -47,6 +50,8 @@ export function fitGroup(items: number): PreviewRow {
 /** A flexible spacer alone in its row. */
 export const SPACER_ROW: PreviewRow = { kind: 'spacer', width: 'full', items: 1 };
 
+const LAYOUT = new ListComposer(new Set(LAYOUT_BUTTONS));
+
 const NO_LISTS: ToolbarLists = { before: [], after: [] };
 const NO_CONTEXT: WaveContext = { backup: null, defaults: NO_LISTS };
 
@@ -77,12 +82,13 @@ export abstract class WaveStrategy {
   public abstract get replacesUserLists(): boolean;
 
   /**
-   * Compares a pair of lists, in order, with the fixed table of the wave.
+   * Compares the layout buttons of a pair of lists, in order, with the table of the wave; other buttons are ignored.
    * @param lists - The lists to compare.
-   * @returns True when both lists are equal to the wave's own.
+   * @returns True when the layout buttons of both lists are equal to the wave's own.
    */
   public matches(lists: ToolbarLists): boolean {
     const own = this.lists(NO_CONTEXT);
-    return sameList(own.before, lists.before) && sameList(own.after, lists.after);
+    const { before, after } = LAYOUT.layoutOf(lists);
+    return sameList(own.before, before) && sameList(own.after, after);
   }
 }

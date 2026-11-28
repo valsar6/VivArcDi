@@ -22,3 +22,19 @@ export const TOOLBAR_PREFS = {
   before: 'vivaldi.toolbars.tabbar_before',
   after: 'vivaldi.toolbars.tabbar_after',
 } as const;
+
+/** The buttons a wave arranges; every other button of the lists, such as the address field, is left to the user. */
+export const LAYOUT_BUTTONS: readonly string[] = [
+  ToolbarButtons.workspace,
+  ToolbarButtons.newTab,
+  ToolbarButtons.tabButton,
+  ToolbarButtons.flexibleSpacer,
+  ToolbarButtons.spacer,
+  ToolbarButtons.tabsTrash,
+  ToolbarButtons.syncedTabs,
+  'Divider',
+  'PanelWidthSpacer',
+];
+
+/** The id of the address field, which a wave must never remove from the lists. */
+export const ADDRESS_FIELD_BUTTON = 'AddressField';
