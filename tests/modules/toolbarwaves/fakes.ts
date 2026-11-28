@@ -46,6 +46,13 @@ export const USER_LISTS: ToolbarLists = {
   after: ['NewTab', 'FlexibleSpacer', 'FlexibleSpacer', 'UpdateButton'],
 };
 
+export const NAVIGATION = ['Back', 'Forward', 'Reload'];
+
+export const USER_WITHOUT_ADDRESS: ToolbarLists = {
+  before: ['WorkspaceButton', 'TabButton', 'Extensions', 'FlexibleSpacer', 'Spacer'],
+  after: ['NewTab', 'FlexibleSpacer', 'FlexibleSpacer', 'UpdateButton'],
+};
+
 export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 export interface PrefWrite {

@@ -9,6 +9,7 @@ import {
   BEFORE_KEY,
   CUSTOM,
   RIPPLE,
+  NAVIGATION,
   SWELL,
   USER_LISTS,
   VIVALDI_DEFAULTS,
@@ -20,7 +21,7 @@ import {
 const CONFIRMED = { confirmed: true };
 const UNCONFIRMED = { confirmed: false };
 
-const KEPT_BEFORE = ['Extensions', 'AddressField'];
+const KEPT_BEFORE = ['Extensions', ...NAVIGATION, 'AddressField'];
 
 const writesOf = (lists: ToolbarLists): Array<{ path: string; value: unknown }> => [
   { path: BEFORE_KEY, value: lists.before },
@@ -324,4 +325,40 @@ test('refuses a pair without the address field', async () => {
   assert.equal(controller.current(), 'swell');
   assert.deepEqual(store.read(), { wave: 'swell', backup: CUSTOM });
   controller.stop();
+});
+
+test('keeps the navigation buttons out of the backup', async () => {
+  const { controller, store } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  await controller.choose('ripple', CONFIRMED);
+  await controller.choose('swell', CONFIRMED);
+  assert.deepEqual(store.read().backup, USER_LISTS);
+  controller.stop();
+});
+
+test('still water restores the backup without the navigation buttons', async () => {
+  const { controller, prefs } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  await controller.choose('breaking-wave', CONFIRMED);
+  assert.ok(prefs.lists().before.includes('Back'));
+  prefs.writes = [];
+  await controller.choose('still-water', UNCONFIRMED);
+  assert.deepEqual(prefs.lists(), USER_LISTS);
+  for (const { value } of prefs.writes) {
+    assert.ok(Array.isArray(value));
+    assert.equal(NAVIGATION.some((id) => value.includes(id)), false);
+  }
+  controller.stop();
+});
+
+test('recognizes the wave after the navigation buttons were added', async () => {
+  const { controller, prefs } = controllerSetUp(USER_LISTS);
+  await controller.start();
+  await controller.choose('ripple', CONFIRMED);
+  controller.stop();
+  const again = controllerSetUp(prefs.lists());
+  await again.controller.start();
+  assert.equal(again.controller.current(), 'ripple');
+  assert.equal(again.controller.needsConfirmation(), false);
+  again.controller.stop();
 });
