@@ -39,7 +39,7 @@ export class ToolbarWaves extends Module<ToolbarWavesOptions> {
       return;
     }
     const waves = new WaveFactory(VIVALDI_DEFAULT_LISTS);
-    const controller = new WaveController(prefs, new WaveStore(context.storage), new WaveMarker(context.document), waves, logger);
+    const controller = new WaveController({ prefs, store: new WaveStore(context.storage), marker: new WaveMarker(context.document), waves, logger });
     await controller.start();
     this.#controller = controller;
     await this.#chooseOption(controller, context.options, logger);

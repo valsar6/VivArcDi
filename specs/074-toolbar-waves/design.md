@@ -269,8 +269,16 @@ export interface WaveChoice {
   readonly confirmed: boolean;
 }
 
+export interface WaveDependencies {
+  readonly prefs: BrowserPrefs;
+  readonly store: WaveStore;
+  readonly marker: WaveMarker;
+  readonly waves: WaveFactory;
+  readonly logger: Logger;
+}
+
 export class WaveController {
-  constructor(prefs: BrowserPrefs, store: WaveStore, marker: WaveMarker, waves: WaveFactory, logger: Logger);
+  constructor(dependencies: WaveDependencies);
   public async start(): Promise<void>;
   public stop(): void;
   public current(): WaveId | null;
@@ -391,7 +399,7 @@ The T2 tests import these; T3 to T6 keep them:
 - `new WaveMarker(document)`, `new WaveStore(storage)`; the four strategies are built with no
   constructor arguments.
 - `WaveStrategy.ts` exports `PreviewRow`, `PreviewShape`, `WaveContext`, `ToolbarLists`, `WaveId`.
-- `WaveDataMapper.ts` exports `WaveData`; `WaveController.ts` exports `WaveChoice`.
+- `WaveDataMapper.ts` exports `WaveData`; `WaveController.ts` exports `WaveChoice` and `WaveDependencies`.
 - The published service has `waves` (a `WaveData[]`), `current`, `needsConfirmation`,
   `choose(id, { confirmed })` and `onChange`.
 - The message of a choice that needs a confirmation contains the word "confirmation".

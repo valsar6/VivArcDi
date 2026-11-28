@@ -135,7 +135,7 @@ export function controllerSetUp(lists: ToolbarLists | null = VIVALDI_DEFAULTS, w
   const document = new BodyDocument();
   const sink = new SilentSink();
   const store = new WaveStore(storage);
-  const controller = new WaveController(new BrowserPrefs(prefs), store, new WaveMarker(asBodyDocument(document)), waves, new Logger('test', sink));
+  const controller = new WaveController({ prefs: new BrowserPrefs(prefs), store, marker: new WaveMarker(asBodyDocument(document)), waves, logger: new Logger('test', sink) });
   return { prefs, storage, store, document, sink, controller, waves };
 }
 

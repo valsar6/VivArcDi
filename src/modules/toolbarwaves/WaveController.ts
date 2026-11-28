@@ -13,6 +13,20 @@ export interface WaveChoice {
   readonly confirmed: boolean;
 }
 
+/** The five collaborators of the controller. */
+export interface WaveDependencies {
+  /** Vivaldi's preferences, which hold the two toolbar lists. */
+  readonly prefs: BrowserPrefs;
+  /** Keeps the chosen wave and the backup of the user's lists. */
+  readonly store: WaveStore;
+  /** Marks the body with the chosen wave. */
+  readonly marker: WaveMarker;
+  /** The waves, in display order. */
+  readonly waves: WaveFactory;
+  /** The module's logger. */
+  readonly logger: Logger;
+}
+
 type WaveListener = (current: WaveId | null) => void;
 
 const sameNames = (left: readonly string[], right: readonly string[]): boolean =>
@@ -36,22 +50,14 @@ export class WaveController {
   #writing = false;
   #unfollow: (() => void) | null = null;
 
-  /* eslint-disable max-params -- the five collaborators of the design, which the tests construct */
-  /**
-   * @param prefs - Vivaldi's preferences, which hold the two toolbar lists.
-   * @param store - Keeps the chosen wave and the backup of the user's lists.
-   * @param marker - Marks the body with the chosen wave.
-   * @param waves - The waves, in display order.
-   * @param logger - The module's logger.
-   */
-  constructor(prefs: BrowserPrefs, store: WaveStore, marker: WaveMarker, waves: WaveFactory, logger: Logger) {
-    this.#lists = new ToolbarListsPrefs(prefs);
-    this.#store = store;
-    this.#marker = marker;
-    this.#waves = waves;
-    this.#logger = logger;
+  /** @param dependencies - The collaborators of the controller. */
+  constructor(dependencies: WaveDependencies) {
+    this.#lists = new ToolbarListsPrefs(dependencies.prefs);
+    this.#store = dependencies.store;
+    this.#marker = dependencies.marker;
+    this.#waves = dependencies.waves;
+    this.#logger = dependencies.logger;
   }
-  /* eslint-enable max-params */
 
   /**
    * Reads the lists and the stored choice, shows the wave they agree with and follows both lists.
