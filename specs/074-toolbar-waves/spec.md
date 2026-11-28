@@ -283,8 +283,10 @@ Written in [EARS](../README.md#acceptance-criteria). `auto` names a test, `live`
 | AC-39 | IF a `FlexibleSpacer` is already adjacent before the navigation group, THEN THE composer SHALL NOT add a second one | auto: `does not add a second spacer before the navigation group` |
 
 AC-18 was measured to hold (see [Measured](#measured)); it stays as a regression scenario (Q-5). The
-design of the icons is approved, so AC-20 is about legibility on macOS and Debian only. AC-21 is a
-`manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
+design of the icons is approved, so AC-20 is about legibility on macOS and Debian only. The four
+icons are not shown anywhere Tore can see until the settings page of [075](../075-toolbar-waves-page/spec.md)
+exists, so AC-20 is checked in the manual checklist of 075. AC-21 was verified by Tore on macOS on
+2026-11-28. AC-21 is a `manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
 across a restart would be a follow-up to spec 046 and could replace it. A sync of the lists from
 another computer is not checked.
 

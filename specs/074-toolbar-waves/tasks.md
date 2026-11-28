@@ -69,11 +69,12 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
   `installer/vivarcdi/__init__.py` on `origin/main` right before, bump the minor version in both and
   in `package-lock.json`, run `npm run release -- check --base origin/main --branch features/toolbar-waves`
   and `make check`.
-- [ ] **T10. Manual check.** Italian checklist for AC-20 and AC-21 under
-  `~/Desktop/sonde-vivarci/074-toolbar-waves/`: su macOS e Debian, vedere le quattro icone nei temi
-  chiaro e scuro e verificare che siano leggibili e distinguibili; scegliere ogni onda, riavviare
-  Vivaldi sul proprio profilo e controllare che le liste e l'onda scelta siano rimaste. When Tore
-  reports it green, the spec becomes `Implemented`.
+- [ ] **T10. Manual check.** Italian checklist for AC-21 under
+  `~/Desktop/sonde-vivarci/074-toolbar-waves/`: scegliere ogni onda, riavviare Vivaldi sul proprio
+  profilo e controllare che le liste e l'onda scelta siano rimaste. AC-21 was verified by Tore on
+  macOS on 2026-11-28. AC-20 (the four icons legible and told apart on macOS and Debian, light and
+  dark) moved to the manual checklist of spec 075: no page shows the icons until its settings page
+  exists. When Tore reports the checklists green, the spec becomes `Implemented`.
 - [ ] **T11. Address field scenario (red).** Added after Tore found on his real profile that every
   wave removed the address bar. `tests/live/scenarios/a-wave-keeps-the-address-field-of-the-tab-bar.live.ts`,
   `spec: '074'`, named `a wave keeps the address field of the tab bar`: write lists with `AddressField`
@@ -120,14 +121,14 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
   `FlexibleSpacer` before `Back`, and the group sits at the right of its row: red until measured true).
   `a wave keeps the address field of the tab bar` also asserts `Extensions` is not in the written lists
   and is back after Still water. Runs in parallel with T21.
-- [ ] **T21. Composer tests (red).** `ListComposer.test.ts`: `drops the extensions button`,
+- [x] **T21. Composer tests (red).** `ListComposer.test.ts`: `drops the extensions button`,
   `puts a flexible spacer before the navigation group`,
   `does not add a second spacer before the navigation group`; update `keeps the buttons the wave does not
   manage` for the `Extensions` exception, and the Breaking wave case of `each wave gives the lists of its
   table`. Runs in parallel with T20.
-- [ ] **T22. Presets and composer.** From the code of T13 and T18: `DROPPED_BUTTONS` and the removal in
+- [x] **T22. Presets and composer.** From the code of T13 and T18: `DROPPED_BUTTONS` and the removal in
   `ListComposer.compose`; the leading `FlexibleSpacer` step; `BreakingWave.lists` and preview as in the
   design (`TabsTrash` out). Green: the tests of T21. Needs T21.
-- [ ] **T23. Run and recheck.** With Tore's agreement, `npm run live -- 074`; the result for right
+- [x] **T23. Run and recheck.** With Tore's agreement, `npm run live -- 074`; the result for right
   alignment goes into the design, and Tore checks a wave on his own profile (no `Extensions` row, the
   arrows at the right). Needs T20 and T22.

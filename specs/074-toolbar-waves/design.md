@@ -239,6 +239,20 @@ export class ListComposer {
   `FlexibleSpacer` directly before `Back` (FR-20), unless a `FlexibleSpacer` is already adjacent before
   the group, so that the horizontal group is right-aligned like in Arc; sidebar-look no longer hides
   flexible spacers while the marker is on. The alignment is expected and not yet measured. Still water is never composed, so it adds nothing.
+- **Decisions of T22, as built.**
+  - *Composition rules.* `compose` builds each list as `layout`, then the user's buttons of that list
+    that are neither layout buttons nor in `DROPPED_BUTTONS` (`['Extensions']`), in their order. In the
+    list that holds `AddressField`, the missing navigation buttons go after the user's buttons that
+    precede `AddressField` and directly before it, so the group sits next to the address row. The
+    leading `FlexibleSpacer` is added only when all three of `Back`, `Forward` and `Reload` are
+    missing and the buttons before the group do not already end in a `FlexibleSpacer`; when the user
+    has one of the three, no spacer is added and the group is not touched. `layoutOf` leaves out a
+    `FlexibleSpacer` that stands directly before `Back`, so the added spacer never stops a wave from
+    being recognized.
+  - *Breaking wave preset.* `BreakingWave.lists` is `before: [Spacer]` and
+    `after: [FlexibleSpacer, WorkspaceButton, FlexibleSpacer, NewTab]`, without `TabsTrash`; its
+    preview is a one-button group above and spacer, full row, spacer, full row below. The wave has no
+    closed-tabs button until the archive of spec 077.
 - The backup is the full current lists, taken before composing, so it never holds the added buttons
   (FR-4); the previews of 075 stay layout-only and show none of these buttons, and the compact
   Breaking wave of 076 is not affected.
