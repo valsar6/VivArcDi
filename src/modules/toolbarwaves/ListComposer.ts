@@ -1,5 +1,8 @@
-import { ADDRESS_FIELD_BUTTON, NAVIGATION_BUTTONS } from './ToolbarButtons.js';
+import { ADDRESS_FIELD_BUTTON, DROPPED_BUTTONS, NAVIGATION_BUTTONS } from './ToolbarButtons.js';
 import type { ToolbarLists } from './WaveStrategy.js';
+
+const SPACER = 'FlexibleSpacer';
+const FIRST_NAVIGATION = 'Back';
 
 /** Joins the layout of a wave with the buttons of the user that the wave does not manage. */
 export class ListComposer {
@@ -16,22 +19,23 @@ export class ListComposer {
    * @param layout - The lists of a wave, made of layout buttons.
    * @param current - The user's lists now.
    * @returns For each list, the wave's buttons followed by the other buttons of that list in the user's
-   *   lists; Back, Forward and Reload that the user lacks go directly before the address field.
+   *   lists without the dropped buttons; Back, Forward and Reload that the user lacks go directly before
+   *   the address field, after a flexible spacer when the three are new and none is already there.
    */
   public compose(layout: ToolbarLists, current: ToolbarLists): ToolbarLists {
     const missing = NAVIGATION_BUTTONS.filter((id) => ![...current.before, ...current.after].includes(id));
     return {
-      before: [...layout.before, ...this.#withNavigation(this.#others(current.before), missing)],
-      after: [...layout.after, ...this.#withNavigation(this.#others(current.after), missing)],
+      before: this.#joined(layout.before, current.before, missing),
+      after: this.#joined(layout.after, current.after, missing),
     };
   }
 
   /**
    * @param lists - A pair of lists.
-   * @returns The same pair with only the layout buttons.
+   * @returns The same pair with only the layout buttons, leaving out a flexible spacer that stands directly before Back.
    */
   public layoutOf(lists: ToolbarLists): ToolbarLists {
-    return { before: lists.before.filter((id) => this.#layout.has(id)), after: lists.after.filter((id) => this.#layout.has(id)) };
+    return { before: this.#layoutIn(lists.before), after: this.#layoutIn(lists.after) };
   }
 
   /**
@@ -44,12 +48,18 @@ export class ListComposer {
     return has(current) && !has(written);
   }
 
-  #withNavigation(others: string[], missing: readonly string[]): string[] {
+  #joined(layout: readonly string[], user: readonly string[], missing: readonly string[]): string[] {
+    const others = user.filter((id) => !this.#layout.has(id) && !DROPPED_BUTTONS.includes(id));
     const at = others.indexOf(ADDRESS_FIELD_BUTTON);
-    return at === -1 ? others : [...others.slice(0, at), ...missing, ...others.slice(at)];
+    if (at === -1) {
+      return [...layout, ...others];
+    }
+    const head = [...layout, ...others.slice(0, at)];
+    const group = missing.length === NAVIGATION_BUTTONS.length && head.at(-1) !== SPACER ? [SPACER, ...missing] : missing;
+    return [...head, ...group, ...others.slice(at)];
   }
 
-  #others(list: readonly string[]): string[] {
-    return list.filter((id) => !this.#layout.has(id));
+  #layoutIn(list: readonly string[]): string[] {
+    return list.filter((id, index) => this.#layout.has(id) && !(id === SPACER && list[index + 1] === FIRST_NAVIGATION));
   }
 }
