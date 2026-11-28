@@ -1,6 +1,7 @@
 import type { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import type { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
 import type { BrowserHistory } from '../browser/BrowserHistory.js';
+import type { BrowserExtensions } from '../browser/BrowserExtensions.js';
 import type { BrowserPrefs } from '../browser/BrowserPrefs.js';
 import type { BrowserRuntime } from '../browser/BrowserRuntime.js';
 import type { BrowserSearch } from '../browser/BrowserSearch.js';
@@ -46,6 +47,8 @@ export interface ModuleContext<O extends object = RawOptions> {
   history: BrowserHistory;
   /** Vivaldi's preferences, readable and, when `prefs.canSet`, writable; check `prefs.available` first. */
   prefs: BrowserPrefs;
+  /** The extensions of Vivaldi's toolbar and their actions, read-only; check `extensions.available()` first. */
+  extensions: BrowserExtensions;
   /** Strings that survive a restart, shared by all modules; `read` loads JSON values (spec 037). */
   storage: VersionedStorage;
   /** Tells the user something through the window's one shared toast. */

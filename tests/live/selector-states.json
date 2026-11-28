@@ -32,5 +32,8 @@
   "panelAddSubmit": "web-panel-form",
   "trashButton": "toolbar-trash",
   "addressFieldBox": "address-in-tab-bar",
-  "siteInfoButton": "address-in-tab-bar"
+  "siteInfoButton": "address-in-tab-bar",
+  "extensionButtons": {
+    "notChecked": "needs an extension loaded; the scenario of spec 078 proves it"
+  }
 }
