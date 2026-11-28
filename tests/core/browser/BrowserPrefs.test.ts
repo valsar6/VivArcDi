@@ -42,7 +42,7 @@ class WritingApi implements PrefsApi {
   };
 }
 
-test('writes a preference and resolves', () => {
+test('writes a preference through the api', () => {
   const api = new WritingApi();
   const prefs = new BrowserPrefs(api);
   assert.equal(prefs.canSet, true);
