@@ -69,8 +69,66 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
   `installer/vivarcdi/__init__.py` on `origin/main` right before, bump the minor version in both and
   in `package-lock.json`, run `npm run release -- check --base origin/main --branch features/toolbar-waves`
   and `make check`.
-- [ ] **T10. Manual check.** Italian checklist for AC-20 and AC-21 under
-  `~/Desktop/sonde-vivarci/074-toolbar-waves/`: su macOS e Debian, vedere le quattro icone nei temi
-  chiaro e scuro e verificare che siano leggibili e distinguibili; scegliere ogni onda, riavviare
-  Vivaldi sul proprio profilo e controllare che le liste e l'onda scelta siano rimaste. When Tore
-  reports it green, the spec becomes `Implemented`.
+- [ ] **T10. Manual check.** Italian checklist for AC-21 under
+  `~/Desktop/sonde-vivarci/074-toolbar-waves/`: scegliere ogni onda, riavviare Vivaldi sul proprio
+  profilo e controllare che le liste e l'onda scelta siano rimaste. AC-21 was verified by Tore on
+  macOS on 2026-11-28. AC-20 (the four icons legible and told apart on macOS and Debian, light and
+  dark) moved to the manual checklist of spec 075: no page shows the icons until its settings page
+  exists. When Tore reports the checklists green, the spec becomes `Implemented`.
+- [ ] **T11. Address field scenario (red).** Added after Tore found on his real profile that every
+  wave removed the address bar. `tests/live/scenarios/a-wave-keeps-the-address-field-of-the-tab-bar.live.ts`,
+  `spec: '074'`, named `a wave keeps the address field of the tab bar`: write lists with `AddressField`
+  and `Extensions` before and `UpdateButton` after, choose each wave through the service, assert
+  `AddressField` stays visible and in the lists, then choose Still water and assert the lists are back.
+  Red until T14. Runs in parallel with T12.
+- [ ] **T12. Composition tests (red).** `tests/modules/toolbarwaves/ListComposer.test.ts`
+  (`keeps the buttons the wave does not manage`, `keeps the address field when it is in the user lists`)
+  and cases in `WaveController.test.ts` (`refuses a pair without the address field`) and
+  `WaveStrategies.test.ts` (`recognizes a wave among core buttons`), named exactly as the `auto:`
+  checks of AC-28 to AC-31. Runs in parallel with T11.
+- [ ] **T13. Composer and layout matching.** `LAYOUT_BUTTONS` in `ToolbarButtons.ts`, `ListComposer.ts`,
+  and `WaveStrategy.matches` comparing only the layout buttons. Green: `keeps the buttons the wave does
+  not manage`, `keeps the address field when it is in the user lists`, `recognizes a wave among core
+  buttons`. Needs T12.
+- [ ] **T14. Controller composes.** `WaveController.choose` composes through `ListComposer`, refuses a
+  pair without the address field with the readable message, and `needsConfirmation` compares layout
+  only. Green: `refuses a pair without the address field`, and the earlier controller tests keep their
+  names. Needs T13 and T6. Turns T11 green with T8's run.
+- [ ] **T15. Run and recheck.** With Tore's agreement, `npm run live -- 074`: the six scenarios pass;
+  then Tore tries a wave on his real profile and the address bar must stay. The lab does not show how
+  Vivaldi lays out `AddressField` beside a wave's group; the scenario records it for the design.
+- [ ] **T16. Navigation scenario (red).** `tests/live/scenarios/a-wave-shows-back-forward-and-reload-above-the-address-field.live.ts`,
+  `spec: '074'`, named `a wave shows back forward and reload above the address field`: write lists with
+  `AddressField`, choose each preset wave through the service, assert the written lists carry `Back`,
+  `Forward`, `Reload` directly before `AddressField`, and record whether and where Vivaldi draws them.
+  Red until T18. Runs in parallel with T17.
+- [ ] **T17. Navigation tests (red).** Cases in `ListComposer.test.ts`
+  (`adds back forward and reload before the address field`, `does not duplicate the navigation buttons`,
+  `adds nothing when the address bar is not in the tab bar`) and the Still water case in
+  `WaveController.test.ts`, named exactly as the `auto:` checks of AC-33 to AC-35. Runs in parallel
+  with T16.
+- [ ] **T18. Composer inserts them.** `NAVIGATION_BUTTONS` in `ToolbarButtons.ts` and the insert step
+  of `ListComposer.compose`; they stay outside `LAYOUT_BUTTONS`. Green: the three tests of T17. Needs
+  T13 and T17.
+- [ ] **T19. Run and recheck.** With Tore's agreement, `npm run live -- 074`: the seven scenarios run;
+  the AC-36 scenario asserts the measured result (one group above the address row, a click on Back and Forward works);
+  then Tore checks a wave on his real profile: address bar, Back, Forward and Reload present. Needs T14
+  and T18.
+- [ ] **T20. Extensions, spacer and Cavallone scenarios (red).** Update the two scenarios already
+  written, keeping their names: `the breaking wave puts every button below the strip` (no `TabsTrash`;
+  `WorkspaceButton` and `NewTab` rows, as AC-17 now says) and
+  `a wave shows back forward and reload above the address field` (the written list has a
+  `FlexibleSpacer` before `Back`, and the group sits at the right of its row: red until measured true).
+  `a wave keeps the address field of the tab bar` also asserts `Extensions` is not in the written lists
+  and is back after Still water. Runs in parallel with T21.
+- [x] **T21. Composer tests (red).** `ListComposer.test.ts`: `drops the extensions button`,
+  `puts a flexible spacer before the navigation group`,
+  `does not add a second spacer before the navigation group`; update `keeps the buttons the wave does not
+  manage` for the `Extensions` exception, and the Breaking wave case of `each wave gives the lists of its
+  table`. Runs in parallel with T20.
+- [x] **T22. Presets and composer.** From the code of T13 and T18: `DROPPED_BUTTONS` and the removal in
+  `ListComposer.compose`; the leading `FlexibleSpacer` step; `BreakingWave.lists` and preview as in the
+  design (`TabsTrash` out). Green: the tests of T21. Needs T21.
+- [x] **T23. Run and recheck.** With Tore's agreement, `npm run live -- 074`; the result for right
+  alignment goes into the design, and Tore checks a wave on his own profile (no `Extensions` row, the
+  arrows at the right). Needs T20 and T22.

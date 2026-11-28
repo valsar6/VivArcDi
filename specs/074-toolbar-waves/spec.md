@@ -23,11 +23,13 @@ settings page of [075](../075-settings-page/spec.md):
 | Still water | Specchio d'acqua | none: Vivaldi's own lists, the user customizes |
 | Ripple | Increspatura | minimal for tabs: the buttons stay above the strip |
 | Swell | Flutto | a thin top row, the actions below the strip |
-| Breaking wave | Cavallone | nothing above the strip, the buttons below it |
+| Breaking wave | Cavallone | nothing above the strip, a minimal row of buttons below it |
 
 The lists alone do not give Arc's icon bar. Measured on 2026-11-28, with the lists of Breaking wave
 the workspace button and `New Tab` are full-width rows, not three icons in one row. That compact look
-is spec [076](../076-compact-breaking-wave/spec.md), which depends on this one.
+is spec [076](../076-compact-breaking-wave/spec.md), which depends on this one. Breaking wave drops
+`TabsTrash`: in Arc's bottom row the archive icon is VivArcDi's own (spec 077), and 076 builds the single
+row.
 
 A probe of 2026-11-28 (lab profile, Vivaldi 8.3.4191.47) found that the editor writes two list
 preferences, `vivaldi.toolbars.tabbar_before` and `vivaldi.toolbars.tabbar_after`, so a layout is a
@@ -59,6 +61,7 @@ Mockups (three waves; Still water was added later): [Toolbar waves](https://clau
 | `vivaldi.prefs` in the payload | Passed to `BrowserPrefs` as `PrefsApi`, which declares `get` and `onChanged` only; Vivaldi's `set` takes one object, `{path, value}` | `src/core/boot/VivArcDi.ts` `#prefsApi` |
 | Sidebar look in the tab bar | Hides `.button-toolbar.newtab`, flexible spacers, and a `.tabbar-nested-buttons` row with nothing else in it | `src/styles/sidebar-look.scss` lines 37-43 |
 | Toolbar lists | Not read or written by any module | none |
+| Other buttons in the lists | On a real Vivaldi 8.3 the address bar sits in the tab bar toolbars (`vivaldi.address_bar.visible` is false) and the lists hold `AddressField`, `Extensions`, `UpdateButton` and more | Vivaldi |
 
 ### After
 
@@ -80,6 +83,18 @@ Facts measured on a lab profile (Vivaldi 8.3.4191.47, 2026-11-28), stated as obs
   `SyncedTabs`, `TabButton`, `Spacer` and `FlexibleSpacer` are grouped in a horizontal
   `.tabbar-nested-buttons`; a large button breaks the group; a flexible spacer alone is vertical, and
   inside a group it is horizontal.
+- With `AddressField` in the tab bar lists, `Back`, `Forward` and `Reload` placed in
+  `vivaldi.toolbars.tabbar_before` render (30x30, `display: flex`) in one `.tabbar-nested-buttons` row
+  (flex row, centered, 348x37, same y), and `AddressField` stays on its own full-width row (about
+  348x30) just below. The order variants all render: buttons first, a `Spacer` inside the group,
+  buttons after `AddressField` (the row then sits below it), or the buttons in `tabbar_after`.
+- `vivaldi.address_bar.visible` (boolean, default true) controls the native bar. With it false the
+  native `navigation` toolbar is `display: none` and the tab bar's `AddressField` is visible; with it
+  true there are two sets of the buttons and two address fields, which is why nothing is added when
+  `AddressField` is not in the tab bar lists. `vivaldi.address_bar.position` exists, untested.
+- A click on the tab bar's Back and Forward goes back and forth in a tab with history.
+- Not proven: right alignment of the group through a leading `FlexibleSpacer` (without the marker it is centered), widths other than 348 px, and the
+  enabled state of Forward right after Back.
 - Not proven: persistence across a restart (the harness deletes the lab profile), see AC-21.
 
 **Layouts.** A new module, `toolbar-waves`, writes one preset into the two lists. Three waves have fixed lists; the fourth, Still water, writes back the user's own. The button ids come
@@ -91,13 +106,35 @@ from Vivaldi's bundle: `WorkspaceButton`, `NewTab`, `SyncedTabs`, `TabsTrash`, `
 | Still water | the stored backup, else `WorkspaceButton` | the stored backup, else `NewTab`, `FlexibleSpacer`, `TabButton` |
 | Ripple | `WorkspaceButton`, `FlexibleSpacer`, `TabsTrash`, `TabButton` | empty |
 | Swell | `WorkspaceButton`, `FlexibleSpacer`, `SyncedTabs` | `FlexibleSpacer`, `TabsTrash`, `FlexibleSpacer`, `NewTab` |
-| Breaking wave | `Spacer` | `FlexibleSpacer`, `TabsTrash`, `FlexibleSpacer`, `WorkspaceButton`, `FlexibleSpacer`, `NewTab` |
+| Breaking wave | `Spacer` | `FlexibleSpacer`, `WorkspaceButton`, `FlexibleSpacer`, `NewTab` |
 
 Vivaldi's defaults are `["WorkspaceButton"]` for `tabbar_before` and `["NewTab", "FlexibleSpacer",
 "TabButton"]` for `tabbar_after`.
 
 `NewTab` is in every preset except Ripple, the minimal one for tabs, which drops the button because
 the "+ New Tab" row of 028 stays. Still water writes the user's lists, which may have no `NewTab`.
+
+**Layout buttons and the others.** A wave manages only the layout buttons: `WorkspaceButton`, `NewTab`,
+`SyncedTabs`, `TabsTrash`, `TabButton`, `Spacer`, `FlexibleSpacer`, `PanelWidthSpacer`, `Divider`. Every
+other button in the user's lists (`AddressField`, `Extensions`, `UpdateButton`, `Back`, `Forward`,
+`Reload`, `PanelToggle`, extension buttons) is kept in the list where it was, in its relative order,
+after the wave's own buttons of that list. The first version wrote fixed lists and, on a real profile,
+made the address bar disappear in every wave. The table above gives the layout part; the written lists
+are that part plus the user's other buttons, except `Extensions`. Tore decided (2026-11-28) that the
+three waves drop the `Extensions` button (the row of extension icons and the puzzle): it is a personal
+customization, as the Arc sidebar has none. The backup keeps it and Still water restores it, and the
+extensions stay reachable through Vivaldi's menu and `vivaldi://extensions`. The previews of 075 show
+only the layout buttons.
+
+**Back, Forward and Reload.** When the address bar lives in the tab bar (`AddressField` is in one of the
+user's lists, as on Tore's Vivaldi 8.3 where `vivaldi.address_bar.visible` is false), Vivaldi's native
+`navigation` toolbar is hidden and nothing shows the three navigation buttons. Arc keeps them in one row
+above the address pill, at the right of the row. The three waves therefore add `Back`, `Forward` and
+`Reload` as a group directly before `AddressField`, preceded by a `FlexibleSpacer` so that the group is
+right-aligned (expected, not proven), in the list that holds it, unless the user's lists already have them. Without
+`AddressField` in the tab bar lists (Vivaldi's default) nothing is added, because the native toolbar
+shows them and they would appear twice. Still water never adds them. Measured: Vivaldi draws them as one centered row of three buttons above the address field row
+(see [Measured](#measured)); right alignment through a leading `FlexibleSpacer` is expected and not yet measured; other widths are not proven.
 
 **Service and data.** This module draws no control. It exposes the four waves as data (id, English
 name, Italian name, icon, preview) and a service with three calls: read the current wave, choose a
@@ -145,7 +182,8 @@ Breaking wave the tab bar shows both the row and the button. 028 needs a revisio
   no callback); it throws only to report that the preferences or their `set` are unavailable, and
   it stays the only place that touches `vivaldi.prefs`. `WaveController.choose` catches that error and
   fails with the readable message of AC-24, so `choose` itself never throws.
-- **FR-3.** Choosing a wave writes its two lists of the table in [After](#after), `before` first.
+- **FR-3.** Choosing a wave writes its two lists of the table in [After](#after), composed with the
+  user's other buttons by FR-14, `before` first.
 - **FR-4.** When no wave is chosen, or Still water is, and a preset wave is chosen, the module stores
   the current lists as the backup first. It never overwrites a backup while Ripple, Swell or Breaking
   wave is chosen.
@@ -165,7 +203,27 @@ Breaking wave the tab bar shows both the row and the button. 028 needs a revisio
 - **FR-12.** While a wave is active, `sidebar-look.scss` does not hide `.button-toolbar.newtab`, the
   flexible spacers or the `.tabbar-nested-buttons` row in the tab bar; the module marks the document
   so that the style can tell; with no wave chosen the hiding stays (Q-6, Q-9).
-- **FR-13.** While a wave is chosen, `body` carries `data-vivarcdi-wave` with the wave's id
+- **FR-14.** Choosing Ripple, Swell or Breaking wave writes, for each list, the wave's layout buttons
+  followed by the buttons of that list in the user's current lists that are not layout buttons, in
+  their order, except `Extensions`, which is dropped (FR-19). Still water writes the backup unchanged (FR-6).
+- **FR-15.** The address bar is never lost: when `AddressField` is in one of the user's current
+  lists, it is in one of the written lists. If the pair to write would lack it, `choose` writes
+  nothing and fails with a readable message (AC-24).
+- **FR-16.** The backup of FR-4 stores the user's full lists, and Still water restores them exactly.
+  Recognizing the current wave (FR-7, FR-8, AC-2) compares only the layout buttons of each list, so
+  lists with other buttons still count as that wave.
+- **FR-17.** For Ripple, Swell and Breaking wave, when `AddressField` is in the user's lists, each of
+  `Back`, `Forward`, `Reload` that is in neither list is inserted, in that order, directly before
+  `AddressField` in the list that holds it. Any of them already in the user's lists stays where the
+  user put it and is not duplicated.
+- **FR-18.** When `AddressField` is in neither of the user's lists, the three buttons are not added.
+  Still water writes the backup unchanged and never adds them.
+- **FR-19.** The three preset waves drop `Extensions` from the lists they write. The backup of FR-4
+  keeps it and Still water restores it.
+- **FR-20.** When the composer creates the navigation group of FR-17, it puts a `FlexibleSpacer`
+  directly before `Back`, so that the horizontal group is right-aligned; it adds none when a
+  `FlexibleSpacer` is already adjacent before the group.
+- **FR-13. While a wave is chosen, `body` carries `data-vivarcdi-wave` with the wave's id
   (`still-water`, `ripple`, `swell`, `breaking-wave`); with no wave chosen the attribute is absent.
   Spec [076](../076-compact-breaking-wave/spec.md) and the sidebar look read it.
 
@@ -200,7 +258,7 @@ Written in [EARS](../README.md#acceptance-criteria). `auto` names a test, `live`
 | AC-14 | WHILE a wave is active, THE sidebar look SHALL NOT hide `NewTab`, flexible spacers or the nested buttons row in the tab bar | auto: `lets an active wave keep the new-tab button, spacers and nested row` |
 | AC-15 | WHEN the user chooses the Ripple wave through the service, THE lists SHALL be written, THE body SHALL carry the marker and THE tab bar SHALL show `WorkspaceButton` as a full-width row and `TabsTrash` and `TabButton` in one `.tabbar-nested-buttons` group in `.toolbar-tabbar-before`, and no visible button in `.toolbar-tabbar-after` | live: `the ripple wave puts the buttons above the strip` |
 | AC-16 | WHEN the user chooses the Swell wave through the service, THE lists SHALL be written, THE body SHALL carry the marker and THE tab bar SHALL show `WorkspaceButton` as a row and `SyncedTabs` in a group in `.toolbar-tabbar-before`, and `TabsTrash` in a group followed by `NewTab` as a full-width row in `.toolbar-tabbar-after` | live: `the swell wave splits the buttons around the strip` |
-| AC-17 | WHEN the user chooses the Breaking wave through the service, THE lists SHALL be written, THE body SHALL carry the marker and THE tab bar SHALL show no visible button in `.toolbar-tabbar-before`, and in `.toolbar-tabbar-after` `TabsTrash` in a group, then `WorkspaceButton` and `NewTab` as full-width rows, in that order | live: `the breaking wave puts every button below the strip` |
+| AC-17 | WHEN the user chooses the Breaking wave through the service, THE lists SHALL be written, THE body SHALL carry the marker and THE tab bar SHALL show no visible button in `.toolbar-tabbar-before`, and in `.toolbar-tabbar-after` `WorkspaceButton` and `NewTab` as full-width rows, in that order, and no `TabsTrash` | live: `the breaking wave puts every button below the strip` |
 | AC-18 | WHEN the lists are written in a lab Vivaldi, THE interface SHALL update without a reload, `onChanged` SHALL fire once per list, and the preference SHALL hold the written lists, an empty one as `[]`, when read again | live: `a written toolbar list shows without a reload` |
 | AC-19 | WHEN Still water runs after a wave, THE lab tab bar SHALL show the lists as before the first wave, or Vivaldi's default values without a backup | live: `still water restores the toolbar` |
 | AC-20 | WHEN Tore looks at the four icons in the light and dark themes on macOS and Debian, THE icons SHALL be legible and told apart | manual |
@@ -211,10 +269,24 @@ Written in [EARS](../README.md#acceptance-criteria). `auto` names a test, `live`
 | AC-25 | THE four wave strategies SHALL each give the lists of their row in the table of After, Still water the backup else Vivaldi's defaults | auto: `each wave gives the lists of its table` |
 | AC-26 | THE wave factory SHALL build the four waves by id and return them in the order Still water, Ripple, Swell, Breaking wave | auto: `builds the four waves in order` |
 | AC-27 | THE controller SHALL choose any wave the factory returns without a case for its id | auto: `chooses a wave it has no special case for` |
+| AC-28 | WHEN a preset wave is chosen, THE written lists SHALL keep every button that is not a layout button, except `Extensions`, in the list where it was, in its order, after the wave's own buttons | auto: `keeps the buttons the wave does not manage` |
+| AC-29 | WHEN `AddressField` is in the user's lists, THE written lists SHALL contain it for every wave | auto: `keeps the address field when it is in the user lists` |
+| AC-30 | IF the pair to write would lack `AddressField` that the user's lists have, THEN `choose` SHALL write nothing and fail with a readable message | auto: `refuses a pair without the address field` |
+| AC-31 | WHEN the lists hold a wave's layout buttons plus other buttons, THE module SHALL recognize that wave | auto: `recognizes a wave among core buttons` |
+| AC-32 | WHEN the user's lists hold `AddressField` and `Extensions` and each wave is chosen through the service, THE address field SHALL stay visible and in the lists, and Still water SHALL restore the lists | live: `a wave keeps the address field of the tab bar` |
+| AC-33 | WHEN a preset wave is chosen and `AddressField` is in the user's lists, THE written list holding it SHALL have `Back`, `Forward` and `Reload` directly before it | auto: `adds back forward and reload before the address field` |
+| AC-34 | WHEN the user's lists already hold any of `Back`, `Forward` or `Reload`, THE written lists SHALL NOT duplicate them and SHALL keep them where the user put them | auto: `does not duplicate the navigation buttons` |
+| AC-35 | WHEN `AddressField` is in neither of the user's lists, or Still water is chosen, THE module SHALL add none of the three buttons | auto: `adds nothing when the address bar is not in the tab bar` |
+| AC-36 | WHEN the user's lists hold `AddressField` and each preset wave is chosen through the service, THE lab tab bar SHALL list `Back`, `Forward` and `Reload` before `AddressField` with a `FlexibleSpacer` before them, show them as one `.tabbar-nested-buttons` group above the address field row, right-aligned in it (expected, not yet measured), and a click on Back and Forward SHALL go back and forth in a tab with history | live: `a wave shows back forward and reload above the address field` |
+| AC-37 | WHEN a preset wave is chosen and the user's lists hold `Extensions`, THE written lists SHALL NOT contain it, and Still water SHALL restore it from the backup | auto: `drops the extensions button` |
+| AC-38 | WHEN the composer creates the navigation group, THE written list SHALL have a `FlexibleSpacer` directly before `Back` | auto: `puts a flexible spacer before the navigation group` |
+| AC-39 | IF a `FlexibleSpacer` is already adjacent before the navigation group, THEN THE composer SHALL NOT add a second one | auto: `does not add a second spacer before the navigation group` |
 
 AC-18 was measured to hold (see [Measured](#measured)); it stays as a regression scenario (Q-5). The
-design of the icons is approved, so AC-20 is about legibility on macOS and Debian only. AC-21 is a
-`manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
+design of the icons is approved, so AC-20 is about legibility on macOS and Debian only. The four
+icons are not shown anywhere Tore can see until the settings page of [075](../075-toolbar-waves-page/spec.md)
+exists, so AC-20 is checked in the manual checklist of 075. AC-21 was verified by Tore on macOS on
+2026-11-28. AC-21 is a `manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
 across a restart would be a follow-up to spec 046 and could replace it. A sync of the lists from
 another computer is not checked.
 
@@ -239,7 +311,12 @@ To prove first, as red tests:
    is chosen, and still hidden before one is chosen (AC-14).
 7. Still water writes back the lists stored before the first wave, and the default values without a
    backup (AC-19).
-8. A restart keeps the lists and the chosen wave (AC-21, manual).
+8. With lists that hold `AddressField` and `Extensions` before and `UpdateButton` after, each wave
+   keeps them, in the toolbar where they were (AC-28, AC-29, AC-32). Not measured yet: how Vivaldi lays
+   out `AddressField` next to a wave's group in a vertical toolbar; the scenario records it.
+9. With `AddressField` in the lists, `Back`, `Forward` and `Reload` form one group above the address row and work (AC-33, AC-36),
+   as measured; right alignment through a leading `FlexibleSpacer` is expected and not yet measured (AC-36, AC-38), and widths other than 348 px stay unproven.
+10. A restart keeps the lists and the chosen wave (AC-21, manual).
 
 ## Out of scope
 
@@ -250,7 +327,8 @@ To prove first, as red tests:
 - The compact form of Breaking wave, Arc's single row of three icons (archive left, workspace center,
   new tab right): [076](../076-compact-breaking-wave/spec.md). The lists of this spec do not draw it.
 - Buttons other than the nine ids above, and user-defined layouts.
-- Moving the user's own buttons into a wave; a wave replaces both lists.
+- Moving the user's other buttons between toolbars, or changing their order; a wave replaces only the
+  layout buttons.
 - Reacting to the sync of the lists from another computer, other than FR-7.
 
 ## Open questions

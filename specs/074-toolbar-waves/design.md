@@ -66,7 +66,19 @@ scenarios keep them true:
   written back.
 - Each toolbar is a flex column; `WorkspaceButton` and `NewTab` are full-width rows; the small
   buttons form a horizontal `.tabbar-nested-buttons` group; a large button breaks the group.
-- Not measured: persistence after a restart (AC-21).
+- With `AddressField` in the tab bar lists, `Back`, `Forward` and `Reload` placed in
+  `vivaldi.toolbars.tabbar_before` render (30x30, `display: flex`) in one `.tabbar-nested-buttons` row
+  (flex row, centered, 348x37, same y), and `AddressField` stays on its own full-width row (about
+  348x30) just below. The order variants all render: buttons first, a `Spacer` inside the group,
+  buttons after `AddressField` (the row then sits below it), or the buttons in `tabbar_after`.
+- `vivaldi.address_bar.visible` (boolean, default true) controls the native bar. With it false the
+  native `navigation` toolbar is `display: none` and the tab bar's `AddressField` is visible; with it
+  true there are two sets of the buttons and two address fields, which is why nothing is added when
+  `AddressField` is not in the tab bar lists. `vivaldi.address_bar.position` exists, untested.
+- A click on the tab bar's Back and Forward goes back and forth in a tab with history.
+- Not proven: the left alignment of the group (it is centered), widths other than 348 px, and the
+  enabled state of Forward right after Back.
+- Not proven: persistence after a restart (AC-21).
 
 ## Components
 
@@ -177,10 +189,73 @@ export interface PreviewShape {
 | Still water | `row full 1` | `row full 1`, `group fit 2` (Vivaldi's defaults, not the user's lists) |
 | Ripple | `row full 1`, `group fit 3` | none |
 | Swell | `row full 1`, `group fit 2` | `group fit 3`, `row full 1` |
-| Breaking wave | `group fit 1` | `group fit 3`, `row full 1`, `spacer full 1`, `row full 1` |
+| Breaking wave | `group fit 1` | `spacer full 1`, `row full 1`, `spacer full 1`, `row full 1` |
 
 - Icons are in `WaveIcons.ts`: four SVG strings, `viewBox="0 0 16 16"`, `fill="none"`,
   `stroke="currentColor"`, no other color; each strategy takes its own.
+
+### Composer (`ListComposer.ts`)
+
+```ts
+export class ListComposer {
+  constructor(layoutButtons: ReadonlySet<string>);
+  public compose(layout: ToolbarLists, current: ToolbarLists): ToolbarLists;
+  public layoutOf(lists: ToolbarLists): ToolbarLists;
+  public lacksAddressField(written: ToolbarLists, current: ToolbarLists): boolean;
+}
+```
+
+- **Changes from the code of T13 and T18 (already merged).** `ListComposer.compose` gains the removal
+  of `DROPPED_BUTTONS` and the leading spacer; `RippleWave`, `SwellWave` and `BreakingWave` keep their
+  classes; only `BreakingWave.lists` changes (its `after` loses `TabsTrash`, and the table of the spec
+  is `["FlexibleSpacer","WorkspaceButton","FlexibleSpacer","NewTab"]`, the minimum that gives the
+  rows 076 turns into one icon row) and its preview. Ripple and Swell keep their lists.
+- A first design wrote the fixed lists of the table. On a real Vivaldi 8.3 the address bar lives in the
+  tab bar toolbars, so the lists hold `AddressField`, `Extensions`, `UpdateButton` and others, and a
+  fixed list deleted them: the address bar vanished in every wave. The wave must own only the layout.
+- `ToolbarButtons.ts` exports `LAYOUT_BUTTONS`: the nine layout ids of the spec. `compose` returns,
+  per list, `layout` followed by the buttons of `current` that are not layout buttons, in order
+  (FR-14), without `Extensions`: `DROPPED_BUTTONS` in `ToolbarButtons.ts` is the set the composer
+  removes from `current` (FR-19), so `compose` ignores it in every list. `layoutOf` keeps only the layout
+  buttons of each list. The user's `Extensions` stays in the backup, which is the full lists, and
+  Still water restores it; extensions stay reachable through Vivaldi's menu and `vivaldi://extensions`.
+- `WaveStrategy.lists(context)` still gives the wave's layout lists; for a wave with
+  `replacesUserLists` true the controller passes them through `compose` with the current lists, for
+  Still water it writes the backup as it is. `WaveStrategy.matches` compares `layoutOf(lists)` with
+  the wave's table (FR-16, AC-31); `WaveFactory.matching` and `needsConfirmation` use it too.
+- `lacksAddressField` is true when `current` has `AddressField` and `written` has none; the
+  controller then writes nothing and rejects with the readable message `the address field would be
+  lost` (FR-15, AC-30). With presets this cannot happen, because `compose` keeps it; it guards Still
+  water and a backup taken before the address field moved into the lists.
+- **Navigation buttons.** `ToolbarButtons.ts` exports `NAVIGATION_BUTTONS`: `Back`, `Forward`, `Reload`,
+  the ids of Vivaldi's `navigation` toolbar (`prefs_definitions`). They stay "other" buttons that the
+  composer inserts, and are not in `LAYOUT_BUTTONS`: then `layoutOf` and `matches` ignore them without
+  a special case, FR-14 and FR-16 hold unchanged, and a wave is still recognized after they are added
+  (AC-31). `compose` gains one step: when `current` holds `AddressField`, each of `NAVIGATION_BUTTONS`
+  in neither list is inserted in order directly before `AddressField` in the list that holds it
+  (FR-17), in the list that holds `AddressField`, kept as is and not forced into `tabbar_before`; a
+  button the user already has stays in place, so nothing is duplicated (AC-34). Without
+  `AddressField` it adds nothing (FR-18, AC-35). When it creates the group it also inserts a
+  `FlexibleSpacer` directly before `Back` (FR-20), unless a `FlexibleSpacer` is already adjacent before
+  the group, so that the horizontal group is right-aligned like in Arc; sidebar-look no longer hides
+  flexible spacers while the marker is on. The alignment was measured on the lab: with a flexible spacer before the group the arrows end at the right edge of the column (Back at x 305, Reload to x 395 in a column spanning x 47 to 395). Still water is never composed, so it adds nothing.
+- **Decisions of T22, as built.**
+  - *Composition rules.* `compose` builds each list as `layout`, then the user's buttons of that list
+    that are neither layout buttons nor in `DROPPED_BUTTONS` (`['Extensions']`), in their order. In the
+    list that holds `AddressField`, the missing navigation buttons go after the user's buttons that
+    precede `AddressField` and directly before it, so the group sits next to the address row. The
+    leading `FlexibleSpacer` is added only when all three of `Back`, `Forward` and `Reload` are
+    missing and the buttons before the group do not already end in a `FlexibleSpacer`; when the user
+    has one of the three, no spacer is added and the group is not touched. `layoutOf` leaves out a
+    `FlexibleSpacer` that stands directly before `Back`, so the added spacer never stops a wave from
+    being recognized.
+  - *Breaking wave preset.* `BreakingWave.lists` is `before: [Spacer]` and
+    `after: [FlexibleSpacer, WorkspaceButton, FlexibleSpacer, NewTab]`, without `TabsTrash`; its
+    preview is a one-button group above and spacer, full row, spacer, full row below. The wave has no
+    closed-tabs button until the archive of spec 077.
+- The backup is the full current lists, taken before composing, so it never holds the added buttons
+  (FR-4); the previews of 075 stay layout-only and show none of these buttons, and the compact
+  Breaking wave of 076 is not affected.
 
 ### Store (`WaveStore.ts`)
 
@@ -208,8 +283,16 @@ export interface WaveChoice {
   readonly confirmed: boolean;
 }
 
+export interface WaveDependencies {
+  readonly prefs: BrowserPrefs;
+  readonly store: WaveStore;
+  readonly marker: WaveMarker;
+  readonly waves: WaveFactory;
+  readonly logger: Logger;
+}
+
 export class WaveController {
-  constructor(prefs: BrowserPrefs, store: WaveStore, marker: WaveMarker, waves: WaveFactory, logger: Logger);
+  constructor(dependencies: WaveDependencies);
   public async start(): Promise<void>;
   public stop(): void;
   public current(): WaveId | null;
@@ -230,7 +313,9 @@ export class WaveController {
   1. Take the strategy from the factory. When the current wave is null or does not replace the user's
      lists, and the chosen one does, store the current lists as the backup (FR-4); never overwrite a
      backup while a wave that replaces them is chosen (AC-5).
-  2. Ask the strategy for its lists with the context `{ backup, defaults }` (FR-6).
+  2. Ask the strategy for its lists with the context `{ backup, defaults }` (FR-6); when it replaces
+     the user's lists, compose them with the current lists (FR-14); if the pair lacks the address
+     field (FR-15), reject without writing.
   3. Write `before`, then `after`, through `BrowserPrefs.set`.
   4. Save `{ wave: id, backup }`, set the marker, tell the listeners.
 - Following: on a change of either list, compare the pair with the chosen preset. Still water is
@@ -328,7 +413,7 @@ The T2 tests import these; T3 to T6 keep them:
 - `new WaveMarker(document)`, `new WaveStore(storage)`; the four strategies are built with no
   constructor arguments.
 - `WaveStrategy.ts` exports `PreviewRow`, `PreviewShape`, `WaveContext`, `ToolbarLists`, `WaveId`.
-- `WaveDataMapper.ts` exports `WaveData`; `WaveController.ts` exports `WaveChoice`.
+- `WaveDataMapper.ts` exports `WaveData`; `WaveController.ts` exports `WaveChoice` and `WaveDependencies`.
 - The published service has `waves` (a `WaveData[]`), `current`, `needsConfirmation`,
   `choose(id, { confirmed })` and `onChange`.
 - The message of a choice that needs a confirmation contains the word "confirmation".
@@ -353,8 +438,18 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-14 | `lets an active wave keep the new-tab button, spacers and nested row` | `tests/styles/sidebar-look-waves.test.ts` |
 | AC-22 | `marks the body with the chosen wave` | `tests/modules/toolbarwaves/WaveMarker.test.ts` |
 | AC-23 | `serves the waves with a JSON-safe preview` | `tests/modules/toolbarwaves/WaveDataMapper.test.ts` |
+| AC-33 | `adds back forward and reload before the address field` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
+| AC-34 | `does not duplicate the navigation buttons` | same |
+| AC-35 | `adds nothing when the address bar is not in the tab bar` | same (the Still water case in `WaveController.test.ts`) |
+| AC-37 | `drops the extensions button` | `tests/modules/toolbarwaves/ListComposer.test.ts` (and the Still water restore case in `WaveController.test.ts`) |
+| AC-38 | `puts a flexible spacer before the navigation group` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
+| AC-39 | `does not add a second spacer before the navigation group` | same |
 | AC-25 | `each wave gives the lists of its table` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` (one case per `StillWaterWave`, `RippleWave`, `SwellWave`, `BreakingWave`) |
 | AC-26 | `builds the four waves in order` | `tests/modules/toolbarwaves/WaveFactory.test.ts` |
+| AC-28 | `keeps the buttons the wave does not manage` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
+| AC-29 | `keeps the address field when it is in the user lists` | same |
+| AC-30 | `refuses a pair without the address field` | `tests/modules/toolbarwaves/WaveController.test.ts` |
+| AC-31 | `recognizes a wave among core buttons` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` |
 | AC-27 | `chooses a wave it has no special case for` | `tests/modules/toolbarwaves/WaveController.test.ts` (with a fake strategy) |
 | AC-24 | `reports a failed choice with a readable message` | `tests/modules/toolbarwaves/WaveController.test.ts` |
 
@@ -364,12 +459,25 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-16 | `the swell wave splits the buttons around the strip` (same) | same |
 | AC-17 | `the breaking wave puts every button below the strip` (same) | same |
 | AC-18 | `a written toolbar list shows without a reload` (raw `vivaldi.prefs.set`) | same |
+| AC-32 | `a wave keeps the address field of the tab bar` (first writes lists with `AddressField` and `Extensions`, chooses each wave through the service, checks the field is visible and listed, then Still water) | same |
+| AC-36 | `a wave shows back forward and reload above the address field` (lists with `AddressField`; checks the written lists, one group above the address row, and a click on Back and Forward) | same |
 | AC-19 | `still water restores the toolbar` | same |
 
 AC-20 and AC-21 are manual. Fakes: a `FakePrefs` with `get`, `set` and `onChanged` that records
 writes and fires changes, in `tests/modules/toolbarwaves/fakes.ts`.
 
 ## Risks
+
+- **Right alignment of the navigation group is not measured.** The expectation rests on a spacer
+  inside a nested group growing horizontally (an earlier measure with Ripple before) and on the
+  marker making the flexible spacers visible; the first measure of the group had it centered. AC-36
+  asserts the alignment and may show otherwise.
+- **Dropping `TabsTrash` from Breaking wave** leaves the archive to spec 077; until then the wave
+  has no closed-tabs button, and the `trashButton` selector is still needed by Ripple and Swell.
+
+- **Back, Forward and Reload in the tab bar.** Measured to render as one centered row above the
+  address field (see Measured). Unproven: left alignment, widths other than 348 px, and the enabled
+  state of Forward right after Back; Tore judges the look.
 
 - **Restart persistence is not proven** (AC-21). If the lists do not survive a restart, the spec
   returns to Q-5.

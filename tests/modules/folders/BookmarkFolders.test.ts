@@ -244,7 +244,7 @@ test('follows a renamed workspace', async (t) => {
   await frame();
   assert.deepEqual(titles(dom), ['Radio', 'Player']);
 
-  prefs.set('vivaldi.workspaces.list', [CASETTA, { ...WORK, name: 'Elsewhere' }]);
+  prefs.set({ path: 'vivaldi.workspaces.list', value: [CASETTA, { ...WORK, name: 'Elsewhere' }] });
   await frame();
   assert.deepEqual(titles(dom), [], 'a workspace with no entry uses the empty root');
   module.stop();

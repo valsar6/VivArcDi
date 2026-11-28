@@ -112,6 +112,18 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `little-arc` | `littlearc/` | Small window for quick links and the command bar | [005](../specs/005-little-arc/spec.md), [023](../specs/023-command-panel/spec.md) |
 | `sidebar-look` | `sidebarlook/` | Arc look and palettes of the sidebar | [028](../specs/028-arc-sidebar-look/spec.md), [029](../specs/029-arc-light-theme/spec.md) |
 | `workspace-sync` | `workspacesync/` | Syncs workspaces and their pinned tabs between computers | [030](../specs/030-workspace-sync/spec.md) |
+| `toolbar-waves` | `toolbarwaves/` | Four toolbar layouts (Still water, Ripple, Swell, Breaking wave) written to Vivaldi's toolbar lists; publishes the service for the settings page | [074](../specs/074-toolbar-waves/spec.md) |
+
+`toolbar-waves` publishes its service on `globalThis[Symbol.for('vivarcdi.waves')]`, with the waves, the
+current wave, `choose` and `onChange`; the settings page of [075](../specs/075-settings-page/spec.md)
+reads it and builds no logic of its own. It marks the body with `data-vivarcdi-wave`, which stylesheets
+use.
+
+Two stylesheets complete the wave work without a module of their own. `styles/compact-breaking-wave.css`
+([076](../specs/076-compact-breaking-wave/spec.md)) shows the Breaking wave as one row of the archive,
+workspace and new tab icons, and switches off with any other wave. The archive button of `today-archive`
+is a square icon button at every width of the tab bar, styled in `styles/compact-tab-bar.css`
+([077](../specs/077-archive-icon/spec.md)).
 
 ### Module boundaries
 
