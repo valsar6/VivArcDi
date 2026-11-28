@@ -122,27 +122,35 @@ export class Toolbars {
   }
 
   /**
-   * Marks the body as the module will once a wave is chosen, so that the payload's own styles apply.
+   * Goes back to Still water when the service exists, then writes the given lists.
+   *
+   * @param lists The lists to leave in Vivaldi.
+   */
+  public async restore(lists: ToolbarLists): Promise<void> {
+    await this.choose('still-water').catch(() => undefined);
+    await this.write(lists);
+  }
+
+  /**
+   * Chooses a wave through the service the module publishes, as the settings page does.
    *
    * @param wave The wave id.
-   * @returns The attribute value to put back, or null when there was none.
+   * @throws {Error} When the module publishes no service.
    */
-  public async mark(wave: string): Promise<string | null> {
-    return this.#driver.evaluate<string | null>(`(() => {
-      const before = document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)});
-      document.body.setAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}, ${JSON.stringify(wave)});
-      return before;
+  public async choose(wave: string): Promise<void> {
+    await this.#driver.evaluate(`(async () => {
+      const service = globalThis[Symbol.for(${JSON.stringify(WAVES_KEY)})];
+      if (!service) throw new Error('the toolbar waves service is not published');
+      await service.choose(${JSON.stringify(wave)}, { confirmed: true });
+      return true;
     })()`);
   }
 
   /**
-   * @param previous The value `mark` returned.
+   * @returns The value of the wave attribute on the body, or null.
    */
-  public async unmark(previous: string | null): Promise<void> {
-    const name = JSON.stringify(WAVE_ATTRIBUTE);
-    await this.#driver.evaluate(
-      previous === null ? `document.body.removeAttribute(${name})` : `document.body.setAttribute(${name}, ${JSON.stringify(previous)})`,
-    );
+  public async marker(): Promise<string | null> {
+    return this.#driver.evaluate<string | null>(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)})`);
   }
 
   /**
@@ -161,10 +169,11 @@ export class Toolbars {
 }
 
 /**
- * Writes a wave's lists, checks what the tab bar shows with the payload's styles, and puts the lists back.
+ * Chooses a wave through the service, checks the lists, the body marker and what the tab bar shows with the
+ * payload's styles, then goes back to Still water and puts the original lists back.
  *
  * @param driver The lab driver.
- * @param wave The wave id for the body marker.
+ * @param wave The wave id.
  * @param lists The wave's lists.
  * @param expected The visible buttons expected in each toolbar.
  */
@@ -172,15 +181,22 @@ export async function expectShown(driver: Driver, wave: string, lists: ToolbarLi
   const toolbars = new Toolbars(driver);
   await toolbars.ready();
   const original = await toolbars.read();
-  const previous = await toolbars.mark(wave);
   try {
-    await toolbars.write(lists);
+    await toolbars.choose(wave);
+    await toolbars.waitFor(lists);
+    const read = await toolbars.read();
+    if (JSON.stringify(read) !== JSON.stringify(lists)) {
+      throw new Error(`the lists are ${JSON.stringify(read)}, expected ${JSON.stringify(lists)}`);
+    }
+    const marker = await toolbars.marker();
+    if (marker !== wave) {
+      throw new Error(`the body marker is ${JSON.stringify(marker)}, not ${JSON.stringify(wave)}`);
+    }
     const shown = await toolbars.shown();
     if (JSON.stringify(shown) !== JSON.stringify(expected)) {
       throw new Error(`expected ${JSON.stringify(expected)}, the tab bar shows ${JSON.stringify(shown)}`);
     }
   } finally {
-    await toolbars.unmark(previous);
-    await toolbars.write(original);
+    await toolbars.restore(original);
   }
 }
