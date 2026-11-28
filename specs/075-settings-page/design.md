@@ -94,11 +94,15 @@ in this order; each wave carries `id`, `name`, `italianName`, `icon` and `lists`
 the attribute `data-vivarcdi-wave` on the window's `body`, which 074 writes and AC-9 reads.
 
 **The page is another document.** The service lives in `window.html`'s globals, which the page
-cannot read. 075 owns a bridge: in the window, `WavesBridge` (`src/modules/settingspage/`) answers
-`chrome.runtime` messages `{ vivarcdi: 'waves', call: 'list' | 'current' | 'needsConfirmation' |
-'choose', ... }` from the service and posts `{ vivarcdi: 'waves-changed', current }` on each
-`onChange`; in the page, `WavesClient` (`src/settings/WavesClient.ts`) gives the same five names back
-as promises and an `onChange`. `WavesSection` uses only the client's shape, so tests give it a fake
+cannot read, and the page has no `window.opener` (`tabs.create` gives none), so there is no
+`postMessage`. 075 owns a bridge over `chrome.runtime` only (spike of 2026-11-28, proxy pages of the
+same origin: `chrome.runtime.sendMessage` both ways and `chrome.runtime.connect` from the page to the
+window work, with the reply and a long-lived port). Requests are `chrome.runtime.sendMessage`; changes
+are pushed through one port the page opens with `chrome.runtime.connect({ name: 'vivarcdi-settings' })`
+and the window keeps in a set. In the window, `WavesBridge` (`src/modules/settingspage/`) answers
+messages `{ vivarcdi: 'waves', call: 'list' | 'current' | 'needsConfirmation' | 'choose', ... }` from
+the service and posts `{ vivarcdi: 'waves-changed', current }` on the ports at each `onChange`; in the page, `WavesClient` (`src/settings/WavesClient.ts`) gives the same five names back
+as promises and an `onChange` (a listener on its port). `WavesSection` uses only the client's shape, so tests give it a fake
 client. A `choose` that 074 refuses (`needsConfirmation` without `confirmed`) comes back as an error
 that the section shows as a confirmation step. When the service is not published (074's FR-9, the
 module off), the bridge answers `unavailable` and the section is not drawn.
@@ -114,6 +118,10 @@ and `canSet` hold; each failure answers `{ error: 'refused' | 'private' | 'unava
 promises. `WavesBridge` and `WindowPrefsBridge` register on one listener that routes by `vivarcdi`, so
 the window has one `onMessage` handler. The option never calls the waves service and the waves
 never read the preference (AC-25).
+
+The spike also showed that a page of the same origin has `vivaldi.prefs.get` and `set` itself; the page
+still goes through the bridge for the preference, because the allow-list and the private-window check
+live in one place, the window.
 
 **What 075 requires of 074.** One thing the 074 design lacks: `Wave` also carries
 `preview: PreviewShape`, as 074's FR-10 and spec already say ("id, English name, Italian name, icon,
@@ -157,6 +165,34 @@ stored switch is checked like a written one. `VivArcDi.start` calls `SettingsOve
 reading `config.json` and `createEnabled` (`VivArcDi.ts` line 204 to 205); in a private window it
 skips the overrides.
 
+### The workspace label (`src/modules/workspacelabel/`, `src/styles/workspace-label.scss`, new)
+
+Vivaldi 8.3 ignores `vivaldi.workspaces.button.show_name` for a button inside a tab bar toolbar while the
+tab bar is left or right (Summary, Q-9), so the option is enforced by VivArcDi's own CSS, in the window,
+independent of the page and of the waves.
+
+| File | Role |
+|---|---|
+| `WorkspaceLabel.ts` | `Module`, `id = 'workspace-label'`, `privateWindows = 'allowed'` (it reads one preference and stores nothing). `start({ document, prefs, logger })`: when `prefs.available`, reads `WORKSPACE_NAME_PREF` (`vivaldi.workspaces.button.show_name`, the same constant as `WINDOW_PREF_KEYS`), sets or removes the marker on `document.body`, and follows `prefs.onChange(key, ...)` when `prefs.canFollow`; each change reads the value again and goes through one `FrameTask`. Without `prefs` it does nothing and logs one `warn`. `stop` removes the listener and the marker |
+| `src/styles/workspace-label.scss` | One rule: `body[data-vivarcdi-workspace-name="hidden"] #{$workspace-button-label} { display: none }`, with `$workspace-button-label` built from `button[data-name="WorkspaceButton"]` and the existing token `$workspace-label` (`.button-title`) in `_tokens.scss`. No other selector, no `!important` unless Vivaldi's own inline style needs it (T17 checks on the lab) |
+| `src/modules/index.ts`, `src/config.json` | Registers and enables `workspace-label`; adds `styles/workspace-label.css` to the `styles` list |
+| `src/selectors/8.1.json` | Already holds `workspaceButton`, `workspaceButtonName` (`... span.button-title`) and `workspaceButtonIcon` (added by the scenario commit); the module needs only `body`, which the document gives |
+
+The marker is the attribute `data-vivarcdi-workspace-name="hidden"` on `body`, set while the preference
+is exactly `false`; any other value (`true`, `undefined`) removes it, which gives Vivaldi's own default.
+`body` is chosen because Vivaldi rewrites classes of inner elements, and because 074 already marks the
+same element with `data-vivarcdi-wave`.
+
+**Interplay with 076.** 076 hides the same label under `body[data-vivarcdi-wave="breaking-wave"]`,
+whatever the option says, and neither reads nor writes the option (076 FR-10). The two rules are
+independent: different markers, the same declaration `display: none` on the same element, so in the
+Breaking wave with the option `true` the label is hidden by 076 (the option has no effect there), and with
+the option `false` by both, with no conflict and no order to maintain. In the other waves, and with no
+wave, only ours applies. Ours never touches the icon, the accessible name or the tooltip (FR-16), as
+076 does not. If 076's stylesheet is later made to hide the label through the option, that spec changes,
+not this one. With the tab bar top or bottom, Vivaldi removes the label's element itself at `false`, and
+our rule matches nothing there.
+
 ### Diagnostic
 
 `BootReport` (039) already builds the summary line. When the window is not private, `VivArcDi.start`
@@ -187,8 +223,9 @@ they fit. Tore checks the result by eye in this prototype phase (task T6).
 - **074 is a dependency** of the Waves section and of AC-9, and `Wave.preview` is a requirement on it. 075 ships the shell and three sections
   first.
 - **The shortcut** may clash with a Vivaldi shortcut; `WindowKeys` takes it before Vivaldi, so a clash would silently hide Vivaldi's command. Tore confirms it is free (T10) or the default changes.
-- **The icon preference** is a native Vivaldi pref (`vivaldi.workspaces.button.show_name`, found in Vivaldi 8.3's `prefs_definitions.json`). That a write updates the button at once is expected, not proven; AC-28 proves it, and it runs in the lab today because it needs no page file. The key may be renamed by a Vivaldi update: the checkbox then reads `undefined`, shows unchecked and disabled with the reason.
-- **The bridge**: `chrome.runtime.sendMessage` from a tab to a window must reach the window's `onMessage`; unproven, covered by AC-21 together with `vivaldi.prefs`. If it fails, the Waves section is absent and the page says so.
+- **The icon preference** is a native Vivaldi pref (`vivaldi.workspaces.button.show_name`, found in Vivaldi 8.3's `prefs_definitions.json`). Vivaldi applies it within 0.5 s when the tab bar is top or bottom, but ignores it for a button in a tab bar toolbar while the tab bar is left or right (spike of 2026-11-28), so our own CSS and marker enforce it (Q-9). The key may be renamed by a Vivaldi update: the checkbox then reads `undefined`, shows unchecked and disabled with the reason, and the marker is removed. A later Vivaldi that hides the label itself on a vertical bar would simply match our rule too, with no harm.
+- **The bridge**: `chrome.runtime.sendMessage` and `connect` between a tab of the extension origin and `window.html` work (spike, proxy pages); that the real `vivarcdi/settings.html` has the same privileges is unproven and covered by AC-21 together with `vivaldi.prefs`. If it fails, the Waves section is absent and the page says so.
+- **The page file in the lab**: macOS kills a lab copy that holds a new file (code signature), so AC-1, AC-9 and AC-21 stay manual on Tore's install until 046 serves the file; AC-28 to AC-31 do not need it.
 
 ## Tests
 
@@ -225,12 +262,21 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC-26 | auto: `writes no window preference in a private window` | `tests/modules/settingspage/WindowPrefsBridge.test.ts` |
 | AC-27 | auto: `disables the workspace icon option when preferences cannot be set` | `tests/settings/WorkspaceIconOption.test.ts` |
 | AC-28 | live: `the workspace button shows only its icon` | `tests/live/scenarios/the-workspace-button-shows-only-its-icon.live.ts` |
+| AC-29 | auto: `marks the body while the workspace name is off` | `tests/modules/workspacelabel/WorkspaceLabel.test.ts` |
+| AC-30 | auto: `follows show_name when it changes` | `tests/modules/workspacelabel/WorkspaceLabel.test.ts` |
+| AC-31 | auto: `hides the workspace label only under its marker` | `tests/styles/workspace-label.test.ts` |
 
 The scenario of AC-28 sets the preference with the window's `vivaldi.prefs`, the same call the bridge
-makes (it needs no page file), reads the button through selectors `workspaceButton`,
-`workspaceButtonName` and `workspaceButtonIcon` (added to the selector catalog if missing), asserts
-that the name is gone and the icon stays, and restores `true` in a `finally`. The bridge and the
-checkbox logic are covered by the `auto:` tests above.
+makes (it needs no page file), reads the button through the selectors `workspaceButton`,
+`workspaceButtonName` and `workspaceButtonIcon`, and keeps its name and shape. It runs on the lab
+fixture, whose tab bar is on the left, where Vivaldi alone never hides the name; it first reads
+`vivaldi.tabs.bar.position` and fails with a clear message if it is not `left` or `right`, so the check
+cannot pass through Vivaldi's own behavior. It then asserts the name is shown with `true`, hidden with
+`false` (within 3 s, through our rule) with the icon still shown, and shown again with `true`;
+`finally` restores the original value. It does **not** set the tab bar position (the earlier plan of the
+spike, `"top"`, is dropped). The bridge, the checkbox logic, the marker and the rule are covered by the
+`auto:` tests above; the marker test uses a fake `BrowserPrefs` with `onChanged`, and the stylesheet
+test reads the compiled CSS, as `tests/styles/` does for the other modules.
 
 AC-17 is checked on `SettingsChoices.set` returning `failed` and on the section keeping the previous
 card checked.

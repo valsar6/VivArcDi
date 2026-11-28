@@ -77,7 +77,7 @@ Option B needs two proofs, listed in Q-1.
 |---|---|---|
 | A user turns a module off | Edits `enabled` in the deployed `config.json`; the next reinstall can overwrite it | `src/config.json`, `src/core/boot/VivArcDi.ts` (reads `config.json` at boot) |
 | A user changes the theme | Runs `theme apply` in a terminal; the installer writes Vivaldi's preferences | `installer/vivarcdi/theme.py`, specs 029 and 051 |
-| The workspace switcher shows the icon and the name | Vivaldi has a native preference for icon only, `vivaldi.workspaces.button.show_name` (boolean, default `true`; `false` shows the icon only, no CSS needed), but VivArcDi has no control for it | none |
+| The workspace switcher shows the icon and the name | Vivaldi has a native preference, `vivaldi.workspaces.button.show_name` (boolean, default `true`), but Vivaldi 8.3 honours it only when the tab bar is top or bottom: a `WorkspaceButton` in a tab bar toolbar always shows its name while the tab bar is left or right (`getShowName = inTabbar ? Boolean(pref \|\| isVertical()) : pref`), and its own menu entry is disabled there (spike, `vivaldi.tabs.bar.position`). VivArcDi has no control for it | none |
 | A user picks a tab bar layout | Not possible: no setting exists (074 adds the service `globalThis[Symbol.for('vivarcdi.waves')]` with `{waves, current, needsConfirmation, choose, onChange}`, and marks `body` with `data-vivarcdi-wave`) | none yet |
 | A user asks "why is it half working" | Reads the console summary line `VivArcDi:boot` | spec 039 |
 | The payload reads preferences | Only reads, and follows changes; has no method that writes | `src/core/browser/BrowserPrefs.ts` |
@@ -99,12 +99,20 @@ workspace** (Italian: Mostra solo l'icona dello spazio di lavoro), explained as 
 shows its icon without the name." It is **independent of the waves** of 074 and of
 [076](../076-compact-breaking-wave/spec.md): no wave sets it and none reads it. Checked writes
 `vivaldi.workspaces.button.show_name` as `false`; unchecked writes `true`; opening the page reads the
-current value. Vivaldi applies it at once; that is expected, and unproven for this preference (the
-spike showed it for the toolbar lists), so a `live:` scenario proves it. The page reaches the
-preference through the same `chrome.runtime` channel as the waves, generalised to **window
-preferences** with an allow-list of the keys the page may read and write; today it holds only this
-key. In a private window the box shows the value and is disabled. When the preference or `set` is
-unavailable, the box is disabled with its reason.
+current value. The preference stays Vivaldi's, so Vivaldi's own settings and the page always agree
+(Q-8), **and VivArcDi's own CSS enforces it** (Q-9, Tore, 2026-11-28): because Vivaldi ignores the
+preference while the tab bar is left or right, a small module marks the window's `body` while the
+preference is `false`, and a stylesheet hides the label of `button[data-name="WorkspaceButton"]`
+(`.button-title`) under that marker, **whatever the tab bar position**. With the tab bar top or bottom,
+Vivaldi and our rule hide the same label, and nothing doubles. The checkbox is **enabled in every tab
+bar position**; it is never disabled for the position of the tab bar. The mark follows the preference
+at once, with no reload, also when the preference is changed in Vivaldi's own settings. Rule 076 sets
+under `body[data-vivarcdi-wave="breaking-wave"]` (label hidden whatever the option says) is separate and
+stays as it is. The page reaches the preference through a `chrome.runtime` channel (the page has no
+`window.opener`, so no `postMessage`), the same as the waves, generalised to **window preferences** with
+an allow-list of the keys the page may read and write; today it holds only this key. In a private
+window the box shows the value and is disabled. When the preference or `set` is unavailable, the box is
+disabled with its reason.
 
 **Sections as a registry.** The page knows no section by name. Each section is an object that gives an
 id, a title, a description and a way to draw itself and to read and write its choice. The four sections
@@ -160,7 +168,15 @@ before the code that makes it pass.
   accepts a key only if it is on an allow-list; the list holds `vivaldi.workspaces.button.show_name`
   and nothing else.
 - **FR-14.** In a private window the box shows the value and is disabled, and the bridge refuses the
-  write. When the preference or its `set` is unavailable, the box is disabled and says why.
+  write. When the preference or its `set` is unavailable, the box is disabled and says why. The box is
+  never disabled because of the tab bar position.
+- **FR-15.** While `vivaldi.workspaces.button.show_name` is `false`, the window's `body` carries the
+  marker `data-vivarcdi-workspace-name="hidden"`; otherwise it carries none. The marker follows the
+  preference without a reload, whoever changes it, and is removed when the module stops.
+- **FR-16.** The stylesheet hides the label of `button[data-name="WorkspaceButton"]` (`.button-title`)
+  only under that marker, whatever the tab bar position and whatever the wave, and never touches the
+  icon, the accessible name or the tooltip. It does not read or set `data-vivarcdi-wave`, and 076's rule
+  under `body[data-vivarcdi-wave="breaking-wave"]` is neither changed nor needed by it.
 
 ### Non-functional
 
@@ -204,13 +220,21 @@ red tests exist first.
 | AC-19 | THE build SHALL put the settings page file in `dist/`, and the installer SHALL copy it into the install's `vivarcdi/` folder | auto: `builds and installs the settings page file` |
 | AC-20 | THE wave card previews SHALL follow the measured structure of 074: full-width rows for Workspace and NewTab, a horizontal group for the small buttons, flexible spacers, with `before` drawn above the page area and `after` below it | auto: `draws the previews with the measured structure` |
 | AC-21 | WHEN Tore uses the entry point on his install, THE opened page SHALL have `vivaldi.prefs` and read and write a choice | manual |
-| AC-22 | WHEN the page opens, THE Tab bar section SHALL show the checkbox "Show only the icon of the workspace" with its gray explanation, checked when `show_name` is `false` | auto: `shows the workspace icon option from the current preference` |
+| AC-22 | WHEN the page opens, THE Tab bar section SHALL show the checkbox "Show only the icon of the workspace" with its gray explanation, checked when `show_name` is `false`, and enabled whatever the tab bar position | auto: `shows the workspace icon option from the current preference` |
 | AC-23 | WHEN the user checks the box, THE page SHALL write `show_name` as `false`, and WHEN the user unchecks it, as `true` | auto: `writes show_name from the workspace icon checkbox` |
 | AC-24 | THE bridge SHALL read and write only the window preferences on its allow-list, and SHALL refuse any other key | auto: `allows only listed window preferences` |
 | AC-25 | WHEN the workspace icon option changes, THE page SHALL NOT read, write or change the wave choice | auto: `leaves the waves alone when the workspace icon changes` |
 | AC-26 | WHILE the window is private, THE bridge SHALL refuse a preference write and THE box SHALL be disabled | auto: `writes no window preference in a private window` |
 | AC-27 | IF the preference or its `set` is unavailable, THEN THE box SHALL be disabled with its reason | auto: `disables the workspace icon option when preferences cannot be set` |
-| AC-28 | WHEN `show_name` is `false`, THE workspace button SHALL show its icon and not its name, and WHEN restored to `true` the name SHALL return | live: `the workspace button shows only its icon` |
+| AC-28 | WHEN `show_name` is `false`, THE workspace button SHALL show its icon and not its name, whatever the tab bar position, and WHEN restored to `true` the name SHALL return | live: `the workspace button shows only its icon` |
+| AC-29 | WHILE `show_name` is `false`, THE `body` SHALL carry `data-vivarcdi-workspace-name="hidden"`, and SHALL carry none otherwise or after the module stops | auto: `marks the body while the workspace name is off` |
+| AC-30 | WHEN the preference changes, THE marker SHALL change with it, with no reload | auto: `follows show_name when it changes` |
+| AC-31 | THE stylesheet SHALL hide the workspace button label only under that marker, and SHALL NOT hide the icon | auto: `hides the workspace label only under its marker` |
+
+AC-28 runs in the lab, whose fixture has the tab bar on the left (`vivaldi.tabs.bar.position` is
+`left` in `tests/live/profile/Preferences.json`): the name is hidden there only by our CSS, so the
+scenario proves the rule where Vivaldi alone does not. The shortcut scenarios (AC-1, AC-9) and AC-21
+depend on harness work listed in [tasks](tasks.md) (T15, T16).
 
 AC-18 is the manual step for the look: whether a page "looks like Vivaldi's" cannot be asserted by a
 test; the variables and structure are covered by AC-5 to AC-7. AC-21 is the second manual step and
@@ -224,7 +248,8 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
 - New themes, and any change to `theme apply` or the installer's theme flow.
 - The wave layouts themselves and their stylesheet ([074](../074-toolbar-waves/spec.md)).
 - Any other window preference on the page; the allow-list grows only by a revision of this spec.
-- CSS for the icon-only workspace button: Vivaldi's own preference does it.
+- Changing the tab bar position, or showing the name differently from Vivaldi's own rule when
+  `show_name` is `true` (while the tab bar is left or right, Vivaldi shows the name; we only hide it).
 - Changing an option of a module other than `enabled` (a later spec, per module).
 - Syncing the choices between devices, import and export of settings.
 - Translations of the page (English only, like the rest of the interface).
@@ -293,6 +318,13 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
   change): in Vivaldi's own preference `vivaldi.workspaces.button.show_name`, not in VivArcDi's
   storage, so Vivaldi's own settings and the page always agree; nothing of ours to migrate or back up.
   AC-28 is the only live check of it and does not need the page file, so it can run in the lab today.
+- [x] **Q-9. The option on a left or right tab bar.** Evidence: spike of 2026-11-28 (Vivaldi 8.3): the
+  button in a tab bar toolbar always shows its name while the tab bar is left or right; the native menu
+  entry is disabled there; with the tab bar top or bottom, `false` hides the name within 0.5 s and `true`
+  brings it back within 3 s. Options: disable the box with a reason (spike, point 2), or enforce the
+  option with our own CSS. Answered (Tore, 2026-11-28, in chat): VivArcDi's own CSS, so the option also
+  works with the tab bar on the left or right; the box stays enabled everywhere (FR-15, FR-16, AC-29 to
+  AC-31).
 
 ## References
 

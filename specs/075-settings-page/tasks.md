@@ -15,7 +15,7 @@ Order and parallel work: T1 runs alone and first. T2 follows T1. T3 and T4 are i
 other and can run in parallel from the commit that has T2, each in its own `vivarcdi-implementer`
 worktree from the same base commit. T5 needs T2, T3 and T4 and runs alone. T6 is Tore's. T7, T8 and
 T9 are independent and can run in parallel after T5. T8 is blocked by spec 074 (its wave service and
-preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T10 is owned by the lead and closes the work after T14.
+preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T15 to T19 (added after the spike of 2026-11-28 and Q-9) follow below: T15 and T16 are harness fixes, independent of everything else and of each other (parallel, own worktree, same base commit); T17 and T18 are independent (parallel); T19 needs T17 and T18 and runs alone because it touches `index.ts` and `config.json`. T10 is owned by the lead and closes the work after T14 and T19.
 
 - [ ] **T1. Live scenarios first.** Write `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts`
   (name `opens the VivArcDi Settings page`, AC-1) and
@@ -81,12 +81,15 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
   spec becomes `Implemented`.
 - [ ] **T11. Live scenario for the workspace icon, first (AC-28).** Write
   `tests/live/scenarios/the-workspace-button-shows-only-its-icon.live.ts` (name
-  `the workspace button shows only its icon`, `spec: '075'`), real code as described in the design;
-  add the selectors `workspaceButton`, `workspaceButtonName`, `workspaceButtonIcon` to
-  `src/selectors/` if missing. Red first: `every live check has a scenario` fails on the new
-  `live:` text until the file exists, then the scenario is run with `npm run live` (ask Tore
-  first) and fails if Vivaldi does not update the button at once. Done when `LiveChecks.test.ts` is green
-  and the scenario passes on the lab; it needs no page file and no 074. Runs alone, before T12 to T14.
+  `the workspace button shows only its icon`, `spec: '075'`, name unchanged), real code as described in the
+  design; the selectors `workspaceButton`, `workspaceButtonName`, `workspaceButtonIcon` are in
+  `src/selectors/8.1.json`. Amended by Q-9: the scenario runs on the fixture's left tab bar, first reads
+  `vivaldi.tabs.bar.position` and fails with a clear message when it is not `left` or `right`, then
+  asserts name shown with `true`, hidden with `false` (our CSS) with the icon shown, and shown again with
+  `true`; it does not set the position. Red first: it fails on the lab until T19 (the name never hides
+  there today, spike point A), which is the expected red; `every live check has a scenario` stays
+  green. Done when `LiveChecks.test.ts` is green and, after T19, the scenario passes on the lab
+  (`npm run live`, ask Tore first); it needs no page file and no 074. Runs alone, before T12 to T14.
 - [ ] **T12. Window preferences bridge (AC-24, AC-26).** Red first in
   `tests/modules/settingspage/WindowPrefsBridge.test.ts`: `allows only listed window preferences`,
   `writes no window preference in a private window`, with a fake `BrowserPrefs`. Then
@@ -102,4 +105,37 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
 - [ ] **T14. Wire the option into the Tab bar section.** `main.ts` draws `WorkspaceIconOption` in the Tab
   bar section above the wave cards (or alone when 074's service is absent). No new test name:
   covered by T13; checked by eye in T6 (Tore looks) and by AC-21 in T10. Docs: `docs/architecture.md`
-  and the manual get one line for the option and the allow-list (T9 owner).
+  and the manual get one line for the option and the allow-list (T9 owner). The bridge between page and
+  window is `chrome.runtime` only (messages and one port), never `postMessage`.
+- [ ] **T15. Harness: the key code of punctuation (AC-1, AC-9).** `Driver.press(',')` sends the code
+  `Key,`, which no keyboard has, so the shortcut `Mod+Alt+,` never fires in the lab. Red first: a test of
+  `Driver.press` (in `tests/live/`, with the fake CDP the other driver tests use; name it after the
+  behavior, for example `press sends the code Comma for a comma`) that expects `code: 'Comma'`. Then a
+  small table in `scripts/live/Driver.ts` from the characters `, . ; / [ ]` and similar to their `code`
+  (`Comma`, `Period`, ...), used before the `Key${...}` rule. If this is judged too large a change,
+  the fallback is that `pressSettingsShortcut` in `tests/live/scenarios/settingsPage.ts` dispatches
+  `Comma` itself with `Input.dispatchKeyEvent`; record which was chosen in the commit. Parallel with T16.
+- [ ] **T16. Harness: a click in the settings tab (AC-9).** AC-9 clicks a card in the page through
+  `webview.executeScript`, which may be refused (spike: it worked only for some tab forms). First try it
+  on the lab with a Vivaldi page tab; if it is refused, the fallback is a CDP target for that tab:
+  `Target.getTargets`, attach to the page whose URL ends in `/vivarcdi/settings.html`, and
+  `Runtime.evaluate` and `Input.dispatchMouseEvent` there, as a method of `Driver` (`evaluateInTab(url, expression)`).
+  Red first: a test of that method with the fake CDP. The page file itself still cannot be served in the
+  lab (046 follow-up), so the result is checked on a stand-in page of the same origin. Parallel with T15.
+- [ ] **T17. The marker module (AC-29, AC-30).** Red first in `tests/modules/workspacelabel/WorkspaceLabel.test.ts`:
+  `marks the body while the workspace name is off`, `follows show_name when it changes`, with a fake
+  `BrowserPrefs` that holds a value and fires `onChanged`. Then
+  `src/modules/workspacelabel/WorkspaceLabel.ts` as in the design (marker
+  `data-vivarcdi-workspace-name="hidden"` on `body`, one `FrameTask`, removed on `stop`, one `warn` and
+  nothing else when `prefs` is unavailable). Parallel with T18.
+- [ ] **T18. The stylesheet (AC-31).** Red first in `tests/styles/workspace-label.test.ts`:
+  `hides the workspace label only under its marker` (every selector of the compiled CSS starts with
+  `body[data-vivarcdi-workspace-name="hidden"]`, targets the label of `button[data-name="WorkspaceButton"]`
+  and never the icon). Then `src/styles/workspace-label.scss` and the token in `_tokens.scss`. Parallel
+  with T17.
+- [ ] **T19. Register and prove (AC-28).** After T17 and T18, alone: register `WorkspaceLabel` in
+  `src/modules/index.ts`, enable `workspace-label` in `src/config.json` and add
+  `styles/workspace-label.css` to its `styles`. Then run the scenario of T11 on the lab (ask Tore first):
+  it must pass with the tab bar on the left. Check by eye with Tore that, with Breaking wave on, nothing
+  changes with the option `true` or `false` beyond what 076 already does. Docs line for
+  `docs/architecture.md` and the manual: the `workspace-label` module and why it exists (T9 owner).
