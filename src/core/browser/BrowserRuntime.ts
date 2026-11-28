@@ -1,4 +1,4 @@
-import type { ChromeApi, ChromeEvent, RuntimeMessageListener } from './BrowserTabs.js';
+import type { ChromeApi, ChromeEvent, RuntimeConnectListener, RuntimeMessageListener, RuntimeReplyListener } from './BrowserTabs.js';
 import type { LastErrorSource } from './ScriptRunner.js';
 
 export interface WindowInfo {
@@ -10,7 +10,8 @@ type ChromeWindows = NonNullable<ChromeApi['windows']>;
 
 export class BrowserRuntime implements LastErrorSource {
   #chrome: ChromeApi | undefined;
-  #onMessage: ChromeEvent<RuntimeMessageListener> | null;
+  #onMessage: ChromeEvent<RuntimeMessageListener | RuntimeReplyListener> | null;
+  #onConnect: ChromeEvent<RuntimeConnectListener> | null;
   #windows: ChromeWindows | null;
 
   /**
@@ -20,7 +21,9 @@ export class BrowserRuntime implements LastErrorSource {
    */
   constructor(chromeApi: ChromeApi | undefined) {
     this.#chrome = chromeApi;
-    this.#onMessage = chromeApi?.runtime?.onMessage ?? null;
+    const runtime = chromeApi?.runtime;
+    this.#onMessage = runtime?.onMessage ?? null;
+    this.#onConnect = runtime?.onConnect ?? null;
     this.#windows = chromeApi?.windows ?? null;
   }
 
@@ -29,6 +32,13 @@ export class BrowserRuntime implements LastErrorSource {
    */
   public get messagesAvailable(): boolean {
     return this.#onMessage !== null;
+  }
+
+  /**
+   * @returns Whether ports opened by other documents of the extension can be received.
+   */
+  public get connectionsAvailable(): boolean {
+    return this.#onConnect !== null;
   }
 
   /**
@@ -52,6 +62,38 @@ export class BrowserRuntime implements LastErrorSource {
     const event = this.#onMessage;
     if (event === null) {
       throw new Error('chrome.runtime.onMessage is not available');
+    }
+    event.addListener(listener);
+    return () => event.removeListener(listener);
+  }
+
+  /**
+   * Listens to messages that the listener answers through `reply`.
+   *
+   * @param listener Called with each message; it returns true when it will call `reply`.
+   * @returns A function that removes the listener.
+   * @throws {Error} When `chrome.runtime.onMessage` is missing.
+   */
+  public onRequest(listener: RuntimeReplyListener): () => void {
+    const event = this.#onMessage;
+    if (event === null) {
+      throw new Error('chrome.runtime.onMessage is not available');
+    }
+    event.addListener(listener);
+    return () => event.removeListener(listener);
+  }
+
+  /**
+   * Listens to ports opened with `chrome.runtime.connect`.
+   *
+   * @param listener Called with each new port.
+   * @returns A function that removes the listener.
+   * @throws {Error} When `chrome.runtime.onConnect` is missing.
+   */
+  public onConnect(listener: RuntimeConnectListener): () => void {
+    const event = this.#onConnect;
+    if (event === null) {
+      throw new Error('chrome.runtime.onConnect is not available');
     }
     event.addListener(listener);
     return () => event.removeListener(listener);

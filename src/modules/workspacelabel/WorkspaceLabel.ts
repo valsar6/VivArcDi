@@ -1,8 +1,9 @@
 import { Module } from '../../core/boot/Module.js';
 import type { ModuleContext, PrivateWindowPolicy } from '../../core/boot/Module.js';
 import { FrameTask } from '../../core/support/FrameTask.js';
+import { WORKSPACE_NAME_PREF } from '../../shared/spaces/WorkspaceNamePref.js';
 
-export const WORKSPACE_NAME_PREF = 'vivaldi.workspaces.button.show_name';
+export { WORKSPACE_NAME_PREF };
 
 const MARKER = 'data-vivarcdi-workspace-name';
 
