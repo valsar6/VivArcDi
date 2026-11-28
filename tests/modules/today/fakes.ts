@@ -75,6 +75,10 @@ export class TodayDocument extends DomDocument {
     return node;
   }
 
+  public createElementNS(_namespace: string, tagName: string): TodayNode {
+    return this.createElement(tagName);
+  }
+
   public panel(): DomNode | undefined {
     return this.created.findLast((node) => node.hasAttribute('data-vivarcdi-archive') && node.parentElement !== null);
   }

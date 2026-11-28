@@ -44,7 +44,7 @@ export interface ModuleContext<O extends object = RawOptions> {
   search: BrowserSearch;
   /** Visited pages, read-only; check `history.available` first. */
   history: BrowserHistory;
-  /** Vivaldi's preferences, read-only; check `prefs.available` first. */
+  /** Vivaldi's preferences, readable and, when `prefs.canSet`, writable; check `prefs.available` first. */
   prefs: BrowserPrefs;
   /** Strings that survive a restart, shared by all modules; `read` loads JSON values (spec 037). */
   storage: VersionedStorage;

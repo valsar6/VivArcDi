@@ -34,7 +34,7 @@ test('follows a renamed workspace and a new one', async () => {
   const names = new WorkspaceNames(new BrowserPrefs(api), () => (changes += 1), recordingLogger().logger);
   await names.start();
   assert.equal(names.following, true);
-  api.set(LIST, [{ ...CASETTA, name: 'Home' }, WORK]);
+  api.set({ path: LIST, value: [{ ...CASETTA, name: 'Home' }, WORK] });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(names.nameOf(String(CASETTA.id)), 'Home');
   assert.equal(names.nameOf(String(WORK.id)), 'Work');
@@ -49,7 +49,7 @@ test('reads the list again on request when changes are not announced', async () 
   const names = new WorkspaceNames(new BrowserPrefs(api), () => undefined, recordingLogger().logger);
   await names.start();
   assert.equal(names.following, false);
-  api.set(LIST, [WORK]);
+  api.set({ path: LIST, value: [WORK] });
   await names.refresh();
   assert.equal(names.nameOf(String(WORK.id)), 'Work');
   assert.equal(names.nameOf(String(CASETTA.id)), null);
@@ -83,7 +83,7 @@ test('answers the icon of a workspace as Vivaldi stores it', async () => {
   assert.equal(names.iconOf('404'), null);
   assert.equal(names.iconOf(null), null);
 
-  api.set(LIST, [{ ...CASETTA, icon: '\u2764' }]);
+  api.set({ path: LIST, value: [{ ...CASETTA, icon: '\u2764' }] });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(names.iconOf(String(CASETTA.id)), '\u2764');
   assert.equal(changes, 2);

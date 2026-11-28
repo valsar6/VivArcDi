@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-11 |
+| Amended by | [077 Archive button as an icon](../077-archive-icon/spec.md) (2026-11-28): FR-4, FR-8 and AC-12 no longer hold: the archive footer is a square icon button at any width, with no label and no footer rule in the compact stylesheet (077 FR-1, AC-6). AC-9 and AC-11 (archive part) stay true in meaning only: the icon shows, a click opens the archive, but it is left aligned and has no label. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -43,8 +44,8 @@ While the tab bar is at its minimum width:
    two sheets of paper sticking out, drawn in line style like Tore's example image. The tooltip stays
    "Archive (Cmd/Ctrl+Shift+A)" and a click opens the archive as today.
 
-In the full form too, the archive footer shows the same icon to the left of the word "Archive" (Tore,
-2026-11-11, after seeing the preview).
+Revised by [077](../077-archive-icon/spec.md): the archive footer is now an icon button without a label at
+every width, so it is no longer one of the compact rows.
 
 When the bar widens on hover, the three rows go back to their full form at once, and they shrink again
 when it narrows. With the setting off, nothing changes.

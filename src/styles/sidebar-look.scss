@@ -34,11 +34,11 @@ $tile-wrappers: '#{$strip} > #{$tile} .tab-wrapper';
     background-color: var(--vivarcdi-space) !important;
   }
 
-  #{$tab-bar} :is(.button-toolbar.newtab, .button-toolbar.toolbar-spacer-flexible) {
+  #{$tab-bar} :is(.button-toolbar.newtab, .button-toolbar.toolbar-spacer-flexible):not(body[data-vivarcdi-wave] *) {
     display: none !important;
   }
 
-  #{$tab-bar} .tabbar-nested-buttons:not(:has(.button-toolbar:not(.toolbar-spacer, .toolbar-spacer-flexible))) {
+  #{$tab-bar} .tabbar-nested-buttons:not(:has(.button-toolbar:not(.toolbar-spacer, .toolbar-spacer-flexible))):not(body[data-vivarcdi-wave] *) {
     display: none !important;
   }
 

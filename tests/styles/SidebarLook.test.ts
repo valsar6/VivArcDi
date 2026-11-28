@@ -65,7 +65,7 @@ test('the gradient shows behind the panel bar', () => {
 });
 
 test('hides the flexible spacer of the tab bar', () => {
-  assert.match(compiled(), /\.button-toolbar\.toolbar-spacer-flexible\)\s*\{\s*display: none !important;/);
+  assert.match(compiled(), /\.button-toolbar\.toolbar-spacer-flexible\)(:not\(body\[data-vivarcdi-wave\] \*\))?\s*\{\s*display: none !important;/);
 });
 
 test('tile icons are 20 px', () => {
@@ -74,7 +74,7 @@ test('tile icons are 20 px', () => {
 });
 
 test('hides the tab bar buttons that only hold spacers', () => {
-  assert.match(compiled(), /\.tabbar-nested-buttons:not\(:has\(\.button-toolbar:not\(\.toolbar-spacer, \.toolbar-spacer-flexible\)\)\)\s*\{\s*display: none !important;/);
+  assert.match(compiled(), /\.tabbar-nested-buttons:not\(:has\(\.button-toolbar:not\(\.toolbar-spacer, \.toolbar-spacer-flexible\)\)\)(:not\(body\[data-vivarcdi-wave\] \*\))?\s*\{\s*display: none !important;/);
 });
 
 test('the space name and the rows below keep the row spacing', () => {

@@ -136,7 +136,7 @@ test('follows a renamed workspace', async (t) => {
   const api = twoWorkspaces();
   const { dom, module, context } = setup(TABS(), { api });
   await module.start(context);
-  api.set(LIST, [{ ...CASETTA, name: 'Home', icon: '★' }, WORK]);
+  api.set({ path: LIST, value: [{ ...CASETTA, name: 'Home', icon: '★' }, WORK] });
   await settle();
   assert.deepEqual(partsOf(dom), ['', '★', 'Home']);
   module.stop();

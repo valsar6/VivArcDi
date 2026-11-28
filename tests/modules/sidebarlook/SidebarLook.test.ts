@@ -191,10 +191,10 @@ test('follows a change of the theme and falls back to the option for another the
   const look = new SidebarLook();
   await look.start(context);
   assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'arcgreen');
-  prefsApi.set(THEME_KEY, 'vivarcdi-dark');
+  prefsApi.set({ path: THEME_KEY, value: 'vivarcdi-dark' });
   await settle();
   assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'arcdark');
-  prefsApi.set(THEME_KEY, 'Vivaldi1');
+  prefsApi.set({ path: THEME_KEY, value: 'Vivaldi1' });
   await settle();
   assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'sky');
   look.stop();
