@@ -123,6 +123,10 @@
     "workspace-label": {
       "enabled": true
     },
+    "settings-page": {
+      "enabled": true,
+      "shortcut": "Mod+Alt+,"
+    },
     "workspace-sync": {
       "enabled": true,
       "folder": "VivArcDi Sync",
