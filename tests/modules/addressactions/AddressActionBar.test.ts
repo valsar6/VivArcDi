@@ -2,21 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { immediateFrames } from '../folders/fakes.js';
 import { CopyDocument, asDocument } from '../copyurl/fakes.js';
-import { AddressElement, action, buttonsOf, groupsOf, idsOf, isDisabled, loadSource, watched } from './fakes.js';
-import type { AddressActionShape, BarShape, BarSource } from './fakes.js';
+import { AddressActionBar } from '../../../src/modules/addressactions/AddressActionBar.js';
+import type { AddressAction } from '../../../src/modules/addressactions/AddressAction.js';
+import { AddressElement, action, buttonsOf, groupsOf, idsOf, isDisabled, watched } from './fakes.js';
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 interface Started {
-  bar: BarShape;
+  bar: AddressActionBar;
   field: { change: () => void };
-  actions: readonly AddressActionShape[];
+  actions: readonly AddressAction[];
   box: () => AddressElement;
   replaceBox: (next: AddressElement) => void;
 }
 
-async function started(actions: readonly AddressActionShape[] = [action('copyLink'), action('siteControls')]): Promise<Started> {
-  const { AddressActionBar } = await loadSource<BarSource>('modules/addressactions/AddressActionBar');
+function started(actions: readonly AddressAction[] = [action('copyLink'), action('siteControls')]): Started {
   const document = new CopyDocument();
   const root = new AddressElement('div');
   let box = new AddressElement('div');
@@ -41,8 +41,8 @@ async function started(actions: readonly AddressActionShape[] = [action('copyLin
   };
 }
 
-test('address buttons are drawn at the right of the field', async () => {
-  const { bar, box } = await started();
+test('address buttons are drawn at the right of the field', () => {
+  const { bar, box } = started();
   const [group] = groupsOf(box());
   assert.ok(group);
   assert.equal(groupsOf(box()).length, 1);
@@ -54,7 +54,7 @@ test('address buttons are drawn at the right of the field', async () => {
 });
 
 test('address buttons come back after a re-render', async () => {
-  const { bar, field, box, replaceBox } = await started();
+  const { bar, field, box, replaceBox } = started();
   box().children = [];
   field.change();
   await settle();
@@ -70,8 +70,8 @@ test('address buttons come back after a re-render', async () => {
   bar.stop();
 });
 
-test('address buttons are disabled without an address', async () => {
-  const { bar, box } = await started();
+test('address buttons are disabled without an address', () => {
+  const { bar, box } = started();
   const before = buttonsOf(box());
   bar.setAddressAvailable(false);
   const disabled = buttonsOf(box());
@@ -84,8 +84,8 @@ test('address buttons are disabled without an address', async () => {
   bar.stop();
 });
 
-test('address buttons are labelled and keyboard reachable', async () => {
-  const { bar, box, actions } = await started();
+test('address buttons are labelled and keyboard reachable', () => {
+  const { bar, box, actions } = started();
   const buttons = buttonsOf(box());
   assert.equal(buttons.length, actions.length);
   buttons.forEach((button, index) => {

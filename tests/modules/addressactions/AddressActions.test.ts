@@ -5,8 +5,10 @@ import type { ModuleContext } from '../../../src/core/boot/Module.js';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
 import { CopyDocument, FakeClipboard } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { AddressElement, AddressTabs, DEFAULT_OPTIONS, PointerFakes, SITE_INFO_MISSING, buttonsOf, idsOf, loadSource } from './fakes.js';
-import type { AddressOptionValues, ModuleShape, ModuleSource } from './fakes.js';
+import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
+import type { AddressActionsOptions } from '../../../src/modules/addressactions/AddressActionsOptions.js';
+import { AddressElement, AddressTabs, PointerFakes, SITE_INFO_MISSING, buttonsOf, idsOf } from './fakes.js';
 
 class FakeObserver {
   public observe(): void {}
@@ -36,7 +38,7 @@ const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolv
 const URL = 'https://active.example/';
 
 interface Setup {
-  context: ModuleContext<AddressOptionValues>;
+  context: ModuleContext<AddressActionsOptions>;
   box: AddressElement;
   native: AddressElement;
   tabs: AddressTabs;
@@ -45,7 +47,7 @@ interface Setup {
   touched: string[];
 }
 
-function setUp(options: Partial<AddressOptionValues> = {}, withNative = true): Setup {
+function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true): Setup {
   const box = new AddressElement('div');
   const native = new AddressElement('button');
   const clipboard = new FakeClipboard();
@@ -63,15 +65,14 @@ function setUp(options: Partial<AddressOptionValues> = {}, withNative = true): S
     document,
     selectors,
     logger: new Logger('test', sink),
-    options: { ...DEFAULT_OPTIONS, ...options },
+    options: { ...ADDRESS_ACTIONS_OPTIONS.defaults, ...options },
     tabs,
     storage,
-  } as unknown as ModuleContext<AddressOptionValues>;
+  } as unknown as ModuleContext<AddressActionsOptions>;
   return { context, box, native, tabs, clipboard, sink, touched };
 }
 
-async function started(options: Partial<AddressOptionValues> = {}, withNative = true): Promise<Setup & { module: ModuleShape }> {
-  const { AddressActions } = await loadSource<ModuleSource>('modules/addressactions/AddressActions');
+async function started(options: Partial<AddressActionsOptions> = {}, withNative = true): Promise<Setup & { module: AddressActions }> {
   const setup = setUp(options, withNative);
   const module = new AddressActions();
   await module.start(setup.context);

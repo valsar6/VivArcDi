@@ -1,0 +1,58 @@
+@use 'tokens' as *;
+
+#{$root} #{$address-group} {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: $address-gap;
+
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: $address-button-size;
+    height: $address-button-size;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: $address-radius;
+    background: transparent;
+    color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-rest-tint, transparent);
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+
+    &:hover {
+      background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-hover-tint, transparent);
+      color: var(--colorFg, #{$ink-fallback});
+    }
+
+    &:focus-visible {
+      outline: $address-outline-width solid var(--colorHighlightBg, #{$accent-fallback});
+      outline-offset: 0;
+      color: var(--colorFg, #{$ink-fallback});
+    }
+
+    &:disabled {
+      opacity: $address-disabled-opacity;
+      pointer-events: none;
+    }
+
+    svg {
+      width: $address-icon-size;
+      height: $address-icon-size;
+      pointer-events: none;
+    }
+  }
+}
+
+#{$root} #{$address-site-info} {
+  flex: none;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}

@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { COPIED_TEXT, FAILED_TEXT } from '../../../src/modules/copyurl/CopyUrl.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { loadSource } from './fakes.js';
-import type { AddressActionShape, CopyLinkSource, ToastSink, UrlSource } from './fakes.js';
+import { CopyLinkAction } from '../../../src/modules/addressactions/CopyLinkAction.js';
 
 const URL = 'https://active.example/page';
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-class FakeCopier implements UrlSource {
+class FakeCopier {
   public calls = 0;
   public failure: Error | null = null;
 
@@ -22,7 +21,7 @@ class FakeCopier implements UrlSource {
   }
 }
 
-class FakeToast implements ToastSink {
+class FakeToast {
   public shown: string[] = [];
 
   public show(text: string): void {
@@ -31,14 +30,13 @@ class FakeToast implements ToastSink {
 }
 
 interface Built {
-  action: AddressActionShape;
+  action: CopyLinkAction;
   copier: FakeCopier;
   toast: FakeToast;
   sink: SilentSink;
 }
 
-async function built(): Promise<Built> {
-  const { CopyLinkAction } = await loadSource<CopyLinkSource>('modules/addressactions/CopyLinkAction');
+function built(): Built {
   const copier = new FakeCopier();
   const toast = new FakeToast();
   const sink = new SilentSink();
@@ -47,7 +45,7 @@ async function built(): Promise<Built> {
 }
 
 test('copy button copies the active address and confirms', async () => {
-  const { action, copier, toast, sink } = await built();
+  const { action, copier, toast, sink } = built();
   assert.equal(action.id, 'copyLink');
   assert.equal(action.label, 'Copy link');
   assert.equal(action.needsAddress, true);
@@ -59,7 +57,7 @@ test('copy button copies the active address and confirms', async () => {
 });
 
 test('copy button reports a failure', async () => {
-  const { action, copier, toast, sink } = await built();
+  const { action, copier, toast, sink } = built();
   const failure = new Error('Document is not focused');
   copier.failure = failure;
   await action.run();
