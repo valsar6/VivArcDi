@@ -14,8 +14,8 @@ test('calls the listener only for the preference it follows', () => {
   const prefs = new BrowserPrefs(api);
   let calls = 0;
   const stop = prefs.onChange('vivaldi.workspaces.list', () => (calls += 1));
-  api.set('other.pref', 1);
-  api.set('vivaldi.workspaces.list', []);
+  api.set({ path: 'other.pref', value: 1 });
+  api.set({ path: 'vivaldi.workspaces.list', value: [] });
   assert.equal(calls, 1);
   stop();
   assert.equal(api.listeners.size, 0);

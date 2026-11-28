@@ -23,8 +23,8 @@ export class FakePrefsApi implements PrefsApi {
     callback({ ...(this.values.has(key) ? { value: this.values.get(key) } : {}), defaultValue: [], store: 1 } as { value?: unknown });
   }
 
-  public set(key: string, value: unknown): void {
-    this.values.set(key, value);
-    this.listeners.forEach((listener) => listener(key, value));
+  public set({ path, value }: { path: string; value: unknown }): void {
+    this.values.set(path, value);
+    this.listeners.forEach((listener) => listener(path, value));
   }
 }
