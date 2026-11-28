@@ -1,4 +1,5 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
+import { pageTabs } from './cdp/PageTabs.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
@@ -115,7 +116,7 @@ export class LiveRun {
     await new PayloadInjector(cdp).inject(payload.url);
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;
-    return { session: { driver: new Driver(cdp, catalog.selectors), console }, catalog };
+    return { session: { driver: new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint)), console }, catalog };
   }
 
   async #runCheck(check: Check, session: Session): Promise<void> {

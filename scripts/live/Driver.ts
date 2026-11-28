@@ -12,20 +12,46 @@ const MODIFIER_BITS: Record<Modifier, number> = { Alt: 1, Control: 2, Meta: 4, S
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const DRAG_STEPS = 8;
+const PUNCTUATION_CODES: Readonly<Record<string, string>> = {
+  ',': 'Comma',
+  '.': 'Period',
+  ';': 'Semicolon',
+  '/': 'Slash',
+  '[': 'BracketLeft',
+  ']': 'BracketRight',
+  '\\': 'Backslash',
+  "'": 'Quote',
+  '`': 'Backquote',
+  '-': 'Minus',
+  '=': 'Equal',
+};
+
+export interface TabTargets {
+  /**
+   * @param urlSuffix The end of the address of a tab, such as `/vivarcdi/settings.html`.
+   * @returns A connection to the target of that tab, which the caller closes.
+   */
+  connect(urlSuffix: string): Promise<CdpConnection>;
+}
+
+const NO_TABS: TabTargets = { connect: () => Promise.reject(new Error('No tab targets are available to this driver')) };
 
 export class Driver {
   #cdp: CdpConnection;
   #selectors: Readonly<Record<string, string>>;
+  #tabs: TabTargets;
 
   /**
    * The API scenarios use to act on window.html; it hides the protocol.
    *
    * @param cdp Connection to window.html.
    * @param selectors The selector catalog of the running Vivaldi version.
+   * @param tabs Opens the debugging target of a page tab, for the scenarios that act inside one.
    */
-  constructor(cdp: CdpConnection, selectors: Record<string, string>) {
+  constructor(cdp: CdpConnection, selectors: Record<string, string>, tabs: TabTargets = NO_TABS) {
     this.#cdp = cdp;
     this.#selectors = selectors;
+    this.#tabs = tabs;
   }
 
   /**
@@ -49,12 +75,51 @@ export class Driver {
    * @throws {Error} When the expression throws.
    */
   public async evaluate<T>(expression: string): Promise<T> {
-    const reply = await this.#cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    const thrown = reply['exceptionDetails'] as { exception?: { description?: string }; text?: string } | undefined;
-    if (thrown !== undefined) {
-      throw new Error(thrown.exception?.description ?? thrown.text ?? 'The expression threw');
+    return Driver.#evaluateOn<T>(this.#cdp, expression);
+  }
+
+  /**
+   * Evaluates an expression inside a page tab, for example the VivArcDi settings page, through the
+   * debugging target of that tab; `webview.executeScript` may be refused there.
+   *
+   * @param urlSuffix The end of the address of the tab, such as `/vivarcdi/settings.html`.
+   * @param expression JavaScript source.
+   * @returns The value, copied as JSON.
+   * @throws {Error} When the tab has no target or the expression throws.
+   */
+  public async evaluateInTab<T>(urlSuffix: string, expression: string): Promise<T> {
+    const tab = await this.#tabs.connect(urlSuffix);
+    try {
+      return await Driver.#evaluateOn<T>(tab, expression);
+    } finally {
+      tab.close();
     }
-    return (reply['result'] as { value?: T } | undefined)?.value as T;
+  }
+
+  /**
+   * Clicks the centre of an element inside a page tab with the left mouse button.
+   *
+   * @param urlSuffix The end of the address of the tab.
+   * @param css CSS selector inside that page.
+   * @throws {Error} When the tab has no target or nothing matches.
+   */
+  public async clickInTab(urlSuffix: string, css: string): Promise<void> {
+    const tab = await this.#tabs.connect(urlSuffix);
+    try {
+      const point = await Driver.#evaluateOn<Point | null>(
+        tab,
+        `(() => { const box = document.querySelector(${JSON.stringify(css)})?.getBoundingClientRect();
+          return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`,
+      );
+      if (point === null) {
+        throw new Error(`Nothing matches ${css} in the tab ${urlSuffix}`);
+      }
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+        await tab.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+      }
+    } finally {
+      tab.close();
+    }
   }
 
   /**
@@ -145,7 +210,7 @@ export class Driver {
    */
   public async press(key: string, modifiers: Modifier[] = []): Promise<void> {
     const bits = modifiers.reduce((sum, modifier) => sum | MODIFIER_BITS[modifier], 0);
-    const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
+    const code = PUNCTUATION_CODES[key] ?? (key.length === 1 ? `Key${key.toUpperCase()}` : key);
     await this.#cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers: bits });
     await this.#cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers: bits });
   }
@@ -177,6 +242,15 @@ export class Driver {
   public async screenshot(): Promise<Buffer> {
     const { data } = await this.#cdp.send('Page.captureScreenshot', { format: 'png' });
     return Buffer.from(String(data), 'base64');
+  }
+
+  static async #evaluateOn<T>(cdp: CdpConnection, expression: string): Promise<T> {
+    const reply = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    const thrown = reply['exceptionDetails'] as { exception?: { description?: string }; text?: string } | undefined;
+    if (thrown !== undefined) {
+      throw new Error(thrown.exception?.description ?? thrown.text ?? 'The expression threw');
+    }
+    return (reply['result'] as { value?: T } | undefined)?.value as T;
   }
 
   async #mouse(type: string, point: Point): Promise<CdpParams> {
