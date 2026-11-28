@@ -21,6 +21,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
   #toast: Toast | null = null;
   #task: FrameTask | null = null;
   #unwatch: (() => void) | null = null;
+  #unwatchTabs: (() => void) | null = null;
 
   /**
    * Draws the copy link and site controls buttons at the right of the address field of the tab bar.
@@ -35,12 +36,13 @@ export class AddressActions extends Module<AddressActionsOptions> {
       logger.warn('chrome.tabs is missing: the address buttons are off');
       return;
     }
-    if (!options.copyLink && !options.siteControls) {
+    if (!options.copyLink && !options.siteControls && !options.extensionShortcut) {
       return;
     }
     const root = document.querySelector(selectors.get('browser')) ?? document.body;
     const toast = new Toast({ document, parent: root, durationMs: options.toastMs });
     const set = new AddressActionSet(context, toast);
+    await set.refresh();
     const bar = new AddressActionBar({
       document,
       parent: (): Element | null => document.querySelector(selectors.get('addressFieldBox')),
@@ -49,8 +51,9 @@ export class AddressActions extends Module<AddressActionsOptions> {
     });
     this.#bar = bar;
     this.#toast = toast;
-    this.#task = new FrameTask(() => this.#redraw(set.current()));
+    this.#task = new FrameTask(() => void this.#refresh(set));
     this.#unwatch = watchSubtree()(root, () => this.#task?.request());
+    this.#unwatchTabs = this.#followTabs(tabs, set);
     this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
     bar.start();
     await this.#state.start();
@@ -61,15 +64,30 @@ export class AddressActions extends Module<AddressActionsOptions> {
    */
   public override stop(): void {
     this.#unwatch?.();
+    this.#unwatchTabs?.();
     this.#task?.cancel();
     this.#state?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
     this.#unwatch = null;
+    this.#unwatchTabs = null;
     this.#task = null;
     this.#state = null;
     this.#bar = null;
     this.#toast = null;
+  }
+
+  #followTabs(tabs: ModuleContext<AddressActionsOptions>['tabs'], set: AddressActionSet): () => void {
+    try {
+      return tabs.onActivated(() => void this.#refresh(set));
+    } catch {
+      return () => undefined;
+    }
+  }
+
+  async #refresh(set: AddressActionSet): Promise<void> {
+    await set.refresh();
+    this.#redraw(set.current());
   }
 
   #redraw(actions: readonly AddressAction[]): void {

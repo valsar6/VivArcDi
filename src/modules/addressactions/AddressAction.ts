@@ -9,5 +9,7 @@ export interface AddressAction {
   readonly icon: string;
   /** True when the button cannot work while the active tab has no address. */
   readonly needsAddress: boolean;
+  /** Extra attributes of the button. */
+  readonly attributes?: Readonly<Record<string, string>>;
   run(): Promise<void> | void;
 }

@@ -19,6 +19,7 @@ export class AddressButton {
     this.#element.setAttribute('aria-label', action.label);
     this.#element.setAttribute('title', action.label);
     this.#element.setAttribute(ACTION_ATTRIBUTE, action.id);
+    Object.entries(action.attributes ?? {}).forEach(([name, value]) => this.#element.setAttribute(name, value));
     this.#element.innerHTML = action.icon;
     this.#element.addEventListener('click', () => void action.run());
   }

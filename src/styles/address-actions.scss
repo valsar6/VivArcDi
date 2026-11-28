@@ -39,10 +39,15 @@
       pointer-events: none;
     }
 
-    svg {
+    svg,
+    img {
       width: $address-icon-size;
       height: $address-icon-size;
       pointer-events: none;
+    }
+
+    img {
+      object-fit: contain;
     }
   }
 }

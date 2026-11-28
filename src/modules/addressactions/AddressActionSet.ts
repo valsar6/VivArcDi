@@ -4,14 +4,22 @@ import { UrlCopier } from '../../shared/clipboard/UrlCopier.js';
 import type { AddressAction } from './AddressAction.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { CopyLinkAction } from './CopyLinkAction.js';
+import { ExtensionChoice } from './ExtensionChoice.js';
+import { ExtensionShortcutAction, extensionButtonMissing } from './ExtensionShortcutAction.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
 
 export const SITE_INFO_MISSING = 'the site info button was not found: the site controls button is off';
+
+export const EXTENSION_API_MISSING = 'the extension API is missing: the extension shortcut is off';
 
 export class AddressActionSet {
   #copyLink: AddressAction | null;
   #siteControls: AddressAction | null;
   #find: () => HTMLElement | null;
+  #context: ModuleContext<AddressActionsOptions>;
+  #extension: AddressAction | null = null;
+  #private: boolean | null = null;
+  #warned = '';
 
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
@@ -20,7 +28,9 @@ export class AddressActionSet {
    * @param context What the module may use.
    * @param toast Confirms a copy.
    */
-  constructor({ document, selectors, tabs, logger, options }: ModuleContext<AddressActionsOptions>, toast: Toast) {
+  constructor(context: ModuleContext<AddressActionsOptions>, toast: Toast) {
+    const { document, selectors, tabs, logger, options } = context;
+    this.#context = context;
     this.#find = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('siteInfoButton'));
     const clipboard = document.defaultView?.navigator.clipboard;
     this.#copyLink = options.copyLink ? new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger) : null;
@@ -31,10 +41,79 @@ export class AddressActionSet {
   }
 
   /**
+   * Asks again which extension the shortcut shows: the list and the toolbar can change. Draws
+   * nothing in a private window, without the extension API, without a usable extension or without
+   * its native toolbar button, and warns once for each reason that is worth a warning.
+   *
+   * @returns Resolves when the shortcut is up to date; never rejects.
+   */
+  public async refresh(): Promise<void> {
+    this.#extension = await this.#buildExtension();
+  }
+
+  /**
    * @returns The actions to draw now, in order.
    */
   public current(): AddressAction[] {
     const site = this.#find() === null ? null : this.#siteControls;
-    return [this.#copyLink, site].filter((action) => action !== null);
+    return [this.#extension, this.#copyLink, site].filter((action) => action !== null);
+  }
+
+  async #buildExtension(): Promise<AddressAction | null> {
+    const { options, extensions, logger } = this.#context;
+    if (!options.extensionShortcut) {
+      return null;
+    }
+    try {
+      if (await this.#inPrivateWindow()) {
+        return null;
+      }
+      if (!extensions.available()) {
+        this.#warnOnce(EXTENSION_API_MISSING);
+        return null;
+      }
+      const chosen = ExtensionChoice.pick(await extensions.toolbarExtensions(), options.extensionId);
+      if (chosen === null) {
+        return null;
+      }
+      if (this.#nativeButton(chosen.id) === null) {
+        this.#warnOnce(extensionButtonMissing(chosen.id));
+        return null;
+      }
+      this.#warned = '';
+      return new ExtensionShortcutAction(chosen, extensions, (id) => this.#nativeButton(id), () => this.#windowId(), logger);
+    } catch (error) {
+      logger.error('Could not read the extensions of the toolbar', error);
+      return null;
+    }
+  }
+
+  async #inPrivateWindow(): Promise<boolean> {
+    const { windows } = this.#context;
+    if (this.#private === null) {
+      this.#private = !windows.available || (await windows.current()).incognito !== false;
+    }
+    return this.#private;
+  }
+
+  async #windowId(): Promise<number> {
+    const { id } = await this.#context.windows.current();
+    if (id === undefined) {
+      throw new Error('The current window has no id');
+    }
+    return id;
+  }
+
+  #nativeButton(id: string): HTMLElement | null {
+    const { document, selectors } = this.#context;
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>(selectors.get('extensionButtons')));
+    return buttons.find((button) => button.dataset['name'] === id) ?? null;
+  }
+
+  #warnOnce(message: string): void {
+    if (this.#warned !== message) {
+      this.#warned = message;
+      this.#context.logger.warn(message);
+    }
   }
 }
