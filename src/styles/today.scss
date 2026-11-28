@@ -216,39 +216,42 @@ $clear-max-width: 60px;
 #{$root} #{$archive-footer} {
   flex: none;
   box-sizing: border-box;
-  width: 100%;
-  padding: $gap * 0.5 $gap;
+  align-self: flex-start;
+  width: fit-content;
+  margin-inline-start: $gap;
+  padding-block: $gap * 0.5;
 
   button {
     display: flex;
     align-items: center;
-    gap: $gap;
+    justify-content: center;
     box-sizing: border-box;
-    width: 100%;
-    padding: 4px $gap;
+    width: $archive-button-size;
+    height: $archive-button-size;
+    padding: 0;
     border: 0;
     border-radius: var(--vivarcdi-radius);
     background: transparent;
     color: var(--colorFg, inherit);
-    font: inherit;
-    font-size: 12px;
-    text-align: start;
     opacity: 0.7;
     cursor: pointer;
     transition: background-color var(--vivarcdi-transition), opacity var(--vivarcdi-transition);
 
-    &::before {
-      content: '';
+    svg {
       flex: none;
       width: $archive-icon-size;
       height: $archive-icon-size;
-      background-color: currentcolor;
-      mask: $archive-glyph center / contain no-repeat;
     }
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background-color: color-mix(in srgb, var(--colorFg, #fff) #{$folders-tint-hover}, transparent);
       opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--colorHighlightBg, currentcolor);
+      outline-offset: -2px;
     }
   }
 }

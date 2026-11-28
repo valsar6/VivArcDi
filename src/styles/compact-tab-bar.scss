@@ -38,15 +38,4 @@
       font-size: 0;
     }
   }
-
-  #{$archive-footer} {
-    padding-inline: 0;
-
-    button {
-      justify-content: center;
-      gap: 0;
-      padding-inline: 0;
-      font-size: 0;
-    }
-  }
 }
