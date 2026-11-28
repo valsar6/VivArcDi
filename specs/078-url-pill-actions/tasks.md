@@ -6,10 +6,10 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
-Branch `features/address-actions`, with a minor version change. Parts A and B only; part C has its own
-tasks after the spike of Q-2. Tore asked for test-first work: the red tests and scenarios come first,
+Branch `features/address-actions`, with a minor version change. Parts A and B first; part C (T13 to T19) follows the spike of Q-2, which proved it feasible. Tore asked for test-first work: the red tests and scenarios come first,
 each later task ends green on its own tests. Priority of Tore (Q-1): site controls first, then the
-extension shortcut, then copy link; so T5 builds the site controls and T6 the copy link.
+extension shortcut, then copy link; so T5 builds the site controls, part C (T13 to T19) comes next and
+T6 the copy link can run after T5 in parallel with it.
 
 Order and parallel work: T1 and T2 touch different files and run in parallel, each in its own
 `vivarcdi-implementer` worktree from the same base commit. T3 and T4 run in parallel after T2 (own
@@ -58,9 +58,7 @@ one at a time. T11 and T12 are owned by the lead.
 - [ ] **T9. Tore looks at the icons.** A screenshot of the three icons (the extension one drawn as a
   placeholder bolt) in the light and the dark theme goes to Tore for the approval of Q-3; his remarks go
   back into `AddressIcons.ts` and `address-actions.scss`.
-- [ ] **T10. Part C.** Not started. After the spike of Q-2 records its result in the spec: write the
-  part C design and tasks, then build `ExtensionShortcutAction` (AC-15 to AC-17). If the spike says no,
-  AC-15 to AC-17 move to a spec of their own.
+- [ ] **T10. Part C.** Moved to T13 to T19 below.
 - [ ] **T11. Docs, version, check.** Lead only. `docs/architecture.md`: the module, the selectors and
   the move of `UrlCopier`; the README row to `Implemented` after T12 (part C aside). Read
   `package.json` and `installer/vivarcdi/__init__.py` on `origin/main` right before, bump the minor
@@ -73,3 +71,43 @@ one at a time. T11 and T12 are owned by the lead.
   aprire i controlli del sito e vedere dove cade il popup; scrivere un indirizzo lungo e controllare che
   il campo non cambi misura; Tab e Invio sui pulsanti. When Tore reports it green, the spec becomes
   `Implemented`.
+
+## Part C: extension shortcut
+
+Order: T13 (harness option, with its tests) runs alone and first, from the base commit. T14 and T15 run
+in parallel after T13 (own worktrees, same base commit). T16 needs T14; T17 needs T15 and T16; T18 and
+T19 run one at a time. Part C starts after T5 is merged (it needs the bar). T11 and T12 stay with the
+lead and cover part C as well.
+
+- [ ] **T13. Harness option `--extension <dir>` (test-first).** A small permanent option of
+  `npm run live`: `--extension <dir>` (repeatable) adds `--load-extension=<dir>` to the flags of the lab
+  Vivaldi (`VivaldiProcess.flags(profile, extra)` already takes extra flags; `cli.ts` `options` and
+  `launch` pass them, in the sandbox retry too). Tests first, in `tests/live/VivaldiProcess.test.ts` and
+  a new `tests/live/LiveOptions.test.ts` (the option is parsed out of `cli.ts` into a small
+  `scripts/live/LiveOptions.ts` so it can be tested): one `--load-extension` flag per directory, joined
+  with a comma as Chromium expects; no flag without the option; the retry with `--no-sandbox` keeps it;
+  a missing directory is a clear error before Vivaldi starts. Update `specs/046-live-verification`
+  with one line only if the lead agrees. Done when these tests pass and `make check` is green.
+- [ ] **T14. Fixture extension and live scenario (red).** `tests/live/fixtures/extension/` (an MV3
+  `manifest.json` with an action without a popup, `background.js` whose `chrome.action.onClicked`
+  sets the badge text to the click count and calls `chrome.action.setPopup` to `popup.html`, and
+  `popup.html` that shows a marker) and `tests/live/scenarios/extension-shortcut-opens-the-extension-action.live.ts`,
+  `spec: '078'`, named exactly as AC-17. Fails (no shortcut yet). Done when `make check` passes.
+- [ ] **T15. Unit tests (red).** In `tests/modules/addressactions/` and `tests/core/browser/`: `extension
+  shortcut runs the chosen action`, `extension shortcut is not drawn without the extension API`,
+  `extension shortcut shows the first visible extension`, `extension shortcut falls back to the
+  extension action only without a popup`, `extension shortcut is not drawn in a private window`, plus the
+  `BrowserExtensions` tests, with the fakes of the design. Done when each fails for the right reason.
+- [ ] **T16. `BrowserExtensions` and the selector.** `src/core/browser/BrowserExtensions.ts`, its place in
+  `ModuleContext` and in the boot code that builds it, and `extensionButtons` in
+  `src/selectors/8.1.json`. Green: the `BrowserExtensions` tests.
+- [ ] **T17. The shortcut.** `ExtensionChoice`, `ExtensionShortcutAction`, `AddressActionBar.replaceActions`,
+  the options `extensionShortcut` and `extensionId` in `AddressActionsOptions.ts` and `src/config.json`,
+  the wiring in `AddressActions.start` (private window, API, native button, redraw on `onActivated`),
+  and the `img` rule in `address-actions.scss`. Green: the five tests of T15 and the style tests.
+- [ ] **T18. Run the scenario.** With Tore's agreement, `npm run live -- --extension
+  tests/live/fixtures/extension` (and `078`) on a lab profile: `extension shortcut opens the extension
+  action` turns green, or the design returns to its Risks (Vivaldi listens to other events).
+- [ ] **T19. Note for another spec.** Not built here: one line in the PR description that
+  `vivaldi.address_bar.show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
+  page, so the QR button is for a spec of its own (Q-4).
