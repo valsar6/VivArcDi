@@ -105,7 +105,7 @@ $narrow-tab-bar: '#tabs-tabbar-container.narrow';
 $chevron-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.47 10.47 8 5.94l4.53 4.53-1.06 1.06L8 8.06l-3.47 3.47z'/%3E%3C/svg%3E");
 $chevron-size: 10px;
 $chevron-gap: 2px;
-$archive-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5V1.75h3.25l2 2V6.5'/%3E%3Cpath d='M4.25 6.5V3.75h3.25l1.5 1.5V6.5'/%3E%3Cpath d='M3.5 6.5h9l1.75 2.25v5.5H1.75v-5.5z'/%3E%3Cpath d='M1.75 8.75h12.5'/%3E%3Cpath d='M6.5 11.25h3'/%3E%3C/svg%3E");
+$archive-button-size: 28px;
 $archive-icon-size: 18px;
 $look: '#browser[data-vivarcdi-look]';
 $strip: '#tabs-container .tab-strip';
