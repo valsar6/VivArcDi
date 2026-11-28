@@ -86,3 +86,24 @@ test('harness refuses a directory that holds a profile', async () => {
   await assert.rejects(ProfileDirectory.at(join(userRoot, 'Lab'), fixture, [userRoot]), /belongs to a Vivaldi profile/);
   assert.equal(readFileSync(join(withPreferences, 'Default', 'Preferences'), 'utf8'), '{}');
 });
+
+test('passes the extra flags of the launch to Vivaldi', async () => {
+  const profile = await labProfile();
+  let args: string[] = [];
+
+  await VivaldiProcess.start(
+    '/lab/Vivaldi',
+    profile.path,
+    (_command, given) => {
+      args = given;
+      writeFileSync(join(profile.path, 'DevToolsActivePort'), `${PORT}\n`);
+      return new FakeChild();
+    },
+    ['--no-sandbox', '--load-extension=/a,/b'],
+  );
+
+  assert.ok(args.includes('--no-sandbox'));
+  assert.ok(args.includes('--load-extension=/a,/b'));
+  assert.equal(VivaldiProcess.flags(profile.path).some((flag) => flag.startsWith('--load-extension')), false);
+  await profile.remove();
+});

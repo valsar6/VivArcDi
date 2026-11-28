@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Logger } from '../../../src/core/support/Logger.js';
+import type { ModuleContext } from '../../../src/core/boot/Module.js';
+import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
+import { CopyDocument, FakeClipboard } from '../copyurl/fakes.js';
+import { SilentSink } from '../../loader/fakes.js';
+import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
+import type { AddressActionsOptions } from '../../../src/modules/addressactions/AddressActionsOptions.js';
+import {
+  AddressElement,
+  AddressTabs,
+  EXTENSION_API_MISSING,
+  ExtensionButton,
+  ExtensionDocument,
+  FakeExtensions,
+  PointerFakes,
+  SITE_INFO_MISSING,
+  buttonsOf,
+  extensionButtonMissing,
+  idsOf,
+  toolbarExtension,
+} from './fakes.js';
+
+class FakeObserver {
+  public observe(): void {}
+
+  public disconnect(): void {}
+}
+
+const pointers = new PointerFakes();
+let savedObserver: unknown;
+
+beforeEach(() => {
+  savedObserver = Reflect.get(globalThis, 'MutationObserver');
+  Object.assign(globalThis, { MutationObserver: FakeObserver });
+  pointers.install();
+});
+
+afterEach(() => {
+  Object.assign(globalThis, { MutationObserver: savedObserver });
+  pointers.restore();
+});
+
+const selectors = new SelectorCatalog(
+  {
+    browser: '#browser',
+    addressFieldBox: '#address-box',
+    siteInfoButton: '#site-info',
+    extensionButtons: '.toolbar-extensions button',
+  },
+  'test',
+);
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+const URL = 'https://active.example/';
+
+interface Setup {
+  context: ModuleContext<AddressActionsOptions>;
+  box: AddressElement;
+  native: AddressElement;
+  tabs: AddressTabs;
+  clipboard: FakeClipboard;
+  sink: SilentSink;
+  touched: string[];
+}
+
+function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true): Setup {
+  const box = new AddressElement('div');
+  const native = new AddressElement('button');
+  const clipboard = new FakeClipboard();
+  const elements: Record<string, AddressElement> = { '#browser': new AddressElement('div'), '#address-box': box };
+  if (withNative) {
+    elements['#site-info'] = native;
+  }
+  const document = new CopyDocument(elements, clipboard);
+  const active = { id: 2, active: true, currentWindow: true, url: URL };
+  const tabs = new AddressTabs([active]);
+  const sink = new SilentSink();
+  const touched: string[] = [];
+  const storage = new Proxy({}, { get: (_target, key): undefined => void touched.push(String(key)) });
+  const context = {
+    document,
+    selectors,
+    logger: new Logger('test', sink),
+    options: { ...ADDRESS_ACTIONS_OPTIONS.defaults, extensionShortcut: false, ...options },
+    tabs,
+    storage,
+  } as unknown as ModuleContext<AddressActionsOptions>;
+  return { context, box, native, tabs, clipboard, sink, touched };
+}
+
+async function started(options: Partial<AddressActionsOptions> = {}, withNative = true): Promise<Setup & { module: AddressActions }> {
+  const setup = setUp(options, withNative);
+  const module = new AddressActions();
+  await module.start(setup.context);
+  await settle();
+  return { ...setup, module };
+}
+
+test('site controls is not drawn without the native button', async () => {
+  const { module, box, sink } = await started({}, false);
+  assert.deepEqual(idsOf(box), ['copyLink']);
+  const warnings = sink.lines.filter(([level]) => level === 'warn');
+  assert.deepEqual(warnings.map((line) => line.at(-1)), [SITE_INFO_MISSING]);
+  module.stop();
+});
+
+test('a disabled address button is not drawn', async () => {
+  const noCopy = await started({ copyLink: false });
+  assert.deepEqual(idsOf(noCopy.box), ['siteControls']);
+  noCopy.module.stop();
+  const noSite = await started({ siteControls: false });
+  assert.deepEqual(idsOf(noSite.box), ['copyLink']);
+  noSite.module.stop();
+  const none = await started({ copyLink: false, siteControls: false });
+  assert.deepEqual(idsOf(none.box), []);
+  none.module.stop();
+});
+
+test('address buttons write nothing to storage', async () => {
+  const { module, box, tabs, clipboard, touched } = await started();
+  const [copy] = buttonsOf(box);
+  assert.ok(copy);
+  copy.dispatch('click');
+  await settle();
+  assert.deepEqual(clipboard.written, [URL]);
+  tabs.emit(2, { url: 'https://other.example/' });
+  tabs.activateTab(2);
+  await settle();
+  module.stop();
+  assert.deepEqual(touched, []);
+});
+
+interface ExtensionSetup {
+  box: AddressElement;
+  native: ExtensionButton | null;
+  extensions: FakeExtensions;
+  sink: SilentSink;
+  module: AddressActions;
+}
+
+async function startedWithExtension(
+  { priv = false, api = true, withButton = true }: { priv?: boolean; api?: boolean; withButton?: boolean } = {},
+): Promise<ExtensionSetup> {
+  const setup = setUp({ extensionShortcut: true });
+  const native = withButton ? new ExtensionButton('abc') : null;
+  const elements = { ...(setup.context.document as unknown as CopyDocument).elements };
+  const clipboard = setup.clipboard;
+  const document = new ExtensionDocument(elements, clipboard, native === null ? [] : [native]);
+  const extensions = new FakeExtensions([toolbarExtension('abc')]);
+  extensions.works = api;
+  const windowId = 1;
+  const context = {
+    ...setup.context,
+    document,
+    extensions,
+    runtime: { isPrivateWindow: async (): Promise<boolean> => priv, currentWindowId: async (): Promise<number> => windowId },
+    windows: { available: true, current: async (): Promise<{ id: number; incognito: boolean }> => ({ id: windowId, incognito: priv }) },
+  } as unknown as ModuleContext<AddressActionsOptions>;
+  const module = new AddressActions();
+  await module.start(context);
+  await settle();
+  return { box: setup.box, native, extensions, sink: setup.sink, module };
+}
+
+const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
+
+test('extension shortcut is not drawn without the extension API', async () => {
+  const drawn = await startedWithExtension();
+  assert.deepEqual(idsOf(drawn.box), ['extensionShortcut', 'copyLink', 'siteControls']);
+  drawn.module.stop();
+  const noApi = await startedWithExtension({ api: false });
+  assert.deepEqual(idsOf(noApi.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(noApi.sink), [EXTENSION_API_MISSING]);
+  noApi.module.stop();
+  const noButton = await startedWithExtension({ withButton: false });
+  assert.deepEqual(idsOf(noButton.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(noButton.sink), [extensionButtonMissing('abc')]);
+  noButton.module.stop();
+});
+
+test('extension shortcut is not drawn in a private window', async () => {
+  const normal = await startedWithExtension();
+  assert.deepEqual(idsOf(normal.box), ['extensionShortcut', 'copyLink', 'siteControls']);
+  normal.module.stop();
+  const priv = await startedWithExtension({ priv: true });
+  assert.deepEqual(idsOf(priv.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(priv.sink), []);
+  priv.module.stop();
+});

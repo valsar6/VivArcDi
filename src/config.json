@@ -19,7 +19,8 @@
     "styles/compact-tab-bar.css",
     "styles/column-scroll.css",
     "styles/inline-editor.css",
-    "styles/compact-breaking-wave.css"
+    "styles/compact-breaking-wave.css",
+    "styles/address-actions.css"
   ],
   "modules": {
     "activation-marker": {
@@ -78,6 +79,14 @@
     },
     "copy-url": {
       "enabled": true,
+      "toastMs": 2000
+    },
+    "address-actions": {
+      "enabled": true,
+      "copyLink": true,
+      "siteControls": true,
+      "extensionShortcut": true,
+      "extensionId": "",
       "toastMs": 2000
     },
     "call-pip": {

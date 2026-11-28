@@ -1,5 +1,6 @@
 import type { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import type { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
+import { BrowserExtensions } from '../browser/BrowserExtensions.js';
 import type { BrowserPrefs } from '../browser/BrowserPrefs.js';
 import type { BrowserRuntime } from '../browser/BrowserRuntime.js';
 import type { BrowserHistory } from '../browser/BrowserHistory.js';
@@ -31,9 +32,13 @@ export interface ModuleServices {
   history: BrowserHistory;
   /** Vivaldi's preferences given to modules. */
   prefs: BrowserPrefs;
+  /** The extensions of Vivaldi's toolbar given to modules. */
+  extensions: BrowserExtensions;
   /** Loads payload files. */
   payload: PayloadSource;
 }
+
+type OptionalServices = 'windows' | 'search' | 'extensions';
 
 export class ModuleStarter {
   #services: ModuleServices;
@@ -42,20 +47,21 @@ export class ModuleStarter {
   /**
    * Builds a starter from the services of a window, filling in the APIs that were not given.
    *
-   * @param services The services shared by the modules.
-   * @param windows The windows API, or undefined for none.
-   * @param search The search API, or undefined for none.
+   * @param services The services shared by the modules; windows, search and extensions may be missing.
    * @param logger The application logger.
    * @returns The starter.
    */
   public static of(
-    services: Omit<ModuleServices, 'windows' | 'search'>,
-    windows: BrowserWindows | undefined,
-    search: BrowserSearch | undefined,
+    services: Omit<ModuleServices, OptionalServices> & { [K in OptionalServices]?: ModuleServices[K] | undefined },
     logger: Logger,
   ): ModuleStarter {
     return new ModuleStarter(
-      { ...services, windows: windows ?? new BrowserWindows(undefined), search: search ?? new BrowserSearch(undefined) },
+      {
+        ...services,
+        windows: services.windows ?? new BrowserWindows(undefined),
+        search: services.search ?? new BrowserSearch(undefined),
+        extensions: services.extensions ?? new BrowserExtensions(undefined, undefined),
+      },
       logger,
     );
   }

@@ -28,11 +28,14 @@ Expected behavior).
   site controls, FR-7).
 - **`CopyLinkAction`** calls `UrlCopier.copyActive()` and shows the `Toast` ("Copied", or "Copy failed"
   with the error logged), the same texts and the same log line as `CopyUrl` (FR-2, AC-2, AC-3).
-- **`SiteControlsAction`** calls `click()` on the native button found with `selectors.get('siteInfoButton')`
-  (FR-3, AC-5). It is built only if that element exists when the module starts and when the bar
+- **`SiteControlsAction`** dispatches the pointer sequence (`pointerdown`, `mousedown`, `pointerup`,
+  `mouseup`, `click`; bubbles, composed, button 0) on the native button found with
+  `selectors.get('siteInfoButton')`, through `nativeClick` (below); a plain `click()` opens nothing on the
+  lab (FR-3, AC-5). It is built only if that element exists when the module starts and when the bar
   is drawn again; otherwise it logs one warning and is left out (AC-7).
 - **`AddressActionBar`** owns the `span[data-vivarcdi-address-actions]`, builds one `button` per action
-  with `AddressButton`, keeps the group in `.toolbar-insideinput` with one `KeptElement` (Q-6), and
+  with `AddressButton`, keeps the group in the right `.toolbar-insideinput` of the tab bar field, after the `BookmarkButton`, with
+  one `KeptElement` (Q-6), and
   sets `disabled` on the buttons that `needsAddress` while the active tab has no address (FR-7).
 - **`AddressState`** reads whether the active tab has an address: `tabs.query({ active: true,
   currentWindow: true })` and `url || pendingUrl`, the rule of `UrlCopier`. It refreshes on
@@ -48,12 +51,23 @@ Expected behavior).
 last child of its parent whenever it is not the last. Three kept elements in the same parent would each
 see another as last and push it aside in a loop. One kept group holds all the buttons, so each button
 is drawn once, and the group is put back within one frame (AC-8). The parent is
-`selectors.get('addressFieldBox')`; the root to watch is `selectors.get('browser')` (the same root the
+`selectors.get('addressFieldBox')`, the right container of the field inside `.toolbar-tabbar-before` or
+`.toolbar-tabbar-after` (the main bar field is never touched); the root to watch is `selectors.get('browser')` (the same root the
 other kept elements of the payload use).
 
-**The native `SiteInfoButton` is kept and collapsed (Q-5).** A rule of `address-actions.scss` hides its
-icon with `width: 0`, `overflow: hidden` and `opacity: 0`, not `display: none`, so `click()` still
-reaches it and the popup keeps its anchor in the field. The room it gave goes to the input (NFR-1): the
+**The native `SiteInfoButton` is kept and collapsed (Q-5).** Lab structure of 2026-11-28: the field is
+`div.UrlBar-AddressField[data-name=AddressField]` with a left `div.toolbar.toolbar-small.toolbar-insideinput`
+(`div.button-toolbar.button-addressfield.SiteInfoButton`, 22x22, with `button.ToolbarButton-Button[title]
+[aria-haspopup][aria-expanded]`), `div.UrlBar-UrlFieldWrapper` with the input, and a right
+`div.toolbar.toolbar-small.toolbar-insideinput` (on the tab bar field `div.pageload` and
+`div.BookmarkButton`, 23x22). The native button is therefore at the LEFT and our group at the right.
+Decision: the native icon is collapsed where it is, and the sliders icon is the last button of the group,
+at the right; the popup stays anchored at the native button, at the left. Tore judges this in AC-18; the
+alternative is the sliders icon as the first button of the group. A rule of `address-actions.scss` hides
+the native icon with `width: 0`, `overflow: hidden` and `opacity: 0`, not `display: none`, so the pointer
+sequence still reaches it and the popup keeps its anchor in the field. On
+`chrome://vivaldi-webui/startpage` the native button is internal and opens nothing; the module does not
+detect that. The room it gave goes to the input (NFR-1): the
 input is already a flexible child of `.toolbar-insideinput`, and the group takes 22 px per button from
 it. The spike of the live scenario `site controls opens the site info popup` shows where the popup
 lands; if the anchor looks wrong, the scenario fails and the rule changes before anything else is built.
@@ -64,6 +78,12 @@ from `#{$root}`; the group is `display: inline-flex`, `gap: 2px`, `flex: none`; 
 var(--colorFg)` at 70 % opacity, full opacity on hover, a `:focus-visible` outline of `var(--colorHighlightBg)`;
 `:disabled` is 40 % opacity and `pointer-events: none`. Colors come from the tokens of `_tokens.scss`
 (NFR-2); the file adds the few tokens it needs there, with no literals in the rules.
+
+**`nativeClick`** (`src/modules/addressactions/NativeClick.ts`; both users are in this module, so it
+is not in `shared/`): `nativeClick(element: HTMLElement): void` dispatches, in order, `PointerEvent('pointerdown')`,
+`MouseEvent('mousedown')`, `PointerEvent('pointerup')`, `MouseEvent('mouseup')`, `MouseEvent('click')`, with
+`{ bubbles: true, composed: true, cancelable: true, button: 0 }`. `SiteControlsAction` (FR-3) and
+`ExtensionShortcutAction` (FR-4) both use it, so the sequence is written once.
 
 ```text
 AddressActions.start ─ options ─▶ CopyLinkAction, SiteControlsAction  (Command)
@@ -98,6 +118,7 @@ test names unchanged and the import path updated.
 | `src/modules/addressactions/AddressState.ts` | Whether the active tab has an address, refreshed on tab events | Observer |
 | `src/modules/addressactions/AddressIcons.ts` | The three SVG drawings | – |
 | `src/shared/clipboard/UrlCopier.ts`, `CopyTexts.ts` | Moved from `copy-url` | – |
+| `src/modules/addressactions/NativeClick.ts` | The pointer sequence on a native button, used by parts A and C | – |
 | `src/modules/addressactions/ExtensionShortcutAction.ts` | Part C: the extension button and its click | Command |
 | `src/modules/addressactions/ExtensionChoice.ts` | Part C: picks the extension from the toolbar list | Strategy |
 | `src/core/browser/BrowserExtensions.ts` | Part C: the one place that touches `chrome.management` and `vivaldi.extensionActionUtils` | Facade |
@@ -143,7 +164,8 @@ export class SiteControlsAction implements AddressAction {
 }
 ```
 
-`SiteControlsAction.run` calls `find()?.click()` and logs a warning if it is `null`. `AddressActions`
+`SiteControlsAction.run` calls `nativeClick(find())` and logs a warning if it is `null`; `find` returns
+the `button` inside `SiteInfoButton`, the one that listens. `AddressActions`
 builds it only when `find()` is non-null at start, so the warning of AC-7 comes from `start`:
 `the site info button was not found: the site controls button is off` (one `logger.warn`).
 
@@ -165,17 +187,19 @@ or `"siteControls"` on a button.
 
 ## Selectors
 
-Two keys are added to `src/selectors/8.1.json` for parts A and B (a third, `extensionButtons`, for part C); both are first guesses from the lab measurement of
-2026-11-28 (the field has `.toolbar-insideinput` with `SiteInfoButton`, title "Informazioni sul sito") and
-task T4 checks them on the lab before anything else uses them:
+Two keys are added to `src/selectors/8.1.json` for parts A and B (a third, `extensionButtons`, for part C); both are candidates from the lab measurement of
+2026-11-28 (structure under "The native `SiteInfoButton`" above) and task T4 checks them on the lab before
+anything else uses them. They are scoped to the tab bar: the main bar field has the same classes and must
+not match:
 
 | Key | First guess | Used by |
 |---|---|---|
-| `addressFieldBox` | `.UrlBar .toolbar-insideinput` | the `KeptElement` parent, the scenarios |
-| `siteInfoButton` | `.UrlBar .toolbar-insideinput .SiteInfoButton` | `SiteControlsAction`, the collapse rule |
+| `addressFieldBox` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child` | the `KeptElement` parent, the scenarios |
+| `siteInfoButton` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button` | `SiteControlsAction`, the collapse rule |
 
-`tests/live/selector-states.json` needs no entry if both resolve to exactly one visible element in the
-default state of the lab; `SelectorCheck` proves it. If the class of the native button is not
+`tests/live/selector-states.json`: in the default state the address field is in the main bar, so neither
+selector matches there; the entry puts the field in the tab bar (the toolbar lists of the scenarios) and
+`SelectorCheck` proves each resolves to one visible element. If the class of the native button is not
 `SiteInfoButton`, T4 replaces the guess with the measured selector and says so in the commit.
 
 ## Rules
@@ -207,10 +231,8 @@ button; VivArcDi runs nothing of the extension itself.
   an SVG, so the icon is the extension's own. Constructor:
   `(extension: ToolbarExtension, extensions: BrowserExtensions, find: (id: string) => HTMLElement | null,
   windowId: () => Promise<number>, logger: Logger)`.
-- **Click strategy** in `run()`: `const native = find(id)`. If it exists, dispatch on it, in order,
-  `new PointerEvent('pointerdown', init)`, `MouseEvent('mousedown')`, `PointerEvent('pointerup')`,
-  `MouseEvent('mouseup')`, `MouseEvent('click')`, with `init = { bubbles: true, composed: true, button: 0,
-  cancelable: true }` (FR-4). A plain `click()` is never used alone: the spike showed it does nothing.
+- **Click strategy** in `run()`: `const native = find(id)`. If it exists, call `nativeClick(native)`, the helper of part A (the sequence `pointerdown`, `mousedown`, `pointerup`,
+  `mouseup`, `click`, bubbles, composed, button 0; FR-4). A plain `click()` is never used alone: the spike showed it does nothing.
   If the native button is gone (Vivaldi re-rendered between draw and click), call
   `extensions.execute(id, await windowId())` (FR-4b, AC-20). An action without a popup runs. For an
   action with a popup `executeExtensionAction` runs nothing and returns `popupUrl`: the action sees it,
@@ -297,13 +319,16 @@ live scenarios:
 - `address buttons survive a toolbar rebuild` chooses a wave through the service of
   [074](../074-toolbar-waves/spec.md) (`choose(id, { confirmed: true })`), so it needs 074 on the
   base; if 074 is not yet merged when the task runs, the scenario waits for it and says so.
-- `address buttons keep the field size` measures the field box with the buttons turned off in the
-  options and on, and compares the two.
+- `address buttons keep the field size` measures the field, its row and the input with the group shown
+  and with the group `display: none` (not with the options turned off), and compares the two.
+- The scenarios put the field in the tab bar first (`withAddressInTabBar`, lists with `AddressField` in
+  `toolbar-tabbar-before`) and load `file:///`; `site controls opens the site info popup` looks for
+  `div.SiteInfo.button-popup`, a child of the `SiteInfoButton` wrapper.
 
 ## Risks
 
-- **The popup anchor.** With the native icon collapsed, Vivaldi may place the popup at the left of the
-  field instead of under the sliders icon. AC-6 proves it opens; whether it lands well is a manual
+- **The popup anchor.** Measured: the popup is anchored at the native button, at the left of the field,
+  not under the sliders icon at the right. AC-6 proves it opens; whether it lands well is a manual
   look (AC-18). If it lands badly, the collapse keeps the native button's width and moves only its
   icon out of sight.
 - **Vivaldi clears `.toolbar-insideinput`.** `KeptElement` puts the group back, but a field that is

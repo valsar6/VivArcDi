@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UrlCopier } from '../../../src/modules/copyurl/UrlCopier.js';
-import { FakeTabs } from '../favorites/fakes.js';
-import type { FakeTab } from '../favorites/fakes.js';
-import { asDocument, CopyDocument, FakeClipboard } from './fakes.js';
+import { FakeTabs } from '../../modules/favorites/fakes.js';
+import type { FakeTab } from '../../modules/favorites/fakes.js';
+import { UrlCopier } from '../../../src/shared/clipboard/UrlCopier.js';
+import { asDocument, CopyDocument, FakeClipboard } from '../../modules/copyurl/fakes.js';
 
 const inCurrentWindow = (id: number, active: boolean, url: string): FakeTab => {
   const tab = { id, active, currentWindow: true, url };

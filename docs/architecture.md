@@ -107,12 +107,16 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `folder-preview` | `folderpreview/` | Preview of a folder's links on hover | [008](../specs/008-folder-hover-preview/spec.md) |
 | `today-archive` | `today/` | Today tabs, archiving after a delay, the archive panel | [004](../specs/004-today-tabs-and-keyboard/spec.md) |
 | `copy-url` | `copyurl/` | Copies the address of the active tab | [014](../specs/014-arc-shortcuts/spec.md) |
+| `address-actions` | `addressactions/` | Copy link, site controls and an extension shortcut as buttons at the right of the address field in the tab bar; the site controls and the extension press Vivaldi's own native buttons | [078](../specs/078-url-pill-actions/spec.md) |
 | `space-header` | `spaceheader/` | Header of the space: icon, name, collapse | [011](../specs/011-space-header/spec.md) |
 | `incognito` | `incognito/` | Arc-like private windows | [013](../specs/013-incognito-mode/spec.md) |
 | `little-arc` | `littlearc/` | Small window for quick links and the command bar | [005](../specs/005-little-arc/spec.md), [023](../specs/023-command-panel/spec.md) |
 | `sidebar-look` | `sidebarlook/` | Arc look and palettes of the sidebar | [028](../specs/028-arc-sidebar-look/spec.md), [029](../specs/029-arc-light-theme/spec.md) |
 | `workspace-sync` | `workspacesync/` | Syncs workspaces and their pinned tabs between computers | [030](../specs/030-workspace-sync/spec.md) |
 | `toolbar-waves` | `toolbarwaves/` | Four toolbar layouts (Still water, Ripple, Swell, Breaking wave) written to Vivaldi's toolbar lists; publishes the service for the settings page | [074](../specs/074-toolbar-waves/spec.md) |
+
+`address-actions` reads the selectors `addressFieldBox`, `siteInfoButton` and `extensionButtons`; the
+copy logic of `copy-url` moved to `src/shared/clipboard/UrlCopier.ts`, which both modules use.
 
 `toolbar-waves` publishes its service on `globalThis[Symbol.for('vivarcdi.waves')]`, with the waves, the
 current wave, `choose` and `onChange`; the settings page of [075](../specs/075-settings-page/spec.md)

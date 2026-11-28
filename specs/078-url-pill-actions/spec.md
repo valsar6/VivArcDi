@@ -21,9 +21,15 @@ If Vivaldi's preferences cannot give them, a new spec builds them: this is that 
 
 Measured on the lab (Vivaldi 8.3.4191.47, 2026-11-28), Vivaldi cannot give them:
 
-- Inside the tab bar `AddressField` there is only `.toolbar-insideinput` with `SiteInfoButton` (22x22,
-  title "Informazioni sul sito", the native site-info popup) and the input. No button for extensions,
-  copy link or QR is visible.
+- The field is `div.UrlBar-AddressField[data-name=AddressField]` (there is no `.UrlBar` class) with three
+  children: a left `div.toolbar.toolbar-small.toolbar-insideinput` that holds `SiteInfoButton` (22x22,
+  title "Informazioni sul sito", the native site-info popup), `div.UrlBar-UrlFieldWrapper` with the input,
+  and a right `div.toolbar.toolbar-small.toolbar-insideinput`. In the tab bar field the right one holds
+  `div.pageload` and `div.BookmarkButton` (23x22); in the field of the main bar it is empty. No button
+  for extensions, copy link or QR is visible.
+- The address field is in the tab bar only when the toolbar lists say so; by default it is in
+  `.toolbar-mainbar.toolbar-addressbar`, where a second `.UrlBar-AddressField` exists. Everything of this
+  spec is about the field inside `.toolbar-tabbar-before` or `.toolbar-tabbar-after`.
 - `vivaldi.address_bar.show_qr_generator` (default false, "visibility of QR button") turned on added
   nothing on a `file://` tab. Not verified on an `http(s)` page.
 - `prefs_definitions.json` has no `copy` or `page_actions` key under `vivaldi.address_bar`. Related
@@ -54,13 +60,16 @@ What the code does today:
 
 ## Expected behavior
 
-At the right of the address field of the tab bar, VivArcDi draws up to three small icon buttons, in
-this order: extension shortcut, copy link, site controls. Each is independent: one that cannot work in
+At the right of the address field of the tab bar (in its right container, after the bookmark button),
+VivArcDi draws up to three small icon buttons, in this order: extension shortcut, copy link, site
+controls. Each is independent: one that cannot work in
 this window is not drawn, and the others stay. The buttons do not change the size of the field, appear
 again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, light or dark.
 
 - Copy link copies the address of the active tab and confirms it briefly.
-- Site controls opens Vivaldi's own site-info popup of the active tab.
+- Site controls opens Vivaldi's own site-info popup of the active tab. The popup stays anchored at the
+  native button, which is at the left of the field. On `chrome://vivaldi-webui/startpage` the native
+  button is internal and nothing opens.
 - Extension shortcut shows the icon of one extension and runs its action, with its popup if it has one
   (part C). It is the first visible extension of Vivaldi's toolbar, unless an option names another.
   It needs the native `Extensions` item in the navigation toolbar: without it nothing is drawn.
@@ -70,12 +79,17 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 ### Functional
 
 - **FR-1.** WHILE `AddressField` is in the tab bar, THE module SHALL draw the buttons of this spec at
-  the right of the field, inside `.toolbar-insideinput` or next to it, each as a `button` element.
+  the right `.toolbar-insideinput` container of the field, after the bookmark button, each as a
+  `button` element. The module SHALL act only on the `AddressField` inside `.toolbar-tabbar-before` or
+  `.toolbar-tabbar-after`, never on the one of the main bar.
 - **FR-2.** WHEN the copy-link button is clicked, THE module SHALL copy the address of the active tab
   with the `UrlCopier` of `CopyUrl`, and show the confirmation of `CopyUrl` ("Copied", or "Copy
   failed" with the error logged). It SHALL NOT copy in a second way.
 - **FR-3.** WHEN the site-controls button is clicked, THE module SHALL open Vivaldi's site-info popup
-  by forwarding the click to the native `SiteInfoButton`; it SHALL NOT build its own popup.
+  by dispatching the sequence `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` (bubbling,
+  composed, button 0) on the `button` inside the native `SiteInfoButton`, with the same helper as the
+  extension shortcut (FR-4); a plain `click()` opens nothing and SHALL NOT be used. It SHALL NOT build
+  its own popup.
 - **FR-4.** WHERE an extension shortcut is enabled and an extension is chosen, WHEN its button is
   clicked, THE module SHALL run the action of that extension on the active tab, by dispatching the
   sequence `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` (bubbling, composed, button 0) on
@@ -92,7 +106,8 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 - **FR-5.** IF the native element a button depends on is missing (the `SiteInfoButton`, or for the
   extension shortcut the `.toolbar-extensions` button of the chosen extension), or the API it needs is
   not reachable (`chrome.management`, `vivaldi.extensionActionUtils`), THEN THE module SHALL NOT draw
-  that button, and SHALL log one warning naming the cause. No extension at all is not a warning: nothing
+  that button, and SHALL log one warning naming the cause. On the start page the native button is present
+  but opens nothing; that is not detected. No extension at all is not a warning: nothing
   is drawn.
 - **FR-6.** WHEN Vivaldi replaces the address field or its container, THE module SHALL draw the buttons
   again within one frame, with `KeptElement`, once per button.
@@ -109,7 +124,8 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 ### Non-functional
 
 - **NFR-1.** No button SHALL change the width or height of the address field or of the row it is in
-  (the room for the buttons is taken from the input, which already grows).
+  (the room for the buttons is taken from the input, which already grows). The live check compares the
+  sizes with the group shown and with the group `display: none`.
 - **NFR-2.** The buttons SHALL use the colors of the theme tokens (`--vivarcdi-*`), and be legible in the
   light and the dark theme.
 - **NFR-3.** The module SHALL write nothing to storage, in any window; it has no stored data. It SHALL
@@ -126,17 +142,17 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHILE `AddressField` is in the tab bar, THE module SHALL draw the copy-link and site-controls buttons at the right of the field. | auto: `address buttons are drawn at the right of the field` |
+| AC-1 | WHILE `AddressField` is in the tab bar, THE module SHALL draw the copy-link and site-controls buttons in the right container of the field. | auto: `address buttons are drawn at the right of the field` |
 | AC-2 | WHEN the copy-link button is clicked, THE module SHALL copy the address of the active tab and show "Copied". | auto: `copy button copies the active address and confirms` |
 | AC-3 | IF copying fails, THEN THE module SHALL show "Copy failed" and log the error. | auto: `copy button reports a failure` |
 | AC-4 | WHEN the copy-link button is clicked on a lab Vivaldi, THE clipboard SHALL hold the address of the active tab. | live: `copy button puts the address in the clipboard` |
-| AC-5 | WHEN the site-controls button is clicked, THE module SHALL forward the click to the native `SiteInfoButton`. | auto: `site controls forwards the click to the native button` |
+| AC-5 | WHEN the site-controls button is clicked, THE module SHALL dispatch the pointer sequence on the native `SiteInfoButton` button. | auto: `site controls forwards the click to the native button` |
 | AC-6 | WHEN the site-controls button is clicked on a lab Vivaldi, THE site-info popup SHALL open. | live: `site controls opens the site info popup` |
 | AC-7 | IF the native `SiteInfoButton` is missing, THEN THE site-controls button SHALL NOT be drawn and one warning SHALL be logged. | auto: `site controls is not drawn without the native button` |
 | AC-8 | WHEN Vivaldi replaces the address field, THE buttons SHALL be drawn again within one frame, once each. | auto: `address buttons come back after a re-render` |
 | AC-9 | WHEN Vivaldi rebuilds the toolbar on a lab Vivaldi (a wave of 074 is chosen), THE buttons SHALL be there, once each. | live: `address buttons survive a toolbar rebuild` |
 | AC-10 | WHILE the active tab has no address, THE copy-link and site-controls buttons SHALL be disabled and stay in place. | auto: `address buttons are disabled without an address` |
-| AC-11 | THE buttons SHALL NOT change the size of the address field. | live: `address buttons keep the field size` |
+| AC-11 | THE buttons SHALL NOT change the size of the address field (measured with the group shown and with the group `display: none`). | live: `address buttons keep the field size` |
 | AC-12 | EACH button SHALL have an `aria-label`, a `title` and be reachable and activated by keyboard. | auto: `address buttons are labelled and keyboard reachable` |
 | AC-13 | A button turned off in the options SHALL NOT be drawn. | auto: `a disabled address button is not drawn` |
 | AC-14 | THE module SHALL write nothing to storage. | auto: `address buttons write nothing to storage` |
@@ -145,7 +161,7 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action, first without a popup and then, once the extension gives it one, with a popup that opens in Vivaldi's own popup. | live: `extension shortcut opens the extension action` |
 | AC-18 | THE icons SHALL look like Arc's in the light and the dark theme, and sit well in the field. | manual |
 | AC-19 | THE extension shortcut SHALL show the extension named by `extensionId`, else the first visible one, with its icon and tooltip. | auto: `extension shortcut shows the first visible extension` |
-| AC-20 | IF the native button is gone at the click and the action has no popup, THEN THE module SHALL call `executeExtensionAction` with the window id; for an action with a popup it SHALL NOT. | auto: `extension shortcut falls back to the extension action only without a popup` |
+| AC-20 | IF the native button is gone at the click, THEN THE module SHALL call `executeExtensionAction` with the window id, which runs an action without a popup; for an action with a popup it runs nothing and the module only logs a warning. | auto: `extension shortcut falls back to the extension action only without a popup` |
 | AC-21 | THE extension shortcut SHALL NOT be drawn in a private window. | auto: `extension shortcut is not drawn in a private window` |
 
 AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual check for all three icons.
@@ -204,14 +220,18 @@ AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual chec
   spike showed that `show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
   page, so it deserves a spec of its own.
 - [x] **Q-5.** Keep Vivaldi's `SiteInfoButton` or replace it? Recommendation: keep it for its popup and
-  hide only its icon (visually, not `display: none`, so it stays clickable by the forwarded click),
+  hide only its icon (visually, not `display: none`, so it stays clickable by the forwarded events),
   and show VivArcDi's sliders icon in its place, which keeps FR-3 simple and the popup native. The
   alternative, a second button next to the native one, shows two controls of the same kind.
-  **Answered (Tore, 2026-11-28):** as recommended.
+    **Answered (Tore, 2026-11-28):** as recommended. Lab fact of 2026-11-28: the native button is at the
+  LEFT of the field and the group is in the right container, so "in its place" reads as follows: the
+  native icon is collapsed where it is, the sliders icon is the last button of the group at the right,
+  and the popup stays anchored at the left. If this looks wrong, the alternative is the sliders icon as
+  the first button of the group; Tore looks at it in AC-18.
 - [x] **Q-6.** Where do the buttons live: inside `.toolbar-insideinput` or after it? Recommendation:
   inside it, as the last children through `KeptElement`, because the field already reserves the room
   there; the spike of the implementation checks that Vivaldi does not clear that container.
-  **Answered (Tore, 2026-11-28):** as recommended.
+  **Answered (Tore, 2026-11-28):** as recommended, in the right container (after the bookmark button).
 
 ## References
 
