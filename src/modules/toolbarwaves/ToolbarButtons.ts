@@ -38,3 +38,6 @@ export const LAYOUT_BUTTONS: readonly string[] = [
 
 /** The id of the address field, which a wave must never remove from the lists. */
 export const ADDRESS_FIELD_BUTTON = 'AddressField';
+
+/** The navigation buttons of Vivaldi's address bar, which a wave puts before the address field when the tab bar holds it. */
+export const NAVIGATION_BUTTONS: readonly string[] = ['Back', 'Forward', 'Reload'];
