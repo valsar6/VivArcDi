@@ -8,10 +8,13 @@ import { PersistentStorage } from '../core/browser/PersistentStorage.js';
 import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
 import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
+import { BridgeCaller } from './BridgeCaller.js';
 import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
 import type { SettingsServices } from './SettingsServices.js';
+import { WavesSection } from './sections/WavesSection.js';
+import { WavesClient } from './WavesClient.js';
 
 export const MISSING_TEXT = 'VivArcDi Settings needs chrome.storage and vivaldi.prefs, which this page does not have. See the console.';
 
@@ -59,7 +62,17 @@ export class PageStarter {
     }
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
-    new SettingsApp(this.#nav, this.#main, new SettingsRegistry(this.#logger.child('registry')), services).start();
+    const registry = new SettingsRegistry(this.#logger.child('registry'));
+    await this.#registerWaves(registry, chrome);
+    new SettingsApp(this.#nav, this.#main, registry, services).start();
+  }
+
+  async #registerWaves(registry: SettingsRegistry, chrome: ChromeApi): Promise<void> {
+    const caller = BridgeCaller.over(chrome.runtime);
+    const client = caller === null ? null : new WavesClient(caller);
+    if (client !== null && (await client.available().catch(() => false))) {
+      registry.register(new WavesSection(client));
+    }
   }
 
   async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {
