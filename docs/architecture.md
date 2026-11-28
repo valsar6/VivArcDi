@@ -13,7 +13,7 @@ git-ignored:
 | Scripts | esbuild, one output file per `.ts`, no bundling | `dist/loader.js`, `dist/core/**/*.js`, `dist/shared/**/*.js`, `dist/modules/**/*.js` |
 | Page scripts | esbuild, one IIFE bundle per `src/page/*.ts`, helpers in `src/page/lib/` | `dist/page/*.js` |
 | Styles | Sass, partials (`_*.scss`) skipped | `dist/styles/*.css` |
-| Static files | copied as they are | `dist/config.json`, `dist/selectors/*.json` |
+| Static files | copied as they are: `.json` and `.html` | `dist/config.json`, `dist/selectors/*.json`, `dist/settings/settings.html` |
 
 The scripts are not bundled because the loader resolves its files by URL at runtime
 (`import.meta.url`, `ResourceLoader`, `StyleInjector`), so `dist/` keeps the layout of `src/`.
@@ -114,6 +114,8 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `sidebar-look` | `sidebarlook/` | Arc look and palettes of the sidebar | [028](../specs/028-arc-sidebar-look/spec.md), [029](../specs/029-arc-light-theme/spec.md) |
 | `workspace-sync` | `workspacesync/` | Syncs workspaces and their pinned tabs between computers | [030](../specs/030-workspace-sync/spec.md) |
 | `toolbar-waves` | `toolbarwaves/` | Four toolbar layouts (Still water, Ripple, Swell, Breaking wave) written to Vivaldi's toolbar lists; publishes the service for the settings page | [074](../specs/074-toolbar-waves/spec.md) |
+| `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`) or from the boot notice; hosts the window side of the page's bridges | [075](../specs/075-settings-page/spec.md) |
+| `workspace-label` | `workspacelabel/` | Marks `body` with `data-vivarcdi-workspace-name="hidden"` while `vivaldi.workspaces.button.show_name` is `false`; `styles/workspace-label.css` hides the name of the workspace button under that mark | [075](../specs/075-settings-page/spec.md) |
 
 `address-actions` reads the selectors `addressFieldBox`, `siteInfoButton` and `extensionButtons`; the
 copy logic of `copy-url` moved to `src/shared/clipboard/UrlCopier.ts`, which both modules use.
@@ -128,6 +130,34 @@ Two stylesheets complete the wave work without a module of their own. `styles/co
 workspace and new tab icons, and switches off with any other wave. The archive button of `today-archive`
 is a square icon button at every width of the tab bar, styled in `styles/compact-tab-bar.css`
 ([077](../specs/077-archive-icon/spec.md)).
+
+### Settings page
+
+The page of [075](../specs/075-settings-page/spec.md) is a document of VivArcDi's own, not a module of
+`window.html`. `src/settings/` is built into `dist/settings/` and opens as a normal tab at
+`chrome-extension://<id>/vivarcdi/settings.html`; the `.html` shell is a static file that the build
+copies next to the scripts. A page script of the folder (`main.ts`) draws `SettingsApp`, which asks
+`SettingsRegistry` for its sections (Tab bar, Themes, Features, Troubleshooting) and renders each in
+its own `try`, so one broken section never takes the page down. Sections and widgets are plain classes
+over services passed in, so tests drive them with fakes. The page imports `src/core/` and
+`src/shared/` only, like a module.
+
+The page keeps its choices in `chrome.storage.local` under one versioned key, `vivarcdi.settings`
+(`{ waves, modules }`, read and written through `StoredFormat`, spec 037). The window reads it at boot
+(`SettingsOverrides` replaces each `enabled` of `config.json`, so a module switch applies at the next
+start) and follows `chrome.storage.onChanged` for the wave layout. No choice is written in a private
+window.
+
+The page has no `window.opener`, so it talks to `window.html` over `chrome.runtime` only: messages and
+one port, never `postMessage`. The window side is `settings-page`: a bridge for the waves service of
+`toolbar-waves` and a bridge for **window preferences**, which accepts a key only if it is on an
+allow-list (today `vivaldi.workspaces.button.show_name` and nothing else) and refuses writes in a
+private window.
+
+`workspace-label` exists because Vivaldi 8.3 ignores `show_name` for a workspace button inside a tab
+bar toolbar while the tab bar is on the left or right. The preference stays Vivaldi's, so Vivaldi's
+settings and the page agree; the module only reads it and marks `body`, and the stylesheet hides the
+label under the mark, whatever the tab bar position.
 
 ### Module boundaries
 
