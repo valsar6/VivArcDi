@@ -8,14 +8,19 @@ import { PersistentStorage } from '../core/browser/PersistentStorage.js';
 import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
 import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
+import { ResourceLoader } from '../core/boot/ResourceLoader.js';
+import { TextCopier } from '../shared/clipboard/TextCopier.js';
+import { FeatureCatalog } from './FeatureCatalog.js';
 import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
+import { FeaturesSection } from './sections/FeaturesSection.js';
+import { ThemesSection } from './sections/ThemesSection.js';
+import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
+import { StoredDiagnostic } from './StoredDiagnostic.js';
 import type { SettingsServices } from './SettingsServices.js';
 
 export const MISSING_TEXT = 'VivArcDi Settings needs chrome.storage and vivaldi.prefs, which this page does not have. See the console.';
-
-const DIAGNOSTIC_KEY = 'vivarcdi.diagnostic';
 
 /** The globals of the page that the settings depend on. */
 export interface PageGlobals {
@@ -59,7 +64,15 @@ export class PageStarter {
     }
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
-    new SettingsApp(this.#nav, this.#main, new SettingsRegistry(this.#logger.child('registry')), services).start();
+    const registry = new SettingsRegistry(this.#logger.child('registry'));
+    this.#register(registry, document);
+    new SettingsApp(this.#nav, this.#main, registry, services).start();
+  }
+
+  #register(registry: SettingsRegistry, document: Document): void {
+    const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
+    const payload = new ResourceLoader(new URL('../', document.baseURI));
+    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
   }
 
   async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {
@@ -71,7 +84,7 @@ export class PageStarter {
     return {
       choices: new SettingsChoices(storage, priv),
       prefs: new BrowserPrefs(prefs),
-      diagnostic: { read: (): Promise<string | undefined> => Promise.resolve(storage.getItem(DIAGNOSTIC_KEY) ?? undefined) },
+      diagnostic: new StoredDiagnostic(storage),
       priv,
       logger: this.#logger,
     };

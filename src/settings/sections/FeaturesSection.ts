@@ -1,0 +1,68 @@
+import { CheckboxRow } from '../widgets/CheckboxRow.js';
+import type { SettingsSection } from '../SettingsSection.js';
+import type { SettingsServices } from '../SettingsServices.js';
+
+/** One module of `config.json` as the page shows it. */
+export interface FeatureEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly explanation: string;
+  readonly enabled: boolean;
+}
+
+/** Where the section learns which modules exist. */
+export interface FeatureSource {
+  read(): Promise<readonly FeatureEntry[]>;
+}
+
+export class FeaturesSection implements SettingsSection {
+  public readonly id = 'features';
+  public readonly title = 'Features';
+  public readonly description = 'Switch a feature on or off. A change applies the next time Vivaldi starts.';
+
+  #source: FeatureSource;
+
+  /**
+   * One checkbox per module of `config.json`; a switch writes only the module's `enabled` choice.
+   *
+   * @param source The modules to list.
+   */
+  constructor(source: FeatureSource) {
+    this.#source = source;
+  }
+
+  /**
+   * @param host Empty element below the title and description.
+   * @param services What the section may use.
+   */
+  public render(host: HTMLElement, services: SettingsServices): void {
+    this.#draw(host, services).catch((error: unknown) => services.logger.warn('Cannot list the features', error));
+  }
+
+  async #draw(host: HTMLElement, services: SettingsServices): Promise<void> {
+    const [features, choices] = await Promise.all([this.#source.read(), services.choices.read()]);
+    for (const feature of features) {
+      this.#row(host, feature, choices.modules[feature.id] ?? feature.enabled, services);
+    }
+  }
+
+  #row(host: HTMLElement, feature: FeatureEntry, checked: boolean, services: SettingsServices): void {
+    const input = new CheckboxRow({
+      label: feature.name,
+      explanation: feature.explanation,
+      checked,
+      disabled: services.priv,
+      onChange: (value): void => {
+        void this.#save(feature.id, value, services).then((saved) => {
+          if (!saved) {
+            input.checked = !value;
+          }
+        });
+      },
+    }).render(host);
+  }
+
+  async #save(id: string, enabled: boolean, services: SettingsServices): Promise<boolean> {
+    return (await services.choices.set({ modules: { [id]: enabled } })) !== 'failed';
+  }
+}

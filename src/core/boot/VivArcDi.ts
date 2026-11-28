@@ -12,6 +12,9 @@ import { BrowserWindows } from '../browser/BrowserWindows.js';
 import { ActiveWorkspace } from '../workspaces/ActiveWorkspace.js';
 import { WorkspaceNames } from '../workspaces/WorkspaceNames.js';
 import { BootReport } from './BootReport.js';
+import { BootDiagnostic } from './BootDiagnostic.js';
+import { NO_OVERRIDES } from './ModuleOverrides.js';
+import type { ModuleOverrides } from './ModuleOverrides.js';
 import type { BootOutcome } from './BootReport.js';
 import { Logger } from '../support/Logger.js';
 import type { ModuleRegistry, EnabledModule } from './ModuleRegistry.js';
@@ -20,6 +23,7 @@ import { ModuleSettings } from './ModuleSettings.js';
 import { PersistentStorage } from '../browser/PersistentStorage.js';
 import type { SavingStorage } from '../browser/SavingStorage.js';
 import type { Notices } from '../dom/Notices.js';
+import { WindowKind } from './WindowKind.js';
 import { WindowServices } from './WindowServices.js';
 import { ResourceLoader } from './ResourceLoader.js';
 import type { PayloadSource } from './ResourceLoader.js';
@@ -59,6 +63,8 @@ export interface VivArcDiDependencies {
   extensions?: BrowserExtensions;
   /** The persistent storage given to modules. */
   storage?: SavingStorage;
+  /** Changes the module options of `config.json` before the modules start. */
+  overrides?: ModuleOverrides | undefined;
 }
 
 export class VivArcDi {
@@ -66,7 +72,8 @@ export class VivArcDi {
   #registry: ModuleRegistry;
   #logger: Logger;
   #document: Document;
-  #runtime: BrowserRuntime;
+  #kind: WindowKind;
+  #overrides: ModuleOverrides | undefined;
   #storage: SavingStorage;
   #tabs: BrowserTabs;
   #notices: Notices | null = null;
@@ -97,12 +104,14 @@ export class VivArcDi {
     prefs = new BrowserPrefs(undefined),
     extensions,
     storage = new PersistentStorage(new Map(), null, undefined, logger),
+    overrides,
   }: VivArcDiDependencies) {
     this.#loader = loader;
     this.#registry = registry;
     this.#logger = logger;
     this.#document = document;
-    this.#runtime = runtime;
+    this.#kind = new WindowKind(runtime, logger);
+    this.#overrides = overrides;
     this.#storage = storage;
     this.#tabs = tabs;
     const workspaceLogger = logger.child('workspaces');
@@ -121,12 +130,14 @@ export class VivArcDi {
    * @param baseUrl URL of the payload folder, ending with a slash.
    * @param registry The modules the payload knows, built by the loader.
    * @param document The browser window document.
+   * @param overrides Changes the module options of `config.json`; none by default.
    * @returns The application, started or failed.
    */
   public static async boot(
     baseUrl: string | URL,
     registry: ModuleRegistry,
     document: Document = globalThis.document,
+    overrides: ModuleOverrides = NO_OVERRIDES,
   ): Promise<VivArcDi> {
     const chromeApi = globalThis.chrome as unknown as ChromeApi | undefined;
     const logger = new Logger();
@@ -145,6 +156,7 @@ export class VivArcDi {
       prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
       extensions: BrowserExtensions.fromGlobals(chromeApi),
       storage: await PersistentStorage.open(document, chromeApi, logger),
+      overrides,
     });
     await app.start();
     return app;
@@ -177,8 +189,9 @@ export class VivArcDi {
       this.#logger.error('Startup failed', error);
       outcome = 'failed';
     }
-    report.summarize(outcome);
+    const summary = report.summarize(outcome);
     report.notify(outcome, this.#notices);
+    await BootDiagnostic.save(this.#storage, await this.#kind.isPrivate(), summary);
   }
 
   async #run(report: BootReport): Promise<'active' | 'inactive'> {
@@ -206,17 +219,14 @@ export class VivArcDi {
     }
 
     report.enter('modules');
-    const settings = ModuleSettings.check(config.modules, this.#registry, this.#logger);
-    const { modules, unknown, skipped } = this.#registry.createEnabled(config.modules, await this.#isPrivateWindow());
+    const privateWindow = await this.#kind.isPrivate();
+    const chosen = await (this.#overrides ?? NO_OVERRIDES).apply(services.storage, privateWindow, config.modules);
+    const settings = ModuleSettings.check(chosen, this.#registry, this.#logger);
+    const { modules, unknown, skipped } = this.#registry.createEnabled(chosen, privateWindow);
     report.skip(skipped.config, skipped.window);
     unknown.forEach((id) => this.#logger.warn(`Unknown module "${id}" in config.json`));
-    for (const entry of modules) {
-      const outcome = await this.#starter.start(entry, { settings, selectors, build, ...services, activeWorkspace: this.#activeWorkspace });
-      report.record(entry.id, outcome);
-      if (outcome === 'started') {
-        this.#started.push(entry);
-      }
-    }
+    const context = { settings, selectors, build, ...services, activeWorkspace: this.#activeWorkspace };
+    this.#started.push(...(await this.#starter.startAll(modules, context, report)));
 
     this.#logger.info(
       `${build.vivarcdiVersion} active on Vivaldi ${build.vivaldiVersion}`,
@@ -241,14 +251,5 @@ export class VivArcDi {
     this.#workspaces.stop();
     this.#notices?.remove();
     this.#styles.removeAll();
-  }
-
-  async #isPrivateWindow(): Promise<boolean> {
-    try {
-      return await this.#runtime.isPrivateWindow();
-    } catch (error) {
-      this.#logger.warn('Cannot tell if this is a private window, treating it as a normal window', error);
-      return false;
-    }
   }
 }
