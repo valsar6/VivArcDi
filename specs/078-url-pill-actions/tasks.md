@@ -29,31 +29,37 @@ one at a time. T11 and T12 are owned by the lead.
   labelled and keyboard reachable`, `a disabled address button is not drawn`, `address buttons write
   nothing to storage`. Move `UrlCopier.test.ts` to `tests/shared/clipboard/` with the import changed
   (red until T3). Done when each fails for the right reason.
-- [ ] **T3. Move `UrlCopier`.** `src/shared/clipboard/UrlCopier.ts` and `CopyTexts.ts`;
+- [ ] **T3. Move `UrlCopier`.** Also `src/shared/dom/NativeClick.ts` (the pointer sequence of the design,
+  used by T5 and T17). In every red test it touches, replace the `loadSource()` dynamic imports and the
+  local `*Source` / `*Shape` interfaces of `tests/modules/addressactions/fakes.ts` by static imports of
+  the real classes; T5 and T6 do the same on their files, and the last of the three deletes `loadSource`
+  and the unused interfaces from `fakes.ts`. `src/shared/clipboard/UrlCopier.ts` and `CopyTexts.ts`;
   `CopyUrl.ts` imports from there and still exports `COPIED_TEXT` and `FAILED_TEXT`. Done when the
   tests of `copy-url` and `UrlCopier.test.ts` pass with unchanged names.
 - [ ] **T4. Selectors, options, config.** `addressFieldBox` and `siteInfoButton` in
-  `src/selectors/8.1.json`; `AddressActionsOptions.ts`; the `address-actions` entry in
+  `src/selectors/8.1.json` with the tab-bar scoped selectors of the design (`:is(.toolbar-tabbar-before,
+  .toolbar-tabbar-after) ...`) and the `selector-states.json` entry that puts the field in the tab bar; `AddressActionsOptions.ts`; the `address-actions` entry in
   `src/config.json` (`enabled: true`, `copyLink: true`, `siteControls: true`, `extensionShortcut:
   false`, `toastMs: 2000`). With Tore's agreement, the selector check of the live run on the lab proves the
-  two selectors each resolve to one visible element; if the native class is not `SiteInfoButton`,
-  replace the guess with the measured selector. Done when the selector check and the options tests of
+  two selectors each resolve to one visible element in the tab bar field and none in the main bar field;
+  if the lab says otherwise, replace the candidate with the measured selector. Done when the selector check and the options tests of
   the repo pass.
 - [ ] **T5. Site controls and the bar.** `AddressAction`, `AddressButton`, `AddressIcons`,
-  `AddressState`, `AddressActionBar`, `SiteControlsAction` and the module `AddressActions`, registered
+  `AddressState`, `AddressActionBar`, `SiteControlsAction` (through `nativeClick`) and the module `AddressActions`, registered
   in `src/modules/index.ts`, with `src/styles/address-actions.scss` listed in `src/config.json`
   `styles` and the tokens in `_tokens.scss`. Green: `address buttons are drawn at the right of the
   field`, `site controls forwards the click to the native button`, `site controls is not drawn without
   the native button`, `address buttons come back after a re-render`, `address buttons are disabled
   without an address`, `address buttons are labelled and keyboard reachable`, `a disabled address
-  button is not drawn`, `address buttons write nothing to storage`.
-- [ ] **T6. Copy link.** `CopyLinkAction` and its wiring in `AddressActions.start`. Green: `copy button
+  button is not drawn`, `address buttons write nothing to storage`. Its tests use static imports (see T3).
+- [ ] **T6. Copy link.** `CopyLinkAction` and its wiring in `AddressActions.start`; its tests use static imports (see T3). Green: `copy button
   copies the active address and confirms`, `copy button reports a failure`.
 - [ ] **T7. Style tests.** A test in `tests/styles/` that the stylesheet has no literal color, starts
   every rule from `#{$root}`, collapses the native icon without `display: none`, and gives
   `:focus-visible` an outline. Green with T5.
 - [ ] **T8. Run the scenarios.** With Tore's agreement, `npm run live -- 078` on a lab profile: the
   four scenarios turn green, or the design returns to its Risks (popup anchor, container cleared).
+  The popup is expected at the native button, at the left of the field.
   `address buttons survive a toolbar rebuild` needs 074 on the base.
 - [ ] **T9. Tore looks at the icons.** A screenshot of the three icons (the extension one drawn as a
   placeholder bolt) in the light and the dark theme goes to Tore for the approval of Q-3; his remarks go
@@ -66,9 +72,9 @@ one at a time. T11 and T12 are owned by the lead.
   features/address-actions` and `make check`.
 - [ ] **T12. Manual check.** Italian checklist for AC-18 under
   `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: su macOS e Debian, nei temi chiaro e scuro,
-  vedere le tre icone (o le due, senza estensione) a destra del campo indirizzo, giudicare che
+  vedere le tre icone (o le due, senza estensione) a destra del campo indirizzo, dopo il pulsante dei segnalibri, giudicare che
   assomiglino a quelle di Arc e stiano bene nel campo; cliccare "copia link" e incollare altrove;
-  aprire i controlli del sito e vedere dove cade il popup; scrivere un indirizzo lungo e controllare che
+  aprire i controlli del sito e vedere dove cade il popup (atteso a sinistra del campo, dove sta il pulsante nativo: giudicare se va bene o se l'icona dei cursori deve diventare la prima del gruppo); scrivere un indirizzo lungo e controllare che
   il campo non cambi misura; Tab e Invio sui pulsanti. When Tore reports it green, the spec becomes
   `Implemented`.
 
@@ -101,7 +107,7 @@ lead and cover part C as well.
 - [ ] **T16. `BrowserExtensions` and the selector.** `src/core/browser/BrowserExtensions.ts`, its place in
   `ModuleContext` and in the boot code that builds it, and `extensionButtons` in
   `src/selectors/8.1.json`. Green: the `BrowserExtensions` tests.
-- [ ] **T17. The shortcut.** `ExtensionChoice`, `ExtensionShortcutAction`, `AddressActionBar.replaceActions`,
+- [ ] **T17. The shortcut.** Clicks through `nativeClick` of T3. `ExtensionChoice`, `ExtensionShortcutAction`, `AddressActionBar.replaceActions`,
   the options `extensionShortcut` and `extensionId` in `AddressActionsOptions.ts` and `src/config.json`,
   the wiring in `AddressActions.start` (private window, API, native button, redraw on `onActivated`),
   and the `img` rule in `address-actions.scss`. Green: the five tests of T15 and the style tests.
