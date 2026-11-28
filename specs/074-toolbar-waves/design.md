@@ -238,7 +238,7 @@ export class ListComposer {
   `AddressField` it adds nothing (FR-18, AC-35). When it creates the group it also inserts a
   `FlexibleSpacer` directly before `Back` (FR-20), unless a `FlexibleSpacer` is already adjacent before
   the group, so that the horizontal group is right-aligned like in Arc; sidebar-look no longer hides
-  flexible spacers while the marker is on. The alignment is expected and not yet measured. Still water is never composed, so it adds nothing.
+  flexible spacers while the marker is on. The alignment was measured on the lab: with a flexible spacer before the group the arrows end at the right edge of the column (Back at x 305, Reload to x 395 in a column spanning x 47 to 395). Still water is never composed, so it adds nothing.
 - **Decisions of T22, as built.**
   - *Composition rules.* `compose` builds each list as `layout`, then the user's buttons of that list
     that are neither layout buttons nor in `DROPPED_BUTTONS` (`['Extensions']`), in their order. In the
