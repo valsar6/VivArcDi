@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | |
+| Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -37,9 +37,9 @@ What the code does today:
 - `CopyUrl` (`src/modules/copyurl/CopyUrl.ts`) copies the address of the active tab on
   Cmd/Ctrl+Shift+C, through `UrlCopier.copyActive()` and a `Toast` ("Copied" / "Copy failed"). It has
   no button.
-- Nothing in `src/` calls `chrome.management` or `chrome.action`: `ModuleContext` offers `tabs`,
-  `bookmarks`, `runtime` (messages and windows) and `windows`, no extension API. Whether
-  `chrome.management` and `chrome.action` are reachable from `window.html` is not known (Q-2).
+- Nothing in `src/` calls `chrome.management` or `vivaldi.extensionActionUtils`: `ModuleContext` offers
+  `tabs`, `bookmarks`, `runtime` (messages and windows) and `windows`, no extension API. The spike of
+  Q-2 (below) measured what `window.html` reaches.
 - The selector catalog (`src/selectors/8.1.json`) has `addressField` (`input.UrlBar-UrlField`) but no
   selector for `.toolbar-insideinput` or `SiteInfoButton`.
 
@@ -61,7 +61,9 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 
 - Copy link copies the address of the active tab and confirms it briefly.
 - Site controls opens Vivaldi's own site-info popup of the active tab.
-- Extension shortcut runs the action of one extension (part C, optional, see Q-1 and Q-2).
+- Extension shortcut shows the icon of one extension and runs its action, with its popup if it has one
+  (part C). It is the first visible extension of Vivaldi's toolbar, unless an option names another.
+  It needs the native `Extensions` item in the navigation toolbar: without it nothing is drawn.
 
 ## Requirements
 
@@ -75,9 +77,23 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 - **FR-3.** WHEN the site-controls button is clicked, THE module SHALL open Vivaldi's site-info popup
   by forwarding the click to the native `SiteInfoButton`; it SHALL NOT build its own popup.
 - **FR-4.** WHERE an extension shortcut is enabled and an extension is chosen, WHEN its button is
-  clicked, THE module SHALL run the action of that extension on the active tab.
-- **FR-5.** IF the native element a button depends on is missing, or the API it needs is not reachable,
-  THEN THE module SHALL NOT draw that button, and SHALL log one warning naming the cause.
+  clicked, THE module SHALL run the action of that extension on the active tab, by dispatching the
+  sequence `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` (bubbling, composed, button 0) on
+  the native button of that extension in `.toolbar-extensions`, so that a popup opens in Vivaldi's own
+  `div.extension-popup`. A plain `click()` does nothing and SHALL NOT be the only means.
+- **FR-4a.** The chosen extension SHALL be the one named by the option `extensionId` if it is in the
+  toolbar and visible; otherwise the first extension that `vivaldi.extensionActionUtils.getToolbarExtensions`
+  lists with `visible` true. Its button SHALL show the icon `chrome://extension-icon/<id>/16/0` (or the
+  32 px one on a dense screen) and the tooltip of the extension (`badgeTooltip`, else its name).
+- **FR-4b.** IF the native button of the chosen extension is gone when the button is clicked and its
+  action has no popup, THEN THE module SHALL call
+  `vivaldi.extensionActionUtils.executeExtensionAction(id, windowId)` with the id of the current window;
+  it SHALL NOT call it for an action with a popup (it opens nothing).
+- **FR-5.** IF the native element a button depends on is missing (the `SiteInfoButton`, or for the
+  extension shortcut the `.toolbar-extensions` button of the chosen extension), or the API it needs is
+  not reachable (`chrome.management`, `vivaldi.extensionActionUtils`), THEN THE module SHALL NOT draw
+  that button, and SHALL log one warning naming the cause. No extension at all is not a warning: nothing
+  is drawn.
 - **FR-6.** WHEN Vivaldi replaces the address field or its container, THE module SHALL draw the buttons
   again within one frame, with `KeptElement`, once per button.
 - **FR-7.** WHILE the active tab has no copyable address (a new tab, an empty address), THE copy-link
@@ -85,7 +101,10 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 - **FR-8.** Each button SHALL have an `aria-label` and a `title`, reachable by keyboard (Tab, Enter and
   Space), and SHALL show a visible focus ring.
 - **FR-9.** Each button SHALL be enabled in the options of the module (`copyLink`, `siteControls`,
-  `extensionShortcut`), by default as Q-1 recommends, and a disabled one is not drawn.
+  `extensionShortcut`), by default as Q-1 recommends, and a disabled one is not drawn. All three are on by default; the
+  extension shortcut draws nothing while the window has no visible extension. A fourth option,
+  `extensionId` (string, default empty), names the extension of the shortcut; empty means the first
+  visible one.
 
 ### Non-functional
 
@@ -95,8 +114,8 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   light and the dark theme.
 - **NFR-3.** The module SHALL write nothing to storage, in any window; it has no stored data. It SHALL
   be allowed in private windows only where `CopyUrl` is (`privateWindows = 'allowed'`), and the
-  extension shortcut SHALL NOT be drawn in a private window unless that extension is allowed
-  in incognito.
+  extension shortcut SHALL NOT be drawn in a private window (an extension may be off there, and the
+  module cannot tell).
 - **NFR-4.** The module SHALL import `core/` and `shared/` only, take every selector from the
   catalog, and have a `src/styles` file listed in `src/config.json`.
 - **NFR-5.** The code SHALL be written test-first: each `auto:` test of this spec is written and seen
@@ -121,46 +140,78 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-12 | EACH button SHALL have an `aria-label`, a `title` and be reachable and activated by keyboard. | auto: `address buttons are labelled and keyboard reachable` |
 | AC-13 | A button turned off in the options SHALL NOT be drawn. | auto: `a disabled address button is not drawn` |
 | AC-14 | THE module SHALL write nothing to storage. | auto: `address buttons write nothing to storage` |
-| AC-15 | WHERE the extension shortcut is enabled and `chrome.management` is reachable, THE module SHALL draw the button of the chosen extension and run its action on a click. | auto: `extension shortcut runs the chosen action` |
-| AC-16 | IF `chrome.management` or `chrome.action` is not reachable, THEN THE extension shortcut SHALL NOT be drawn and one warning SHALL be logged. | auto: `extension shortcut is not drawn without the extension API` |
-| AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action. | live: `extension shortcut opens the extension action` |
+| AC-15 | WHERE the extension shortcut is enabled and an extension is in the toolbar, THE module SHALL draw its button and, on a click, dispatch the pointer sequence on the native button of that extension. | auto: `extension shortcut runs the chosen action` |
+| AC-16 | IF `chrome.management`, `vivaldi.extensionActionUtils` or the native `.toolbar-extensions` button is not reachable, THEN THE extension shortcut SHALL NOT be drawn and one warning SHALL be logged. | auto: `extension shortcut is not drawn without the extension API` |
+| AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action, first without a popup and then, once the extension gives it one, with a popup that opens in Vivaldi's own popup. | live: `extension shortcut opens the extension action` |
 | AC-18 | THE icons SHALL look like Arc's in the light and the dark theme, and sit well in the field. | manual |
+| AC-19 | THE extension shortcut SHALL show the extension named by `extensionId`, else the first visible one, with its icon and tooltip. | auto: `extension shortcut shows the first visible extension` |
+| AC-20 | IF the native button is gone at the click and the action has no popup, THEN THE module SHALL call `executeExtensionAction` with the window id; for an action with a popup it SHALL NOT. | auto: `extension shortcut falls back to the extension action only without a popup` |
+| AC-21 | THE extension shortcut SHALL NOT be drawn in a private window. | auto: `extension shortcut is not drawn in a private window` |
 
-AC-15 to AC-17 belong to part C and are in force only if Tore keeps part C in this spec (Q-1).
+AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual check for all three icons.
 
 ## Out of scope
 
 - A settings page entry for the options: it belongs to [075](../075-settings-page/spec.md).
-- A QR code button (Q-4), the PWA install button and the "show hidden extensions" toggles.
+- A QR code button (Q-4, to be looked at in another area), the PWA install button and the "show hidden extensions" toggles.
 - Changing the Vivaldi popup of site info, or building a popup of VivArcDi's own.
 - Showing every extension, or an extension menu: only one shortcut.
+- The QR code button: the spike showed that `vivaldi.address_bar.show_qr_generator` set to true shows
+  `div.button-toolbar.create-qr-code` on an `http` page (not on `file://`); it is for another spec (Q-4).
+- Extensions that are not unpacked MV3 ones, and a second or third extension: not measured.
 - The Back, Forward and Reload row and the waves ([074](../074-toolbar-waves/spec.md)).
 
 ## Open questions
 
-- [ ] **Q-1.** Which of the three icons are in this spec? Recommendation: copy link and site controls
+- [x] **Q-1.** Which of the three icons are in this spec? Recommendation: copy link and site controls
   (parts A and B) in, the extension shortcut (part C) as a second, optional step of this spec, started
   only when Q-2 is proven by a spike; if it is not, part C and AC-15 to AC-17 move to a spec of their
   own and nothing of A and B waits for it.
-- [ ] **Q-2.** Is the extension shortcut feasible? `chrome.management` (list extensions) and
-  `chrome.action` / `chrome.browserAction` (run an action) are not used anywhere in `src/` and the
-  lab has no extension. Recommendation: a spike on a lab with one extension installed, to learn
-  whether `window.html` reaches those APIs and whether an action can be run from there; its outcome
-  is written in this spec before approval of part C. Which extension (the first one, or one chosen in
-  the options) is decided then.
-- [ ] **Q-3.** Icon drawings. Recommendation: draw them as inline SVG, 16 px, stroke only, as the other
+  **Answered (Tore, 2026-11-28):** all three icons are in this spec, in this priority: site controls
+  first, then the extension shortcut if the spike proves it feasible, then copy link. Part A is the
+  site controls, part B the copy link, part C the extension shortcut. If the spike says no, part C and
+  AC-15 to AC-17 move to a spec of their own, and A and B do not wait for it.
+- [x] **Q-2.** Is the extension shortcut feasible? Recommendation: a spike on a lab with one extension
+  installed. Which extension (the first one, or one chosen in the options) is decided then.
+  **Answered (Tore, 2026-11-28), spike outcome: feasible.** Measured on the lab (Vivaldi stable, macOS,
+  one unpacked MV3 extension; report in the spike folder of the session):
+  - `chrome.management.getAll` works from `window.html` (id, name, enabled, type, icons 16/32/48 as
+    `chrome://extension-icon/<id>/<size>/0`). `vivaldi.extensionActionUtils.getToolbarExtensions(cb)` is
+    the better source for the toolbar: `actionType` (`page` or `browser`), `visible`, `enabled`,
+    `badgeText`, `badgeTooltip`. `chrome.action` and `chrome.browserAction` are undefined.
+  - A plain `button.click()` on the native button does nothing. The sequence `pointerdown`, `mousedown`,
+    `pointerup`, `mouseup`, `click` on `.toolbar-extensions button` runs both a popup and a non-popup
+    action; the popup opens in Vivaldi's own `div.extension-popup`.
+  - `vivaldi.extensionActionUtils.executeExtensionAction(id, windowId, cb)` runs only an action without
+    a popup; for a popup action it just returns `popupUrl` and opens nothing.
+  - The native button is `div.toolbar-extensions > div.button-toolbar.<id>.ExtensionIcon >
+    button.ToolbarButton-Button[data-name=<id>] > img.button-icon`, in the navigation toolbar (default
+    list `... AddressField, Spacer, Extensions, VPNButton ...`). It is absent from the DOM if `Extensions`
+    is dropped from `vivaldi.toolbars.navigation`. The Breaking wave of 074 edits only `tabbar_before`
+    and `tabbar_after`, so it does not remove it.
+  **Decision (Tore):** part C is in this spec, second after the site controls. Click the native button
+  with the pointer sequence; `executeExtensionAction` is the fallback for an action without a popup;
+  draw nothing if the native button is missing. Which extension: the first visible one, unless the
+  option `extensionId` names another; default empty (first visible).
+- [x] **Q-3.** Icon drawings. Recommendation: draw them as inline SVG, 16 px, stroke only, as the other
   icons of the Arc look, and have Tore approve a screenshot of the three before the look is
   final (AC-18).
-- [ ] **Q-4.** QR on `http(s)` pages. `show_qr_generator` showed nothing on a `file://` tab, not
+  **Answered (Tore, 2026-11-28):** as recommended.
+- [x] **Q-4.** QR on `http(s)` pages. `show_qr_generator` showed nothing on a `file://` tab, not
   verified on a web page. Recommendation: out of this spec; check it once on a web page in the spike
   of Q-2, and give it a spec of its own only if it shows there.
-- [ ] **Q-5.** Keep Vivaldi's `SiteInfoButton` or replace it? Recommendation: keep it for its popup and
+  **Answered (Tore, 2026-11-28):** out of this spec, to be looked at in another area. Follow-up: the
+  spike showed that `show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
+  page, so it deserves a spec of its own.
+- [x] **Q-5.** Keep Vivaldi's `SiteInfoButton` or replace it? Recommendation: keep it for its popup and
   hide only its icon (visually, not `display: none`, so it stays clickable by the forwarded click),
   and show VivArcDi's sliders icon in its place, which keeps FR-3 simple and the popup native. The
   alternative, a second button next to the native one, shows two controls of the same kind.
-- [ ] **Q-6.** Where do the buttons live: inside `.toolbar-insideinput` or after it? Recommendation:
+  **Answered (Tore, 2026-11-28):** as recommended.
+- [x] **Q-6.** Where do the buttons live: inside `.toolbar-insideinput` or after it? Recommendation:
   inside it, as the last children through `KeptElement`, because the field already reserves the room
   there; the spike of the implementation checks that Vivaldi does not clear that container.
+  **Answered (Tore, 2026-11-28):** as recommended.
 
 ## References
 

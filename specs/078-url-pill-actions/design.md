@@ -1,0 +1,325 @@
+# 078 Address field actions: design
+
+| | |
+|---|---|
+| Status | Approved |
+| Approved | Tore, 2026-11-28 (parts A and B); part C added the same day after the spike of Q-2 proved it feasible |
+| Spec | [spec.md](spec.md) |
+
+Written after the spec was `Approved`. It says **how**; the spec says **what**. It covers the site
+controls (part A), the copy link (part B) and the extension shortcut (part C, see
+[Part C](#part-c-extension-shortcut)).
+
+## Approach
+
+**A new module, `address-actions`, draws one group of buttons in the address field.** The group is a
+single `span` that holds the buttons in the order extension shortcut, copy link, site controls. Each
+button is the face of an `AddressAction` (Command); the group knows nothing about copying or popups.
+A button that cannot work is not added to the group (FR-5), so the other buttons stay (spec,
+Expected behavior).
+
+- **`AddressActions`** (`src/modules/addressactions/AddressActions.ts`) is the `Module`
+  (`id = 'address-actions'`, `privateWindows = 'allowed'`, because it only forwards a click and copies
+  a URL, as `CopyUrl` does, NFR-3). `start` reads the options, builds the enabled actions, hands them to
+  an `AddressActionBar` and starts it. It writes nothing to storage and does not read `context.storage`
+  (AC-14).
+- **`AddressAction`** is the interface of a button: `id`, `label` (both `aria-label` and `title`),
+  `icon` (SVG markup), `run(): Promise<void> | void`, and `needsAddress: boolean` (true for copy link and
+  site controls, FR-7).
+- **`CopyLinkAction`** calls `UrlCopier.copyActive()` and shows the `Toast` ("Copied", or "Copy failed"
+  with the error logged), the same texts and the same log line as `CopyUrl` (FR-2, AC-2, AC-3).
+- **`SiteControlsAction`** calls `click()` on the native button found with `selectors.get('siteInfoButton')`
+  (FR-3, AC-5). It is built only if that element exists when the module starts and when the bar
+  is drawn again; otherwise it logs one warning and is left out (AC-7).
+- **`AddressActionBar`** owns the `span[data-vivarcdi-address-actions]`, builds one `button` per action
+  with `AddressButton`, keeps the group in `.toolbar-insideinput` with one `KeptElement` (Q-6), and
+  sets `disabled` on the buttons that `needsAddress` while the active tab has no address (FR-7).
+- **`AddressState`** reads whether the active tab has an address: `tabs.query({ active: true,
+  currentWindow: true })` and `url || pendingUrl`, the rule of `UrlCopier`. It refreshes on
+  `tabs.onActivated` and `tabs.onUpdated` (URL changes) and calls the bar. If `tabs.onActivated` is not
+  available the state refreshes on `onUpdated` only; a click without an address still ends in "Copy
+  failed", so a stale enabled button never lies.
+- **`AddressIcons`** holds the three drawings as arrays of path data, and builds the SVG with
+  `createElementNS` (16 px, `viewBox` 16, `fill="none"`, `stroke="currentColor"`, 1.5 stroke, round
+  caps) so the color follows the theme (Q-3, NFR-2). The look is final only after Tore approves a
+  screenshot (task T9).
+
+**One `KeptElement`, not one per button (a refinement of FR-6).** `KeptElement` appends its element as the
+last child of its parent whenever it is not the last. Three kept elements in the same parent would each
+see another as last and push it aside in a loop. One kept group holds all the buttons, so each button
+is drawn once, and the group is put back within one frame (AC-8). The parent is
+`selectors.get('addressFieldBox')`; the root to watch is `selectors.get('browser')` (the same root the
+other kept elements of the payload use).
+
+**The native `SiteInfoButton` is kept and collapsed (Q-5).** A rule of `address-actions.scss` hides its
+icon with `width: 0`, `overflow: hidden` and `opacity: 0`, not `display: none`, so `click()` still
+reaches it and the popup keeps its anchor in the field. The room it gave goes to the input (NFR-1): the
+input is already a flexible child of `.toolbar-insideinput`, and the group takes 22 px per button from
+it. The spike of the live scenario `site controls opens the site info popup` shows where the popup
+lands; if the anchor looks wrong, the scenario fails and the rule changes before anything else is built.
+
+**Styles.** `src/styles/address-actions.scss`, listed in `src/config.json` `styles`. Every rule starts
+from `#{$root}`; the group is `display: inline-flex`, `gap: 2px`, `flex: none`; a button is 22 x 22 px
+(as the native one), `background: transparent`, `border: 0`, `border-radius: 6px`, `color:
+var(--colorFg)` at 70 % opacity, full opacity on hover, a `:focus-visible` outline of `var(--colorHighlightBg)`;
+`:disabled` is 40 % opacity and `pointer-events: none`. Colors come from the tokens of `_tokens.scss`
+(NFR-2); the file adds the few tokens it needs there, with no literals in the rules.
+
+```text
+AddressActions.start ─ options ─▶ CopyLinkAction, SiteControlsAction  (Command)
+                       │   (CopyLinkAction ─▶ UrlCopier.copyActive ─▶ Toast)
+                       │   (SiteControlsAction ─▶ native SiteInfoButton.click)
+                       └─▶ AddressActionBar ─ AddressButton x n ─ KeptElement(group, .toolbar-insideinput)
+                                  ▲
+                          AddressState (tabs.onActivated / onUpdated) ─ disabled
+```
+
+## Move of `UrlCopier` (a change to `copy-url`)
+
+The spec says the module reuses `UrlCopier` and the texts of `CopyUrl`. Modules never import each other,
+so the class cannot stay in `src/modules/copyurl`. It moves to `src/shared/clipboard/UrlCopier.ts`
+(it imports `core/` and `shared/` only: `BrowserTabs`, `TextCopier`); `COPIED_TEXT` and `FAILED_TEXT`
+move with it to `src/shared/clipboard/CopyTexts.ts`. `CopyUrl.ts` imports them from there and still
+exports both constants (its test imports them from `CopyUrl.js`), so nothing of its behavior changes.
+`tests/modules/copyurl/UrlCopier.test.ts` moves to `tests/shared/clipboard/UrlCopier.test.ts` with its
+test names unchanged and the import path updated.
+
+## Components
+
+| File | Responsibility | Pattern |
+|---|---|---|
+| `src/modules/addressactions/AddressActions.ts` | The module: reads the options, builds the actions, starts the bar | – |
+| `src/modules/addressactions/AddressActionsOptions.ts` | `ADDRESS_ACTIONS_OPTIONS`: `copyLink` (true), `siteControls` (true), `extensionShortcut` (true), `extensionId` (empty), `toastMs` (2000) | – |
+| `src/modules/addressactions/AddressAction.ts` | The `AddressAction` interface | Command |
+| `src/modules/addressactions/CopyLinkAction.ts` | Copies the active address and confirms | Command |
+| `src/modules/addressactions/SiteControlsAction.ts` | Forwards the click to the native site-info button | Command |
+| `src/modules/addressactions/AddressActionBar.ts` | The group, `KeptElement`, enabled state | – |
+| `src/modules/addressactions/AddressButton.ts` | One `button` with label, title, icon, click | – |
+| `src/modules/addressactions/AddressState.ts` | Whether the active tab has an address, refreshed on tab events | Observer |
+| `src/modules/addressactions/AddressIcons.ts` | The three SVG drawings | – |
+| `src/shared/clipboard/UrlCopier.ts`, `CopyTexts.ts` | Moved from `copy-url` | – |
+| `src/modules/addressactions/ExtensionShortcutAction.ts` | Part C: the extension button and its click | Command |
+| `src/modules/addressactions/ExtensionChoice.ts` | Part C: picks the extension from the toolbar list | Strategy |
+| `src/core/browser/BrowserExtensions.ts` | Part C: the one place that touches `chrome.management` and `vivaldi.extensionActionUtils` | Facade |
+| `src/styles/address-actions.scss` | The group, the buttons, the collapse of the native icon | – |
+
+## Signatures
+
+```ts
+export interface AddressAction {
+  readonly id: 'copyLink' | 'siteControls' | 'extensionShortcut';
+  readonly label: string;
+  readonly icon: string;
+  readonly needsAddress: boolean;
+  run(): Promise<void> | void;
+}
+
+export class AddressState {
+  constructor(tabs: Pick<BrowserTabs, 'query' | 'onActivated' | 'onUpdated'>, onChange: (hasAddress: boolean) => void);
+  start(): Promise<void>;
+  stop(): void;
+}
+
+export class AddressActionBar {
+  constructor(deps: {
+    document: Document;
+    parent: () => Element | null;
+    root: Node;
+    actions: readonly AddressAction[];
+    timing?: FrameTiming;
+    watch?: SubtreeWatcher;
+  });
+  start(): void;
+  setAddressAvailable(available: boolean): void;
+  stop(): void;
+}
+
+export class CopyLinkAction implements AddressAction {
+  constructor(copier: Pick<UrlCopier, 'copyActive'>, toast: Pick<Toast, 'show'>, logger: Logger);
+}
+
+export class SiteControlsAction implements AddressAction {
+  constructor(find: () => HTMLElement | null);
+}
+```
+
+`SiteControlsAction.run` calls `find()?.click()` and logs a warning if it is `null`. `AddressActions`
+builds it only when `find()` is non-null at start, so the warning of AC-7 comes from `start`:
+`the site info button was not found: the site controls button is off` (one `logger.warn`).
+
+## Texts and logs
+
+| Item | Text |
+|---|---|
+| Copy link, `aria-label` and `title` | `Copy link` |
+| Site controls, `aria-label` and `title` | `Site controls` |
+| Success toast | `Copied` (shared) |
+| Failure toast | `Copy failed` (shared) |
+| Error log | `Could not copy the address of the active tab` with the error (the line of `CopyUrl`) |
+| Warning, no native button | `the site info button was not found: the site controls button is off` |
+| Warning, no `chrome.tabs` | `chrome.tabs is missing: the address buttons are off` (the whole module stays off) |
+| Part C texts | in [Part C](#part-c-extension-shortcut) |
+
+The attributes are `data-vivarcdi-address-actions` on the group and `data-vivarcdi-address-action="copyLink"`
+or `"siteControls"` on a button.
+
+## Selectors
+
+Two keys are added to `src/selectors/8.1.json` for parts A and B (a third, `extensionButtons`, for part C); both are first guesses from the lab measurement of
+2026-11-28 (the field has `.toolbar-insideinput` with `SiteInfoButton`, title "Informazioni sul sito") and
+task T4 checks them on the lab before anything else uses them:
+
+| Key | First guess | Used by |
+|---|---|---|
+| `addressFieldBox` | `.UrlBar .toolbar-insideinput` | the `KeptElement` parent, the scenarios |
+| `siteInfoButton` | `.UrlBar .toolbar-insideinput .SiteInfoButton` | `SiteControlsAction`, the collapse rule |
+
+`tests/live/selector-states.json` needs no entry if both resolve to exactly one visible element in the
+default state of the lab; `SelectorCheck` proves it. If the class of the native button is not
+`SiteInfoButton`, T4 replaces the guess with the measured selector and says so in the commit.
+
+## Rules
+
+- The module imports `core/` and `shared/` only; every selector comes from the catalog (NFR-4).
+- The group is never taller or wider than the field leaves it: the buttons are `flex: none`, the input
+  keeps `flex: 1` and `min-width: 0` (NFR-1, AC-11).
+- A disabled option builds no action (AC-13): the bar is built from the list of enabled actions.
+- No storage call anywhere in the module (AC-14, NFR-3).
+
+## Part C: extension shortcut
+
+Spike result: see [spec Q-2](spec.md#open-questions). The shortcut is a face on Vivaldi's own extension
+button; VivArcDi runs nothing of the extension itself.
+
+- **`BrowserExtensions`** (`src/core/browser/BrowserExtensions.ts`, new, added to `ModuleContext` as
+  `extensions`) is the only code that touches `vivaldi.extensionActionUtils` and `chrome.management`
+  (as `BrowserPrefs` is for `vivaldi.prefs`). It has no method that writes. Methods:
+  `available(): boolean` (both APIs exist), `toolbarExtensions(): Promise<ToolbarExtension[]>` (wraps
+  `getToolbarExtensions(cb)` and `chrome.runtime.lastError`), `iconUrl(id, size): string`
+  (`chrome://extension-icon/<id>/<size>/0`, the form `chrome.management.getAll` returns), and
+  `execute(id, windowId): Promise<{ popupUrl?: string }>` (wraps `executeExtensionAction`). A
+  `ToolbarExtension` is `{ id, name, actionType, enabled, visible, badgeText, badgeTooltip }`.
+- **`ExtensionChoice.pick(list, wantedId)`** returns the entry whose id is `wantedId` if it is `visible` and
+  `enabled`; otherwise the first `visible` and `enabled` one; otherwise `null` (AC-19). Pure, no DOM.
+- **`ExtensionShortcutAction`** implements `AddressAction` (`id = 'extensionShortcut'`,
+  `needsAddress = false`). `label` is the tooltip of the extension (`badgeTooltip`, else `name`); `icon`
+  is an `img` of `chrome://extension-icon/<id>/16/0` (the 32 px URL in `srcset` for a dense screen), not
+  an SVG, so the icon is the extension's own. Constructor:
+  `(extension: ToolbarExtension, extensions: BrowserExtensions, find: (id: string) => HTMLElement | null,
+  windowId: () => Promise<number>, logger: Logger)`.
+- **Click strategy** in `run()`: `const native = find(id)`. If it exists, dispatch on it, in order,
+  `new PointerEvent('pointerdown', init)`, `MouseEvent('mousedown')`, `PointerEvent('pointerup')`,
+  `MouseEvent('mouseup')`, `MouseEvent('click')`, with `init = { bubbles: true, composed: true, button: 0,
+  cancelable: true }` (FR-4). A plain `click()` is never used alone: the spike showed it does nothing.
+  If the native button is gone (Vivaldi re-rendered between draw and click), call
+  `extensions.execute(id, await windowId())` (FR-4b, AC-20). An action without a popup runs. For an
+  action with a popup `executeExtensionAction` runs nothing and returns `popupUrl`: the action sees it,
+  logs the third warning below and stops. The module never guesses beforehand whether there is a popup.
+- **Selector.** `extensionButtons` is added to `src/selectors/8.1.json`: `.toolbar-extensions button`
+  (a list, the id is in `data-name`). `find(id)` takes the match whose `dataset.name` is `id`. With no
+  extension loaded the selector matches nothing, so it has no entry in `tests/live/selector-states.json`
+  for the default state; the scenario of AC-17 proves it on the lab with the fixture extension.
+- **When it is built** (`AddressActions.start`), in this order, each failure drawing nothing and, except
+  the first two, logging the warning of the table below once: option off, private window (AC-21, from
+  `context.windows` as `CopyUrl` reads it); `extensions.available()` false (AC-16); the list is empty or
+  `ExtensionChoice` returns `null` (no warning); no native button for the chosen id in
+  `.toolbar-extensions` (AC-16, the warning names it). Because the list and the DOM can change, the
+  module asks again on `tabs.onActivated` and when the bar redraws (AC-8 path): the shortcut is rebuilt
+  from the current list, so an extension installed or hidden later appears or goes at the next redraw.
+  No timer polls.
+- **Bar integration.** `AddressActionBar` takes the actions as today; `AddressActions` passes the
+  extension action first. Because the action set can change, the bar gets `replaceActions(actions)`
+  (keeps the one `KeptElement`, rebuilds the buttons). The extension button is `22 x 22` as the others;
+  its `img` is 16 px with `object-fit: contain`, so an icon of any shape fits (NFR-1).
+- **Popup placement.** The popup is Vivaldi's own `div.extension-popup`, anchored at the position of the
+  native button, which lives in the navigation toolbar, not in the tab bar. In the sidebar layout of 074
+  that anchor may be far from the shortcut; this is looked at in AC-18 and recorded under Risks.
+
+Texts and logs of part C:
+
+| Item | Text |
+|---|---|
+| Button `aria-label` and `title` | the tooltip of the extension, else its name |
+| Attribute | `data-vivarcdi-address-action="extensionShortcut"` and `data-extension-id` |
+| Warning, no API | `the extension API is missing: the extension shortcut is off` |
+| Warning, no native button | `the toolbar button of extension <id> was not found: the extension shortcut is off` |
+| Warning, popup and no native button | `extension <id> has a popup and its toolbar button is gone: nothing was run` |
+
+Option check: `extensionShortcut` (default `true`) and `extensionId` (default `''`) are added to
+`ADDRESS_ACTIONS_OPTIONS` and to the `address-actions` entry of `src/config.json`.
+
+The module stays complete without part C: with no extension, no API or the option off, the shortcut is
+not built and the other two buttons are unchanged.
+
+## Tests
+
+| AC | Test | File |
+|---|---|---|
+| AC-1 | `address buttons are drawn at the right of the field` | `tests/modules/addressactions/AddressActionBar.test.ts` |
+| AC-2 | `copy button copies the active address and confirms` | `tests/modules/addressactions/CopyLinkAction.test.ts` |
+| AC-3 | `copy button reports a failure` | same |
+| AC-5 | `site controls forwards the click to the native button` | `tests/modules/addressactions/SiteControlsAction.test.ts` |
+| AC-7 | `site controls is not drawn without the native button` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-8 | `address buttons come back after a re-render` | `tests/modules/addressactions/AddressActionBar.test.ts` |
+| AC-10 | `address buttons are disabled without an address` | same |
+| AC-12 | `address buttons are labelled and keyboard reachable` | same |
+| AC-13 | `a disabled address button is not drawn` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-14 | `address buttons write nothing to storage` | same |
+| AC-15 | `extension shortcut runs the chosen action` | `tests/modules/addressactions/ExtensionShortcutAction.test.ts` |
+| AC-16 | `extension shortcut is not drawn without the extension API` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-19 | `extension shortcut shows the first visible extension` | `tests/modules/addressactions/ExtensionChoice.test.ts` |
+| AC-20 | `extension shortcut falls back to the extension action only without a popup` | `tests/modules/addressactions/ExtensionShortcutAction.test.ts` |
+| AC-21 | `extension shortcut is not drawn in a private window` | `tests/modules/addressactions/AddressActions.test.ts` |
+
+| AC | Scenario | File |
+|---|---|---|
+| AC-4 | `copy button puts the address in the clipboard` | `tests/live/scenarios/copy-button-puts-the-address-in-the-clipboard.live.ts` |
+| AC-6 | `site controls opens the site info popup` | `tests/live/scenarios/site-controls-opens-the-site-info-popup.live.ts` |
+| AC-9 | `address buttons survive a toolbar rebuild` | `tests/live/scenarios/address-buttons-survive-a-toolbar-rebuild.live.ts` |
+| AC-11 | `address buttons keep the field size` | `tests/live/scenarios/address-buttons-keep-the-field-size.live.ts` |
+| AC-17 | `extension shortcut opens the extension action` | `tests/live/scenarios/extension-shortcut-opens-the-extension-action.live.ts` |
+
+AC-18 is `manual`. Each scenario default-exports a `Scenario` with `spec: '078'`. Fakes: the existing
+`FakeTabs`, `FakeElement`, `CopyDocument` and `FakeClipboard`; a `FakeTabs` that fires `onActivated`
+and `onUpdated` for the state tests; a fake `UrlCopier` (`copyActive` resolves or rejects). Part C adds a fake
+`BrowserExtensions` (a list, `execute` calls recorded, `available` switch) and a fake native button in
+`FakeElement` that records the event types it receives, in order. `BrowserExtensions` has its own tests
+in `tests/core/browser/BrowserExtensions.test.ts` (wrapping, `lastError`, no write method). Points of the
+live scenarios:
+
+- `extension shortcut opens the extension action` needs the lab to load the fixture extension
+  `tests/live/fixtures/extension/` (MV3, unpacked: an action with no popup whose `onClicked` sets a
+  badge text and counts the clicks, then calls `chrome.action.setPopup` to a page of its own, so the
+  second click opens a popup). Run with `npm run live -- --extension tests/live/fixtures/extension`.
+  The scenario reads the extension id from `.toolbar-extensions button[data-name]`, clicks the
+  shortcut, checks the badge text, clicks again and checks that `div.extension-popup` holds a
+  `webview`; without the option it fails with a message that names `--extension`.
+- `address buttons survive a toolbar rebuild` chooses a wave through the service of
+  [074](../074-toolbar-waves/spec.md) (`choose(id, { confirmed: true })`), so it needs 074 on the
+  base; if 074 is not yet merged when the task runs, the scenario waits for it and says so.
+- `address buttons keep the field size` measures the field box with the buttons turned off in the
+  options and on, and compares the two.
+
+## Risks
+
+- **The popup anchor.** With the native icon collapsed, Vivaldi may place the popup at the left of the
+  field instead of under the sliders icon. AC-6 proves it opens; whether it lands well is a manual
+  look (AC-18). If it lands badly, the collapse keeps the native button's width and moves only its
+  icon out of sight.
+- **Vivaldi clears `.toolbar-insideinput`.** `KeptElement` puts the group back, but a field that is
+  rebuilt every frame would flicker; AC-8 and AC-9 prove it does not, on the lab.
+- **Part C depends on Vivaldi's own handlers.** The pointer sequence works because Vivaldi's button
+  listens to those events; a new Vivaldi may listen to others, and the extension API
+  (`getToolbarExtensions`, `executeExtensionAction`) is Vivaldi's and not documented. AC-17 on the lab,
+  also run on the snapshot channel (spec 047), is the alarm; the fallback covers actions without a popup
+  only. Measured on one unpacked MV3 extension, macOS stable: store extensions, MV2, and several
+  extensions are not measured.
+- **The popup anchor of part C.** The native button is in the navigation toolbar, which the waves of
+  074 may hide or shrink; the popup then appears where Vivaldi anchors it, not under the shortcut. If it
+  lands badly the shortcut stays correct for actions without a popup and the popup case is reported in
+  AC-18.
+- **The extension `visible` flag** is read at build time; an extension hidden later is dropped at the
+  next redraw, not at once.
+- **Two `Toast` elements.** `CopyUrl` and `address-actions` each own a toast at the end of `#browser`;
+  both use the same attribute, and only one shows at a time, since a click on the button or the shortcut
+  does one copy.
