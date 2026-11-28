@@ -17,10 +17,15 @@ export class WavesSection implements SettingsSection {
   readonly #waves: WavesApi;
   readonly #group = new CardGroup();
   readonly #drawing = new PreviewDrawing();
+  readonly #above: SettingsSection | null;
 
-  /** @param waves The waves, over the bridge. */
-  constructor(waves: WavesApi) {
+  /**
+   * @param waves The waves, over the bridge.
+   * @param above An option drawn above the cards, independent of them.
+   */
+  constructor(waves: WavesApi, above: SettingsSection | null = null) {
     this.#waves = waves;
+    this.#above = above;
   }
 
   /**
@@ -29,6 +34,7 @@ export class WavesSection implements SettingsSection {
    */
   public render(host: HTMLElement, services: SettingsServices): void {
     const document = host.ownerDocument;
+    this.#above?.render(host, services);
     const cards = document.createElement('div');
     const status = document.createElement('p');
     status.setAttribute(STATUS_ATTRIBUTE, '');

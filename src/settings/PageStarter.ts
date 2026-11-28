@@ -22,6 +22,8 @@ import { StoredDiagnostic } from './StoredDiagnostic.js';
 import type { SettingsServices } from './SettingsServices.js';
 import { WavesSection } from './sections/WavesSection.js';
 import { WavesClient } from './WavesClient.js';
+import { WindowPrefsClient } from './WindowPrefsClient.js';
+import { WorkspaceIconOption } from './sections/WorkspaceIconOption.js';
 
 export const MISSING_TEXT = 'VivArcDi Settings needs chrome.storage and vivaldi.prefs, which this page does not have. See the console.';
 
@@ -76,8 +78,11 @@ export class PageStarter {
   async #registerWaves(registry: SettingsRegistry, chrome: ChromeApi): Promise<void> {
     const caller = BridgeCaller.over(chrome.runtime);
     const client = caller === null ? null : new WavesClient(caller);
+    const option = caller === null ? null : new WorkspaceIconOption(new WindowPrefsClient(caller));
     if (client !== null && (await client.available().catch(() => false))) {
-      registry.register(new WavesSection(client));
+      registry.register(new WavesSection(client, option));
+    } else if (option !== null) {
+      registry.register(option);
     }
   }
 
