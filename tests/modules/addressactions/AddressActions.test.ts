@@ -8,7 +8,20 @@ import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
 import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
 import type { AddressActionsOptions } from '../../../src/modules/addressactions/AddressActionsOptions.js';
-import { AddressElement, AddressTabs, PointerFakes, SITE_INFO_MISSING, buttonsOf, idsOf } from './fakes.js';
+import {
+  AddressElement,
+  AddressTabs,
+  EXTENSION_API_MISSING,
+  ExtensionButton,
+  ExtensionDocument,
+  FakeExtensions,
+  PointerFakes,
+  SITE_INFO_MISSING,
+  buttonsOf,
+  extensionButtonMissing,
+  idsOf,
+  toolbarExtension,
+} from './fakes.js';
 
 class FakeObserver {
   public observe(): void {}
@@ -31,7 +44,12 @@ afterEach(() => {
 });
 
 const selectors = new SelectorCatalog(
-  { browser: '#browser', addressFieldBox: '#address-box', siteInfoButton: '#site-info' },
+  {
+    browser: '#browser',
+    addressFieldBox: '#address-box',
+    siteInfoButton: '#site-info',
+    extensionButtons: '.toolbar-extensions button',
+  },
   'test',
 );
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
@@ -65,7 +83,7 @@ function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true):
     document,
     selectors,
     logger: new Logger('test', sink),
-    options: { ...ADDRESS_ACTIONS_OPTIONS.defaults, ...options },
+    options: { ...ADDRESS_ACTIONS_OPTIONS.defaults, extensionShortcut: false, ...options },
     tabs,
     storage,
   } as unknown as ModuleContext<AddressActionsOptions>;
@@ -112,4 +130,62 @@ test('address buttons write nothing to storage', async () => {
   await settle();
   module.stop();
   assert.deepEqual(touched, []);
+});
+
+interface ExtensionSetup {
+  box: AddressElement;
+  native: ExtensionButton | null;
+  extensions: FakeExtensions;
+  sink: SilentSink;
+  module: AddressActions;
+}
+
+async function startedWithExtension(
+  { priv = false, api = true, withButton = true }: { priv?: boolean; api?: boolean; withButton?: boolean } = {},
+): Promise<ExtensionSetup> {
+  const setup = setUp({ extensionShortcut: true });
+  const native = withButton ? new ExtensionButton('abc') : null;
+  const elements = { ...(setup.context.document as unknown as CopyDocument).elements };
+  const clipboard = setup.clipboard;
+  const document = new ExtensionDocument(elements, clipboard, native === null ? [] : [native]);
+  const extensions = new FakeExtensions([toolbarExtension('abc')]);
+  extensions.works = api;
+  const windowId = 1;
+  const context = {
+    ...setup.context,
+    document,
+    extensions,
+    runtime: { isPrivateWindow: async (): Promise<boolean> => priv, currentWindowId: async (): Promise<number> => windowId },
+    windows: { available: true, current: async (): Promise<{ id: number; incognito: boolean }> => ({ id: windowId, incognito: priv }) },
+  } as unknown as ModuleContext<AddressActionsOptions>;
+  const module = new AddressActions();
+  await module.start(context);
+  await settle();
+  return { box: setup.box, native, extensions, sink: setup.sink, module };
+}
+
+const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
+
+test('extension shortcut is not drawn without the extension API', async () => {
+  const drawn = await startedWithExtension();
+  assert.deepEqual(idsOf(drawn.box), ['extensionShortcut', 'copyLink', 'siteControls']);
+  drawn.module.stop();
+  const noApi = await startedWithExtension({ api: false });
+  assert.deepEqual(idsOf(noApi.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(noApi.sink), [EXTENSION_API_MISSING]);
+  noApi.module.stop();
+  const noButton = await startedWithExtension({ withButton: false });
+  assert.deepEqual(idsOf(noButton.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(noButton.sink), [extensionButtonMissing('abc')]);
+  noButton.module.stop();
+});
+
+test('extension shortcut is not drawn in a private window', async () => {
+  const normal = await startedWithExtension();
+  assert.deepEqual(idsOf(normal.box), ['extensionShortcut', 'copyLink', 'siteControls']);
+  normal.module.stop();
+  const priv = await startedWithExtension({ priv: true });
+  assert.deepEqual(idsOf(priv.box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(priv.sink), []);
+  priv.module.stop();
 });

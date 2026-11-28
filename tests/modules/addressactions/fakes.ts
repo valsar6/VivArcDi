@@ -1,4 +1,7 @@
 import type { SubtreeWatcher } from '../../../src/core/dom/KeptElement.js';
+import type { Logger } from '../../../src/core/support/Logger.js';
+import { CopyDocument } from '../copyurl/fakes.js';
+import type { FakeClipboard } from '../copyurl/fakes.js';
 import type { AddressAction } from '../../../src/modules/addressactions/AddressAction.js';
 import { FakeTabs } from '../favorites/fakes.js';
 import type { FakeTab } from '../favorites/fakes.js';
@@ -101,5 +104,125 @@ export class PointerFakes {
   public restore(): void {
     this.#saved.forEach(([name, value]) => Object.assign(globalThis, { [name]: value }));
     this.#saved = [];
+  }
+}
+
+export const EXTENSION_SELECTOR = '.toolbar-extensions button';
+export const EXTENSION_API_MISSING = 'the extension API is missing: the extension shortcut is off';
+export const extensionButtonMissing = (id: string): string =>
+  `the toolbar button of extension ${id} was not found: the extension shortcut is off`;
+export const extensionPopupGone = (id: string): string =>
+  `extension ${id} has a popup and its toolbar button is gone: nothing was run`;
+
+export interface ToolbarExtensionShape {
+  id: string;
+  name: string;
+  actionType: string;
+  enabled: boolean;
+  visible: boolean;
+  badgeText: string;
+  badgeTooltip: string;
+}
+
+export interface ExtensionsShape {
+  available(): boolean;
+  toolbarExtensions(): Promise<ToolbarExtensionShape[]>;
+  iconUrl(id: string, size: number): string;
+  execute(id: string, windowId: number): Promise<{ popupUrl?: string }>;
+}
+
+export interface ExtensionChoiceSource {
+  ExtensionChoice: {
+    pick(list: readonly ToolbarExtensionShape[], wantedId: string): ToolbarExtensionShape | null;
+  };
+}
+
+export interface ExtensionShortcutSource {
+  ExtensionShortcutAction: new (
+    extension: ToolbarExtensionShape,
+    extensions: ExtensionsShape,
+    find: (id: string) => HTMLElement | null,
+    windowId: () => Promise<number>,
+    logger: Logger,
+  ) => AddressAction;
+}
+
+/**
+ * Loads a file of `src/` by its path, so that a test of a class that does not exist yet fails when it runs
+ * and the type check of the other files stays green.
+ *
+ * @param path Path below `src/`, such as `modules/addressactions/ExtensionChoice`.
+ * @returns The module, typed by the caller with what the test expects of it.
+ */
+export async function loadSource<T>(path: string): Promise<T> {
+  return (await import(new URL(`../../../src/${path}.js`, import.meta.url).href)) as T;
+}
+
+export function toolbarExtension(id: string, overrides: Partial<ToolbarExtensionShape> = {}): ToolbarExtensionShape {
+  return {
+    id,
+    name: `Extension ${id}`,
+    actionType: 'browserAction',
+    enabled: true,
+    visible: true,
+    badgeText: '',
+    badgeTooltip: '',
+    ...overrides,
+  };
+}
+
+/** A `BrowserExtensions` stand-in: a list, an `available` switch and the calls to `execute`, in order. */
+export class FakeExtensions implements ExtensionsShape {
+  public works = true;
+  public list: ToolbarExtensionShape[];
+  public executed: Array<[string, number]> = [];
+  public result: { popupUrl?: string } = {};
+
+  constructor(list: ToolbarExtensionShape[] = []) {
+    this.list = list;
+  }
+
+  public available(): boolean {
+    return this.works;
+  }
+
+  public async toolbarExtensions(): Promise<ToolbarExtensionShape[]> {
+    return this.list;
+  }
+
+  public iconUrl(id: string, size: number): string {
+    return `chrome://extension-icon/${id}/${size}/0`;
+  }
+
+  public async execute(id: string, windowId: number): Promise<{ popupUrl?: string }> {
+    this.executed.push([id, windowId]);
+    return this.result;
+  }
+}
+
+/** The native button of an extension in `.toolbar-extensions`: its id is in `dataset.name`. */
+export class ExtensionButton extends AddressElement {
+  public dataset: Record<string, string>;
+
+  constructor(id: string) {
+    super('button');
+    this.dataset = { name: id };
+  }
+}
+
+/** A document whose `.toolbar-extensions button` selector matches the given native buttons. */
+export class ExtensionDocument extends CopyDocument {
+  public buttons: ExtensionButton[];
+
+  constructor(elements: Record<string, FakeElement>, clipboard: FakeClipboard, buttons: ExtensionButton[]) {
+    super(elements, clipboard);
+    this.buttons = buttons;
+    if (buttons[0] !== undefined) {
+      this.elements[EXTENSION_SELECTOR] = buttons[0];
+    }
+  }
+
+  public querySelectorAll(selector: string): ExtensionButton[] {
+    return selector === EXTENSION_SELECTOR ? this.buttons : [];
   }
 }
