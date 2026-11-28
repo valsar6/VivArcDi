@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "VivArcDi fixture extension",
+  "version": "1.0",
+  "description": "Lab extension of the live scenario of spec 078: an action without a popup, then with one.",
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "VivArcDi fixture action" }
+}

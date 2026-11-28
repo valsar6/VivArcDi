@@ -3,13 +3,13 @@ import type { ModuleContext, PrivateWindowPolicy } from '../../core/boot/Module.
 import { PageScriptInjector } from '../../core/browser/PageScriptInjector.js';
 import { ShortcutKeys } from '../../core/dom/ShortcutKeys.js';
 import { Toast } from '../../core/dom/Toast.js';
+import { COPIED_TEXT, FAILED_TEXT } from '../../shared/clipboard/CopyTexts.js';
+import { UrlCopier } from '../../shared/clipboard/UrlCopier.js';
 import { parseCopyMessage } from './CopyMessage.js';
 import { COPY_URL_OPTIONS } from './CopyUrlOptions.js';
 import type { CopyUrlOptions } from './CopyUrlOptions.js';
-import { UrlCopier } from './UrlCopier.js';
 
-export const COPIED_TEXT = 'Copied';
-export const FAILED_TEXT = 'Copy failed';
+export { COPIED_TEXT, FAILED_TEXT };
 
 const KEYS_PATH = 'page/copy-keys.js';
 const KEYS_GLOBAL = 'VivArcDiCopyKeys';

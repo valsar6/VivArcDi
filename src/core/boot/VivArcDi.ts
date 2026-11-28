@@ -1,5 +1,6 @@
 import { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
+import { BrowserExtensions } from '../browser/BrowserExtensions.js';
 import { BrowserPrefs } from '../browser/BrowserPrefs.js';
 import type { PrefsApi } from '../browser/BrowserPrefs.js';
 import { BrowserRuntime } from '../browser/BrowserRuntime.js';
@@ -54,6 +55,8 @@ export interface VivArcDiDependencies {
   history?: BrowserHistory;
   /** Vivaldi's preferences given to modules. */
   prefs?: BrowserPrefs;
+  /** The toolbar extensions given to modules. */
+  extensions?: BrowserExtensions;
   /** The persistent storage given to modules. */
   storage?: SavingStorage;
 }
@@ -92,6 +95,7 @@ export class VivArcDi {
     search,
     history = new BrowserHistory(undefined),
     prefs = new BrowserPrefs(undefined),
+    extensions,
     storage = new PersistentStorage(new Map(), null, undefined, logger),
   }: VivArcDiDependencies) {
     this.#loader = loader;
@@ -106,7 +110,7 @@ export class VivArcDi {
     this.#activeWorkspace = new ActiveWorkspace(tabs, workspaceLogger, (workspaceId): boolean =>
       !this.#workspaces.listed || this.#workspaces.has(workspaceId));
     this.#starter = ModuleStarter.of(
-      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, payload: loader }, windows, search, logger);
+      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, payload: loader }, logger);
     this.#styles = new StyleInjector(document, loader);
   }
 
@@ -139,6 +143,7 @@ export class VivArcDi {
       search: new BrowserSearch(chromeApi),
       history: new BrowserHistory(chromeApi),
       prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
+      extensions: BrowserExtensions.fromGlobals(chromeApi),
       storage: await PersistentStorage.open(document, chromeApi, logger),
     });
     await app.start();

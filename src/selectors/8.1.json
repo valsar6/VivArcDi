@@ -40,5 +40,8 @@
   "toolbarBefore": ".toolbar-tabbar-before",
   "toolbarAfter": ".toolbar-tabbar-after",
   "nestedButtons": ".tabbar-nested-buttons",
-  "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]"
+  "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]",
+  "addressFieldBox": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child",
+  "siteInfoButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button",
+  "extensionButtons": ".toolbar-extensions button"
 }

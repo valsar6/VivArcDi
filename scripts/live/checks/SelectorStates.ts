@@ -47,6 +47,11 @@ const VIVALDI_LISTS = {
   after: ['NewTab', 'FlexibleSpacer', 'TabButton'],
 };
 
+const ADDRESS_LISTS = {
+  before: ['WorkspaceButton', 'TabButton', 'FlexibleSpacer', 'AddressField', 'Spacer'],
+  after: [] as string[],
+};
+
 const writeLists = (lists: { before: string[]; after: string[] }): string =>
   `vivaldi.prefs.set({ path: 'vivaldi.toolbars.tabbar_before', value: ${JSON.stringify(lists.before)} });
    vivaldi.prefs.set({ path: 'vivaldi.toolbars.tabbar_after', value: ${JSON.stringify(lists.after)} })`;
@@ -78,6 +83,15 @@ export const SELECTOR_STATES: Record<string, SelectorState> = {
     enter: async (driver) => {
       await driver.evaluate(writeLists(RIPPLE_LISTS));
       await driver.waitForElement(driver.selector('trashButton'));
+    },
+    leave: async (driver) => {
+      await driver.evaluate(writeLists(VIVALDI_LISTS));
+    },
+  },
+  'address-in-tab-bar': {
+    enter: async (driver) => {
+      await driver.evaluate(writeLists(ADDRESS_LISTS));
+      await driver.waitForElement(driver.selector('addressFieldBox'));
     },
     leave: async (driver) => {
       await driver.evaluate(writeLists(VIVALDI_LISTS));

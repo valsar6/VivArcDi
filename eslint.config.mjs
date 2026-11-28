@@ -27,7 +27,7 @@ const sourceRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/'] },
+  { ignores: ['dist/', 'node_modules/', 'tests/live/fixtures/'] },
   js.configs.recommended,
   {
     files: ['**/*.mjs'],

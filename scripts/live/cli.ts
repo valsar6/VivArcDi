@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { createDefaultRegistry } from '../../src/modules/index.js';
 import { CdpConnection } from './cdp/CdpConnection.js';
@@ -12,7 +11,8 @@ import { SelectorCheck } from './checks/SelectorCheck.js';
 import type { StateMap } from './checks/SelectorStates.js';
 import { Cleanup } from './Cleanup.js';
 import { LabVivaldi } from './LabVivaldi.js';
-import type { LabOptions } from './LabVivaldi.js';
+import { LiveOptions } from './LiveOptions.js';
+import type { Options } from './LiveOptions.js';
 import { LiveRun } from './LiveRun.js';
 import { PayloadServer } from './PayloadServer.js';
 import type { LiveRunParts, RunningVivaldi } from './LiveRun.js';
@@ -26,13 +26,6 @@ import { spawnVivaldi, VivaldiProcess } from './VivaldiProcess.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_TESTS = join(ROOT, 'tests', 'live');
 
-interface Options {
-  only: string[];
-  probe?: string;
-  noSandbox: boolean;
-  lab: LabOptions;
-}
-
 interface DistConfig {
   modules: Record<string, ModuleOptions>;
 }
@@ -41,43 +34,18 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 }
 
-function options(argv: string[]): Options {
-  const { values } = parseArgs({
-    args: argv,
-    options: {
-      only: { type: 'string', multiple: true, default: [] },
-      probe: { type: 'string' },
-      vivaldi: { type: 'string' },
-      channel: { type: 'string', default: 'stable' },
-      'vivaldi-version': { type: 'string' },
-      'no-sandbox': { type: 'boolean', default: false },
-    },
-  });
-  const lab: LabOptions = { channel: values.channel === 'snapshot' ? 'snapshot' : 'stable' };
-  if (values.vivaldi !== undefined) {
-    lab.vivaldiRoot = values.vivaldi;
-  }
-  if (values['vivaldi-version'] !== undefined) {
-    lab.vivaldiVersion = values['vivaldi-version'];
-  }
-  const base = { only: values.only, noSandbox: values['no-sandbox'], lab };
-  return values.probe === undefined ? base : { ...base, probe: values.probe };
-}
-
-const NO_SANDBOX = ['--no-sandbox'];
-
-async function launch(executable: string, profile: string, noSandbox: boolean): Promise<RunningVivaldi> {
-  if (noSandbox) {
-    return VivaldiProcess.start(executable, profile, spawnVivaldi, NO_SANDBOX);
+async function launch(executable: string, profile: string, opts: Options): Promise<RunningVivaldi> {
+  if (opts.noSandbox) {
+    return VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, true));
   }
   try {
-    return await VivaldiProcess.start(executable, profile, spawnVivaldi);
+    return await VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, false));
   } catch (error) {
     if (process.platform !== 'linux') {
       throw error;
     }
     console.warn('Vivaldi did not start with its sandbox; retrying the lab copy with --no-sandbox');
-    return VivaldiProcess.start(executable, profile, spawnVivaldi, NO_SANDBOX);
+    return VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, true));
   }
 }
 
@@ -93,7 +61,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     servePayload: (vivaldiVersion) =>
       PayloadServer.start(join(ROOT, 'dist'), { vivarcdiVersion: version, vivaldiVersion, payloadFingerprint: 'live' }),
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
-    launch: (executable, profile) => launch(executable, profile, opts.noSandbox),
+    launch: (executable, profile) => launch(executable, profile, opts),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
     checks: (catalog) => [
@@ -107,7 +75,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
 }
 
 async function main(argv: string[]): Promise<number> {
-  const opts = options(argv);
+  const opts = LiveOptions.parse(argv);
   const scenarios = ScenarioCatalog.select(await ScenarioCatalog.load(join(LIVE_TESTS, 'scenarios')), opts.only);
   const cleanup = new Cleanup();
   cleanup.onSignals(process);
