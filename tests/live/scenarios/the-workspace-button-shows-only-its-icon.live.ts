@@ -18,6 +18,7 @@ async function shown(driver: Driver): Promise<Shown> {
   })()`);
 }
 
+const POSITION_PREF = 'vivaldi.tabs.bar.position';
 const SETTLE_MS = 3000;
 const POLL_MS = 100;
 
@@ -32,10 +33,18 @@ async function settled(driver: Driver, done: (state: Shown) => boolean): Promise
   }
 }
 
+async function requireSideBar(driver: Driver): Promise<void> {
+  const position = await getPref<string | undefined>(driver, POSITION_PREF);
+  if (position !== 'left' && position !== 'right') {
+    throw new Error(`the tab bar is at "${String(position)}": this scenario needs it on the left or the right, where Vivaldi ignores show_name`);
+  }
+}
+
 const scenario: Scenario = {
   name: 'the workspace button shows only its icon',
   spec: '075',
   run: async (driver) => {
+    await requireSideBar(driver);
     await driver.waitForElement(driver.selector('workspaceButton'));
     const original = await getPref<boolean | undefined>(driver, SHOW_NAME_PREF);
     try {
