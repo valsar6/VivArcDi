@@ -12,7 +12,8 @@ interface Rule {
   body: string;
 }
 
-const rulesOf = (css: string): Rule[] => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
+const quoted = (selector: string): string => selector.replace(/=([\w-]+)\]/g, '="$1"]');
+const rulesOf = (css: string): Rule[] => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: quoted((selector ?? '').trim()), body: body ?? '' }));
 
 test('hides the workspace label only under its marker', () => {
   const rules = rulesOf(sass.compile(`${STYLES}workspace-label.scss`).css);

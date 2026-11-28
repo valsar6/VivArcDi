@@ -19,7 +19,8 @@
     "styles/compact-tab-bar.css",
     "styles/column-scroll.css",
     "styles/inline-editor.css",
-    "styles/compact-breaking-wave.css"
+    "styles/compact-breaking-wave.css",
+    "styles/workspace-label.css"
   ],
   "modules": {
     "activation-marker": {
@@ -109,6 +110,9 @@
     "toolbar-waves": {
       "enabled": true,
       "wave": "none"
+    },
+    "workspace-label": {
+      "enabled": true
     },
     "workspace-sync": {
       "enabled": true,

@@ -2,24 +2,13 @@ import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
 import type { ModuleContext } from '../../../src/core/boot/Module.js';
+import { WorkspaceLabel } from '../../../src/modules/workspacelabel/WorkspaceLabel.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { BodyDocument, FakePrefs, asBodyDocument, settle } from '../toolbarwaves/fakes.js';
 
 const PREF = 'vivaldi.workspaces.button.show_name';
 const MARKER = 'data-vivarcdi-workspace-name';
-
-interface Started {
-  stop(): void;
-}
-
-interface Source {
-  WorkspaceLabel: new () => Started & { start(context: ModuleContext): Promise<void> };
-}
-
-async function load(): Promise<Source> {
-  return (await import(new URL('../../../src/modules/workspacelabel/WorkspaceLabel.js', import.meta.url).href)) as Source;
-}
 
 interface Setup {
   context: ModuleContext;
@@ -55,7 +44,6 @@ afterEach(() => {
 });
 
 test('marks the body while the workspace name is off', async () => {
-  const { WorkspaceLabel } = await load();
   const off = setUp();
   off.prefs.values.set(PREF, false);
   const module = new WorkspaceLabel();
@@ -81,7 +69,6 @@ test('marks the body while the workspace name is off', async () => {
 });
 
 test('follows show_name when it changes', async () => {
-  const { WorkspaceLabel } = await load();
   const { context, prefs, document } = setUp();
   prefs.values.set(PREF, true);
   const module = new WorkspaceLabel();
