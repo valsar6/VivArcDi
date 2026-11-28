@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
+import { BrowserPrefs, type PrefsApi } from '../../../src/core/browser/BrowserPrefs.js';
 import { FakePrefsApi } from '../prefs.js';
 
 test('reads the value of a preference', async () => {
@@ -28,4 +28,36 @@ test('reports that preferences are missing', async () => {
   await assert.rejects(async () => prefs.get('x'), /not available/);
   assert.throws(() => prefs.onChange('x', () => undefined), /not available/);
   assert.throws(() => new BrowserPrefs(new FakePrefsApi(false)).onChange('x', () => undefined), /onChanged/);
+});
+
+class WritingApi implements PrefsApi {
+  public changes: Array<{ path: string; value: unknown }> = [];
+
+  public get(_key: string, callback: (result: { value?: unknown } | undefined) => void): void {
+    callback(undefined);
+  }
+
+  public set = (change: { path: string; value: unknown }): void => {
+    this.changes.push(change);
+  };
+}
+
+test('writes a preference and resolves', () => {
+  const api = new WritingApi();
+  const prefs = new BrowserPrefs(api);
+  assert.equal(prefs.canSet, true);
+  prefs.set('vivaldi.toolbars.tabbar_before', ['WorkspaceButton', 'Spacer']);
+  prefs.set('vivaldi.toolbars.tabbar_after', []);
+  assert.deepEqual(api.changes, [
+    { path: 'vivaldi.toolbars.tabbar_before', value: ['WorkspaceButton', 'Spacer'] },
+    { path: 'vivaldi.toolbars.tabbar_after', value: [] },
+  ]);
+});
+
+test('reports that preferences cannot be written', () => {
+  assert.equal(new BrowserPrefs(undefined).canSet, false);
+  const readOnly: PrefsApi = { get: (_key, callback) => callback(undefined) };
+  assert.equal(new BrowserPrefs(readOnly).canSet, false);
+  assert.throws(() => new BrowserPrefs(undefined).set('x', 1), /not available/);
+  assert.throws(() => new BrowserPrefs(readOnly).set('x', 1));
 });
