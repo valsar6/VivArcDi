@@ -18,7 +18,8 @@
     "styles/sidebar-look.css",
     "styles/compact-tab-bar.css",
     "styles/column-scroll.css",
-    "styles/inline-editor.css"
+    "styles/inline-editor.css",
+    "styles/compact-breaking-wave.css"
   ],
   "modules": {
     "activation-marker": {

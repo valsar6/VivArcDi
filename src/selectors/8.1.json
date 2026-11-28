@@ -19,6 +19,7 @@
   "newTabButton": ".button-toolbar.newtab",
   "workspaceButton": ".tabbar-workspace-button",
   "workspaceMenuButton": "button[data-name=\"WorkspaceButton\"]",
+  "workspaceButtonName": "button[data-name=\"WorkspaceButton\"] span.button-title",
   "workspacePopup": ".WorkspacePopup",
   "workspaceCreate": ".WorkspacePopup .actions button[aria-label]",
   "workspaceTitle": ".WorkspacePopup form.Workspace-Editor input[name=\"workspace-title\"]",

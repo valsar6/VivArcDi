@@ -15,7 +15,7 @@ const BUTTONS = ['$archive-footer', '$workspace-button', '$new-tab-button'];
 const selectors = (): string[] =>
   [...compiled().matchAll(/([^{}]+)\{/g)]
     .flatMap(([, list]) => (list ?? '').split(/,\n/))
-    .map((selector) => selector.trim())
+    .map((selector) => selector.trim().replace(/=([\w-]+)\]/g, '="$1"]'))
     .filter((selector) => !selector.startsWith('@'));
 
 const tokenValue = (name: string): string => {
@@ -29,11 +29,12 @@ const TOKENS: Array<[string, string]> = [
   ['$workspace-label', '.button-title'],
   ['$workspace-button', '.tabbar-workspace-button'],
   ['$new-tab-button', '.button-toolbar.newtab'],
-  ['$compact-bar-button-size', '32px'],
+  ['$compact-bar-button-size', '28px'],
+  ['$compact-wrap-width', '116px'],
   ['$compact-bar-button-min', '24px'],
 ];
 
-const SIZED = ['$compact-wrap-width', '$compact-bar-gap'];
+const SIZED = ['$compact-bar-gap'];
 
 test('compact rules apply only under the breaking wave attribute', () => {
   const list = selectors();
