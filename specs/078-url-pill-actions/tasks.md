@@ -40,7 +40,7 @@ one at a time. T11 and T12 are owned by the lead.
   `src/selectors/8.1.json` with the tab-bar scoped selectors of the design (`:is(.toolbar-tabbar-before,
   .toolbar-tabbar-after) ...`) and the `selector-states.json` entry that puts the field in the tab bar; `AddressActionsOptions.ts`; the `address-actions` entry in
   `src/config.json` (`enabled: true`, `copyLink: true`, `siteControls: true`, `extensionShortcut:
-  false`, `toastMs: 2000`). With Tore's agreement, the selector check of the live run on the lab proves the
+  true`, `extensionId: ''`, `toastMs: 2000`). With Tore's agreement, the selector check of the live run on the lab proves the
   two selectors each resolve to one visible element in the tab bar field and none in the main bar field;
   if the lab says otherwise, replace the candidate with the measured selector. Done when the selector check and the options tests of
   the repo pass.

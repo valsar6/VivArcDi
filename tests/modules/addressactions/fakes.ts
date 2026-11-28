@@ -74,7 +74,7 @@ export interface ModuleSource {
 export const DEFAULT_OPTIONS: AddressOptionValues = {
   copyLink: true,
   siteControls: true,
-  extensionShortcut: false,
+  extensionShortcut: true,
   extensionId: '',
   toastMs: 2000,
 };
