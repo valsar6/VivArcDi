@@ -1,6 +1,6 @@
 import type { BrowserExtensions, ToolbarExtension } from '../../core/browser/BrowserExtensions.js';
 import type { Logger } from '../../core/support/Logger.js';
-import { nativeClick } from '../../shared/dom/NativeClick.js';
+import { nativeClick } from './NativeClick.js';
 import type { AddressAction } from './AddressAction.js';
 
 const SMALL = 16;

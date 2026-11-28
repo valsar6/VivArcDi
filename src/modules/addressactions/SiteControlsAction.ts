@@ -1,4 +1,4 @@
-import { nativeClick } from '../../shared/dom/NativeClick.js';
+import { nativeClick } from './NativeClick.js';
 import type { AddressAction } from './AddressAction.js';
 import { AddressIcons } from './AddressIcons.js';
 
