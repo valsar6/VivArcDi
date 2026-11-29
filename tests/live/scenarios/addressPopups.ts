@@ -1,5 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { GROUP, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { SETTLE_MS, TOLERANCE } from './column.js';
 
 export type Placement = 'left' | 'right' | 'compact';
@@ -18,12 +18,16 @@ export interface Sidebar {
 }
 
 export const PLACEMENTS: Placement[] = ['left'];
+export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, compact: false };
 export const ANY_POPUP = `${TAB_BAR_FIELD} .button-popup`;
-export const BOOKMARK_BUTTON = `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button`;
+export const BOOKMARK_BUTTON = `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button button`;
 
 const POPUP_WAIT_MS = 3000;
 const RETRY_AFTER_MS = 500;
+const LATE_POPUP_MS = 1500;
+const BOOKMARK_PAGE = 'https://example.com/';
 const FRAME_MS = 50;
+const LOAD_WAIT_MS = 10_000;
 
 const NATIVE_CLICK = (css: string): string => `(() => {
   const button = document.querySelector(${JSON.stringify(css)});
@@ -145,14 +149,48 @@ export async function openSiteInfo(driver: Driver): Promise<void> {
   }
 }
 
+async function waitForLoad(driver: Driver): Promise<void> {
+  const deadline = Date.now() + LOAD_WAIT_MS;
+  while (Date.now() < deadline) {
+    const status = await driver.evaluate<string>(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => resolve(tab.status || '')))`);
+    if (status === 'complete') {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
+  }
+}
+
+async function bookmarkSeen(driver: Driver): Promise<string> {
+  const state = await driver.evaluate<string>(`(() => {
+    const button = document.querySelector(${JSON.stringify(BOOKMARK_BUTTON)});
+    return button ? 'aria-expanded ' + JSON.stringify(button.getAttribute('aria-expanded')) : 'the native bookmark button is gone';
+  })()`);
+  return `${state}, active page ${await activeUrl(driver)}`;
+}
+
+async function popupOrExpanded(driver: Driver): Promise<boolean> {
+  const expression = `document.querySelector(${JSON.stringify(ANY_POPUP)}) || document.querySelector(${JSON.stringify(BOOKMARK_BUTTON)})?.getAttribute('aria-expanded') === 'true'`;
+  try {
+    await driver.waitFor(expression, LATE_POPUP_MS);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Opens the bookmark popup with the pointer sequence on the native button; when the first sequence shows
- * nothing it runs once more after a pause.
+ * Opens the bookmark popup with the pointer sequence on the native button, on a page loaded from the
+ * network because the button is not drawn on file pages. When the first sequence shows nothing it waits
+ * for a late popup and sends the second sequence only if the popup is absent and aria-expanded is not true.
  *
  * @param driver The lab driver.
- * @throws {Error} When no popup appears after the second sequence.
+ * @throws {Error} When no popup appears, with what was seen.
  */
 export async function openBookmark(driver: Driver): Promise<void> {
+  if ((await activeUrl(driver)) !== BOOKMARK_PAGE) {
+    await navigate(driver, BOOKMARK_PAGE);
+    await waitForLoad(driver);
+  }
   await driver.waitForElement(BOOKMARK_BUTTON);
   if (!(await driver.evaluate<boolean>(NATIVE_CLICK(BOOKMARK_BUTTON)))) {
     throw new Error('the native bookmark button is not in the address field of the tab bar');
@@ -161,9 +199,15 @@ export async function openBookmark(driver: Driver): Promise<void> {
     return;
   }
   await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+  if (await popupOrExpanded(driver)) {
+    if (await waitForPopup(driver, ANY_POPUP)) {
+      return;
+    }
+    throw new Error(`the bookmark button looks open (${await bookmarkSeen(driver)}) but no popup is in the address field`);
+  }
   await driver.evaluate(NATIVE_CLICK(BOOKMARK_BUTTON));
   if (!(await waitForPopup(driver, ANY_POPUP))) {
-    throw new Error('the bookmark popup did not open after two pointer sequences on the native bookmark button');
+    throw new Error(`the bookmark popup did not open after two pointer sequences on the native bookmark button; ${await bookmarkSeen(driver)}`);
   }
 }
 
