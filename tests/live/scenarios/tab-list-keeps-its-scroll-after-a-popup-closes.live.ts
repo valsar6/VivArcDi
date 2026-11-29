@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { closePopup, HAS_BOOKMARK_POPUP, inPlacement, openBookmark, openSiteInfo, PLACEMENTS, settle } from './addressPopups.js';
+import { closePopup, HAS_BOOKMARK_POPUP, inPlacement, openBookmark, openSiteInfo, PLACEMENTS, scrollColumn, settle } from './addressPopups.js';
 import { column, openTabs, TOLERANCE } from './column.js';
 
 const OFFSET = 60;
@@ -22,14 +22,7 @@ const scenario: Scenario = {
         for (const placement of PLACEMENTS) {
           for (const [name, open] of POPUPS.filter(([popup]) => popup !== 'bookmark' || HAS_BOOKMARK_POPUP[placement])) {
             await inPlacement(driver, placement, async () => {
-              const start = await driver.evaluate<number>(`(() => {
-                const box = document.querySelector(${column(driver)});
-                box.scrollTop = ${OFFSET};
-                return box.scrollTop;
-              })()`);
-              if (Math.abs(start - OFFSET) > TOLERANCE) {
-                return;
-              }
+              await scrollColumn(driver, OFFSET);
               try {
                 await open(driver);
                 await settle(driver);

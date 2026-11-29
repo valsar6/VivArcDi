@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
-import { SETTLE_MS, TOLERANCE } from './column.js';
+import { column, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -269,6 +269,29 @@ export async function closePopup(driver: Driver): Promise<void> {
 export async function settle(driver: Driver): Promise<void> {
   await driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, ${FRAME_MS})))`);
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS / 5));
+}
+
+/**
+ * Scrolls the tab list column to an offset and reads where it stopped.
+ *
+ * @param driver The lab driver.
+ * @param offset Wanted scrollTop in pixels.
+ * @returns The scrollTop reached.
+ * @throws {Error} When the list does not overflow or does not reach the offset.
+ */
+export async function scrollColumn(driver: Driver, offset: number): Promise<number> {
+  const result = await driver.evaluate<{ scrollHeight: number; clientHeight: number; overflowY: string; top: number }>(`(() => {
+    const box = document.querySelector(${column(driver)});
+    box.scrollTop = ${offset};
+    return { scrollHeight: box.scrollHeight, clientHeight: box.clientHeight, overflowY: getComputedStyle(box).overflowY, top: box.scrollTop };
+  })()`);
+  if (result.scrollHeight <= result.clientHeight + TOLERANCE) {
+    throw new Error(`the tab list does not overflow: ${result.scrollHeight} high in ${result.clientHeight}`);
+  }
+  if (Math.abs(result.top - offset) > TOLERANCE) {
+    throw new Error(`the tab list did not scroll to ${offset}, it reads ${result.top} (overflow-y ${result.overflowY}, ${result.scrollHeight} high in ${result.clientHeight})`);
+  }
+  return result.top;
 }
 
 async function applyPosition(driver: Driver, position: string): Promise<void> {
