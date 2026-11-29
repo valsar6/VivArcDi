@@ -33,6 +33,9 @@
   "trashButton": "toolbar-trash",
   "addressFieldBox": "address-in-tab-bar",
   "siteInfoButton": "address-in-tab-bar",
+  "addressPopup": {
+    "notChecked": "a popup exists only while open"
+  },
   "extensionButtons": {
     "notChecked": "needs an extension loaded; the scenario of spec 078 proves it"
   }
