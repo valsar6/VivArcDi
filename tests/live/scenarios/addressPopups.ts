@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
-import { column, SETTLE_MS, TOLERANCE } from './column.js';
+import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -22,6 +22,23 @@ export interface Sidebar {
 
 export const PLACEMENTS: Placement[] = ['left', 'right', 'compact'];
 export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, compact: false };
+export interface ScrollState {
+  scrollTop: number;
+  scrollLeft: number;
+  scrollbar: number;
+}
+
+export interface FloatingMarks {
+  attribute: number;
+  properties: number;
+  style: string;
+}
+
+export interface PopupPlace {
+  popup: Rect;
+  wrapper: Rect;
+}
+
 export const ANY_POPUP = `${TAB_BAR_FIELD} .button-popup`;
 export const BOOKMARK_BUTTON = `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button button`;
 
@@ -94,6 +111,148 @@ export function movedRects(before: Sidebar, after: Sidebar): string[] {
       ? [`the ${name} moved from ${JSON.stringify(before[name])} to ${JSON.stringify(after[name])}`]
       : [],
   );
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The scrollTop, the scrollLeft and the scrollbar width of the tab list column.
+ */
+export async function scrollState(driver: Driver): Promise<ScrollState> {
+  return driver.evaluate<ScrollState>(`(() => {
+    const box = document.querySelector(${column(driver)});
+    return { scrollTop: box.scrollTop, scrollLeft: box.scrollLeft, scrollbar: box.offsetWidth - box.clientWidth };
+  })()`);
+}
+
+/**
+ * @param before The scroll state before.
+ * @param after The scroll state after.
+ * @returns What differs, one entry per reading, empty when all are equal within the tolerance.
+ */
+export function scrollDiffers(before: ScrollState, after: ScrollState): string[] {
+  return (Object.keys(before) as Array<keyof ScrollState>).flatMap((name) =>
+    Math.abs(before[name] - after[name]) > TOLERANCE ? [`${name} was ${before[name]} and is ${after[name]}`] : [],
+  );
+}
+
+/**
+ * Takes 25 points on a 5 by 5 grid inside the open popup, inset by 2 px, and counts those where the
+ * element at the point is the popup or one of its descendants.
+ *
+ * @param driver The lab driver.
+ * @returns The hits and the total.
+ */
+export async function popupGrid(driver: Driver): Promise<{ hits: number; total: number }> {
+  return driver.evaluate<{ hits: number; total: number }>(`(() => {
+    const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+    if (!popup) return { hits: 0, total: 0 };
+    const box = popup.getBoundingClientRect();
+    const steps = 5;
+    const inset = 2;
+    let hits = 0;
+    for (let row = 0; row < steps; row++) {
+      for (let col = 0; col < steps; col++) {
+        const x = box.left + inset + ((box.width - 2 * inset) * col) / (steps - 1);
+        const y = box.top + inset + ((box.height - 2 * inset) * row) / (steps - 1);
+        const hit = document.elementFromPoint(x, y);
+        if (hit && popup.contains(hit)) hits++;
+      }
+    }
+    return { hits, total: steps * steps };
+  })()`);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The computed position of the open popup, or an empty string when none is open.
+ */
+export async function popupPosition(driver: Driver): Promise<string> {
+  return driver.evaluate<string>(`(() => {
+    const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+    return popup ? getComputedStyle(popup).position : '';
+  })()`);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns Why the open popup does not float above the page (a point of the grid that misses it, or a
+ *   position other than fixed), or null when it does.
+ */
+export async function floatReason(driver: Driver): Promise<string | null> {
+  const grid = await popupGrid(driver);
+  if (grid.total === 0 || grid.hits !== grid.total) {
+    return `only ${grid.hits} of ${grid.total} points of the popup hit the popup: a clip or another element covers it`;
+  }
+  const position = await popupPosition(driver);
+  return position === 'fixed' ? null : `the popup has position ${JSON.stringify(position)}, not fixed`;
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The rectangles of the open popup and of its button wrapper (its parent element).
+ * @throws {Error} When no popup is open.
+ */
+export async function popupPlace(driver: Driver): Promise<PopupPlace> {
+  const place = await driver.evaluate<PopupPlace | null>(`(() => {
+    const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+    if (!popup || !popup.parentElement) return null;
+    const read = (element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    return { popup: read(popup), wrapper: read(popup.parentElement) };
+  })()`);
+  if (!place) {
+    throw new Error('no popup with a wrapper is in the address field');
+  }
+  return place;
+}
+
+/**
+ * Counts what the floating popup leaves on the page.
+ *
+ * @param driver The lab driver.
+ * @returns The elements with the floating attribute, the elements with a popup property in their style
+ *   attribute, and the style attribute of the tab list column.
+ */
+export async function floatingMarks(driver: Driver): Promise<FloatingMarks> {
+  return driver.evaluate<FloatingMarks>(`(() => {
+    const styled = Array.from(document.querySelectorAll('[style*="--vivarcdi-popup-"]'));
+    return {
+      attribute: document.querySelectorAll('[data-vivarcdi-floating]').length,
+      properties: styled.length,
+      style: document.querySelector(${column(driver)}).getAttribute('style') ?? '',
+    };
+  })()`);
+}
+
+/**
+ * @param placement Where the sidebar is.
+ * @returns The popups that exist there, with how to open each: site info always, bookmark where the
+ *   native button has one.
+ */
+export function popupsIn(placement: Placement): Array<[string, (driver: Driver) => Promise<void>]> {
+  const popups: Array<[string, (driver: Driver) => Promise<void>]> = [['site info', openSiteInfo]];
+  return HAS_BOOKMARK_POPUP[placement] ? [...popups, ['bookmark', openBookmark]] : popups;
+}
+
+/**
+ * Opens 40 tabs so the tab list overflows, runs the check and closes them again.
+ *
+ * @param driver The lab driver.
+ * @param check What to look at.
+ */
+export async function withLongList(driver: Driver, check: () => Promise<void>): Promise<void> {
+  await openTabs(driver);
+  try {
+    await check();
+  } finally {
+    await driver.evaluate(`(async () => {
+      const tabs = await chrome.tabs.query({ currentWindow: true, url: 'about:blank*' });
+      await chrome.tabs.remove(tabs.map((tab) => tab.id));
+      return true;
+    })()`);
+  }
 }
 
 /**
