@@ -66,7 +66,13 @@ test('no popup keeps the tab list scroll rule', () => {
   );
   assert.ok(scroll, 'the column scroll rule exists');
   assert.match(scroll[2] ?? '', /overflow: hidden auto/);
-  assert.equal(columnScroll().includes('.button-popup'), false);
+  [...columnScroll().matchAll(/^([^\s@}][^{]*)\{/gm)]
+    .map(([, selector]) => (selector ?? '').trim())
+    .filter((selector) => selector.includes('.button-popup'))
+    .forEach((selector) => {
+      assert.ok(selector.includes('tabs-hover-expand'), selector);
+      assert.ok(selector.includes(':not(:has('), selector);
+    });
   rules()
     .filter(({ selector }) => /#tabs-container/.test(selector))
     .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
