@@ -6,6 +6,8 @@ import type { AddressAction } from '../../../src/modules/addressactions/AddressA
 import { FakeTabs } from '../favorites/fakes.js';
 import type { FakeTab } from '../favorites/fakes.js';
 import { FakeElement } from '../peek/fakes.js';
+import { FLOATING_ATTRIBUTE, FloatingPopup } from '../../../src/modules/addressactions/FloatingPopup.js';
+import type { FloatingPopupOptions } from '../../../src/modules/addressactions/FloatingPopup.js';
 
 export const GROUP_ATTRIBUTE = 'data-vivarcdi-address-actions';
 export const ACTION_ATTRIBUTE = 'data-vivarcdi-address-action';
@@ -225,4 +227,350 @@ export class ExtensionDocument extends CopyDocument {
   public querySelectorAll(selector: string): ExtensionButton[] {
     return selector === EXTENSION_SELECTOR ? this.buttons : [];
   }
+}
+
+export const POPUP_SELECTOR = '.address-popup';
+export const POPUP_PROPERTY = '--vivarcdi-popup-';
+export const VIEWPORT = { width: 1440, height: 825 };
+
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const rectOf = (box: Box): DOMRect =>
+  ({ ...box, x: box.left, y: box.top, right: box.left + box.width, bottom: box.top + box.height, toJSON: (): object => ({}) });
+
+/** The column of the tab list: `scrollLeft` is logged when it is written, and the scroll listeners are counted. */
+export class FloatingColumn extends FakeElement {
+  #scrollLeft = 0;
+  #calls: string[];
+
+  constructor(calls: string[]) {
+    super('div');
+    this.#calls = calls;
+  }
+
+  public get scrollLeft(): number {
+    return this.#scrollLeft;
+  }
+
+  public set scrollLeft(value: number) {
+    this.#scrollLeft = value;
+    this.#calls.push(`scrollLeft=${value}`);
+  }
+
+  public jump(value: number): void {
+    this.#scrollLeft = value;
+  }
+
+  public scrollListeners(): number {
+    return this.listeners.get('scroll')?.size ?? 0;
+  }
+}
+
+/** The wrapper of a popup: its left edge moves with the scroll of the column. */
+export class FloatingWrapper extends FakeElement {
+  public box: Box;
+  #column: FloatingColumn;
+  #calls: string[];
+
+  constructor(box: Box, column: FloatingColumn, calls: string[]) {
+    super('div');
+    this.box = box;
+    this.#column = column;
+    this.#calls = calls;
+  }
+
+  public rect(): Box {
+    return { ...this.box, left: this.box.left - this.#column.scrollLeft };
+  }
+
+  public getBoundingClientRect(): DOMRect {
+    this.#calls.push('wrapper-rect');
+    return rectOf(this.rect());
+  }
+
+  public move(dx: number, dy: number): void {
+    this.box = { ...this.box, left: this.box.left + dx, top: this.box.top + dy };
+  }
+}
+
+export interface PopupPlace {
+  dx: number;
+  dy: number;
+  width: number;
+  height: number;
+}
+
+/** The popup: placed natively at an offset from its wrapper until the floating attribute pins it. */
+export class FloatingNode extends FakeElement {
+  public place: PopupPlace;
+  #wrapper: FloatingWrapper;
+  #calls: string[];
+
+  constructor(wrapper: FloatingWrapper, place: PopupPlace, calls: string[], className: string) {
+    super('div');
+    this.place = place;
+    this.#wrapper = wrapper;
+    this.#calls = calls;
+    this.className = className;
+    this.style = {
+      ...this.style,
+      getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
+    } as typeof this.style & { getPropertyValue(name: string): string };
+    wrapper.append(this);
+  }
+
+  public get parentElement(): FakeElement | null {
+    return this.parent;
+  }
+
+  public getBoundingClientRect(): DOMRect {
+    const pinned = this.hasAttribute(FLOATING_ATTRIBUTE);
+    this.#calls.push(pinned ? 'popup-rect:floating' : 'popup-rect:native');
+    const { dx, dy, width, height } = this.place;
+    if (pinned) {
+      const read = (name: string): number => parseFloat(this.properties.get(`${POPUP_PROPERTY}${name}`) ?? '0');
+      return rectOf({ left: read('left'), top: read('top'), width: read('width'), height });
+    }
+    const wrapper = this.#wrapper.rect();
+    return rectOf({ left: wrapper.left + dx, top: wrapper.top + dy, width, height });
+  }
+
+  public nativeBox(): Box {
+    const { dx, dy, width, height } = this.place;
+    const wrapper = this.#wrapper.rect();
+    return { left: wrapper.left + dx, top: wrapper.top + dy, width, height };
+  }
+
+  public override setAttribute(name: string, value: string): void {
+    this.#logAttribute(name, 'set-attr');
+    super.setAttribute(name, value);
+  }
+
+  public override removeAttribute(name: string): void {
+    this.#logAttribute(name, 'remove-attr');
+    super.removeAttribute(name);
+  }
+
+  public override toggleAttribute(name: string, force: boolean): boolean {
+    this.#logAttribute(name, force ? 'set-attr' : 'remove-attr');
+    return super.toggleAttribute(name, force);
+  }
+
+  public floatingProperties(): string[] {
+    return [...this.properties.keys()].filter((name) => name.startsWith(POPUP_PROPERTY));
+  }
+
+  public pinned(): Box {
+    const read = (name: string): number => parseFloat(this.properties.get(`${POPUP_PROPERTY}${name}`) ?? 'NaN');
+    return { left: read('left'), top: read('top'), width: read('width'), height: this.place.height };
+  }
+
+  #logAttribute(name: string, entry: string): void {
+    if (name === FLOATING_ATTRIBUTE) {
+      this.#calls.push(entry);
+    }
+  }
+}
+
+/** The root of the interface: it holds the popup only while a test says one is open. */
+export class FloatingRoot extends FakeElement {
+  public popup: FloatingNode | null = null;
+
+  public override querySelector(selector: string): FakeElement | null {
+    return selector === POPUP_SELECTOR ? this.popup : super.querySelector(selector);
+  }
+}
+
+/** A watcher that exposes its callbacks and counts the ones still listening. */
+export class FakeWatch {
+  public starts = 0;
+  #listeners = new Set<() => void>();
+
+  public watch: SubtreeWatcher = (_target, onChange) => {
+    this.starts += 1;
+    this.#listeners.add(onChange);
+    return () => this.#listeners.delete(onChange);
+  };
+
+  public get active(): number {
+    return this.#listeners.size;
+  }
+
+  public change(): void {
+    [...this.#listeners].forEach((listener) => listener());
+  }
+}
+
+/** A resize observer replacement: it records its targets, counts live ones and fires on demand. */
+export class FakeResizes {
+  public targets: Element[] = [];
+  #runs = new Set<() => void>();
+
+  public observe = (target: Element, run: () => void): (() => void) => {
+    this.targets.push(target);
+    this.#runs.add(run);
+    return () => this.#runs.delete(run);
+  };
+
+  public get active(): number {
+    return this.#runs.size;
+  }
+
+  public fire(): void {
+    [...this.#runs].forEach((run) => run());
+  }
+}
+
+/** A frame scheduler run by hand that counts every request. */
+export class FakeFrames {
+  public requested = 0;
+  public cancelled = 0;
+  #queue = new Map<number, () => void>();
+
+  public timing = {
+    schedule: (run: () => void): number => {
+      this.requested += 1;
+      this.#queue.set(this.requested, run);
+      return this.requested;
+    },
+    cancel: (handle: unknown): void => {
+      this.cancelled += 1;
+      this.#queue.delete(handle as number);
+    },
+  };
+
+  public get pending(): number {
+    return this.#queue.size;
+  }
+
+  public flush(): void {
+    const runs = [...this.#queue.values()];
+    this.#queue.clear();
+    runs.forEach((run) => run());
+  }
+}
+
+/** The window of the document: resize listeners are recorded and fired. */
+export class FakeView {
+  #listeners = new Map<string, Set<() => void>>();
+
+  public addEventListener = (type: string, listener: () => void): void => {
+    this.#listeners.set(type, (this.#listeners.get(type) ?? new Set()).add(listener));
+  };
+
+  public removeEventListener = (type: string, listener: () => void): void => {
+    this.#listeners.get(type)?.delete(listener);
+  };
+
+  public count(type: string): number {
+    return this.#listeners.get(type)?.size ?? 0;
+  }
+
+  public fire(type: string): void {
+    [...(this.#listeners.get(type) ?? [])].forEach((listener) => listener());
+  }
+}
+
+export interface FloatingInit {
+  wrapper?: Box;
+  place?: PopupPlace;
+  className?: string;
+}
+
+export const SITE_WRAPPER: Box = { left: 1090, top: 98, width: 0, height: 24 };
+export const SITE_PLACE: PopupPlace = { dx: -165, dy: 22, width: 330, height: 347 };
+export const BOOKMARK_WRAPPER: Box = { left: 1300, top: 98, width: 20, height: 24 };
+export const BOOKMARK_PLACE: PopupPlace = { dx: -336, dy: 22, width: 356, height: 400 };
+
+/** Everything a `FloatingPopup` needs, with the popup closed until `open()` is called. */
+export class FloatingScene {
+  public calls: string[] = [];
+  public column = new FloatingColumn(this.calls);
+  public wrapper: FloatingWrapper;
+  public popup: FloatingNode;
+  public root = new FloatingRoot('div');
+  public view = new FakeView();
+  public roots = new FakeWatch();
+  public attributes = new FakeWatch();
+  public resizes = new FakeResizes();
+  public frames = new FakeFrames();
+  public columnAvailable = true;
+  public document: Document;
+
+  constructor({ wrapper = SITE_WRAPPER, place = SITE_PLACE, className = 'button-popup button-popup-center' }: FloatingInit = {}) {
+    this.wrapper = new FloatingWrapper(wrapper, this.column, this.calls);
+    this.popup = new FloatingNode(this.wrapper, place, this.calls, className);
+    this.document = {
+      defaultView: this.view,
+      documentElement: { clientWidth: VIEWPORT.width, clientHeight: VIEWPORT.height },
+    } as unknown as Document;
+  }
+
+  public options(): FloatingPopupOptions {
+    return {
+      document: this.document,
+      root: this.root as unknown as Element,
+      popup: POPUP_SELECTOR,
+      container: (): HTMLElement | null => (this.columnAvailable ? (this.column as unknown as HTMLElement) : null),
+      watch: this.roots.watch,
+      watchAttributes: this.attributes.watch,
+      observeResize: this.resizes.observe,
+      timing: this.frames.timing,
+    };
+  }
+
+  public started(): FloatingPopup {
+    const floating = new FloatingPopup(this.options());
+    floating.start();
+    return floating;
+  }
+
+  public open(popup: FloatingNode = this.popup): void {
+    this.root.popup = popup;
+    this.roots.change();
+  }
+
+  public close(): void {
+    this.root.popup = null;
+    this.roots.change();
+  }
+
+  public count(entry: string): number {
+    return this.calls.filter((call) => call === entry).length;
+  }
+
+  public listeners(): number {
+    return this.column.scrollListeners() + this.view.count('resize') + this.resizes.active + this.attributes.active;
+  }
+}
+
+/** A `MutationObserver` that records itself, so a test can fire the callbacks of a module and see the disconnects. */
+export class RecordingObserver {
+  public static instances: RecordingObserver[] = [];
+  public disconnected = false;
+  public callback: () => void;
+
+  constructor(callback: () => void) {
+    this.callback = callback;
+    RecordingObserver.instances.push(this);
+  }
+
+  public observe(): void {}
+
+  public disconnect(): void {
+    this.disconnected = true;
+  }
+}
+
+export class QuietResizeObserver {
+  public observe(): void {}
+
+  public unobserve(): void {}
+
+  public disconnect(): void {}
 }
