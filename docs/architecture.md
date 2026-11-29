@@ -137,10 +137,20 @@ The page of [075](../specs/075-settings-page/spec.md) is a document of VivArcDi'
 `window.html`. `src/settings/` is built into `dist/settings/` and opens as a normal tab at
 `chrome-extension://<id>/vivarcdi/settings.html`; the `.html` shell is a static file that the build
 copies next to the scripts. A page script of the folder (`main.ts`) draws `SettingsApp`, which asks
-`SettingsRegistry` for its sections (Tab bar, Themes, Features, Troubleshooting) and renders each in
+`SettingsRegistry` for its sections (Tab bar, Themes, Features, Icon, Troubleshooting) and renders each in
 its own `try`, so one broken section never takes the page down. Sections and widgets are plain classes
 over services passed in, so tests drive them with fakes. The page imports `src/core/` and
 `src/shared/` only, like a module.
+
+Every on/off choice is a `SwitchRow` (`role="switch"`), rows of a group sit in one `SettingsCard`, and
+a Features row carries a `FeatureIcon` whose color follows the group of its module (`FeatureGroups`).
+DOM marks are `data-vivarcdi-*` attributes, never classes. The widgets know no command: they take an
+`onChange` or `onChoose` callback. What a user action does is a Command (GoF) in `src/settings/commands/`
+(`ToggleModuleCommand`, `WriteWindowPrefCommand`, `ChooseWaveCommand`, `ApplyThemeCommand`,
+`CopyTextCommand`); a `CommandRunner`, the invoker, runs it, calls `undo` when it fails, puts the widget
+back and shows the outcome message in one place. There is no command registry: nothing looks commands
+up by name. The Icon section only shows the application icons and the command that applies one
+(`AppIcons.ts`); applying is the installer's job, spec [079](../specs/079-app-icon/spec.md).
 
 The page keeps its choices in `chrome.storage.local` under one versioned key, `vivarcdi.settings`
 (`{ waves, modules }`, read and written through `StoredFormat`, spec 037). The window reads it at boot
