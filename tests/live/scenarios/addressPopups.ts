@@ -486,9 +486,9 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
     await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
     await check();
   } finally {
-    await leaveBar(driver);
     await setPref(driver, NARROW_PREF, narrow);
     await setPref(driver, WIDTH_PREF, width);
+    await leaveBar(driver).catch(() => undefined);
   }
 }
 
@@ -514,7 +514,7 @@ export async function inPlacement(driver: Driver, placement: Placement, check: (
   } catch (error) {
     throw new Error(`[${placement}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   } finally {
-    await leaveBar(driver);
     await setPref(driver, POSITION_PREF, original);
+    await leaveBar(driver).catch(() => undefined);
   }
 }
