@@ -23,7 +23,7 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
   `tests/live/scenarios/applies-a-wave-layout-from-the-settings-page.live.ts` (name
   `applies a wave layout from the settings page`, AC-9), both `spec: '075'`, so that
   `every live check has a scenario` in `tests/live/LiveChecks.test.ts` stops failing. They are real
-  code: AC-1 triggers the shortcut, waits for a tab at `/vivarcdi/settings.html`, and fails with a
+  code: AC-1 triggers the shortcut, waits for a tab at `/vivarcdi/settings/settings.html`, and fails with a
   clear message when the page does not load; AC-9 clicks the card in that page and reads
   `data-vivarcdi-wave` on the window's `body` (074 design) and compares it with the chosen id. In the lab they
   fail for now, because 046 cannot serve the file; that is the expected red. They pass once the
@@ -119,7 +119,7 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
 - [x] **T16. Harness: a click in the settings tab (AC-9).** AC-9 clicks a card in the page through
   `webview.executeScript`, which may be refused (spike: it worked only for some tab forms). First try it
   on the lab with a Vivaldi page tab; if it is refused, the fallback is a CDP target for that tab:
-  `Target.getTargets`, attach to the page whose URL ends in `/vivarcdi/settings.html`, and
+  `Target.getTargets`, attach to the page whose URL ends in `/vivarcdi/settings/settings.html`, and
   `Runtime.evaluate` and `Input.dispatchMouseEvent` there, as a method of `Driver` (`evaluateInTab(url, expression)`).
   Red first: a test of that method with the fake CDP. The page file itself still cannot be served in the
   lab (046 follow-up), so the result is checked on a stand-in page of the same origin. Parallel with T15.

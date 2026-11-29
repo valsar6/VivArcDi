@@ -8,8 +8,8 @@
 
 ## Approach
 
-The page is option B of Q-1: a document of our own, `vivarcdi/settings.html`, opened as a normal tab
-at `chrome-extension://<id>/vivarcdi/settings.html`. Vivaldi's own shipped pages open this way and
+The page is option B of Q-1: a document of our own, `vivarcdi/settings/settings.html`, opened as a normal tab
+at `chrome-extension://<id>/vivarcdi/settings/settings.html`. Vivaldi's own shipped pages open this way and
 have `chrome.storage` and `vivaldi.prefs`; adding a section to `chrome://settings/` is out (no
 `vivaldi.prefs` there, `executeScript` refused or unreliable). Five pieces.
 
@@ -48,9 +48,9 @@ shortcut through `WindowKeys` (014) and calls `tabs.create` with the URL built f
 (`Notices.show` gains an optional `onClick` passed to `Toast.show`, which already has it).
 
 ```text
-window.html: SettingsPageModule ──shortcut / notice click──▶ chrome.tabs.create(.../vivarcdi/settings.html)
+window.html: SettingsPageModule ──shortcut / notice click──▶ chrome.tabs.create(.../vivarcdi/settings/settings.html)
                                                                       │
-vivarcdi/settings.html ─ main.ts ─ SettingsApp ─ SettingsRegistry ─ sections ─▶ chrome.storage.local
+vivarcdi/settings/settings.html ─ main.ts ─ SettingsApp ─ SettingsRegistry ─ sections ─▶ chrome.storage.local
                                                                       └──────────▶ vivaldi.prefs (theme)
 window.html: SettingsOverrides ◀── chrome.storage.onChanged / boot read ◀── vivarcdi.settings
 ```
@@ -156,7 +156,7 @@ does not register the section.
 | File | Role |
 |---|---|
 | `SettingsPage.ts` | `Module`, `id = 'settings-page'`, `privateWindows = 'allowed'` (it stores nothing, the page enforces AC-15). `start` attaches a `WindowKeys` for the shortcut; `stop` detaches |
-| `SettingsOpener.ts` | `open(): Promise<void>`: `tabs.create({ url: \`${origin}/vivarcdi/settings.html\` })`; if `tabs.available` is false or `create` rejects, one `warn` and the notice `VivArcDi Settings cannot be opened` (AC-16) |
+| `SettingsOpener.ts` | `open(): Promise<void>`: `tabs.create({ url: \`${origin}/vivarcdi/settings/settings.html\` })`; if `tabs.available` is false or `create` rejects, one `warn` and the notice `VivArcDi Settings cannot be opened` (AC-16) |
 | `WavesBridge.ts` | Window side of the bridge: reads `globalThis[Symbol.for('vivarcdi.waves')]` per call, answers messages, posts changes, answers `unavailable` without the service | Adapter |
 | `WindowPrefsBridge.ts` | Window side of the window-preferences channel: allow-list `WINDOW_PREF_KEYS`, private-window and availability checks, `get` and `set` over `BrowserPrefs` | Adapter with a guard |
 | `SettingsOverrides.ts` | At boot reads `vivarcdi.settings` and returns `config.modules` with each `enabled` replaced by the stored boolean; ignored with a warning when the value is unreadable (036, 037) |
@@ -225,7 +225,7 @@ they fit. Tore checks the result by eye in this prototype phase (task T6).
   first.
 - **The shortcut** may clash with a Vivaldi shortcut; `WindowKeys` takes it before Vivaldi, so a clash would silently hide Vivaldi's command. Tore confirms it is free (T10) or the default changes.
 - **The icon preference** is a native Vivaldi pref (`vivaldi.workspaces.button.show_name`, found in Vivaldi 8.3's `prefs_definitions.json`). Vivaldi applies it within 0.5 s when the tab bar is top or bottom, but ignores it for a button in a tab bar toolbar while the tab bar is left or right (spike of 2026-11-28), so our own CSS and marker enforce it (Q-9). The key may be renamed by a Vivaldi update: the switch then reads `undefined`, shows off and disabled with the reason, and the marker is removed. A later Vivaldi that hides the label itself on a vertical bar would simply match our rule too, with no harm.
-- **The bridge**: `chrome.runtime.sendMessage` and `connect` between a tab of the extension origin and `window.html` work (spike, proxy pages); that the real `vivarcdi/settings.html` has the same privileges is unproven and covered by AC-21 together with `vivaldi.prefs`. If it fails, the Waves section is absent and the page says so.
+- **The bridge**: `chrome.runtime.sendMessage` and `connect` between a tab of the extension origin and `window.html` work (spike, proxy pages); that the real `vivarcdi/settings/settings.html` has the same privileges is unproven and covered by AC-21 together with `vivaldi.prefs`. If it fails, the Waves section is absent and the page says so.
 - **The page file in the lab**: macOS kills a lab copy that holds a new file (code signature), so AC-1, AC-9 and AC-21 stay manual on Tore's install until 046 serves the file; AC-28 to AC-31 do not need it.
 
 ## Tests

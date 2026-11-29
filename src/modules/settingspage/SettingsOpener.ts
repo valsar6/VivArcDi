@@ -4,7 +4,7 @@ import type { Logger } from '../../core/support/Logger.js';
 
 export const OPEN_FAILED_TEXT = 'VivArcDi Settings cannot be opened';
 
-export const SETTINGS_PATH = 'vivarcdi/settings.html';
+export const SETTINGS_PATH = 'vivarcdi/settings/settings.html';
 
 /** What the opener needs from the window. */
 export interface SettingsOpenerDependencies {

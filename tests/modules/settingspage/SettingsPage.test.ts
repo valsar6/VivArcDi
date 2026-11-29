@@ -87,7 +87,7 @@ test('starts normally when the settings page is missing', async () => {
   third.start(working.context);
   press(working.document);
   await settle();
-  assert.deepEqual(working.created, [{ url: `${ORIGIN}/vivarcdi/settings.html` }]);
+  assert.deepEqual(working.created, [{ url: `${ORIGIN}/vivarcdi/settings/settings.html` }]);
   assert.deepEqual(working.toast.shown, []);
   third.stop();
 });

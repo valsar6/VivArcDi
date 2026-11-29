@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 
-export const SETTINGS_PATH = '/vivarcdi/settings.html';
+export const SETTINGS_PATH = '/vivarcdi/settings/settings.html';
 export const SETTINGS_KEY = 'vivarcdi.settings';
 const TAB_WAIT_MS = 10_000;
 const SHORTCUT_KEY = ',';

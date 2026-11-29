@@ -6,7 +6,7 @@ import { Driver } from '../../scripts/live/Driver.js';
 import { fakeCdp } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
 
-const SETTINGS = '/vivarcdi/settings.html';
+const SETTINGS = '/vivarcdi/settings/settings.html';
 
 const keyEvents = (socket: FakeSocket): Array<Record<string, unknown>> =>
   socket.sent.filter(({ method }) => method === 'Input.dispatchKeyEvent').map(({ params }) => params);
@@ -54,7 +54,7 @@ test('evaluateInTab throws what the page throws and says when there is no tab', 
   assert.equal(thrower.socket.closed, true);
 
   const lonely = new Driver(fakeCdp().cdp, {}, { connect: async (suffix): Promise<CdpConnection> => Promise.reject(new Error(`No tab ends in ${suffix}`)) });
-  await assert.rejects(lonely.evaluateInTab(SETTINGS, 'x'), /No tab ends in \/vivarcdi\/settings.html/);
+  await assert.rejects(lonely.evaluateInTab(SETTINGS, 'x'), /No tab ends in \/vivarcdi\/settings\/settings.html/);
   await assert.rejects(new Driver(fakeCdp().cdp, {}).evaluateInTab(SETTINGS, 'x'), /No tab targets/);
 });
 
