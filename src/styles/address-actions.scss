@@ -70,6 +70,16 @@
   overflow: visible;
 }
 
+#{$root} #{$address-popup}#{$floating-popup} {
+  position: fixed;
+  top: var(--vivarcdi-popup-top);
+  left: var(--vivarcdi-popup-left);
+  right: auto;
+  inset-block-end: auto;
+  width: var(--vivarcdi-popup-width);
+  margin-left: 0;
+}
+
 #{$root} #{$narrow-tab-bar} #{$address-field} {
   position: relative;
 }

@@ -345,6 +345,7 @@ $address-copy: '[data-vivarcdi-address-action="copyLink"]';
 $address-field: '.UrlBar-AddressField';
 $address-site-info: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton';
 $address-popup: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup';
+$floating-popup: '[data-vivarcdi-floating]';
 $popup-clippers: '#tabs-container, #main, .inner';
 $address-button-size: 22px;
 $address-icon-size: 16px;

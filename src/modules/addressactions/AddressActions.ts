@@ -9,6 +9,7 @@ import { AddressActionBar } from './AddressActionBar.js';
 import { ADDRESS_ACTIONS_OPTIONS } from './AddressActionsOptions.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { AddressState } from './AddressState.js';
+import { FloatingPopup } from './FloatingPopup.js';
 
 export class AddressActions extends Module<AddressActionsOptions> {
   public static override id = 'address-actions';
@@ -17,6 +18,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
   public static override options = ADDRESS_ACTIONS_OPTIONS;
 
   #bar: AddressActionBar | null = null;
+  #floating: FloatingPopup | null = null;
   #state: AddressState | null = null;
   #toast: Toast | null = null;
   #task: FrameTask | null = null;
@@ -56,6 +58,13 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#unwatchTabs = this.#followTabs(tabs, set);
     this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
     bar.start();
+    this.#floating = new FloatingPopup({
+      document,
+      root,
+      popup: selectors.get('addressPopup'),
+      container: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabsContainer')),
+    });
+    this.#floating.start();
     await this.#state.start();
   }
 
@@ -67,6 +76,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#unwatchTabs?.();
     this.#task?.cancel();
     this.#state?.stop();
+    this.#floating?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
     this.#unwatch = null;
@@ -74,6 +84,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#task = null;
     this.#state = null;
     this.#bar = null;
+    this.#floating = null;
     this.#toast = null;
   }
 
