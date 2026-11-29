@@ -186,6 +186,15 @@ export class Driver {
   }
 
   /**
+   * Moves the mouse onto the centre of an element without pressing, as a person hovers it.
+   *
+   * @param css CSS selector.
+   */
+  public async hover(css: string): Promise<void> {
+    await this.#mouse('mouseMoved', await this.centre(css));
+  }
+
+  /**
    * Drags from the centre of one element to the centre of another in small steps.
    *
    * @param from CSS selector of the dragged element.

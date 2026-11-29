@@ -154,7 +154,7 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
   const bar = driver.selector('tabBar');
   const narrow = await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
   if (narrow) {
-    await driver.click(bar);
+    await driver.hover(bar);
     await driver.waitFor(`!document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
   }

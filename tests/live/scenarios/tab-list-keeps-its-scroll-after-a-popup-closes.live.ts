@@ -4,7 +4,7 @@ import { withAddressInTabBar } from './addressActions.js';
 import { closePopup, HAS_BOOKMARK_POPUP, inPlacement, openBookmark, openSiteInfo, PLACEMENTS, scrollColumn, settle } from './addressPopups.js';
 import { column, openTabs, TOLERANCE } from './column.js';
 
-const OFFSET = 60;
+const OFFSET = 30;
 const AFTER_CLOSE_MS = 300;
 
 const POPUPS: Array<[string, (driver: Driver) => Promise<void>]> = [
