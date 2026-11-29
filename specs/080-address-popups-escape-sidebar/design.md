@@ -219,7 +219,8 @@ Hit test at the popup centre on current main: left `input.UrlBar-UrlField`, righ
 ### Measured findings
 
 1. In compact the native BookmarkButton of the tab-bar address field is 0x0 (the field is 30 px wide), so
-   no bookmark popup opens there. AC-6 for compact is not measurable as written. Open point for Tore.
+   no bookmark popup opens there. AC-6 for compact is not measurable as written. Decided (Tore, 2026-11-29): AC-6 is
+   `n/a` in compact and stays in force for left and right (spec Q-5).
 2. Compact needs the Breaking wave lists plus an extra `AddressField` in `tabbar_before`: the exact Breaking
    wave lists (`before: ['Spacer']`) have no address field in the tab bar.
 3. The bookmark button only appears after a real page load (https://example.com/ after file:///); on
@@ -290,6 +291,7 @@ Shared helper `tests/live/scenarios/addressPopups.ts` (new), built on `addressAc
 
 ```ts
 export type Placement = 'left' | 'right' | 'compact';
+export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, compact: false };
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Sidebar { column: Rect; strip: Rect; bar: Rect }
 
@@ -333,12 +335,16 @@ Scenarios:
   `y=-85` in a zero-width box); `reachesPage` is true or the popup lies entirely outside the column clip.
 - **AC-5**: `sidebarRects` before and after `openSiteInfo`, equal within `TOLERANCE`; the list is the one
   of the lab, which fits.
-- **AC-6**: the same for `openBookmark`: `reachesPage` true and the rects equal.
+- **AC-6**: the same for `openBookmark`: `reachesPage` true and the rects equal. The scenario runs the
+  placement loop over the placements whose `HAS_BOOKMARK_POPUP` flag is true (left and right) and skips
+  compact, where the native button is 0x0 and no popup opens (Tore, 2026-11-29). The flag is typed per
+  placement, so adding a placement forces the choice; the skipped placement is not an error and not a pass
+  of a check, and `inPlacement` is not called for it in this scenario.
 - **AC-7**: `openTabs(driver)` of `column.ts` (40 tabs), check `box.scrollHeight > box.clientHeight` and
   that setting `scrollTop = 120` reads back 120 (it scrolls) with no popup; closes the tabs after, as the
   other `column.ts` scenarios do.
 - **AC-8**: `openTabs`, set `scrollTop = 200`, `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
-  `scrollTop` is 200 within 1 px. Run it also with the bookmark popup. This is the scenario that decides
+  `scrollTop` is 200 within 1 px. Run it also with the bookmark popup, in the placements with `HAS_BOOKMARK_POPUP` true. This is the scenario that decides
   whether T6 is needed.
 
 AC-9 is `manual`: see T9.

@@ -38,7 +38,8 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   the design (the `Placement` loop for right and compact is a stub that runs `left` until T7) and the five
   scenarios, named exactly as the criteria, each a default-exported `Scenario` with `spec: '080'`. The
   helper opens the site-info popup through our button and the bookmark popup through the pointer
-  sequence on the native button, as in the design. They fail on current main (no popup visible, sidebar
+  sequence on the native button, as in the design; it exports `HAS_BOOKMARK_POPUP` (compact false) and
+  the scenario `bookmark popup floats above the page` loops only over the placements where it is true. They fail on current main (no popup visible, sidebar
   moves). Does not need a lab to be written; `make check` (type and lint) passes. Parallel with T4.
 - [ ] **T4. Unit tests (red) (AC-2, AC-3).** In `tests/styles/AddressActions.test.ts`: `popup open releases the
   sidebar overflow only with has button-popup` and `no popup keeps the tab list scroll rule`, as the design
@@ -61,7 +62,8 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   helper real for `right` and `compact`, and let the five scenarios run the loop. Fix a failure only if it
   is a style of step 1 or 2; if A cannot work on a placement, stop and report: that is the follow-up spec
   for option B (Q-1), not part of this one. Done when the five scenarios pass in all three placements
-  on the lab.
+  on the lab, except `bookmark popup floats above the page`, which runs in left and right only
+  (`HAS_BOOKMARK_POPUP`, AC-6 is `n/a` in compact).
 - [ ] **T8. Docs and version.** Owned by the lead: patch version bump on both branches, checked with
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
   `fix/address-popups`; `docs/architecture.md` only if T6 built the keeper; Status of the spec to
@@ -69,7 +71,8 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
 - [ ] **T9. Manual check.** Italian checklist for AC-9 under
   `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: con la barra a sinistra, poi a destra, poi
   nella Breaking wave compatta, aprire con il campo indirizzo nella barra delle schede il popup delle
-  informazioni del sito (pulsante dei controlli) e il popup dei segnalibri; verificare che si aprano sotto
+  informazioni del sito (pulsante dei controlli) e il popup dei segnalibri (nella Breaking wave compatta solo quello delle informazioni del sito: il
+  pulsante dei segnalibri li' e' nascosto); verificare che si aprano sotto
   il pulsante, sopra la pagina, piu larghi della barra se serve, che la barra e le schede non si muovano e
   che la lista non scorra; chiuderli con clic fuori e con Escape e vedere che la lista torni dov'era;
   con molte schede aprire un popup e guardare che la lista non sbordi in modo brutto sotto la finestra;

@@ -106,10 +106,10 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 | AC-3 | WHILE no popup is open, THE `#tabs-container` scroll rule SHALL be unchanged. | auto: `no popup keeps the tab list scroll rule` |
 | AC-4 | WHEN the site-controls button is clicked, THE site-info popup SHALL be visible and its rect SHALL reach beyond the right edge of the sidebar or lie outside its clip. | live: `site info popup floats above the page` |
 | AC-5 | WHILE the site-info popup is open, THE rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `site info popup keeps the sidebar still` |
-| AC-6 | WHEN the bookmark button is clicked, THE popup SHALL be visible beyond the sidebar and the rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `bookmark popup floats above the page` |
+| AC-6 | WHEN the bookmark button is clicked with the sidebar on the left or on the right, THE popup SHALL be visible beyond the sidebar and the rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `bookmark popup floats above the page` (n/a in compact mode, see Q-5) |
 | AC-7 | WHILE no popup is open, THE tab list SHALL scroll with a long list of tabs. | live: `tab list still scrolls with no popup` |
 | AC-8 | WHEN a popup closes, THE scroll position of the tab list SHALL be as before it opened. | live: `tab list keeps its scroll after a popup closes` |
-| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave. | manual |
+| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. | manual |
 | AC-10 | IF the lab shows that AC-8 fails, THEN WHEN a popup closes, THE tab list scroll keeper SHALL restore the scroll offset saved before the popup opened. | auto: `popup scroll keeper restores the tab list scroll after the popup closes` |
 
 ## Out of scope
@@ -165,6 +165,10 @@ block, and the coordinates need a script.
   Recommendation: yes, but only if the lab shows the loss; check it first with AC-8. Answered (Tore, 2026-11-29): yes, a
   small script may save and restore the scroll offset if, and only if, the lab shows the loss; it is a
   conditional task with its own test (AC-10).
+- [x] **Q-5.** In compact mode the native bookmark button of the tab-bar field is 0x0 and no bookmark popup opens
+  (measured, [design](design.md#measured-findings), finding 1): what does AC-6 do there? Recommendation: `n/a`
+  in compact, in force for left and right. Answered (Tore, 2026-11-29): AC-6 is `n/a` in compact mode, because the
+  button is 0x0 (field 30 px wide) and there is no popup to check; it stays in force for left and right.
 
 ## References
 
