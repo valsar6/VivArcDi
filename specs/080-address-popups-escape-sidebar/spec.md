@@ -333,7 +333,7 @@ containing block, and the coordinates need the script of Q-9. It is now the chos
 - [x] **Q-10.** Should the popup follow its button when the list scrolls, or stay still where it opened?
   Recommendation: follow (FR-9, AC-15, AC-24): a popup that stays while its button moves away looks detached,
   and the realignment costs one rect read per frame; staying still is one line less in the component.
-- [x] **Q-11.** Where does the component live: `src/modules/addressactions/FloatingPopup.ts` or
+- [x] **Q-11.** Where does the component sit, in `src/modules/addressactions/FloatingPopup.ts` or
   `src/core/dom/`? Recommendation: in the module. It holds no Vivaldi name (selectors arrive by options), but
   its only user is `AddressActions`, and `tests/structure/ModuleBoundaries.test.ts` ("every core file is used
   by core or by two modules") fails for a core file with one module user. Move it to `core/dom` when a second
