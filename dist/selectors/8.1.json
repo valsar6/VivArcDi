@@ -19,6 +19,8 @@
   "newTabButton": ".button-toolbar.newtab",
   "workspaceButton": ".tabbar-workspace-button",
   "workspaceMenuButton": "button[data-name=\"WorkspaceButton\"]",
+  "workspaceButtonName": "button[data-name=\"WorkspaceButton\"] span.button-title",
+  "workspaceButtonIcon": "button[data-name=\"WorkspaceButton\"] .button-icon",
   "workspacePopup": ".WorkspacePopup",
   "workspaceCreate": ".WorkspacePopup .actions button[aria-label]",
   "workspaceTitle": ".WorkspacePopup form.Workspace-Editor input[name=\"workspace-title\"]",
@@ -34,5 +36,12 @@
   "panelAddButton": "#panels button[data-name=\"PanelWeb\"]",
   "panelAddressField": ".CustomizePanelPopup input.address",
   "panelAddSubmit": ".CustomizePanelPopup button.FormButton",
-  "webPanelButton": "#panels button[data-name^=\"WEBPANEL_\"]"
+  "webPanelButton": "#panels button[data-name^=\"WEBPANEL_\"]",
+  "toolbarBefore": ".toolbar-tabbar-before",
+  "toolbarAfter": ".toolbar-tabbar-after",
+  "nestedButtons": ".tabbar-nested-buttons",
+  "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]",
+  "addressFieldBox": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child",
+  "siteInfoButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button",
+  "extensionButtons": ".toolbar-extensions button"
 }

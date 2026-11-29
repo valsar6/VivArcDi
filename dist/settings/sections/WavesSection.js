@@ -1,0 +1,74 @@
+import { ChooseWaveCommand } from "../commands/ChooseWaveCommand.js";
+import { CommandRunner } from "../commands/CommandRunner.js";
+import { CardGroup } from "../widgets/CardGroup.js";
+import { PreviewDrawing } from "./PreviewDrawing.js";
+const CONFIRM_TEXT = "Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.";
+const STATUS_ATTRIBUTE = "data-vivarcdi-status";
+const CONFIRM_ATTRIBUTE = "data-vivarcdi-confirm";
+class WavesSection {
+  id = "tab-bar-waves";
+  title = "Tab bar";
+  description = "Choose how the toolbar buttons are arranged around the tabs.";
+  #waves;
+  #group = new CardGroup();
+  #drawing = new PreviewDrawing();
+  #above;
+  /**
+   * @param waves The waves, over the bridge.
+   * @param above An option drawn above the cards, independent of them.
+   */
+  constructor(waves, above = null) {
+    this.#waves = waves;
+    this.#above = above;
+  }
+  /**
+   * @param host Empty element below the title and description.
+   * @param services What the section may use.
+   */
+  render(host, services) {
+    const document = host.ownerDocument;
+    this.#above?.render(host, services);
+    const cards = document.createElement("div");
+    const status = document.createElement("p");
+    status.setAttribute(STATUS_ATTRIBUTE, "");
+    host.append(cards, status);
+    void this.#draw(cards, status, services).catch((error) => services.logger.error("the waves cannot be drawn", error));
+  }
+  async #draw(cards, status, services) {
+    const [waves, current] = await Promise.all([this.#waves.waves(), this.#waves.current()]);
+    const choose = (id) => void this.#choose(cards, status, id, services);
+    this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? "", choose);
+    this.#waves.onChange((changed) => this.#group.mark(changed ?? ""));
+  }
+  #card(wave) {
+    return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
+  }
+  async #choose(cards, status, id, services) {
+    status.textContent = "";
+    if (await this.#waves.needsConfirmation()) {
+      this.#confirm(cards, status, id, services);
+      return;
+    }
+    await this.#apply(status, id, false, services);
+  }
+  #confirm(cards, status, id, services) {
+    const document = cards.ownerDocument;
+    const button = document.createElement("button");
+    button.setAttribute("type", "button");
+    button.setAttribute(CONFIRM_ATTRIBUTE, id);
+    button.textContent = "Replace my buttons";
+    button.addEventListener("click", () => void this.#apply(status, id, true, services));
+    status.textContent = CONFIRM_TEXT;
+    status.append(button);
+  }
+  async #apply(status, id, confirmed, services) {
+    const view = { show: (message) => void (status.textContent = message), restore: () => void 0 };
+    await new CommandRunner(services.logger).run(new ChooseWaveCommand(this.#waves, id, confirmed), view);
+  }
+}
+export {
+  CONFIRM_ATTRIBUTE,
+  CONFIRM_TEXT,
+  STATUS_ATTRIBUTE,
+  WavesSection
+};

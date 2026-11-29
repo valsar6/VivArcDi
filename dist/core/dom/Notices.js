@@ -16,9 +16,10 @@ class Notices {
    *
    * @param text The message.
    * @param kind The icon of the message: `ok` by default.
+   * @param onClick What a click on the notice does, once; without it the notice ignores the pointer.
    */
-  show(text, kind = "ok") {
-    this.#toast.show(text, kind);
+  show(text, kind = "ok", onClick) {
+    this.#toast.show(text, kind, onClick);
   }
   /**
    * Shows a message the first time the key is seen in this window, and nothing afterwards.

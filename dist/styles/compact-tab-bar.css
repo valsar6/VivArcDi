@@ -30,12 +30,3 @@
 #browser[data-vivarcdi-active]:has(#tabs-tabbar-container.narrow) [data-vivarcdi-new-tab-row] span:not(.vivarcdi-new-tab-icon) {
   font-size: 0;
 }
-#browser[data-vivarcdi-active]:has(#tabs-tabbar-container.narrow) [data-vivarcdi-archive-footer] {
-  padding-inline: 0;
-}
-#browser[data-vivarcdi-active]:has(#tabs-tabbar-container.narrow) [data-vivarcdi-archive-footer] button {
-  justify-content: center;
-  gap: 0;
-  padding-inline: 0;
-  font-size: 0;
-}

@@ -1,8 +1,8 @@
 class BrowserPrefs {
   #prefs;
   /**
-   * Read-only access to Vivaldi's preferences, such as the list of workspaces. It is the only
-   * place that touches `vivaldi.prefs`; it has no method that writes a preference.
+   * Access to Vivaldi's preferences, such as the list of workspaces: reads, change listeners and,
+   * where the api offers it, writes. It is the only place that touches `vivaldi.prefs`.
    *
    * @param prefs `window.vivaldi.prefs`, else `chrome.vivaldiPrivate.prefs`, or undefined where neither exists.
    */
@@ -20,6 +20,26 @@ class BrowserPrefs {
    */
   get canFollow() {
     return this.#prefs?.onChanged !== void 0;
+  }
+  /**
+   * @returns Whether a preference can be written from this document.
+   */
+  get canSet() {
+    return typeof this.#prefs?.set === "function";
+  }
+  /**
+   * Writes one preference, synchronously. Vivaldi 8.3 accepts only `set({ path, value })`.
+   *
+   * @param key The preference path, such as `vivaldi.toolbars.tabbar_before`.
+   * @param value The new value.
+   * @throws {Error} When the preferences or their `set` are not available.
+   */
+  set(key, value) {
+    const prefs = this.#require();
+    if (typeof prefs.set !== "function") {
+      throw new Error("vivaldi.prefs.set is not available");
+    }
+    prefs.set({ path: key, value });
   }
   /**
    * @param key The preference path, such as `vivaldi.workspaces.list`.

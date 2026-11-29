@@ -1,0 +1,55 @@
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--colorFg, #212121) 70%, transparent);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button:hover {
+  background: color-mix(in srgb, var(--colorFg, #212121) 12%, transparent);
+  color: var(--colorFg, #212121);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button:focus-visible {
+  outline: 2px solid var(--colorHighlightBg, #3159ab);
+  outline-offset: 0;
+  color: var(--colorFg, #212121);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button svg,
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button img {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] button img {
+  object-fit: contain;
+}
+
+#browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton {
+  flex: none;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}

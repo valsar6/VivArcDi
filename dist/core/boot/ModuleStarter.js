@@ -1,3 +1,4 @@
+import { BrowserExtensions } from "../browser/BrowserExtensions.js";
 import { BrowserSearch } from "../browser/BrowserSearch.js";
 import { BrowserWindows } from "../browser/BrowserWindows.js";
 class ModuleStarter {
@@ -6,15 +7,18 @@ class ModuleStarter {
   /**
    * Builds a starter from the services of a window, filling in the APIs that were not given.
    *
-   * @param services The services shared by the modules.
-   * @param windows The windows API, or undefined for none.
-   * @param search The search API, or undefined for none.
+   * @param services The services shared by the modules; windows, search and extensions may be missing.
    * @param logger The application logger.
    * @returns The starter.
    */
-  static of(services, windows, search, logger) {
+  static of(services, logger) {
     return new ModuleStarter(
-      { ...services, windows: windows ?? new BrowserWindows(void 0), search: search ?? new BrowserSearch(void 0) },
+      {
+        ...services,
+        windows: services.windows ?? new BrowserWindows(void 0),
+        search: services.search ?? new BrowserSearch(void 0),
+        extensions: services.extensions ?? new BrowserExtensions(void 0, void 0)
+      },
       logger
     );
   }
@@ -27,6 +31,25 @@ class ModuleStarter {
   constructor(services, logger) {
     this.#services = services;
     this.#logger = logger;
+  }
+  /**
+   * Starts the modules in order, records how each ended and keeps going after a failure.
+   *
+   * @param entries The modules to start.
+   * @param start The services of this window and the checked settings.
+   * @param report Receives the outcome of each module.
+   * @returns The modules that started.
+   */
+  async startAll(entries, start, report) {
+    const started = [];
+    for (const entry of entries) {
+      const outcome = await this.start(entry, start);
+      report.record(entry.id, outcome);
+      if (outcome === "started") {
+        started.push(entry);
+      }
+    }
+    return started;
   }
   /**
    * Starts a module. A failure is logged, never thrown.

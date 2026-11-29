@@ -1,6 +1,7 @@
 class BrowserRuntime {
   #chrome;
   #onMessage;
+  #onConnect;
   #windows;
   /**
    * Access to `chrome.runtime` messages and `chrome.windows` from Vivaldi's interface.
@@ -9,7 +10,9 @@ class BrowserRuntime {
    */
   constructor(chromeApi) {
     this.#chrome = chromeApi;
-    this.#onMessage = chromeApi?.runtime?.onMessage ?? null;
+    const runtime = chromeApi?.runtime;
+    this.#onMessage = runtime?.onMessage ?? null;
+    this.#onConnect = runtime?.onConnect ?? null;
     this.#windows = chromeApi?.windows ?? null;
   }
   /**
@@ -17,6 +20,12 @@ class BrowserRuntime {
    */
   get messagesAvailable() {
     return this.#onMessage !== null;
+  }
+  /**
+   * @returns Whether ports opened by other documents of the extension can be received.
+   */
+  get connectionsAvailable() {
+    return this.#onConnect !== null;
   }
   /**
    * The error of the last `chrome` call. Read it only inside the callback of that call.
@@ -38,6 +47,36 @@ class BrowserRuntime {
     const event = this.#onMessage;
     if (event === null) {
       throw new Error("chrome.runtime.onMessage is not available");
+    }
+    event.addListener(listener);
+    return () => event.removeListener(listener);
+  }
+  /**
+   * Listens to messages that the listener answers through `reply`.
+   *
+   * @param listener Called with each message; it returns true when it will call `reply`.
+   * @returns A function that removes the listener.
+   * @throws {Error} When `chrome.runtime.onMessage` is missing.
+   */
+  onRequest(listener) {
+    const event = this.#onMessage;
+    if (event === null) {
+      throw new Error("chrome.runtime.onMessage is not available");
+    }
+    event.addListener(listener);
+    return () => event.removeListener(listener);
+  }
+  /**
+   * Listens to ports opened with `chrome.runtime.connect`.
+   *
+   * @param listener Called with each new port.
+   * @returns A function that removes the listener.
+   * @throws {Error} When `chrome.runtime.onConnect` is missing.
+   */
+  onConnect(listener) {
+    const event = this.#onConnect;
+    if (event === null) {
+      throw new Error("chrome.runtime.onConnect is not available");
     }
     event.addListener(listener);
     return () => event.removeListener(listener);

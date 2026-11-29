@@ -72,12 +72,15 @@ class BootReport {
    * Logs one warning per undefined selector, then the summary line. Call it once per start.
    *
    * @param outcome How the start ended.
+   * @returns The summary line, which holds versions, module ids and counts, no address or title.
    */
   summarize(outcome) {
     for (const name of this.#catalog?.undefinedNames ?? []) {
       this.#logger.warn(`selector "${name}" is not defined in catalog ${this.#catalog?.version}`);
     }
-    this.#logger[this.#level(outcome)](this.#line(outcome));
+    const line = this.#line(outcome);
+    this.#logger[this.#level(outcome)](line);
+    return line;
   }
   /**
    * Shows the boot notice for a severe start whose activation mark is on.

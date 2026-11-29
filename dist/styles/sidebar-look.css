@@ -24,10 +24,10 @@
 #browser[data-vivarcdi-look].auto-hide .auto-hide-wrapper {
   background-color: var(--vivarcdi-space) !important;
 }
-#browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) :is(.button-toolbar.newtab, .button-toolbar.toolbar-spacer-flexible) {
+#browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) :is(.button-toolbar.newtab, .button-toolbar.toolbar-spacer-flexible):not(body[data-vivarcdi-wave] *) {
   display: none !important;
 }
-#browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) .tabbar-nested-buttons:not(:has(.button-toolbar:not(.toolbar-spacer, .toolbar-spacer-flexible))) {
+#browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) .tabbar-nested-buttons:not(:has(.button-toolbar:not(.toolbar-spacer, .toolbar-spacer-flexible))):not(body[data-vivarcdi-wave] *) {
   display: none !important;
 }
 #browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) #tabs-container ::-webkit-scrollbar {

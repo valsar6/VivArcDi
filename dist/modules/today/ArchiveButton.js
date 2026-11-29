@@ -1,3 +1,4 @@
+import { ArchiveIcon } from "./ArchiveIcon.js";
 import { ARCHIVE_FOOTER_ATTRIBUTE } from "./ArchivePanelView.js";
 import { KeptElement } from "../../core/dom/KeptElement.js";
 class ArchiveButton {
@@ -17,7 +18,8 @@ class ArchiveButton {
     const button = document.createElement("button");
     button.setAttribute("type", "button");
     button.setAttribute("title", "Archive (Cmd/Ctrl+Shift+A)");
-    button.textContent = "Archive";
+    button.setAttribute("aria-label", "Archive");
+    button.append(ArchiveIcon.create(document));
     button.addEventListener("click", () => onOpen());
     footer.append(button);
     this.#kept = new KeptElement(footer, { ...placement, parent: () => document.querySelector(containerSelector) });

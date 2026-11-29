@@ -1,5 +1,6 @@
 import { BookmarkWriter } from "../browser/bookmarks/BookmarkWriter.js";
 import { BrowserBookmarks } from "../browser/bookmarks/BrowserBookmarks.js";
+import { BrowserExtensions } from "../browser/BrowserExtensions.js";
 import { BrowserPrefs } from "../browser/BrowserPrefs.js";
 import { BrowserRuntime } from "../browser/BrowserRuntime.js";
 import { BrowserHistory } from "../browser/BrowserHistory.js";
@@ -9,10 +10,13 @@ import { BrowserWindows } from "../browser/BrowserWindows.js";
 import { ActiveWorkspace } from "../workspaces/ActiveWorkspace.js";
 import { WorkspaceNames } from "../workspaces/WorkspaceNames.js";
 import { BootReport } from "./BootReport.js";
+import { BootDiagnostic } from "./BootDiagnostic.js";
+import { NO_OVERRIDES } from "./ModuleOverrides.js";
 import { Logger } from "../support/Logger.js";
 import { ModuleStarter } from "./ModuleStarter.js";
 import { ModuleSettings } from "./ModuleSettings.js";
 import { PersistentStorage } from "../browser/PersistentStorage.js";
+import { WindowKind } from "./WindowKind.js";
 import { WindowServices } from "./WindowServices.js";
 import { ResourceLoader } from "./ResourceLoader.js";
 import { SelectorCatalog } from "../dom/SelectorCatalog.js";
@@ -24,7 +28,8 @@ class VivArcDi {
   #registry;
   #logger;
   #document;
-  #runtime;
+  #kind;
+  #overrides;
   #storage;
   #tabs;
   #notices = null;
@@ -52,22 +57,23 @@ class VivArcDi {
     search,
     history = new BrowserHistory(void 0),
     prefs = new BrowserPrefs(void 0),
-    storage = new PersistentStorage(/* @__PURE__ */ new Map(), null, void 0, logger)
+    extensions,
+    storage = new PersistentStorage(/* @__PURE__ */ new Map(), null, void 0, logger),
+    overrides
   }) {
     this.#loader = loader;
     this.#registry = registry;
     this.#logger = logger;
     this.#document = document;
-    this.#runtime = runtime;
+    this.#kind = new WindowKind(runtime, logger);
+    this.#overrides = overrides;
     this.#storage = storage;
     this.#tabs = tabs;
     const workspaceLogger = logger.child("workspaces");
     this.#workspaces = new WorkspaceNames(prefs, () => void 0, workspaceLogger);
     this.#activeWorkspace = new ActiveWorkspace(tabs, workspaceLogger, (workspaceId) => !this.#workspaces.listed || this.#workspaces.has(workspaceId));
     this.#starter = ModuleStarter.of(
-      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, payload: loader },
-      windows,
-      search,
+      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, payload: loader },
       logger
     );
     this.#styles = new StyleInjector(document, loader);
@@ -79,9 +85,10 @@ class VivArcDi {
    * @param baseUrl URL of the payload folder, ending with a slash.
    * @param registry The modules the payload knows, built by the loader.
    * @param document The browser window document.
+   * @param overrides Changes the module options of `config.json`; none by default.
    * @returns The application, started or failed.
    */
-  static async boot(baseUrl, registry, document = globalThis.document) {
+  static async boot(baseUrl, registry, document = globalThis.document, overrides = NO_OVERRIDES) {
     const chromeApi = globalThis.chrome;
     const logger = new Logger();
     const app = new VivArcDi({
@@ -97,7 +104,9 @@ class VivArcDi {
       search: new BrowserSearch(chromeApi),
       history: new BrowserHistory(chromeApi),
       prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
-      storage: await PersistentStorage.open(document, chromeApi, logger)
+      extensions: BrowserExtensions.fromGlobals(chromeApi),
+      storage: await PersistentStorage.open(document, chromeApi, logger),
+      overrides
     });
     await app.start();
     return app;
@@ -127,8 +136,9 @@ class VivArcDi {
       this.#logger.error("Startup failed", error);
       outcome = "failed";
     }
-    report.summarize(outcome);
+    const summary = report.summarize(outcome);
     report.notify(outcome, this.#notices);
+    await BootDiagnostic.save(this.#storage, await this.#kind.isPrivate(), summary);
   }
   async #run(report) {
     const [config, build] = await Promise.all([
@@ -153,17 +163,14 @@ class VivArcDi {
       await this.#activeWorkspace.start().catch((error) => this.#logger.warn(WORKSPACE_TABS, error));
     }
     report.enter("modules");
-    const settings = ModuleSettings.check(config.modules, this.#registry, this.#logger);
-    const { modules, unknown, skipped } = this.#registry.createEnabled(config.modules, await this.#isPrivateWindow());
+    const privateWindow = await this.#kind.isPrivate();
+    const chosen = await (this.#overrides ?? NO_OVERRIDES).apply(services.storage, privateWindow, config.modules);
+    const settings = ModuleSettings.check(chosen, this.#registry, this.#logger);
+    const { modules, unknown, skipped } = this.#registry.createEnabled(chosen, privateWindow);
     report.skip(skipped.config, skipped.window);
     unknown.forEach((id) => this.#logger.warn(`Unknown module "${id}" in config.json`));
-    for (const entry of modules) {
-      const outcome = await this.#starter.start(entry, { settings, selectors, build, ...services, activeWorkspace: this.#activeWorkspace });
-      report.record(entry.id, outcome);
-      if (outcome === "started") {
-        this.#started.push(entry);
-      }
-    }
+    const context = { settings, selectors, build, ...services, activeWorkspace: this.#activeWorkspace };
+    this.#started.push(...await this.#starter.startAll(modules, context, report));
     this.#logger.info(
       `${build.vivarcdiVersion} active on Vivaldi ${build.vivaldiVersion}`,
       `(selectors ${selectors.version}, modules: ${this.startedModules.join(", ") || "none"})`
@@ -186,14 +193,6 @@ class VivArcDi {
     this.#workspaces.stop();
     this.#notices?.remove();
     this.#styles.removeAll();
-  }
-  async #isPrivateWindow() {
-    try {
-      return await this.#runtime.isPrivateWindow();
-    } catch (error) {
-      this.#logger.warn("Cannot tell if this is a private window, treating it as a normal window", error);
-      return false;
-    }
   }
 }
 export {

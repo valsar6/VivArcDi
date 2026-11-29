@@ -18,7 +18,10 @@
     "styles/sidebar-look.css",
     "styles/compact-tab-bar.css",
     "styles/column-scroll.css",
-    "styles/inline-editor.css"
+    "styles/inline-editor.css",
+    "styles/compact-breaking-wave.css",
+    "styles/workspace-label.css",
+    "styles/address-actions.css"
   ],
   "modules": {
     "activation-marker": {
@@ -79,6 +82,14 @@
       "enabled": true,
       "toastMs": 2000
     },
+    "address-actions": {
+      "enabled": true,
+      "copyLink": true,
+      "siteControls": true,
+      "extensionShortcut": true,
+      "extensionId": "",
+      "toastMs": 2000
+    },
     "call-pip": {
       "enabled": true,
       "meet": true,
@@ -104,6 +115,17 @@
     "sidebar-look": {
       "enabled": true,
       "palette": "arclight"
+    },
+    "toolbar-waves": {
+      "enabled": true,
+      "wave": "none"
+    },
+    "workspace-label": {
+      "enabled": true
+    },
+    "settings-page": {
+      "enabled": true,
+      "shortcut": "Mod+Alt+,"
     },
     "workspace-sync": {
       "enabled": true,
