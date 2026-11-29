@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Amended | 2026-11-29, confirmed by Tore: see [Amendment](#amendment-of-2026-11-29) |
+| Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: see [Amendment](#amendment-of-2026-11-29) and [commands](#amendment-commands) |
 
 ## Approach
 
@@ -291,7 +291,7 @@ card checked.
 
 ## Amendment of 2026-11-29
 
-Pending Tore's confirmation. Intent changes; behavior, bridge, storage and every existing test name
+Confirmed by Tore, 2026-11-29. Intent changes; behavior, bridge, storage and every existing test name
 stay. Written before the code (T20 to T22 of [tasks](tasks.md)); the widgets built by T5 and T13 are
 changed by those tasks.
 
@@ -385,3 +385,173 @@ palette is the only place with literal colors besides the fallbacks (AC-7).
 - A switch is a `button`; tests that found the old `input` must change with T20 (same names).
 - The glyphs are small hand-written SVG strings; a wrong one is only a look, checked by Tore in T21.
 - 079 may choose another command or icon list: one file (`AppIcons.ts`) and Q-10 absorb it.
+
+### Corrections from T20
+
+What T20 built differs from the sketch above in these points; the design now says what the code does.
+
+- `SwitchRow.render` returns the switch `button`, not the row, and `SwitchRow.setChecked(toggle, checked)`
+  sets `aria-checked` without reporting a change. A section keeps the returned button to put the switch
+  back after a failed write.
+- The T20 stylesheet already holds `.vivarcdi-card-group`, `.vivarcdi-row + .vivarcdi-row` and a bare
+  `.vivarcdi-feature-icon`. T21 adds only what is missing (the group colors by `[data-group]`, the
+  separators on rows inside a card); it does not write those three rules again.
+- `WorkspaceIconOption` has a status paragraph (`data-vivarcdi-status`) and the switch has its own
+  `reason` field in the explanation line, so a disabled option can say its reason twice. T21 merges them
+  into one line (the `show` of the runner's view, below, becomes the only writer). T20b only gathers the
+  writers into one call, so the merge is one change.
+
+### Amendment: commands
+
+Added 2026-11-29 (T20b, structure only, no acceptance criterion). Today five places each save a value,
+put the widget back when the save fails and write a message in their own way: `FeaturesSection.#save`,
+`WorkspaceIconOption.#write`, `WavesSection.#choose` and `#apply`, `ThemesSection.#choose` and
+`TroubleshootingSection.#copy`. The same three steps (run, undo on failure, tell the user) are repeated
+five times with small differences. The pattern is **Command with an Invoker**
+([refactoring.guru](https://refactoring.guru/design-patterns/command)): each user action is an object
+with `execute` and `undo`; one `CommandRunner` runs it and owns save, revert and message.
+
+```text
+widget onChange / onChoose ──▶ section wires ──▶ runner.run(command, view)
+                                                    │  command.unavailableReason()  non-null: refused, no execute
+                                                    │  command.execute()            Promise<CommandOutcome>
+                                                    │  failed: command.undo(), view.restore()
+                                                    └─ view.show(message)           once per run
+command ──constructor──▶ receiver: SettingsChoices | WindowPrefsApi | WavesApi | BrowserPrefs | CopyStrategy
+```
+
+**Files** (`src/settings/commands/`, new, built into `dist/settings/commands/`):
+
+| File | Role | Pattern |
+|---|---|---|
+| `CommandOutcome.ts` | The result union | Value type |
+| `SettingsCommand.ts` | The command interface | Command |
+| `CommandRunner.ts` | Runs a command, collects the outcome, undoes, reports | Invoker |
+| `ToggleModuleCommand.ts` | Writes `modules[id]` through `SettingsChoices` | Concrete command |
+| `WriteWindowPrefCommand.ts` | Writes one window preference through `WindowPrefsApi` | Concrete command |
+| `ChooseWaveCommand.ts` | Chooses a wave through `WavesApi`, with the `confirmed` flag | Concrete command |
+| `ApplyThemeCommand.ts` | Sets `vivaldi.themes.current`; falls back to showing the installer command | Concrete command |
+| `CopyTextCommand.ts` | Puts a text on the clipboard; also used by the Icon section of T22 | Concrete command |
+
+```ts
+export type CommandOutcome =
+  | { readonly kind: 'done'; readonly message?: string }
+  | { readonly kind: 'failed'; readonly message: string }
+  | { readonly kind: 'refused'; readonly message: string }
+  | { readonly kind: 'private'; readonly message: string };
+
+export interface SettingsCommand {
+  readonly id: string;
+  unavailableReason(): string | null;
+  execute(): Promise<CommandOutcome>;
+  undo(): Promise<void>;
+}
+
+export interface CommandView {
+  show(message: string): void;
+  restore(): void;
+}
+
+export class CommandRunner {
+  constructor(logger: Logger);
+  run(command: SettingsCommand, view: CommandView): Promise<CommandOutcome>;
+}
+```
+
+**Rules of `run`**, in this order:
+
+1. `unavailableReason()` is read first. A non-null reason gives `{ kind: 'refused', message: reason }`
+   without calling `execute`; `view.restore()` and `view.show(reason)` follow. `private` is the outcome
+   of a write that learns of the private window only when it runs (the bridge answers `private`); a
+   reason known beforehand is `refused`.
+2. `execute()` runs. A rejection is turned into `{ kind: 'failed', message }`, the message being the
+   error's own when it is a non-empty `Error.message` and the command's fixed text otherwise, as
+   `WorkspaceIconOption` does today (`SAVE_FAILED_TEXT`). `run` never rejects.
+3. On `failed`, `undo()` is called (a rejection of `undo` is logged with `warn` and does not hide the
+   outcome), then `view.restore()`. On `refused` and `private`, `view.restore()` only: nothing was
+   written, so there is nothing to undo. On `done`, neither.
+4. `view.show(message)` is called exactly once per run with the message of the outcome, or `''` to clear
+   it (`done` without a message). The texts that exist today stay as they are (`SAVE_FAILED_TEXT`,
+   `PRIVATE_REASON`, `UNAVAILABLE_REASON`, the theme fallback, `Copied`, `Copy failed`;
+   `CONFIRM_TEXT` is not an outcome, it belongs to the section's confirmation step).
+5. The outcome is returned, so a section that must act on success (the theme card mark) reads
+   `outcome.kind === 'done'`.
+
+**What each command does**, with the receiver passed to its constructor:
+
+- `ToggleModuleCommand(choices, id, enabled)`: `choices.set({ modules: { [id]: enabled } })`;
+  `failed` maps to `failed`, `saved` and `memory` to `done` (as `FeaturesSection.#save` does). The 041
+  notice already tells the user, so its `failed` message is `''`. `undo` is empty: a save that failed
+  changed nothing (`SettingsChoices` never changes what `read` gives back on failure). The section's
+  view restores the switch with `SwitchRow.setChecked(toggle, !enabled)`.
+- `WriteWindowPrefCommand(prefs, key, value)`: `prefs.set(key, value)`; the bridge's typed errors keep
+  their message. `WorkspaceIconOption` passes `!checked` (on means `show_name` is `false`), and its view
+  restores the switch and writes the status line.
+- `ChooseWaveCommand(waves, id, confirmed)`: `waves.choose(id, { confirmed })`; a rejection is `failed`
+  with the error's message or `String(error)`, as `#apply` does. The **confirmation step stays a decision
+  of the section**: `WavesSection.#choose` asks `needsConfirmation()`, draws the **Replace my buttons**
+  button, and builds and runs the command only once the user has confirmed (`confirmed: true`) or when no
+  confirmation is needed (`confirmed: false`). The command knows nothing of the step. Its view has
+  nothing to restore (the marks follow `onChange`), and its `show` writes the status paragraph.
+- `ApplyThemeCommand(prefs, priv, id)`: `unavailableReason()` returns `To select this theme, run:
+  ${THEME_COMMAND} ${id}` when `priv` or `!prefs.canSet`; `execute` calls `prefs.set(CURRENT_THEME_KEY,
+  id)`, and when it throws logs a `warn` and returns `failed` with the same installer text. The section
+  marks the card only on `done`.
+- `CopyTextCommand(copier, text)`: `copier.write(text)`; `done` with `Copied`, `failed` with
+  `Copy failed` after one `warn`. `TroubleshootingSection` keeps its guard (no report, no command) and
+  builds the command with the report; the Icon section of T22 builds it with `ICON_COMMAND(chosen)`.
+
+**Widgets stay unaware of commands.** `SwitchRow` and `CardGroup` take only an `onChange` or `onChoose`
+callback, and the section wires it to `runner.run(command, view)`. A widget that knew `SettingsCommand`
+would depend on the runner, the services and the outcome texts, would be harder to test with a plain
+callback (AC-5, AC-6, AC-32 to AC-34 already do) and could not be reused by a section that has no
+command. The section is the one place that knows both the widget and the command.
+
+**Why not the alternatives.**
+
+- **A `CommandRegistry`:** nothing looks a command up by name. Each section builds the command it needs
+  at the moment of the action, from the values it holds. A registry would be a second list to keep in
+  step and an indirection with no reader (YAGNI, [refactoring.guru](https://refactoring.guru/)). `id` on
+  the command is for the logs and the tests. The `SettingsRegistry` of sections is a different thing and
+  stays.
+- **Strategy:** it swaps one algorithm inside a stable context, chosen once. Here the point is the
+  action as an object that can be refused, undone and reported; the five actions are not interchangeable
+  ways to do one thing. `SettingsSection` stays the Strategy it is.
+- **Memento:** it saves a whole state snapshot of an originator. The previous value here is one boolean
+  or one id that the widget already holds, and most writes are atomic, so `undo` is empty or one call; a
+  snapshot object would be more than needed.
+- **Template Method:** it fixes a skeleton in a base class and varies steps in subclasses. The skeleton
+  here (check, run, undo, restore, show) is in one runner, which composes any command; inheritance would
+  tie the five actions to one base class for no gain.
+
+**Tests** (`tests/settings/commands/*.test.ts`, task T20b). They add no acceptance criterion and carry
+no `auto:` text of a spec; their names are behavior names, written and seen red first, and none needs a
+DOM: the runner gets a fake command and a fake `CommandView`, each command a fake receiver.
+
+| Test name | File |
+|---|---|
+| `runs a command only when it is available` | `CommandRunner.test.ts` |
+| `puts the switch back when the command fails` | `CommandRunner.test.ts` |
+| `shows the outcome message once` | `CommandRunner.test.ts` |
+| `calls undo only after a failure` | `CommandRunner.test.ts` |
+| `turns a rejected execute into a failed outcome` | `CommandRunner.test.ts` |
+| one test per outcome of each command (`done`, `failed`, `refused` or `private`) | `ToggleModuleCommand.test.ts`, `WriteWindowPrefCommand.test.ts`, `ChooseWaveCommand.test.ts`, `ApplyThemeCommand.test.ts`, `CopyTextCommand.test.ts` |
+
+Every existing 075 test keeps its name and passes; they act through the DOM, so a body changes only if
+it reads an old private handler.
+
+**Risks of the commands.** The runner is a new place where a mistake touches all five sections: the
+existing section tests are the guard, and T20b runs alone for that reason. The message texts must not
+change by a word (visible behavior), and the empty `failed` message of `ToggleModuleCommand` is on
+purpose.
+
+### Open question of the amendment
+
+- [ ] **Q-12. DOM marks: classes or `data-vivarcdi-*` attributes.** The design and T20 mark the page's
+  elements with classes (`vivarcdi-row`, `vivarcdi-switch`, `vivarcdi-card-group`,
+  `vivarcdi-feature-icon`, `knob`, `label`, `explanation`), while the code-style rule says "DOM marks:
+  `data-vivarcdi-*` attributes, never classes". The rule is written for Vivaldi's window, where Vivaldi
+  rewrites classes; the settings page is our own document, so a class would not be overwritten there.
+  *Recommendation:* follow the rule (attributes) in T21, and rename the T20 marks and their SCSS
+  selectors in the same task, so the code has one convention and AC-38 reads one kind of selector;
+  until Tore answers, T20 and T20b keep the classes. *Open (Tore).*

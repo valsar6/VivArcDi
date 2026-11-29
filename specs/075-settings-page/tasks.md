@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
-| Amended | 2026-11-29, confirmed by Tore: T20 to T22 added after T19 |
+| Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: T20 to T22 added after T19 |
 
 Branch `features/settings-page`, with a minor version change (NFR-6). Strictly test first: in every
 task the named tests or scenarios are written and seen red before the code that makes them pass.
@@ -16,7 +16,7 @@ Order and parallel work: T1 runs alone and first. T2 follows T1. T3 and T4 are i
 other and can run in parallel from the commit that has T2, each in its own `vivarcdi-implementer`
 worktree from the same base commit. T5 needs T2, T3 and T4 and runs alone. T6 is Tore's. T7, T8 and
 T9 are independent and can run in parallel after T5. T8 is blocked by spec 074 (its wave service and
-preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T15 to T19 (added after the spike of 2026-11-28 and Q-9) follow below: T15 and T16 are harness fixes, independent of everything else and of each other (parallel, own worktree, same base commit); T17 and T18 are independent (parallel); T19 needs T17 and T18 and runs alone because it touches `index.ts` and `config.json`. T20 to T22 (the amendment of 2026-11-29) follow T19: T20 first and alone, then T21 and T22 in parallel (own worktree, same base commit); T23 is the lead's. T10 is owned by the lead and closes the work after T14, T19 and T23.
+preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T15 to T19 (added after the spike of 2026-11-28 and Q-9) follow below: T15 and T16 are harness fixes, independent of everything else and of each other (parallel, own worktree, same base commit); T17 and T18 are independent (parallel); T19 needs T17 and T18 and runs alone because it touches `index.ts` and `config.json`. T20 to T22 (the amendment of 2026-11-29) follow T19: T20 first and alone, then T20b alone (the commands refactor, [design](design.md#amendment-commands)), then T21 and T22 in parallel (own worktree, same base commit; both need T20b, so they start from the commit that has it); T23 is the lead's. T10 is owned by the lead and closes the work after T14, T19 and T23.
 
 - [ ] **T1. Live scenarios first.** Write `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts`
   (name `opens the VivArcDi Settings page`, AC-1) and
@@ -150,19 +150,39 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
   `shows the workspace icon option from the current preference` and the others of T13 keep their names
   and are changed only to read `aria-checked`; `takes its colors from Vivaldi's variables` is extended
   to the switch. Done when `make check` is green.
-- [ ] **T21. Grouped cards and feature icons (AC-34, AC-35).** After T20, alone. Red first:
+- [ ] **T20b. Commands and the runner (structure only, no new criterion).** Added 2026-11-29; after
+  T20 and before T21, alone (it touches the five sections that T21 and T22 also touch). Design: section
+  [Amendment: commands](design.md#amendment-commands). Red first, in `tests/settings/commands/*.test.ts`,
+  named after behavior and with no DOM for the commands themselves (fakes for the services, a fake
+  `CommandView` for the runner): `CommandRunner.test.ts` with `runs a command only when it is available`,
+  `puts the switch back when the command fails`, `shows the outcome message once`,
+  `calls undo only after a failure`, `turns a rejected execute into a failed outcome`;
+  `ToggleModuleCommand.test.ts`, `WriteWindowPrefCommand.test.ts`, `ChooseWaveCommand.test.ts`,
+  `ApplyThemeCommand.test.ts` and `CopyTextCommand.test.ts` with one test per outcome of each command
+  (`done`, `failed`, `refused` or `private`). Then `src/settings/commands/` (`SettingsCommand.ts`,
+  `CommandOutcome.ts`, `CommandRunner.ts` and the five commands), and the five sections moved to them:
+  `FeaturesSection.#save`, `WorkspaceIconOption.#write`, `WavesSection.#choose` and `#apply`,
+  `ThemesSection.#choose`, `TroubleshootingSection.#copy` lose their own save, revert and message code
+  and call `runner.run`. `SwitchRow` and `CardGroup` are not changed. No change of visible behavior:
+  every existing 075 test keeps its name, and its body changes only where it reads an old handler
+  (none is expected, the tests act on the DOM). It adds no acceptance criterion. Done when
+  `make check` is green and every existing 075 test passes with its name unchanged.
+- [ ] **T21. Grouped cards and feature icons (AC-34, AC-35).** After T20b, alone. Red first:
   `draws the rows of a group in one card with separators` in `tests/settings/widgets.test.ts` and
   `colors the feature icon by the group of its module` in `tests/settings/FeaturesSection.test.ts`.
   Then `widgets/SettingsCard.ts`, `widgets/FeatureIcon.ts`, `FeatureGroups.ts`, the sections drawn in
   cards, and the card and icon rules of the stylesheet. **Tore looks** (like T6): the lead builds,
   Tore checks cards, separators and group colors by eye in light and dark; the task ends when he says
-  it is right (Q-11).
-- [ ] **T22. Icon section, display only (AC-36, AC-37).** After T20; independent of T21, so it can run
+  it is right (Q-11). Also here (design, T20 corrections): merge the status paragraph of
+  `WorkspaceIconOption` and the switch's own `reason` field into one line, now that the runner's view has
+  one `show`; and settle Q-12 (marks as attributes) before the new rules are written.
+- [ ] **T22. Icon section, display only (AC-36, AC-37).** After T20b; independent of T21, so it can run
   in parallel with it (own worktree, same base commit) as long as `main.ts` is touched by one of the
   two only: T22 owns the line that registers `IconSection`. Red first in
   `tests/settings/IconSection.test.ts`: `lists the application icons as radio cards`,
   `shows the command for the chosen application icon and applies nothing`. Then `AppIcons.ts`,
-  `sections/IconSection.ts`, the icon images under `src/settings/icons/` and the asset copier keeping
+  `sections/IconSection.ts` (its **Copy** button runs `CopyTextCommand` through the runner of T20b),
+  the icon images under `src/settings/icons/` and the asset copier keeping
   image files (extend the test of AC-19 only if it asserts the extension list). Applying the icon is
   spec 079, not here.
 - [ ] **T23. Docs and checklist update (lead).** `docs/architecture.md` and the manual get the switch,
