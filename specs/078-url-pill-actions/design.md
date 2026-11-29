@@ -65,7 +65,9 @@ Decision: the native icon is collapsed where it is, and the sliders icon is the 
 at the right; the popup stays anchored at the native button, at the left. Tore judges this in AC-18; the
 alternative is the sliders icon as the first button of the group. A rule of `address-actions.scss` hides
 the native icon with `width: 0`, `overflow: hidden` and `opacity: 0`, not `display: none`, so the pointer
-sequence still reaches it and the popup keeps its anchor in the field. On
+sequence still reaches it and the popup keeps its anchor in the field. Amended by
+[080](../080-address-popups-escape-sidebar/design.md): that rule also hid the popup, which is a child of
+the button; it now hides only the icon (`visibility: hidden`, the popup `visibility: visible`). On
 `chrome://vivaldi-webui/startpage` the native button is internal and opens nothing; the module does not
 detect that. The room it gave goes to the input (NFR-1): the
 input is already a flexible child of `.toolbar-insideinput`, and the group takes 22 px per button from

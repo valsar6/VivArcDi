@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | |
+| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4) |
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 
@@ -110,6 +110,7 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 | AC-7 | WHILE no popup is open, THE tab list SHALL scroll with a long list of tabs. | live: `tab list still scrolls with no popup` |
 | AC-8 | WHEN a popup closes, THE scroll position of the tab list SHALL be as before it opened. | live: `tab list keeps its scroll after a popup closes` |
 | AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave. | manual |
+| AC-10 | IF the lab shows that AC-8 fails, THEN WHEN a popup closes, THE tab list scroll keeper SHALL restore the scroll offset saved before the popup opened. | auto: `popup scroll keeper restores the tab list scroll after the popup closes` |
 
 ## Out of scope
 
@@ -142,19 +143,28 @@ block, and the coordinates need a script.
 
 ## Open questions
 
-- [ ] **Q-1.** A only, or A with B as a fallback now? Recommendation: A only; write B in a follow-up spec
+- [x] **Q-1.** A only, or A with B as a fallback now? Recommendation: A only; write B in a follow-up spec
   if the live scenarios fail on the right side or in compact mode, because B is a script that fights
-  Vivaldi's own handling.
-- [ ] **Q-2.** Cover the sidebar on the right and compact mode in this spec, or in a follow-up?
+  Vivaldi's own handling. Answered (Tore, 2026-11-29): option A only, in its two steps (the collapse hides the icon and not the
+  popup; the overflow of the sidebar ancestors is released only while a popup is open, through
+  `:has(.button-popup)`, on both axes, with a specificity above the column-scroll rule). B stays a
+  follow-up spec, written only if the lab shows A failing on the right side or in compact mode.
+- [x] **Q-2.** Cover the sidebar on the right and compact mode in this spec, or in a follow-up?
   Recommendation: in this spec, as the manual criterion AC-9 and a lab check of each before the Approved
   design is closed; the rule is the same, only the measure changes. Splitting it would ship a fix that
-  may be wrong on the right side.
-- [ ] **Q-3.** Ship the site-info invisibility bug on main (FR-1 alone) as its own quick fix first?
+  may be wrong on the right side. Answered (Tore, 2026-11-29): yes, the right sidebar and compact mode are in this spec (AC-9
+  and a lab check of each), driven test-first with lab verification of the UX. The preference value of the
+  right sidebar and the compact marker are not verified yet: the design makes measuring them the first lab
+  task.
+- [x] **Q-3.** Ship the site-info invisibility bug on main (FR-1 alone) as its own quick fix first?
   Recommendation: yes, a patch of one rule and its test, because the site-controls button of 078 opens a
-  popup nobody sees today; the overflow release (FR-2) follows in this spec.
-- [ ] **Q-4.** If releasing the overflow of `#tabs-container` loses the scroll offset, is it acceptable
+  popup nobody sees today; the overflow release (FR-2) follows in this spec. Answered (Tore, 2026-11-29): yes, the
+  collapse fix (FR-1, AC-1) is the first task, one rule and its test, releasable alone.
+- [x] **Q-4.** If releasing the overflow of `#tabs-container` loses the scroll offset, is it acceptable
   to restore it with a small script (save `scrollTop` when a popup opens, restore when it closes)?
-  Recommendation: yes, but only if the lab shows the loss; check it first with AC-8.
+  Recommendation: yes, but only if the lab shows the loss; check it first with AC-8. Answered (Tore, 2026-11-29): yes, a
+  small script may save and restore the scroll offset if, and only if, the lab shows the loss; it is a
+  conditional task with its own test (AC-10).
 
 ## References
 
