@@ -6,6 +6,7 @@ import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
 import { CopyDocument, FakeClipboard } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
 import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
 import type { AddressActionsOptions } from '../../../src/modules/addressactions/AddressActionsOptions.js';
 import {
@@ -15,7 +16,11 @@ import {
   ExtensionButton,
   ExtensionDocument,
   FakeExtensions,
+  FloatingScene,
+  POPUP_SELECTOR,
   PointerFakes,
+  QuietResizeObserver,
+  RecordingObserver,
   SITE_INFO_MISSING,
   buttonsOf,
   extensionButtonMissing,
@@ -49,6 +54,8 @@ const selectors = new SelectorCatalog(
     addressFieldBox: '#address-box',
     siteInfoButton: '#site-info',
     extensionButtons: '.toolbar-extensions button',
+    addressPopup: POPUP_SELECTOR,
+    tabsContainer: '#tabs-container',
   },
   'test',
 );
@@ -188,4 +195,58 @@ test('extension shortcut is not drawn in a private window', async () => {
   assert.deepEqual(idsOf(priv.box), ['copyLink', 'siteControls']);
   assert.deepEqual(warningsOf(priv.sink), []);
   priv.module.stop();
+});
+
+const REPLACED_GLOBALS = ['MutationObserver', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'];
+
+async function withFloatingGlobals(run: () => Promise<void>): Promise<void> {
+  const saved = REPLACED_GLOBALS.map((name): [string, unknown] => [name, Reflect.get(globalThis, name) as unknown]);
+  RecordingObserver.instances = [];
+  Object.assign(globalThis, {
+    MutationObserver: RecordingObserver,
+    ResizeObserver: QuietResizeObserver,
+    requestAnimationFrame: (): number => 0,
+    cancelAnimationFrame: (): void => undefined,
+  });
+  try {
+    await run();
+  } finally {
+    saved.forEach(([name, value]) => Object.assign(globalThis, { [name]: value }));
+  }
+}
+
+async function startedWithPopup(available: boolean): Promise<{ scene: FloatingScene; module: AddressActions }> {
+  const setup = setUp();
+  setup.tabs.available = available;
+  const scene = new FloatingScene();
+  scene.root.popup = scene.popup;
+  const document = setup.context.document as unknown as CopyDocument;
+  document.elements['#browser'] = scene.root;
+  document.elements['#tabs-container'] = scene.column;
+  Object.assign(document, { documentElement: Reflect.get(scene.document, 'documentElement') });
+  Object.assign(document.defaultView, { addEventListener: scene.view.addEventListener, removeEventListener: scene.view.removeEventListener });
+  const module = new AddressActions();
+  await module.start(setup.context);
+  await settle();
+  RecordingObserver.instances.forEach((observer) => observer.callback());
+  return { scene, module };
+}
+
+test('address actions start and stop the floating popup', async () => {
+  await withFloatingGlobals(async () => {
+    const { scene, module } = await startedWithPopup(true);
+    assert.equal(scene.popup.hasAttribute(FLOATING_ATTRIBUTE), true);
+    assert.equal(scene.column.scrollListeners(), 1);
+    module.stop();
+    assert.equal(scene.popup.hasAttribute(FLOATING_ATTRIBUTE), false);
+    assert.equal(scene.column.scrollListeners(), 0);
+    assert.equal(RecordingObserver.instances.length > 0, true);
+    RecordingObserver.instances.forEach((observer) => assert.equal(observer.disconnected, true));
+    module.stop();
+    RecordingObserver.instances = [];
+    const off = await startedWithPopup(false);
+    assert.equal(off.scene.popup.hasAttribute(FLOATING_ATTRIBUTE), false);
+    assert.equal(RecordingObserver.instances.length, 0);
+    off.module.stop();
+  });
 });

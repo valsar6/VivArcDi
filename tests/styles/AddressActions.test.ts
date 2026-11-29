@@ -12,9 +12,9 @@ const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
-const CLIPPERS = /#tabs-container|#main|\.inner/;
-const rules = (): Array<{ selector: string; body: string }> =>
-  [...compiled().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
+const rulesOf = (css: string): Array<{ selector: string; body: string }> =>
+  [...css.matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
+const rules = (): Array<{ selector: string; body: string }> => rulesOf(compiled());
 
 test('address actions stylesheet has no literal color', () => {
   const colors = [/#[0-9a-fA-F]{3,8}\b/, /\brgba?\(/, /\bhsla?\(/, /\b(?:white|black|red|green|blue|gray|grey)\b/];
@@ -49,33 +49,32 @@ test('address actions give the focused button an outline', () => {
   assert.match(focus.body, /outline: [^;]*solid/);
 });
 
-test('popup open releases the sidebar overflow only with has button-popup', () => {
-  const release = rules().find(({ selector }) => selector.includes(':has(') && selector.includes('.button-popup'));
-  assert.ok(release, 'a has button-popup rule exists');
-  assert.ok(release.selector.startsWith(ROOT), release.selector);
-  assert.match(release.body, /overflow: visible/);
-  assert.equal(/overflow-[xy]/.test(release.body), false);
+test('no popup rule changes the overflow of the sidebar ancestors', () => {
+  const ancestors = /#tabs-container|div\.inner|\.inner|#main/;
   rules()
-    .filter(({ selector, body }) => CLIPPERS.test(selector) && /overflow: visible/.test(body))
-    .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
+    .filter(({ selector }) => ancestors.test(selector))
+    .forEach(({ selector, body }) => assert.equal(/overflow/.test(body), false, selector));
+  rulesOf(columnScroll())
+    .filter(({ selector }) => selector.includes('.button-popup'))
+    .forEach(({ selector }) => assert.fail(selector));
+  const scroll = rulesOf(columnScroll()).find(({ selector }) => selector.endsWith('#tabs-container[data-vivarcdi-column-scroll]'));
+  assert.ok(scroll, 'the column scroll rule exists');
+  assert.match(scroll.body, /overflow: hidden auto/);
+  assert.equal(readFileSync(`${STYLES}_tokens.scss`, 'utf8').includes('popup-clippers'), false);
 });
 
-test('no popup keeps the tab list scroll rule', () => {
-  const scroll = [...columnScroll().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].find(
-    ([, selector]) => (selector ?? '').trim().endsWith('#tabs-container[data-vivarcdi-column-scroll]')
-  );
-  assert.ok(scroll, 'the column scroll rule exists');
-  assert.match(scroll[2] ?? '', /overflow: hidden auto/);
-  [...columnScroll().matchAll(/^([^\s@}][^{]*)\{/gm)]
-    .map(([, selector]) => (selector ?? '').trim())
-    .filter((selector) => selector.includes('.button-popup'))
-    .forEach((selector) => {
-      assert.ok(selector.includes('tabs-hover-expand'), selector);
-      assert.ok(selector.includes(':not(:has('), selector);
-    });
-  rules()
-    .filter(({ selector }) => /#tabs-container/.test(selector))
-    .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
+test('floating popup rule fixes the popup and clears its margin', () => {
+  const floating = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  assert.equal(floating.length, 1);
+  const [rule] = floating;
+  assert.ok(rule);
+  assert.ok(rule.selector.startsWith(ROOT), rule.selector);
+  assert.ok(rule.selector.includes('.UrlBar-AddressField .button-popup'), rule.selector);
+  assert.match(rule.body, /position: fixed/);
+  assert.match(rule.body, /margin-left: 0/);
+  for (const side of ['top', 'left', 'width']) {
+    assert.match(rule.body, new RegExp(`(?:^|\\s)${side}: var\\(--vivarcdi-popup-${side}\\)`));
+  }
 });
 
 test('narrow address field shows only the site controls button inside the field', () => {

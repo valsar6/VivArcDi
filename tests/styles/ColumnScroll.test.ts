@@ -131,11 +131,8 @@ test('column scroll beats the hover expand clip with no popup open', () => {
   assert.match(selector, /:is\(\.left, \.right\)/);
 });
 
-test('column scroll hover rule yields to the popup release', () => {
+test('column scroll hover rule does not mention the popup', () => {
   const { selector } = hoverRule(compiled());
-  assert.ok(selector.endsWith(`:not(:has(${POPUP}))`), selector);
-  const release = [...sass.compile(`${STYLES}address-actions.scss`).css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(
-    ([, list, body]) => (list ?? '').includes(`:has(${POPUP})`) && (list ?? '').includes('#tabs-container') && /overflow:\s*visible/.test(body ?? ''),
-  );
-  assert.ok(release, 'the popup release rule exists');
+  assert.equal(selector.includes(':has('), false, selector);
+  assert.equal(selector.includes(POPUP), false, selector);
 });
