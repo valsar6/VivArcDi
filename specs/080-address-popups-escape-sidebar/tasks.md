@@ -19,7 +19,7 @@ same base commit. T4 needs T1. T5 needs T1, T3 and T4. T6 runs alone after T5, o
 T7 needs T2, T5 and, if built, T6; T3 to T7 run one at a time on the branch `fix/address-popups`, except
 that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
 
-- [ ] **T1. Quick fix: the collapse keeps the popup (FR-1, AC-1).** Branch `fix/site-info-popup`. Rewrite the
+- [x] **T1. Quick fix: the collapse keeps the popup (FR-1, AC-1).** Branch `fix/site-info-popup`. Rewrite the
   test `address actions collapse the native icon without display none`
   (`tests/styles/AddressActions.test.ts:27-33`) as `address actions collapse the native icon and keep its
   popup visible`, see it fail on `opacity: 0` and `overflow: hidden`, then change the rule of
@@ -27,37 +27,37 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   [design.md](design.md#step-1-the-collapse-hides-the-icon-not-the-popup-fr-1). On the lab (ask Tore first),
   click the site-controls button and look at the popup: if it is narrower than 330 px add the `width` of the
   design to rule 2 and say so in the commit. Done when `make check` passes and the existing scenario `site
-  controls opens the site info popup` still passes. Releasable alone.
+  controls opens the site info popup` still passes. Releasable alone. Done.
 - [x] **T2. Lab measure: right sidebar and compact (Q-2).** On the lab, with Tore's agreement, find the
   preference value of `vivaldi.tabs.bar.position` that puts the bar on the right, the marker and bar
   width of compact mode (`CompactBar.run`), and the x ranges of the sidebar and of the bookmark popup in
   each, with `npm run live -- --probe <file>` (a file under the scratchpad, not pasted into DevTools). Fill the
   two tables of [design.md](design.md#placements-left-right-compact-q-2-ac-9) and nothing else; no
   code. Done when no "to measure" is left.
-- [ ] **T3. Live scenarios (red) (AC-4 to AC-8).** `tests/live/scenarios/addressPopups.ts` with the helper of
+- [x] **T3. Live scenarios (red) (AC-4 to AC-8).** `tests/live/scenarios/addressPopups.ts` with the helper of
   the design (the `Placement` loop for right and compact is a stub that runs `left` until T7) and the five
   scenarios, named exactly as the criteria, each a default-exported `Scenario` with `spec: '080'`. The
   helper opens the site-info popup through our button and the bookmark popup through the pointer
   sequence on the native button, as in the design; it exports `HAS_BOOKMARK_POPUP` (compact false) and
   the scenario `bookmark popup floats above the page` loops only over the placements where it is true. They fail on current main (no popup visible, sidebar
-  moves). Does not need a lab to be written; `make check` (type and lint) passes. Parallel with T4.
-- [ ] **T4. Unit tests (red) (AC-2, AC-3).** In `tests/styles/AddressActions.test.ts`: `popup open releases the
+  moves). Does not need a lab to be written; `make check` (type and lint) passes. Parallel with T4. Done: includes the retry fix and the `HAS_BOOKMARK_POPUP` flag, commit on `fix/site-info-popup`. The AC-8 scenario scrolls the list by 60 px, not 200: above about 84 px the site-controls button leaves the view (Tore accepted this for now, 2026-11-29); the AC-4 scenario checks visible, inside the window and not clipped (spec Q-6).
+- [x] **T4. Unit tests (red) (AC-2, AC-3).** In `tests/styles/AddressActions.test.ts`: `popup open releases the
   sidebar overflow only with has button-popup` and `no popup keeps the tab list scroll rule`, as the design
   describes. After T1. Done when each fails for the right reason (AC-3 may already pass: it guards the
   column-scroll rule, then its red proof is a temporary unconditional release in the tokens; say so in the
   commit).
-- [ ] **T5. Release the overflow while a popup is open (FR-2 to FR-4).** Tokens `$address-popup` and
+- [x] **T5. Release the overflow while a popup is open (FR-2 to FR-4).** Tokens `$address-popup` and
   `$popup-clippers` in `src/styles/_tokens.scss`, the `:has` rule in `src/styles/address-actions.scss`, then
   the lab: run the five scenarios (ask Tore first). Add an ancestor to `$popup-clippers` only if the lab
   shows a clip, and record which. Done when T4 passes, AC-4 to AC-7 pass on the lab, and AC-8 is either
-  green (record "scroll offset kept, T6 not needed" in the commit) or red (T6 is needed).
-- [ ] **T6. Conditional: scroll keeper (FR-5, AC-8, AC-10, Q-4).** Only if AC-8 is red after T5. First
+  green (record "scroll offset kept, T6 not needed" in the commit) or red (T6 is needed). Result: scroll offset kept, T6 not needed. The bookmark button the scenarios click is the inner `button` of `.BookmarkButton .BookmarkButton-Button`.
+- [x] **T6. Not needed. Conditional: scroll keeper (FR-5, AC-8, AC-10, Q-4).** Only if AC-8 is red after T5. First
   `tests/modules/addressactions/PopupScrollKeeper.test.ts` with `popup scroll keeper restores the tab list
   scroll after the popup closes` (red), then `src/modules/addressactions/PopupScrollKeeper.ts`, the
   `addressPopup` key in `src/selectors/8.1.json` (and `tests/live/selector-states.json`), and its start
   and stop in `AddressActions`. Done when the unit test and the scenario `tab list keeps its scroll after
   a popup closes` pass. If T5 left AC-8 green, mark this task "not needed" and tell the lead to mark AC-10
-  `n/a`.
+  `n/a`. Result: not needed, AC-10 is `n/a` in the spec.
 - [ ] **T7. Right sidebar and compact mode (Q-2, AC-9).** With the values of T2, make `inPlacement` of the
   helper real for `right` and `compact`, and let the five scenarios run the loop. Fix a failure only if it
   is a style of step 1 or 2; if A cannot work on a placement, stop and report: that is the follow-up spec

@@ -77,8 +77,8 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
   hide only the native icon and SHALL NOT hide the popup that is its child. It SHALL still keep the
   button clickable by the forwarded events (078 FR-3), so `display: none` stays forbidden.
 - **FR-2.** WHILE a `.button-popup` is open inside the tab bar address field, THE sidebar ancestors that
-  clip it (`#tabs-container`, `div.inner`, `#main`) SHALL NOT clip it, so that it extends over the page.
-  The rule SHALL be keyed on `:has(.button-popup)`, so it applies only while a popup exists.
+  clip it (`#tabs-container`, `div.inner`, `#main`) SHALL NOT clip it, so that it is shown whole and, where
+  it is wider than the column (the bookmark popup), extends over the page. The rule SHALL be keyed on `:has(.button-popup)`, so it applies only while a popup exists.
 - **FR-3.** WHILE a popup is open, THE position and size of the sidebar, of `.tab-strip` and of
   `.toolbar-tabbar-before` SHALL equal those before it opened.
 - **FR-4.** WHILE no popup is open, THE tab list SHALL scroll as before (`#tabs-container` keeps its
@@ -104,13 +104,13 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 | AC-1 | THE collapse of the native site-info button SHALL hide the icon and SHALL NOT hide its popup child, and SHALL NOT use `display: none`. | auto: `address actions collapse the native icon and keep its popup visible` |
 | AC-2 | WHILE a `.button-popup` is open, THE sidebar ancestors that clip it SHALL release their overflow, through a `:has(.button-popup)` rule. | auto: `popup open releases the sidebar overflow only with has button-popup` |
 | AC-3 | WHILE no popup is open, THE `#tabs-container` scroll rule SHALL be unchanged. | auto: `no popup keeps the tab list scroll rule` |
-| AC-4 | WHEN the site-controls button is clicked, THE site-info popup SHALL be visible and its rect SHALL reach beyond the right edge of the sidebar or lie outside its clip. | live: `site info popup floats above the page` |
+| AC-4 | WHEN the site-controls button is clicked, THE site-info popup SHALL be visible, lie inside the window and not be hidden or clipped (its centre is hit-testable as the popup, no ancestor has opacity 0 or display none, `visibility` is read on the popup itself). | live: `site info popup floats above the page` |
 | AC-5 | WHILE the site-info popup is open, THE rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `site info popup keeps the sidebar still` |
 | AC-6 | WHEN the bookmark button is clicked with the sidebar on the left or on the right, THE popup SHALL be visible beyond the sidebar and the rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `bookmark popup floats above the page` (n/a in compact mode, see Q-5) |
 | AC-7 | WHILE no popup is open, THE tab list SHALL scroll with a long list of tabs. | live: `tab list still scrolls with no popup` |
 | AC-8 | WHEN a popup closes, THE scroll position of the tab list SHALL be as before it opened. | live: `tab list keeps its scroll after a popup closes` |
 | AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. | manual |
-| AC-10 | IF the lab shows that AC-8 fails, THEN WHEN a popup closes, THE tab list scroll keeper SHALL restore the scroll offset saved before the popup opened. | auto: `popup scroll keeper restores the tab list scroll after the popup closes` |
+| AC-10 | `n/a`: AC-8 is green on the lab after T5, so no keeper is built. IF the lab shows that AC-8 fails, THEN WHEN a popup closes, THE tab list scroll keeper SHALL restore the scroll offset saved before the popup opened. | auto: `popup scroll keeper restores the tab list scroll after the popup closes` |
 
 ## Out of scope
 
@@ -169,6 +169,11 @@ block, and the coordinates need a script.
   (measured, [design](design.md#measured-findings), finding 1): what does AC-6 do there? Recommendation: `n/a`
   in compact, in force for left and right. Answered (Tore, 2026-11-29): AC-6 is `n/a` in compact mode, because the
   button is 0x0 (field 30 px wide) and there is no popup to check; it stays in force for left and right.
+- [x] **Q-6.** The site-info popup is 330 px wide inside a 360 px sidebar, so it never goes past the sidebar
+  edge: what does AC-4 check? Recommendation: that it is visible and not clipped, not that it goes beyond the
+  edge. Answered (Tore, 2026-11-29): user usability first, AC-4 checks that the popup is visible, lies inside
+  the window and is not hidden or clipped; "reaches beyond the edge" stays only for the bookmark popup (AC-6),
+  which is 356 px wide and does go past the column.
 
 ## References
 

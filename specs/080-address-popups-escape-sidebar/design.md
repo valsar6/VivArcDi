@@ -228,6 +228,11 @@ Hit test at the popup centre on current main: left `input.UrlBar-UrlField`, righ
 4. The first bookmark click shows nothing (`aria-expanded` false), the second opens it. A blind retry after
    1.2 s would close a popup that opened late, so a retry must read `aria-expanded` first.
 
+Lab facts (2026-11-29, after T1 and T5): the site-info popup sits at x 51..381, y 172..225 (330x53) on the lab
+page, inside the window; the earlier x 51..381, y -45..302 on main was measured with the collapse hiding it.
+With a popup open the only ancestors with non-visible overflow are `#browser` (clip), `body` and `html`;
+`#tabs-container`, `#main` and `.inner` are released by the T5 rule `#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) { overflow: visible; }`.
+
 Notes for T5 and T7:
 
 - T5: do not rely on `#tabs-container`'s `container-type` alone; `contain` stays none, and in compact only
@@ -314,7 +319,7 @@ export function reachesPage(popup: Rect, column: Rect, placement: Placement): bo
   `site controls opens the site info popup` does), then waits for `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`
   with the 3000 ms limit and the same `aria-expanded` message on failure.
 - `openBookmark` has no button of ours: it runs the same `nativeClick` sequence on the native
-  `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button` through `driver.evaluate`, with the sequence
+  `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button button` through `driver.evaluate` (the wrapper `.BookmarkButton-Button` is a `div.button-toolbar` without `aria-expanded`; the control is its inner `button.ToolbarButton-Button`, with `aria-haspopup` and `aria-expanded`), with the sequence
   written in the expression (the scenarios are not modules and cannot import the payload class into the
   page; `NativeClick.ts` is only the model), then waits for `${TAB_BAR_FIELD} .button-popup`. If a plain
   `driver.click` on the native button opens it (the real mouse path), T3 uses that and says so: it is
@@ -332,10 +337,13 @@ Scenarios:
 
 - **AC-4**: in the placement, the site-controls button opens the popup; `elementFromPoint` at the centre
   of the popup rect returns the popup or a descendant (it is visible, not clipped to nothing as at
-  `y=-85` in a zero-width box); `reachesPage` is true or the popup lies entirely outside the column clip.
+  `y=-85` in a zero-width box); the popup rect lies inside the window; no ancestor has `opacity` 0 or
+  `display` none and `visibility` is read on the popup itself. `reachesPage` is not used: the popup is 330 px
+  wide in a 360 px sidebar and never passes its edge (spec Q-6, Tore, 2026-11-29). After T1 the popup sits at
+  x 51..381, y 172..225 (330x53) on the lab page.
 - **AC-5**: `sidebarRects` before and after `openSiteInfo`, equal within `TOLERANCE`; the list is the one
   of the lab, which fits.
-- **AC-6**: the same for `openBookmark`: `reachesPage` true and the rects equal. The scenario runs the
+- **AC-6**: the same for `openBookmark` (`reachesPage` stays for this popup, which does go beyond the column): `reachesPage` true and the rects equal. The scenario runs the
   placement loop over the placements whose `HAS_BOOKMARK_POPUP` flag is true (left and right) and skips
   compact, where the native button is 0x0 and no popup opens (Tore, 2026-11-29). The flag is typed per
   placement, so adding a placement forces the choice; the skipped placement is not an error and not a pass
@@ -343,7 +351,7 @@ Scenarios:
 - **AC-7**: `openTabs(driver)` of `column.ts` (40 tabs), check `box.scrollHeight > box.clientHeight` and
   that setting `scrollTop = 120` reads back 120 (it scrolls) with no popup; closes the tabs after, as the
   other `column.ts` scenarios do.
-- **AC-8**: `openTabs`, set `scrollTop = 200`, `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
+- **AC-8**: `openTabs`, set `scrollTop = 60` (the address field lives in the scrolling column, and above about 84 px the site-controls button leaves the view and cannot be clicked; Tore accepted this for now, 2026-11-29), `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
   `scrollTop` is 200 within 1 px. Run it also with the bookmark popup, in the placements with `HAS_BOOKMARK_POPUP` true. This is the scenario that decides
   whether T6 is needed.
 
