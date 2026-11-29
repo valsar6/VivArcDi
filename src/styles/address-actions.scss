@@ -69,3 +69,18 @@
 #{$root} :is(#{$popup-clippers}):has(#{$address-popup}) {
   overflow: visible;
 }
+
+#{$root} #{$narrow-tab-bar} #{$address-field} {
+  position: relative;
+}
+
+#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-group} {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  margin: auto;
+}
+
+#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-copy} {
+  display: none;
+}

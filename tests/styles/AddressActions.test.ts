@@ -7,6 +7,8 @@ import * as sass from 'sass';
 const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const ROOT = '#browser[data-vivarcdi-active]';
 const NATIVE_ICON = '.SiteInfoButton';
+const NARROW = '#tabs-tabbar-container.narrow';
+const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
@@ -36,7 +38,9 @@ test('address actions collapse the native icon and keep its popup visible', () =
   const popup = rules().find(({ selector }) => selector.endsWith(`${NATIVE_ICON} .button-popup`));
   assert.ok(popup, 'the popup has a rule');
   assert.match(popup.body, /visibility: visible/);
-  rules().forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
+  rules()
+    .filter(({ selector }) => !selector.endsWith(COPY_LINK))
+    .forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
 });
 
 test('address actions give the focused button an outline', () => {
@@ -66,4 +70,26 @@ test('no popup keeps the tab list scroll rule', () => {
   rules()
     .filter(({ selector }) => /#tabs-container/.test(selector))
     .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
+});
+
+test('narrow address field shows only the site controls button inside the field', () => {
+  const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
+  const copy = narrow.find(({ selector }) => selector.endsWith(COPY_LINK));
+  assert.ok(copy, 'the copy-link button has a narrow rule');
+  assert.match(copy.body, /display: none/);
+  assert.equal(narrow.some(({ selector }) => selector.includes('siteControls')), false);
+  const group = narrow.find(({ selector }) => selector.endsWith('[data-vivarcdi-address-actions]'));
+  assert.ok(group, 'the button group has a narrow rule');
+  assert.match(group.body, /position: absolute/);
+  assert.match(group.body, /inset: 0/);
+  assert.match(group.body, /justify-content: center/);
+  const field = narrow.find(({ selector }) => selector.endsWith('.UrlBar-AddressField'));
+  assert.ok(field, 'the field has a narrow rule');
+  assert.match(field.body, /position: relative/);
+});
+
+test('address actions narrow rules start from the narrow tab bar', () => {
+  const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
+  assert.ok(narrow.length > 0);
+  narrow.forEach(({ selector }) => assert.ok(selector.startsWith(`${ROOT} ${NARROW}`), selector));
 });

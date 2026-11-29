@@ -145,25 +145,44 @@ async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
 }
 
 /**
- * Opens the site info popup with a click on the site-controls button of ours; when something else covers
- * that button (the compact bar crops the address field) it sends the pointer sequence to the native button.
+ * Puts the pointer on a narrow tab bar, which makes it expand on hover, and waits until it has
+ * widened. Does nothing when the bar is not narrow.
+ *
+ * @param driver The lab driver.
+ */
+export async function hoverNarrowBar(driver: Driver): Promise<void> {
+  const bar = driver.selector('tabBar');
+  const narrow = await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
+  if (narrow) {
+    await driver.click(bar);
+    await driver.waitFor(`!document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  }
+}
+
+/**
+ * Opens the site info popup with a real click on the site-controls button of ours. In a narrow bar the
+ * pointer first goes onto the bar, which expands and moves the button, as it does for a person.
  *
  * @param driver The lab driver.
  * @throws {Error} When no popup appears.
  */
 export async function openSiteInfo(driver: Driver): Promise<void> {
   await waitForButtons(driver, 'the site controls button cannot be clicked');
+  await hoverNarrowBar(driver);
   const ours = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
-  const reachable = await driver.evaluate<boolean>(`(() => {
-    const box = document.querySelector(${JSON.stringify(ours)}).getBoundingClientRect();
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-    return hit !== null && hit.closest(${JSON.stringify(SITE_BUTTON)}) !== null;
-  })()`);
-  if (reachable) {
-    await driver.click(ours);
-  } else {
-    await driver.evaluate(NATIVE_CLICK(`${TAB_BAR_FIELD} .SiteInfoButton button`));
+  const deadline = Date.now() + POPUP_WAIT_MS;
+  while (Date.now() < deadline) {
+    const still = await driver.evaluate<boolean>(`new Promise((resolve) => {
+      const read = () => JSON.stringify(document.querySelector(${JSON.stringify(ours)}).getBoundingClientRect());
+      const first = read();
+      requestAnimationFrame(() => setTimeout(() => resolve(read() === first), ${FRAME_MS}));
+    })`);
+    if (still) {
+      break;
+    }
   }
+  await driver.click(ours);
   if (!(await waitForPopup(driver, `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`))) {
     const expanded = await driver.evaluate<string | null>(`document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} .SiteInfoButton button`)})?.getAttribute('aria-expanded') ?? null`);
     throw new Error(`the site info popup did not open after a click on the site controls button; aria-expanded of the native button is ${JSON.stringify(expanded)}`);
