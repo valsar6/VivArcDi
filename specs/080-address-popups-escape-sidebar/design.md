@@ -18,6 +18,8 @@ step 1  .SiteInfoButton  visibility: hidden        (icon gone, still clickable b
 step 2  :has(tab bar field .button-popup)
           #tabs-container, #main, .inner  overflow: visible   (both axes)            FR-2, AC-2
         no popup: column-scroll.scss untouched                                       FR-4, AC-3
+step 4  narrow bar: only the site-controls button, centred in the field                  FR-7, AC-11
+step 5  hover-expand clip: column-scroll beats Vivaldi's overflow: clip                  FR-8, AC-12
 step 3  (only if AC-8 fails on the lab)
           PopupScrollKeeper saves scrollTop and puts it back after the popup closes  FR-5, AC-10
 ```
@@ -122,6 +124,56 @@ In `src/styles/address-actions.scss`:
   measures it; if the popup is cut or mispositioned, the follow-up is the spec of option B (Q-1), not a
   change here.
 
+## Step 4: the narrow bar shows only the site-controls button (FR-7, AC-11; Q-7)
+
+Cascade evidence (Vivaldi 8.3.4191.47, common.css): `.tabs-left #tabs-tabbar-container.narrow
+.toolbar-tabbar-before .UrlBar-AddressField { min-width: 30px; flex: 0 0 30px }` with `overflow: hidden`.
+The `narrow` class follows the width preference, so it is also present in a left or right narrow bar, not
+only in the compact wave. Measured: rest bar x 41..83, field x 47..77 (30 px), our group x 57..103 (46 px,
+site-controls plus copy-link), `elementFromPoint` at the button hits `DIV.sdwrapper`; a synthetic hover
+widens the bar to 73 px but the field stays 30 px.
+
+Fix F1, in `src/styles/address-actions.scss`, all rules scoped by `$narrow-tab-bar` (token already in
+`_tokens.scss:104`) and starting from `#{$root}`:
+
+- the copy-link button (`$address-copy` or the token the file already uses for it; T10 reads the file)
+  gets `display: none`; this is our own element, so the 078 ban on `display: none` (native button) does not
+  apply, and AC-1 still forbids it on the native one;
+- the group (`GROUP`) becomes `position: absolute; inset: 0; margin: auto` or the equivalent with
+  `display: flex; justify-content: center; align-items: center`, inside a field that is made
+  `position: relative`, so the site-controls button sits in the 30 px box, centred and clickable.
+
+Copy link is lost in narrow bars: trade-off decided by Tore (Q-7). The rules are inside the same compile
+as the rest of the file, so `address actions rules all start from the root` still holds.
+
+AC-4 now holds in compact by a real click on our button. The helper `openSiteInfo` loses the fallback that
+sent the pointer sequence to the native button when our button was not hit: it was a symptom of this
+defect, not a feature.
+
+## Step 5: the list scrolls under hover expand (FR-8, AC-12; Q-7)
+
+Cascade evidence: with the `expand_on_hover` preference the bar has `.tabs-hover-expand` and Vivaldi's
+`#browser #tabs-tabbar-container.left.tabs-hover-expand > #tabs-container:not(:has(:is(.button-popup,.menu,.OmniDropdown,.UrlBar-AddressField:focus-within,.UrlBar-SearchField:focus-within)))`
+(3 ids, 4 classes) computes `overflow: clip` on `#tabs-container`. Our column-scroll rule
+`#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]` (`column-scroll.scss:3`; 2
+ids, 2 attributes) loses. Measured in compact: `scrollTop` stays 0, `scrollHeight` 1622 > `clientHeight` 736.
+It also happens in a left or right bar with that preference.
+
+Fix S1, one rule in `src/styles/column-scroll.scss`:
+
+```scss
+#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}:not(:has(#{$address-popup})) {
+  overflow: hidden auto;
+}
+```
+
+Specificity: 3 ids (`#browser`, `#tabs-tabbar-container`, `#tabs-container`) and 7 classes or attributes
+(root attribute, `.tabs-hover-expand`, `:is(.left, .right)`, the column-scroll attribute, and the 3 of
+the `:has` argument, counted by its most specific branch), above Vivaldi's 3 ids and 4 classes. The
+`:not(:has(popup))` keeps the step 2 release effective: while a popup is open the rule does not match and
+the step 2 rule (`overflow: visible`) wins as before. `$address-popup` lives in `_tokens.scss`, which
+`column-scroll.scss` already uses.
+
 ## Step 3: keep the scroll offset (conditional, FR-5, AC-8, AC-10)
 
 Built only if `tab list keeps its scroll after a popup closes` is red with steps 1 and 2 in place (task
@@ -176,15 +228,18 @@ design.
 
 | Placement | How the lab sets it | Value recorded |
 |---|---|---|
-| Left | `vivaldi.tabs.bar.position` = 1 (the spec's measure) | `#tabs-container` x 41..401 (360) |
-| Right | the same preference | 2 (reads back "right"); `#tabs-container.right`, `body` keeps `tabs-left`, `#main` stays class `left`; x 1080..1440 (360) |
-| Compact | lab profile `Preferences.json`: `vivaldi.tabs.bar.expand_on_hover` true, `vivaldi.tabs.bar.width` 48, `vivaldi.toolbars.tabbar_before` ["Spacer","AddressField"], `tabbar_after` ["FlexibleSpacer","WorkspaceButton","FlexibleSpacer","NewTab"], position 1 | marker `body[data-vivarcdi-wave="breaking-wave"]` plus `.toolbar-tabbar-after`; the tab bar has class `narrow`; the `$compact` selector matches; rendered bar 42 px wide (x 41..83) |
+| Left | `vivaldi.tabs.bar.position` = "left" (a string, not a number) | `#tabs-container` x 41..401 (360) |
+| Right | the same preference | "right" (a string; T2 first recorded 2 and 1 by mistake); `#tabs-container.right`, `body` keeps `tabs-left`, `#main` stays class `left`; x 1080..1440 (360) |
+| Compact | lab profile `Preferences.json`: `vivaldi.tabs.bar.expand_on_hover` true, `vivaldi.tabs.bar.width` 48, `vivaldi.toolbars.tabbar_before` ["Spacer","AddressField"], `tabbar_after` ["FlexibleSpacer","WorkspaceButton","FlexibleSpacer","NewTab"], position "left" | marker `body[data-vivarcdi-wave="breaking-wave"]` plus `.toolbar-tabbar-after`; the tab bar has class `narrow`; the `$compact` selector matches; rendered bar 42 px wide (x 41..83) |
 
 | Placement | Sidebar x range | Site-info popup | Bookmark popup |
 |---|---|---|---|
 | Left | 41..401 (360); `.tab-strip` 47..395 | x 51..381, y -45..302 (330x347) | x 69..425, y 165..730 (356x565) |
 | Right | 1080..1440 (360); `.tab-strip` 1086..1434 | x 925..1255, y -45..302 | x 1026..1382, y 165..730 |
 | Compact | 41..83 (42); `.tab-strip` 47..77 | x 51..381, y -92..255 | none (see finding 1) |
+
+After the amendment of 2026-11-29 the site-info popup is opened by a real click on our button in compact as
+well (step 4), and AC-7 and AC-8 run in all three placements (steps 4 and 5).
 
 The popups are the same through our button and through the native one. The sidebar rect after a popup
 opens is identical to the rect before, in all three (41,54,360x736 for left). Popup computed style:
@@ -259,6 +314,10 @@ helpers `rules()` and `compiled()`. `column-scroll.scss` is compiled the same wa
 | AC-1 | `address actions collapse the native icon and keep its popup visible` | `tests/styles/AddressActions.test.ts` |
 | AC-2 | `popup open releases the sidebar overflow only with has button-popup` | same |
 | AC-3 | `no popup keeps the tab list scroll rule` | same |
+| AC-11 | `narrow address field shows only the site controls button inside the field` | `tests/styles/AddressActions.test.ts` |
+| AC-11 | `address actions narrow rules start from the narrow tab bar` | same |
+| AC-12 | `column scroll beats the hover expand clip with no popup open` | `tests/styles/ColumnScroll.test.ts` |
+| AC-12 | `column scroll hover rule yields to the popup release` | same |
 | AC-10 | `popup scroll keeper restores the tab list scroll after the popup closes` | `tests/modules/addressactions/PopupScrollKeeper.test.ts` (only if T6 runs) |
 
 What each asserts:
@@ -275,6 +334,17 @@ What each asserts:
 - **AC-3**. The compiled `column-scroll.scss` still has the rule on `#tabs-container` with the column-scroll
   mark and `overflow: hidden auto`, and it contains no `:has(`; `address-actions.scss` has no rule on
   `#tabs-container` without `:has(`.
+- **AC-11, first test.** In the compiled `address-actions.scss`, a rule whose selector contains
+  `#tabs-tabbar-container.narrow` hides the copy-link button (`display: none`) and positions the group
+  inside the field (centred); no narrow rule hides the site-controls button.
+- **AC-11, second test.** Every rule whose selector mentions `.narrow` starts with the root and contains
+  `$narrow-tab-bar` as written (`#tabs-tabbar-container.narrow`).
+- **AC-12, first test.** A fixture string holds Vivaldi's selector `#browser #tabs-tabbar-container.left.tabs-hover-expand > #tabs-container:not(:has(:is(.button-popup,.menu,.OmniDropdown,.UrlBar-AddressField:focus-within,.UrlBar-SearchField:focus-within)))`;
+  a small specificity function (ids, then classes, attributes and pseudo-classes, `:is`, `:not` and
+  `:has` counted by their most specific argument) shows that the compiled hover rule of `column-scroll.scss`
+  has `overflow: hidden auto` and a specificity above the fixture.
+- **AC-12, second test.** The hover rule contains `:not(:has(` with the popup token, so it does not match
+  while a popup is open (the step 2 rule keeps applying).
 - **AC-10** (T6). A fake container (an object with `scrollTop` and listeners as in the other fakes of
   `tests/modules/addressactions/fakes.ts`), a fake `MutationObserver` and a `FrameTask` with a manual
   scheduler: scroll to 200 with no popup; add the popup, fire the reset to 0, remove the popup, run the
@@ -313,7 +383,7 @@ export function reachesPage(popup: Rect, column: Rect, placement: Placement): bo
   `driver.selector('tabStrip')` and `driver.selector('tabBar')`. Equal means each of `left`, `top`,
   `right`, `bottom` within `TOLERANCE` (1 px, `column.ts`).
 - `openSiteInfo` waits for the buttons with `waitForButtons`, then `driver.click` on
-  `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}` (our button; its action forwards `nativeClick`, the pointer
+  `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}` (a real click, also in compact; there is no native-click fallback, see step 4; its action forwards `nativeClick`, the pointer
   sequence `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` of
   `src/modules/addressactions/NativeClick.ts`, to the native button, as the 078 scenario
   `site controls opens the site info popup` does), then waits for `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`
@@ -348,14 +418,18 @@ Scenarios:
   compact, where the native button is 0x0 and no popup opens (Tore, 2026-11-29). The flag is typed per
   placement, so adding a placement forces the choice; the skipped placement is not an error and not a pass
   of a check, and `inPlacement` is not called for it in this scenario.
-- **AC-7**: `openTabs(driver)` of `column.ts` (40 tabs), check `box.scrollHeight > box.clientHeight` and
+- **AC-7** (left, right and compact, Q-7): `openTabs(driver)` of `column.ts` (40 tabs), check `box.scrollHeight > box.clientHeight` and
   that setting `scrollTop = 120` reads back 120 (it scrolls) with no popup; closes the tabs after, as the
   other `column.ts` scenarios do.
-- **AC-8**: `openTabs`, set `scrollTop = 60` (the address field lives in the scrolling column, and above about 84 px the site-controls button leaves the view and cannot be clicked; Tore accepted this for now, 2026-11-29), `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
+- **AC-8** (left, right and compact; the early return that skipped it silently is removed, Q-7): `openTabs`, set `scrollTop = 60` (the address field lives in the scrolling column, and above about 84 px the site-controls button leaves the view and cannot be clicked; Tore accepted this for now, 2026-11-29), `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
   `scrollTop` is 200 within 1 px. Run it also with the bookmark popup, in the placements with `HAS_BOOKMARK_POPUP` true. This is the scenario that decides
   whether T6 is needed.
 
-AC-9 is `manual`: see T9.
+- **AC-11**: `site controls button is reachable in the narrow bar` (`site-controls-button-is-reachable-in-the-narrow-bar.live.ts`), in compact: `elementFromPoint` at the centre of the site-controls button returns the button, its rect lies inside the field rect, and the copy-link button has no box (`display: none`).
+- **AC-12**: `tab list scrolls in the compact bar` (`tab-list-scrolls-in-the-compact-bar.live.ts`) runs the bodies of `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact, with `scrollTop = 120` reading back 120 and `scrollHeight > clientHeight`.
+
+AC-9 is `manual`: see T9. It now also asks to hover the compact bar, click site controls and scroll the list
+in compact.
 
 ## Risks
 

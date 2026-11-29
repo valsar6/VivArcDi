@@ -17,7 +17,7 @@ Order and parallel work: T1 runs first and alone (it is the quick fix and shares
 and `tests/live/`) and may run in parallel with T1, each in its own `vivarcdi-implementer` worktree from the
 same base commit. T4 needs T1. T5 needs T1, T3 and T4. T6 runs alone after T5, only if the lab asks for it.
 T7 needs T2, T5 and, if built, T6; T3 to T7 run one at a time on the branch `fix/address-popups`, except
-that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
+that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) are two parallel tasks, each in its own `vivarcdi-implementer` worktree from the commit of that amendment: T10 touches `address-actions.scss`, its test and `addressPopups.ts`; T11 touches `column-scroll.scss`, its test and the scenarios; they run before T8 and T9 and merge on `fix/address-popups` one after the other. T8 is owned by the lead. T9 is last.
 
 - [x] **T1. Quick fix: the collapse keeps the popup (FR-1, AC-1).** Branch `fix/site-info-popup`. Rewrite the
   test `address actions collapse the native icon without display none`
@@ -64,7 +64,22 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   for option B (Q-1), not part of this one. Done when the five scenarios pass in all three placements
   on the lab, except `bookmark popup floats above the page`, which runs in left and right only
   (`HAS_BOOKMARK_POPUP`, AC-6 is `n/a` in compact).
-- [ ] **T8. Docs and version.** Owned by the lead: patch version bump on both branches, checked with
+- [ ] **T10. Defect 1: the narrow bar (FR-7, AC-11, F1).** Parallel with T11. First the red `auto:` tests
+  `narrow address field shows only the site controls button inside the field` and `address actions narrow
+  rules start from the narrow tab bar` in `tests/styles/AddressActions.test.ts` (seen to fail), then the
+  SCSS in `src/styles/address-actions.scss` scoped by `$narrow-tab-bar` (copy-link hidden, group centred in
+  the field), then the scenario `site controls button is reachable in the narrow bar` (`spec: '080'`) and
+  the removal of the native-click fallback of `openSiteInfo` in `tests/live/scenarios/addressPopups.ts`, so
+  AC-4 uses a real click in compact. Done when the unit tests and the scenario pass (ask Tore before running
+  the lab) and `make check` passes. Names unique in `tests/` (checked).
+- [ ] **T11. Defect 2: the hover-expand clip (FR-8, AC-12, S1).** Parallel with T10. First the red `auto:`
+  tests `column scroll beats the hover expand clip with no popup open` and `column scroll hover rule yields
+  to the popup release` (with the specificity fixture string of Vivaldi's selector, see the design) in
+  `tests/styles/`, seen to fail, then the rule in `src/styles/column-scroll.scss`, then the scenario `tab
+  list scrolls in the compact bar` (and AC-7 and AC-8 looping over left, right and compact, with the early
+  return that skips AC-8 silently removed) in `tests/live/scenarios/`. Done when the unit tests and the
+  scenarios pass on the lab (ask Tore first) and `make check` passes.
+- [ ] **T8. Docs and version.** Owned by the lead; now only a re-read of the version on main right before the merge (T10 and T11 add no bump of their own): patch version bump on both branches, checked with
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
   `fix/address-popups`; `docs/architecture.md` only if T6 built the keeper; Status of the spec to
   `Implemented` and the README row when T9 is green.
@@ -76,5 +91,5 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   il pulsante, sopra la pagina, piu larghi della barra se serve, che la barra e le schede non si muovano e
   che la lista non scorra; chiuderli con clic fuori e con Escape e vedere che la lista torni dov'era;
   con molte schede aprire un popup e guardare che la lista non sbordi in modo brutto sotto la finestra;
-  controllare che con la barra in alto o in basso e con il campo nella barra principale nulla cambi. When
+  nella Breaking wave compatta passare il mouse sulla barra, cliccare il pulsante dei controlli del sito (deve aprire il popup, e il pulsante copia link non c'e') e scorrere la lista delle schede con molte schede; controllare che con la barra in alto o in basso e con il campo nella barra principale nulla cambi. When
   Tore reports it green, the spec becomes `Implemented`.
