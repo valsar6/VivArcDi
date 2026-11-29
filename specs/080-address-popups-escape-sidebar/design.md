@@ -581,3 +581,9 @@ the list does not appear or vanish when a popup opens.
 - **Our own style writes**: the attribute watcher on the popup sees the properties the component writes; the
   signature comparison and the write-only-on-change rule keep it from looping (AC-16, AC-21).
 - **Placement preference values** are measured (T2); RTL is out of scope.
+- **Pointer position in the lab**: `Driver.hover` moves the pointer over an element and the live scenarios
+  read the popup grid with an inset of 30 px (OFFSET 30), so that a corner of the rounded popup or the
+  pointer resting on the compact bar does not change what is measured. Scenarios end with `leaveBar`
+  (hover over the web page) after the preferences are restored.
+- **Lab availability**: the live lab needs an unlocked desktop session. On a locked screen the lab starts
+  but `npm run live` never answers; run T20 only with the screen unlocked.

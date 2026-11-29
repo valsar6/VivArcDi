@@ -70,7 +70,7 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   for option B (Q-1), not part of this one. Done when the five scenarios pass in all three placements
   on the lab, except `bookmark popup floats above the page`, which runs in left and right only
   (`HAS_BOOKMARK_POPUP`, AC-6 is `n/a` in compact).
-- [ ] **T10. Defect 1: the narrow bar (FR-7, AC-11, F1).** Parallel with T11. First the red `auto:` tests
+- [x] **T10. Defect 1: the narrow bar (FR-7, AC-11, F1).** Parallel with T11. First the red `auto:` tests
   `narrow address field shows only the site controls button inside the field` and `address actions narrow
   rules start from the narrow tab bar` in `tests/styles/AddressActions.test.ts` (seen to fail), then the
   SCSS in `src/styles/address-actions.scss` scoped by `$narrow-tab-bar` (copy-link hidden, group centred in
@@ -78,14 +78,14 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   the removal of the native-click fallback of `openSiteInfo` in `tests/live/scenarios/addressPopups.ts`, so
   AC-4 uses a real click in compact. Done when the unit tests and the scenario pass (ask Tore before running
   the lab) and `make check` passes. Names unique in `tests/` (checked).
-- [ ] **T11. Defect 2: the hover-expand clip (FR-8, AC-12, S1).** Parallel with T10. First the red `auto:`
+- [x] **T11. Defect 2: the hover-expand clip (FR-8, AC-12, S1).** Parallel with T10. First the red `auto:`
   tests `column scroll beats the hover expand clip with no popup open` and `column scroll hover rule yields
   to the popup release` (with the specificity fixture string of Vivaldi's selector, see the design) in
   `tests/styles/`, seen to fail, then the rule in `src/styles/column-scroll.scss`, then the scenario `tab
   list scrolls in the compact bar` (and AC-7 and AC-8 looping over left, right and compact, with the early
   return that skips AC-8 silently removed) in `tests/live/scenarios/`. Done when the unit tests and the
   scenarios pass on the lab (ask Tore first) and `make check` passes.
-- [ ] **T15. Unit tests (red) for Q-9.** Parallel with T16 (own worktree, same base commit). In
+- [x] **T15. Unit tests (red) for Q-9.** Parallel with T16 (own worktree, same base commit). In
   `tests/modules/addressactions/FloatingPopup.test.ts` the nine tests AC-13 to AC-21, named exactly as the
   spec, with the fakes of the design added to `tests/modules/addressactions/fakes.ts`; in
   `AddressActions.test.ts` `address actions start and stop the floating popup`; in
@@ -95,7 +95,7 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   (replaces `column scroll hover rule yields to the popup release`). Add a stub `FloatingPopup.ts` with the
   signatures and no behavior so the tests fail on assertions, not on imports. Delete the AC-2 test. Seen to
   fail for the right reason; `make check` runs but the new tests are red (say so in the commit).
-- [ ] **T16. Live scenarios (red) for Q-9.** Parallel with T15 (files in `tests/live/` only). Add to
+- [x] **T16. Live scenarios (red) for Q-9.** Parallel with T15 (files in `tests/live/` only). Add to
   `addressPopups.ts` `scrollState`, `popupGrid` and `floatingMarks`; extend `site info popup floats above the
   page` and `bookmark popup floats above the page` (grid 25 of 25, `position: fixed`), `site info popup keeps
   the sidebar still` and the bookmark case (long list, `scrollState` equal), `tab list keeps its scroll after a
@@ -103,15 +103,15 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   and `nothing is left over after a popup closes`, all `spec: '080'`, looping over the placements as the
   others do. Add the `addressPopup` key to `tests/live/selector-states.json`. Does not need a lab to be
   written; `make check` (type and lint) passes.
-- [ ] **T17. The component (AC-13 to AC-21).** Alone, after T15. `src/modules/addressactions/FloatingPopup.ts`
+- [x] **T17. The component (AC-13 to AC-21).** Alone, after T15. `src/modules/addressactions/FloatingPopup.ts`
   as in [design.md](design.md#floatingpopup-q-9), until the nine unit tests pass. No wiring yet. One class,
   small private methods (`engage`, `measure`, `align`, `remeasure`, `release`), no timer, no comment lines.
-- [ ] **T18. Wiring, selector key and style (AC-22, AC-23).** Alone, after T17. `addressPopup` in
+- [x] **T18. Wiring, selector key and style (AC-22, AC-23).** Alone, after T17. `addressPopup` in
   `src/selectors/8.1.json`; `$floating-popup` in `src/styles/_tokens.scss`; the floating rule in
   `src/styles/address-actions.scss`; start and stop of the component in `AddressActions`. Done when AC-22 and
   AC-23 pass. If the lab shows a Vivaldi rule beating the SCSS rule, move to `setProperty(..., 'important')`
   and say so in the commit (needs a design note from the lead).
-- [ ] **T19. Remove step 2 and what it left (AC-2, AC-3, AC-12).** Alone, after T18, never before it (without
+- [x] **T19. Remove step 2 and what it left (AC-2, AC-3, AC-12).** Alone, after T18, never before it (without
   the floating popup the popup would be clipped again). Delete the release rule in `address-actions.scss` and
   `$popup-clippers` in `_tokens.scss`; in `column-scroll.scss` drop `:not(:has(#{$address-popup}))` and write
   the attribute twice (`#{$column-scroll}#{$column-scroll}`: without the `:not` the specificity ties with
