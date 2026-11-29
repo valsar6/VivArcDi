@@ -1,13 +1,13 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { ANY_POPUP, closePopup, hiddenReason, inPlacement, movedRects, openBookmark, PLACEMENTS, reachesPage, rectOf, settle, sidebarRects } from './addressPopups.js';
+import { ANY_POPUP, HAS_BOOKMARK_POPUP, closePopup, hiddenReason, inPlacement, movedRects, openBookmark, PLACEMENTS, reachesPage, rectOf, settle, sidebarRects } from './addressPopups.js';
 
 const scenario: Scenario = {
   name: 'bookmark popup floats above the page',
   spec: '080',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      for (const placement of PLACEMENTS) {
+      for (const placement of PLACEMENTS.filter((entry) => HAS_BOOKMARK_POPUP[entry])) {
         await inPlacement(driver, placement, async () => {
           const before = await sidebarRects(driver);
           try {
