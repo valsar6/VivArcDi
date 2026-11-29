@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
+| Amended | 2026-11-29, pending Tore's confirmation: T20 to T22 added after T19 |
 
 Branch `features/settings-page`, with a minor version change (NFR-6). Strictly test first: in every
 task the named tests or scenarios are written and seen red before the code that makes them pass.
@@ -15,7 +16,7 @@ Order and parallel work: T1 runs alone and first. T2 follows T1. T3 and T4 are i
 other and can run in parallel from the commit that has T2, each in its own `vivarcdi-implementer`
 worktree from the same base commit. T5 needs T2, T3 and T4 and runs alone. T6 is Tore's. T7, T8 and
 T9 are independent and can run in parallel after T5. T8 is blocked by spec 074 (its wave service and
-preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T15 to T19 (added after the spike of 2026-11-28 and Q-9) follow below: T15 and T16 are harness fixes, independent of everything else and of each other (parallel, own worktree, same base commit); T17 and T18 are independent (parallel); T19 needs T17 and T18 and runs alone because it touches `index.ts` and `config.json`. T10 is owned by the lead and closes the work after T14 and T19.
+preview data). T11 to T14 (the workspace icon option, added later) follow the same rules: T11 first and alone, T12 and T13 in parallel, T14 after both; T13 does not wait for 074. T15 to T19 (added after the spike of 2026-11-28 and Q-9) follow below: T15 and T16 are harness fixes, independent of everything else and of each other (parallel, own worktree, same base commit); T17 and T18 are independent (parallel); T19 needs T17 and T18 and runs alone because it touches `index.ts` and `config.json`. T20 to T22 (the amendment of 2026-11-29) follow T19: T20 first and alone, then T21 and T22 in parallel (own worktree, same base commit); T23 is the lead's. T10 is owned by the lead and closes the work after T14, T19 and T23.
 
 - [ ] **T1. Live scenarios first.** Write `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts`
   (name `opens the VivArcDi Settings page`, AC-1) and
@@ -139,3 +140,32 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
   it must pass with the tab bar on the left. Check by eye with Tore that, with Breaking wave on, nothing
   changes with the option `true` or `false` beyond what 076 already does. Docs line for
   `docs/architecture.md` and the manual: the `workspace-label` module and why it exists (T9 owner).
+- [ ] **T20. SwitchRow widget and CSS (AC-32, AC-33, AC-38; amends AC-6, AC-7, AC-22 to AC-27).**
+  Amendment of 2026-11-29; runs alone, after T5 and T13 and before T21. Red first in
+  `tests/settings/widgets.test.ts`: `draws an on/off choice as a switch`, `a disabled switch keeps its
+  state and shows its reason`; in `tests/styles/settings-page.test.ts`: `styles the switch and the group
+  card from Vivaldi's variables`. Then `widgets/SwitchRow.ts` (replacing `CheckboxRow.ts`, which is
+  deleted), `WorkspaceIconOption` and `FeaturesSection` moved to it, and the switch rules in
+  `settings-page.scss`. The existing tests `draws a checkbox with its explanation`,
+  `shows the workspace icon option from the current preference` and the others of T13 keep their names
+  and are changed only to read `aria-checked`; `takes its colors from Vivaldi's variables` is extended
+  to the switch. Done when `make check` is green.
+- [ ] **T21. Grouped cards and feature icons (AC-34, AC-35).** After T20, alone. Red first:
+  `draws the rows of a group in one card with separators` in `tests/settings/widgets.test.ts` and
+  `colors the feature icon by the group of its module` in `tests/settings/FeaturesSection.test.ts`.
+  Then `widgets/SettingsCard.ts`, `widgets/FeatureIcon.ts`, `FeatureGroups.ts`, the sections drawn in
+  cards, and the card and icon rules of the stylesheet. **Tore looks** (like T6): the lead builds,
+  Tore checks cards, separators and group colors by eye in light and dark; the task ends when he says
+  it is right (Q-11).
+- [ ] **T22. Icon section, display only (AC-36, AC-37).** After T20; independent of T21, so it can run
+  in parallel with it (own worktree, same base commit) as long as `main.ts` is touched by one of the
+  two only: T22 owns the line that registers `IconSection`. Red first in
+  `tests/settings/IconSection.test.ts`: `lists the application icons as radio cards`,
+  `shows the command for the chosen application icon and applies nothing`. Then `AppIcons.ts`,
+  `sections/IconSection.ts`, the icon images under `src/settings/icons/` and the asset copier keeping
+  image files (extend the test of AC-19 only if it asserts the extension list). Applying the icon is
+  spec 079, not here.
+- [ ] **T23. Docs and checklist update (lead).** `docs/architecture.md` and the manual get the switch,
+  the grouped cards and the Icon section (with the pointer to 079); the Italian checklist of T10 gains,
+  under AC-18, the look of the switches, the grouped cards, the feature icons and the Icon section.
+  No new `manual` criterion.

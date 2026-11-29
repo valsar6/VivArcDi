@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Amended | 2026-11-29, pending Tore's confirmation: see [Amendment](#amendment-of-2026-11-29) |
 
 ## Approach
 
@@ -78,13 +79,13 @@ window.html: SettingsOverrides ◀── chrome.storage.onChanged / boot read �
 | `SettingsServices.ts` | `{ choices: SettingsChoices; prefs: BrowserPrefs; diagnostic: DiagnosticSource; priv: boolean; logger: Logger }` | Dependency injection |
 | `SettingsChoices.ts` | `read(): Promise<StoredChoices>`, `set(patch): Promise<SaveOutcome>` over `vivarcdi.settings` with a `StoredFormat`; `set` resolves `memory` without writing when `priv` is true | Repository |
 | `widgets/CardGroup.ts` | `render(host, cards: Card[], chosen: string, onChoose)`; one `button` per card with the preview, the name and a check mark on the chosen one only | Widget |
-| `widgets/CheckboxRow.ts` | A `label` with an `input[type=checkbox]` and a gray `small` explanation | Widget |
+| `widgets/CheckboxRow.ts` | Superseded by `SwitchRow` (see Amendment); the file is replaced by T20 | Widget |
 | `WindowPrefsClient.ts` | Page side: `get(key)`, `set(key, value)` over `chrome.runtime` messages, an error name from the bridge becomes a typed error | Proxy |
-| `sections/WorkspaceIconOption.ts` | The checkbox of the Tab bar section: `CheckboxRow` with the label, the gray explanation and the reason when disabled; checked means `show_name` is `false`; disabled when private, or the client reports `unavailable` | Section part |
+| `sections/WorkspaceIconOption.ts` | The checkbox of the Tab bar section: `SwitchRow` (was `CheckboxRow`) with the label, the italic explanation and the reason when disabled; on means `show_name` is `false`; disabled when private, or the client reports `unavailable` | Section part |
 | `sections/WavesSection.ts` | The four cards, in the order Still water, Ripple, Swell, Breaking wave, from `WavesClient` | Section |
 | `WavesClient.ts` | Page side of the bridge: `waves()`, `current()`, `needsConfirmation()`, `choose(id, { confirmed })`, `onChange(listener)` over `chrome.runtime` messages | Proxy |
 | `sections/ThemesSection.ts` | The five themes of 051 as cards; marks `vivaldi.themes.current` | Section |
-| `sections/FeaturesSection.ts` | One `CheckboxRow` per module of `config.json` | Section |
+| `sections/FeaturesSection.ts` | One `SwitchRow` per module of `config.json` (was `CheckboxRow`), with a `FeatureIcon` | Section |
 | `sections/TroubleshootingSection.ts` | The diagnostic in a `pre`, a **Copy** button, a **Report a problem** link | Section |
 
 `WavesSection` consumes 074's service, published by the window as
@@ -223,7 +224,7 @@ they fit. Tore checks the result by eye in this prototype phase (task T6).
 - **074 is a dependency** of the Waves section and of AC-9, and `Wave.preview` is a requirement on it. 075 ships the shell and three sections
   first.
 - **The shortcut** may clash with a Vivaldi shortcut; `WindowKeys` takes it before Vivaldi, so a clash would silently hide Vivaldi's command. Tore confirms it is free (T10) or the default changes.
-- **The icon preference** is a native Vivaldi pref (`vivaldi.workspaces.button.show_name`, found in Vivaldi 8.3's `prefs_definitions.json`). Vivaldi applies it within 0.5 s when the tab bar is top or bottom, but ignores it for a button in a tab bar toolbar while the tab bar is left or right (spike of 2026-11-28), so our own CSS and marker enforce it (Q-9). The key may be renamed by a Vivaldi update: the checkbox then reads `undefined`, shows unchecked and disabled with the reason, and the marker is removed. A later Vivaldi that hides the label itself on a vertical bar would simply match our rule too, with no harm.
+- **The icon preference** is a native Vivaldi pref (`vivaldi.workspaces.button.show_name`, found in Vivaldi 8.3's `prefs_definitions.json`). Vivaldi applies it within 0.5 s when the tab bar is top or bottom, but ignores it for a button in a tab bar toolbar while the tab bar is left or right (spike of 2026-11-28), so our own CSS and marker enforce it (Q-9). The key may be renamed by a Vivaldi update: the switch then reads `undefined`, shows off and disabled with the reason, and the marker is removed. A later Vivaldi that hides the label itself on a vertical bar would simply match our rule too, with no harm.
 - **The bridge**: `chrome.runtime.sendMessage` and `connect` between a tab of the extension origin and `window.html` work (spike, proxy pages); that the real `vivarcdi/settings.html` has the same privileges is unproven and covered by AC-21 together with `vivaldi.prefs`. If it fails, the Waves section is absent and the page says so.
 - **The page file in the lab**: macOS kills a lab copy that holds a new file (code signature), so AC-1, AC-9 and AC-21 stay manual on Tore's install until 046 serves the file; AC-28 to AC-31 do not need it.
 
@@ -239,8 +240,8 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC-3 | auto: `shows a section registered by a module` | `tests/settings/SettingsApp.test.ts` |
 | AC-4 | auto: `keeps the other sections when one fails` | `tests/settings/SettingsApp.test.ts` |
 | AC-5 | auto: `marks only the chosen card` | `tests/settings/widgets.test.ts` |
-| AC-6 | auto: `draws a checkbox with its explanation` | `tests/settings/widgets.test.ts` |
-| AC-7 | auto: `takes its colors from Vivaldi's variables` | `tests/styles/settings-page.test.ts` |
+| AC-6 | auto: `draws a checkbox with its explanation` | `tests/settings/widgets.test.ts` (draws a `SwitchRow` after T20; the name is kept) |
+| AC-7 | auto: `takes its colors from Vivaldi's variables` | `tests/styles/settings-page.test.ts` (extended in T20 and T21 to the new rules; the name is kept) |
 | AC-8 | auto: `shows the four wave layouts as cards in order` | `tests/settings/WavesSection.test.ts` |
 | AC-9 | live: `applies a wave layout from the settings page` | `tests/live/scenarios/applies-a-wave-layout-from-the-settings-page.live.ts` |
 | AC-10 | auto: `marks the current theme among the five` | `tests/settings/ThemesSection.test.ts` |
@@ -265,6 +266,13 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC-29 | auto: `marks the body while the workspace name is off` | `tests/modules/workspacelabel/WorkspaceLabel.test.ts` |
 | AC-30 | auto: `follows show_name when it changes` | `tests/modules/workspacelabel/WorkspaceLabel.test.ts` |
 | AC-31 | auto: `hides the workspace label only under its marker` | `tests/styles/workspace-label.test.ts` |
+| AC-32 | auto: `draws an on/off choice as a switch` | `tests/settings/widgets.test.ts` |
+| AC-33 | auto: `a disabled switch keeps its state and shows its reason` | `tests/settings/widgets.test.ts` |
+| AC-34 | auto: `draws the rows of a group in one card with separators` | `tests/settings/widgets.test.ts` |
+| AC-35 | auto: `colors the feature icon by the group of its module` | `tests/settings/FeaturesSection.test.ts` |
+| AC-36 | auto: `lists the application icons as radio cards` | `tests/settings/IconSection.test.ts` |
+| AC-37 | auto: `shows the command for the chosen application icon and applies nothing` | `tests/settings/IconSection.test.ts` |
+| AC-38 | auto: `styles the switch and the group card from Vivaldi's variables` | `tests/styles/settings-page.test.ts` |
 
 The scenario of AC-28 sets the preference with the window's `vivaldi.prefs`, the same call the bridge
 makes (it needs no page file), reads the button through the selectors `workspaceButton`,
@@ -280,3 +288,100 @@ test reads the compiled CSS, as `tests/styles/` does for the other modules.
 
 AC-17 is checked on `SettingsChoices.set` returning `failed` and on the section keeping the previous
 card checked.
+
+## Amendment of 2026-11-29
+
+Pending Tore's confirmation. Intent changes; behavior, bridge, storage and every existing test name
+stay. Written before the code (T20 to T22 of [tasks](tasks.md)); the widgets built by T5 and T13 are
+changed by those tasks.
+
+### Widgets (`src/settings/widgets/`)
+
+| File | Role | Pattern |
+|---|---|---|
+| `SwitchRow.ts` | Replaces `CheckboxRow`. A row: label and explanation at the left, toggle at the right. Same contract as before (label, explanation, `checked`, `disabled`, `reason`, `onChange`) | Widget |
+| `SettingsCard.ts` | One rounded card holding rows; draws a separator between two rows, none after the last | Widget |
+| `FeatureIcon.ts` | A rounded square with a small SVG glyph and the color of a group | Widget |
+| `CardGroup.ts` | Unchanged: the exclusive choice with preview (waves, themes) and, in the Icon section, radio cards | Widget |
+
+```ts
+export interface SwitchOptions {
+  readonly label: string;
+  readonly explanation: string;
+  readonly checked: boolean;
+  readonly disabled?: boolean;
+  readonly reason?: string;
+  readonly onChange: (checked: boolean) => void;
+}
+
+export class SwitchRow {
+  static render(host: HTMLElement, options: SwitchOptions): HTMLElement;
+}
+
+export class SettingsCard {
+  static render(host: HTMLElement, rows: readonly HTMLElement[]): HTMLElement;
+}
+```
+
+`SwitchRow.render` builds `div.vivarcdi-row` with `div.vivarcdi-row-text` (a `span.label` and a
+`small.explanation`, italic, faded) and `button.vivarcdi-switch[role="switch"][aria-checked]` with a
+`span.knob`. An activation (click, Space, Enter) flips `aria-checked` and calls `onChange` once; when
+`disabled` the button has `disabled`, the state is not flipped, and `small.explanation` shows `reason`
+when given (AC-33). The row is a `label`-like target: a click on the text also toggles, unless disabled.
+No `input[type=checkbox]` is created anywhere (AC-32). `WorkspaceIconOption` and `FeaturesSection` call
+`SwitchRow.render` with the options they passed to `CheckboxRow`; their tests keep their names and
+read `aria-checked` instead of `checked`.
+
+`SettingsCard.render` creates `div.vivarcdi-card-group` and appends the rows; the separator is drawn
+by CSS (`row + row` border-top, 1px hairline), so the widget adds no separator element, and the test
+(AC-34) reads the class of each row and the CSS rule is covered by AC-38.
+
+### Groups and feature icons
+
+`src/settings/FeatureGroups.ts` is data: `MODULE_GROUPS: Record<string, GroupId>` and
+`GROUP_STYLES: Record<GroupId, { name: string; color: string; glyph: string }>`. First table (Q-11):
+
+| Group | Modules |
+|---|---|
+| sidebar | `sidebar-look`, `column-scroll`, `space-header`, `favorites-grid`, `pinned-tabs` |
+| address bar | `address-actions`, `copy-url`, `little-arc` |
+| tabs | `peek`, `reopen-pinned`, `toolbar-waves`, `workspace-label`, `activation-marker` |
+| pages | `bookmark-folders`, `live-folders`, `folder-preview`, `today-archive` |
+| system | `call-pip`, `incognito`, `workspace-sync`, `settings-page` |
+| neutral | any module not in the table |
+
+`FeatureIcon.render(host, group)` returns `span.vivarcdi-feature-icon[data-group="<id>"]` with an inline
+SVG glyph (no network, NFR-2); the color is a CSS custom property of the group, set in the stylesheet
+by `[data-group]`, not inline, so the dark theme can adjust it. The table is a test target: AC-35
+checks that a known module gets its group, an unknown one `neutral`, and that two groups never share a
+color.
+
+### Icon section (`src/settings/sections/IconSection.ts`, `src/settings/AppIcons.ts`)
+
+`AppIcons.ts` is data, one file for 079 to replace: `APP_ICONS: readonly { id, name, image }[]` (the
+`image` a relative path under `dist/settings/icons/`, built by the existing asset copier, which keeps
+`.png`/`.svg` too: a one-line change in `AssetCopier`, covered by T22's test of AC-36) and
+`ICON_COMMAND(id): string` returning the placeholder `vivarcdi icon apply <id>` (Q-10).
+
+`IconSection` implements `SettingsSection` (`id = 'icon'`, title "Icon"; registration order is `Tab bar`, `Themes`, `Features`, `Icon`,
+`Troubleshooting`). It draws `CardGroup` with one card per icon (the image as the preview, the name
+below, a check mark on the chosen card). The chosen card is only local state of the section (the
+first icon at open): there is no stored choice (FR-21). Below the cards a `pre` shows `ICON_COMMAND(chosen)`
+and a **Copy** button (the same clipboard call as Troubleshooting). It uses no `SettingsChoices`, no
+`prefs`, no bridge; a test gives it services that fail on any such call (AC-37).
+
+### Look (`src/styles/settings-page.scss`)
+
+New rules, all over Vivaldi's variables with fallbacks: `.vivarcdi-card-group` (radius 12px, 1px border
+`--colorBorder`, background `--colorBgIntense`), `.vivarcdi-row` (flex, padding 12px 16px, the toggle at
+the right) and `.vivarcdi-row + .vivarcdi-row` (1px border-top), `.vivarcdi-switch` (36 by 20px, radius
+10px, off in `--colorBorder`, on in `--colorHighlightBg`, a 16px knob that moves 16px), `small.explanation`
+(italic, `--colorFgFaded`), `.vivarcdi-feature-icon` (28px, radius 8px, group colors from a small
+palette of custom properties). The stylesheet never styles `input[type=checkbox]` (AC-38). The group
+palette is the only place with literal colors besides the fallbacks (AC-7).
+
+### Risks of the amendment
+
+- A switch is a `button`; tests that found the old `input` must change with T20 (same names).
+- The glyphs are small hand-written SVG strings; a wrong one is only a look, checked by Tore in T21.
+- 079 may choose another command or icon list: one file (`AppIcons.ts`) and Q-10 absorb it.

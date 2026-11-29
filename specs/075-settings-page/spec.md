@@ -6,7 +6,8 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
-| Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft) |
+| Amended | 2026-11-29, pending Tore's confirmation: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
+| Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -16,19 +17,20 @@ VivArcDi has no place of its own in the interface. Its options live in `src/conf
 are chosen with `theme apply` on the command line (029, 051), and a problem leaves one console line
 (039). Tore wants a **VivArcDi Settings** page that lives inside Vivaldi and looks like Vivaldi's own
 settings pages: uppercase section headings with a rule, a short description, cards with a preview and
-a name below them and a check mark on the chosen one, and checkboxes with a gray explanation (as in
-Vivaldi's "Layout presets" and "Page appearance"). Mockup: section "Pagina Impostazioni VivArcDi" of
+a name below them and a check mark on the chosen one, and on/off options with a gray explanation (as in
+Vivaldi's "Layout presets" and "Page appearance"). **Amendment of 2026-11-29 (Tore):** the on/off options are drawn as **switches** like Arc's settings, not checkboxes; rows are grouped in rounded cards; and a small Icon section shows the application icons. The mockup's checkboxes are superseded by this. Mockup: section "Pagina Impostazioni VivArcDi" of
 <https://claude.ai/artifact/1GZq7xVP3D6H8MKnRmXyuG>; only the tab bar section is defined, the other
 entries are examples.
 
-The page is the home of four sections:
+The page is the home of five sections:
 
-- **Tab bar**: a checkbox "Show only the icon of the workspace" (Italian: "Mostra solo l'icona dello spazio di lavoro"), and the four wave layouts of [074](../074-toolbar-waves/spec.md), as four cards, in this order,
+- **Tab bar**: a switch "Show only the icon of the workspace" (Italian: "Mostra solo l'icona dello spazio di lavoro"), and the four wave layouts of [074](../074-toolbar-waves/spec.md), as four cards, in this order,
   from no effect to the most customized interface: Still water (Specchio d'acqua), Ripple
   (Increspatura), Swell (Flutto), Breaking wave (Cavallone). The four icons are approved by Tore.
 - **Themes**: the VivArcDi themes of [028](../028-arc-sidebar-look/spec.md),
   [029](../029-arc-light-theme/spec.md) and [051](../051-more-themes/spec.md).
-- **Features**: every module of `config.json`, switchable ([036](../036-module-options/spec.md)).
+- **Features**: every module of `config.json`, switchable ([036](../036-module-options/spec.md)), each row with a small colored icon.
+- **Icon**: the VivArcDi application icons as radio cards; for now it only tells the command that applies the chosen one (079 applies it, out of scope).
 - **Troubleshooting**: a copyable diagnostic from the boot self-check
   ([039](../039-boot-self-check/spec.md)) and a way to report a problem.
 
@@ -90,11 +92,11 @@ Option B needs two proofs, listed in Q-1.
 ([Q-2](#open-questions)). It has a navigation list on the left and the sections on the right, in the
 layout of Vivaldi's settings. Section headings are uppercase with a rule below; each has a short
 description. Choices that exclude each other are **cards** (a preview, the name below, a check mark on
-the chosen one); independent choices are **checkboxes** with a gray explanation. Colors, type and
+the chosen one); independent choices are **switches** (an iOS-style toggle at the right of the row, the label and the gray italic explanation at the left, as in Arc's settings). Rows are grouped: each group is one **rounded card** with a hairline between its rows, and the group has no heading of its own beyond the section's. A row of the Features section may carry a small **icon in a rounded colored square** at its left; the color follows the group of the module (sidebar, address bar, tabs and so on). Colors, type and
 spacing follow Vivaldi's own, in the light and in the dark theme ([Q-5](#open-questions)).
 
-**The workspace icon option.** The Tab bar section also holds one checkbox in Vivaldi's own style (a
-label and a gray explanation line, like Vivaldi's "Force dark theme"): **Show only the icon of the
+**The workspace icon option.** The Tab bar section also holds one switch (a
+label and a gray italic explanation line under it, the toggle at the right, in the card of the Tab bar section): **Show only the icon of the
 workspace** (Italian: Mostra solo l'icona dello spazio di lavoro), explained as "The workspace button
 shows its icon without the name." It is **independent of the waves** of 074 and of
 [076](../076-compact-breaking-wave/spec.md): no wave sets it and none reads it. Checked writes
@@ -104,15 +106,17 @@ current value. The preference stays Vivaldi's, so Vivaldi's own settings and the
 preference while the tab bar is left or right, a small module marks the window's `body` while the
 preference is `false`, and a stylesheet hides the label of `button[data-name="WorkspaceButton"]`
 (`.button-title`) under that marker, **whatever the tab bar position**. With the tab bar top or bottom,
-Vivaldi and our rule hide the same label, and nothing doubles. The checkbox is **enabled in every tab
+Vivaldi and our rule hide the same label, and nothing doubles. The switch is **enabled in every tab
 bar position**; it is never disabled for the position of the tab bar. The mark follows the preference
 at once, with no reload, also when the preference is changed in Vivaldi's own settings. Rule 076 sets
 under `body[data-vivarcdi-wave="breaking-wave"]` (label hidden whatever the option says) is separate and
 stays as it is. The page reaches the preference through a `chrome.runtime` channel (the page has no
 `window.opener`, so no `postMessage`), the same as the waves, generalised to **window preferences** with
 an allow-list of the keys the page may read and write; today it holds only this key. In a private
-window the box shows the value and is disabled. When the preference or `set` is unavailable, the box is
+window the switch shows the value and is disabled. When the preference or `set` is unavailable, the switch is
 disabled with its reason.
+
+**The Icon section.** It shows the application icons VivArcDi ships (the list is data of the page, one entry per icon: id, name, an image of the icon) as **radio cards**, in the way of Arc's Icon pane: a card per icon, the name below, a check mark on the chosen one. Choosing a card applies nothing and stores nothing: the section shows, under the cards, the one command the user runs to apply that icon, with a **Copy** button. Applying the icon (the installer, the macOS and Debian ways, restoring the default) is **spec 079**, a separate Draft; this spec only prepares the place. Until 079 is Approved, the command text is a placeholder constant of the section (Q-10).
 
 **Sections as a registry.** The page knows no section by name. Each section is an object that gives an
 id, a title, a description and a way to draw itself and to read and write its choice. The four sections
@@ -141,7 +145,7 @@ before the code that makes it pass.
 
 - **FR-1.** A page "VivArcDi Settings" opens from one entry point and shows the sections in a
   navigation list and a content area.
-- **FR-2.** The page draws headings, descriptions, cards and checkboxes in the way of Vivaldi's own
+- **FR-2.** The page draws headings, descriptions, cards and switches in the way of Vivaldi's own
   settings, in light and dark.
 - **FR-3.** Sections are objects in a registry; the page draws whatever the registry holds, in
   registration order, and a module can add one.
@@ -151,7 +155,7 @@ before the code that makes it pass.
   owns (design, Waves bridge); when 074 does not publish its service, the section is absent.
 - **FR-5.** The **Themes** section shows the VivArcDi themes of 051 as cards and marks the current one;
   it adds no new theme.
-- **FR-6.** The **Features** section lists every module of `config.json` with a checkbox and its
+- **FR-6.** The **Features** section lists every module of `config.json` with a switch and its
   explanation, and writes its `enabled` option within the schema of 036.
 - **FR-7.** The **Troubleshooting** section shows the diagnostic of the boot self-check of 039 in a
   box with a **Copy** button, and a **Report a problem** link.
@@ -159,16 +163,16 @@ before the code that makes it pass.
   schema falls back to the default with a warning, as in 036.
 - **FR-9.** In a private window no choice is written.
 - **FR-10.** When the page cannot be reached, the rest of VivArcDi is unaffected (see After).
-- **FR-11.** The **Tab bar** section holds the checkbox **Show only the icon of the workspace**, with a
+- **FR-11.** The **Tab bar** section holds the switch **Show only the icon of the workspace**, with a
   gray explanation, independent of the wave cards; it reads `vivaldi.workspaces.button.show_name`
   when the page opens and shows it checked when the value is `false`.
-- **FR-12.** Checking the box writes `show_name` as `false`; unchecking it writes `true`. Neither
+- **FR-12.** Turning the switch on writes `show_name` as `false`; turning it off writes `true`. Neither
   writes anything else, and the waves of 074 are untouched.
 - **FR-13.** The page reads and writes window preferences only through the message bridge, which
   accepts a key only if it is on an allow-list; the list holds `vivaldi.workspaces.button.show_name`
   and nothing else.
-- **FR-14.** In a private window the box shows the value and is disabled, and the bridge refuses the
-  write. When the preference or its `set` is unavailable, the box is disabled and says why. The box is
+- **FR-14.** In a private window the switch shows the value and is disabled, and the bridge refuses the
+  write. When the preference or its `set` is unavailable, the switch is disabled and says why. The switch is
   never disabled because of the tab bar position.
 - **FR-15.** While `vivaldi.workspaces.button.show_name` is `false`, the window's `body` carries the
   marker `data-vivarcdi-workspace-name="hidden"`; otherwise it carries none. The marker follows the
@@ -177,6 +181,23 @@ before the code that makes it pass.
   only under that marker, whatever the tab bar position and whatever the wave, and never touches the
   icon, the accessible name or the tooltip. It does not read or set `data-vivarcdi-wave`, and 076's rule
   under `body[data-vivarcdi-wave="breaking-wave"]` is neither changed nor needed by it.
+- **FR-17.** Every on/off choice of the page is a **switch** (`SwitchRow`): a row with the label, the
+  explanation in italic faded text under it, and the toggle at the right. It is a button with
+  `role="switch"` and `aria-checked`; a disabled switch keeps its state, ignores clicks and shows its
+  reason in place of the explanation. No `input[type=checkbox]` remains on the page.
+- **FR-18.** The rows of a section are grouped in **cards** (`SettingsCard`): one rounded card per
+  group, a 1px hairline between rows, no line after the last. Choices that exclude each other stay
+  `CardGroup` cards with a preview (the waves, the themes), as in FR-4 and FR-5.
+- **FR-19.** Each row of the **Features** section carries a small icon in a rounded square. The color
+  of the square follows the **group** of the module; the groups are data of the page (a table from
+  module id to group, and from group to color), with a neutral color for a module the table does not
+  know. A new module therefore needs no change in the widget.
+- **FR-20.** The page has an **Icon** section, registered like the other four, with one radio card per
+  application icon, the name below and a check mark on the chosen one only.
+- **FR-21.** Choosing an icon card shows the command that applies that icon and a **Copy** button
+  for it. It writes no choice, calls no preference and runs nothing. Applying the icon is 079.
+- **FR-22.** The stylesheet draws the switch, the group card, the separator and the feature icon
+  squares from Vivaldi's color variables with a fallback value, in light and dark (AC-7, AC-38).
 
 ### Non-functional
 
@@ -204,32 +225,39 @@ red tests exist first.
 | AC-3 | WHEN a module registers a section, THE page SHALL show it without a change to the page | auto: `shows a section registered by a module` |
 | AC-4 | IF a section throws while drawing, THEN THE page SHALL show the others and one line naming the section in the console | auto: `keeps the other sections when one fails` |
 | AC-5 | THE page SHALL draw a card choice with a preview, a name and a check mark on the chosen card only | auto: `marks only the chosen card` |
-| AC-6 | THE page SHALL draw a checkbox choice with its gray explanation | auto: `draws a checkbox with its explanation` |
-| AC-7 | WHILE Vivaldi uses the dark theme, THE page SHALL use Vivaldi's dark colors, and the light ones otherwise | auto: `takes its colors from Vivaldi's variables` |
+| AC-6 | THE page SHALL draw an on/off choice with its gray explanation (amended: as a switch, AC-32; the test keeps its name) | auto: `draws a checkbox with its explanation` |
+| AC-7 | WHILE Vivaldi uses the dark theme, THE page SHALL use Vivaldi's dark colors, and the light ones otherwise; the stylesheet SHALL take every color of the headings, cards, switches, separators and feature icons from Vivaldi's variables with a fallback value, and use no hard-coded color outside the fallbacks and the group palette | auto: `takes its colors from Vivaldi's variables` |
 | AC-8 | THE Tab bar section SHALL show four cards named, in this order, Still water, Ripple, Swell and Breaking wave | auto: `shows the four wave layouts as cards in order` |
 | AC-9 | WHEN the user chooses a card of the Tab bar section, THE window SHALL store the choice and set `data-vivarcdi-wave` on the window's body to the chosen id, without a restart | live: `applies a wave layout from the settings page` |
 | AC-10 | THE Themes section SHALL mark the current VivArcDi theme and list the five themes of 051 | auto: `marks the current theme among the five` |
 | AC-11 | WHEN the user switches a module in the Features section, THE page SHALL write its `enabled` option, and SHALL leave every other option as it was | auto: `writes only the enabled option of a module` |
-| AC-12 | THE Features section SHALL list every module of the registry with its explanation | auto: `lists every module with a switch` |
+| AC-12 | THE Features section SHALL list every module of the registry with its switch and explanation | auto: `lists every module with a switch` |
 | AC-13 | THE Troubleshooting section SHALL show the boot self-check summary and copy it on request | auto: `copies the boot diagnostic` |
 | AC-14 | WHEN a choice is saved, THE next start SHALL read it back; a value that breaks its schema SHALL give the default and one warning | auto: `reads a saved choice back and falls back on a bad one` |
 | AC-15 | WHILE the window is private, THE page SHALL show the choices and SHALL NOT write any | auto: `writes nothing in a private window` |
 | AC-16 | IF the page cannot be reached, THEN THE window SHALL start as today, log one warning and show no blank tab | auto: `starts normally when the settings page is missing` |
 | AC-17 | WHEN a save fails, THE page SHALL show the notice of 041 and keep the old choice drawn as chosen | auto: `shows the save notice and keeps the old choice` |
-| AC-18 | WHEN Tore opens the page in light and in dark on macOS and Debian, THE page SHALL look like a section of Vivaldi's settings | manual |
+| AC-18 | WHEN Tore opens the page in light and in dark on macOS and Debian, THE page SHALL look like a section of Vivaldi's settings, with switches, grouped cards, feature icons and the Icon section drawn as described | manual |
 | AC-19 | THE build SHALL put the settings page file in `dist/`, and the installer SHALL copy it into the install's `vivarcdi/` folder | auto: `builds and installs the settings page file` |
 | AC-20 | THE wave card previews SHALL follow the measured structure of 074: full-width rows for Workspace and NewTab, a horizontal group for the small buttons, flexible spacers, with `before` drawn above the page area and `after` below it | auto: `draws the previews with the measured structure` |
 | AC-21 | WHEN Tore uses the entry point on his install, THE opened page SHALL have `vivaldi.prefs` and read and write a choice | manual |
-| AC-22 | WHEN the page opens, THE Tab bar section SHALL show the checkbox "Show only the icon of the workspace" with its gray explanation, checked when `show_name` is `false`, and enabled whatever the tab bar position | auto: `shows the workspace icon option from the current preference` |
-| AC-23 | WHEN the user checks the box, THE page SHALL write `show_name` as `false`, and WHEN the user unchecks it, as `true` | auto: `writes show_name from the workspace icon checkbox` |
+| AC-22 | WHEN the page opens, THE Tab bar section SHALL show the switch "Show only the icon of the workspace" with its gray explanation, on when `show_name` is `false`, and enabled whatever the tab bar position | auto: `shows the workspace icon option from the current preference` |
+| AC-23 | WHEN the user turns the switch on, THE page SHALL write `show_name` as `false`, and WHEN the user turns it off, as `true` | auto: `writes show_name from the workspace icon checkbox` |
 | AC-24 | THE bridge SHALL read and write only the window preferences on its allow-list, and SHALL refuse any other key | auto: `allows only listed window preferences` |
 | AC-25 | WHEN the workspace icon option changes, THE page SHALL NOT read, write or change the wave choice | auto: `leaves the waves alone when the workspace icon changes` |
-| AC-26 | WHILE the window is private, THE bridge SHALL refuse a preference write and THE box SHALL be disabled | auto: `writes no window preference in a private window` |
-| AC-27 | IF the preference or its `set` is unavailable, THEN THE box SHALL be disabled with its reason | auto: `disables the workspace icon option when preferences cannot be set` |
+| AC-26 | WHILE the window is private, THE bridge SHALL refuse a preference write and THE switch SHALL be disabled | auto: `writes no window preference in a private window` |
+| AC-27 | IF the preference or its `set` is unavailable, THEN THE switch SHALL be disabled with its reason | auto: `disables the workspace icon option when preferences cannot be set` |
 | AC-28 | WHEN `show_name` is `false`, THE workspace button SHALL show its icon and not its name, whatever the tab bar position, and WHEN restored to `true` the name SHALL return | live: `the workspace button shows only its icon` |
 | AC-29 | WHILE `show_name` is `false`, THE `body` SHALL carry `data-vivarcdi-workspace-name="hidden"`, and SHALL carry none otherwise or after the module stops | auto: `marks the body while the workspace name is off` |
 | AC-30 | WHEN the preference changes, THE marker SHALL change with it, with no reload | auto: `follows show_name when it changes` |
 | AC-31 | THE stylesheet SHALL hide the workspace button label only under that marker, and SHALL NOT hide the icon | auto: `hides the workspace label only under its marker` |
+| AC-32 | THE page SHALL draw every on/off choice as a switch with `role="switch"` and `aria-checked`, the label and an italic faded explanation at the left and the toggle at the right, and SHALL draw no checkbox | auto: `draws an on/off choice as a switch` |
+| AC-33 | WHEN the user activates a switch, THE page SHALL flip it and report the new value once; WHILE a switch is disabled, IT SHALL keep its state, ignore the activation and show its reason | auto: `a disabled switch keeps its state and shows its reason` |
+| AC-34 | THE page SHALL draw the rows of a group in one card with a hairline between two rows and none after the last | auto: `draws the rows of a group in one card with separators` |
+| AC-35 | THE Features section SHALL draw an icon square for each module, colored by the group of the module, and a neutral one for a module without a group | auto: `colors the feature icon by the group of its module` |
+| AC-36 | THE Icon section SHALL show one radio card per application icon, with its name, and a check mark on the chosen card only | auto: `lists the application icons as radio cards` |
+| AC-37 | WHEN the user chooses an icon card, THE section SHALL show the command that applies it with a Copy button, and SHALL write no choice, call no preference and run nothing | auto: `shows the command for the chosen application icon and applies nothing` |
+| AC-38 | THE stylesheet SHALL draw the switch (off and on), the group card, the separator and the feature icon square from Vivaldi's variables, and SHALL NOT style `input[type=checkbox]` | auto: `styles the switch and the group card from Vivaldi's variables` |
 
 AC-28 runs in the lab, whose fixture has the tab bar on the left (`vivaldi.tabs.bar.position` is
 `left` in `tests/live/profile/Preferences.json`): the name is hidden there only by our CSS, so the
@@ -243,13 +271,17 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
 
 ## Out of scope
 
-- The content of the Themes, Features and Troubleshooting sections beyond FR-5 to FR-7: previews,
-  grouping of features, the format of the report. Each gets its own spec or a revision of this one.
+- Applying the application icon: the installer command, replacing the icon of the app on macOS and
+  Debian, restoring the default. It is **spec 079** (Draft, a separate pull request, not in this
+  branch); 075 only displays the icons and the command text (FR-20, FR-21).
+- The content of the Themes, Features and Troubleshooting sections beyond FR-5 to FR-7 and FR-17 to
+  FR-19: previews, the exact list of groups and colors beyond the first table, the format of the report. Each gets its own spec or a revision of this one.
 - New themes, and any change to `theme apply` or the installer's theme flow.
 - The wave layouts themselves and their stylesheet ([074](../074-toolbar-waves/spec.md)).
 - Any other window preference on the page; the allow-list grows only by a revision of this spec.
 - Changing the tab bar position, or showing the name differently from Vivaldi's own rule when
   `show_name` is `true` (while the tab bar is left or right, Vivaldi shows the name; we only hide it).
+- A switch for any option other than `enabled` and `show_name`; the switch widget is ready for them.
 - Changing an option of a module other than `enabled` (a later spec, per module).
 - Syncing the choices between devices, import and export of settings.
 - Translations of the page (English only, like the rest of the interface).
@@ -325,12 +357,21 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
   option with our own CSS. Answered (Tore, 2026-11-28, in chat): VivArcDi's own CSS, so the option also
   works with the tab bar on the left or right; the box stays enabled everywhere (FR-15, FR-16, AC-29 to
   AC-31).
+- [ ] **Q-10. The command the Icon section shows.** The command and the list of icons belong to 079,
+  which is Draft. *Recommendation:* 075 ships the section with a placeholder
+  `vivarcdi icon apply <id>` and a two-entry list (default and one more) in one data file, so 079 only
+  replaces that file; if 079 chooses another command, one constant changes.
+- [ ] **Q-11. The groups and colors of the features.** *Recommendation:* the groups of the design
+  table (sidebar, address bar, tabs, workspaces, pages, system), one palette entry each, one neutral
+  entry; Tore adjusts colors by eye in T21, like the stylesheet in T6.
 
 ## References
 
 - Mockup: <https://claude.ai/artifact/1GZq7xVP3D6H8MKnRmXyuG>, section "Pagina Impostazioni VivArcDi".
 - [074 Toolbar waves](../074-toolbar-waves/spec.md): the tab bar section; its design fixes the service, the marker `data-vivarcdi-wave` and the wave data.
 - [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md): a separate Draft, related only.
+- Spec 079 (application icon): a separate Draft with its own pull request; no link until it is on `main`.
+- Arc's settings (switch rows, grouped cards, the Icon pane): the model of the amendment of 2026-11-29.
 - [036 Module options](../036-module-options/spec.md), [037 Versioned storage](../037-versioned-storage/spec.md),
   [038 Page scripts](../038-page-scripts/spec.md), [039 Boot self-check](../039-boot-self-check/spec.md),
   [041 Write outcome](../041-write-outcome/spec.md), [046 Live verification](../046-live-verification/spec.md).
