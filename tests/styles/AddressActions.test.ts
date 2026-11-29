@@ -9,6 +9,8 @@ const ROOT = '#browser[data-vivarcdi-active]';
 const NATIVE_ICON = '.SiteInfoButton';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
+const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
+const CLIPPERS = /#tabs-container|#main|\.inner/;
 const rules = (): Array<{ selector: string; body: string }> =>
   [...compiled().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
 
@@ -41,4 +43,27 @@ test('address actions give the focused button an outline', () => {
   const focus = rules().find(({ selector }) => selector.endsWith('button:focus-visible'));
   assert.ok(focus, 'the focused button has a rule');
   assert.match(focus.body, /outline: [^;]*solid/);
+});
+
+test('popup open releases the sidebar overflow only with has button-popup', () => {
+  const release = rules().find(({ selector }) => selector.includes(':has(') && selector.includes('.button-popup'));
+  assert.ok(release, 'a has button-popup rule exists');
+  assert.ok(release.selector.startsWith(ROOT), release.selector);
+  assert.match(release.body, /overflow: visible/);
+  assert.equal(/overflow-[xy]/.test(release.body), false);
+  rules()
+    .filter(({ selector, body }) => CLIPPERS.test(selector) && /overflow: visible/.test(body))
+    .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
+});
+
+test('no popup keeps the tab list scroll rule', () => {
+  const scroll = [...columnScroll().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].find(
+    ([, selector]) => (selector ?? '').trim().endsWith('#tabs-container[data-vivarcdi-column-scroll]')
+  );
+  assert.ok(scroll, 'the column scroll rule exists');
+  assert.match(scroll[2] ?? '', /overflow: hidden auto/);
+  assert.equal(columnScroll().includes('.button-popup'), false);
+  rules()
+    .filter(({ selector }) => /#tabs-container/.test(selector))
+    .forEach(({ selector }) => assert.ok(selector.includes(':has('), selector));
 });
