@@ -1,6 +1,8 @@
 import type { WaveInfo, WavesApi } from '../../modules/settingspage/bridge/WavesProtocol.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
+import { ChooseWaveCommand } from '../commands/ChooseWaveCommand.js';
+import { CommandRunner } from '../commands/CommandRunner.js';
 import { CardGroup } from '../widgets/CardGroup.js';
 import { PreviewDrawing } from './PreviewDrawing.js';
 
@@ -39,12 +41,12 @@ export class WavesSection implements SettingsSection {
     const status = document.createElement('p');
     status.setAttribute(STATUS_ATTRIBUTE, '');
     host.append(cards, status);
-    void this.#draw(cards, status).catch((error: unknown) => services.logger.error('the waves cannot be drawn', error));
+    void this.#draw(cards, status, services).catch((error: unknown) => services.logger.error('the waves cannot be drawn', error));
   }
 
-  async #draw(cards: HTMLElement, status: HTMLElement): Promise<void> {
+  async #draw(cards: HTMLElement, status: HTMLElement, services: SettingsServices): Promise<void> {
     const [waves, current] = await Promise.all([this.#waves.waves(), this.#waves.current()]);
-    const choose = (id: string): void => void this.#choose(cards, status, id);
+    const choose = (id: string): void => void this.#choose(cards, status, id, services);
     this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? '', choose);
     this.#waves.onChange((changed) => this.#group.mark(changed ?? ''));
   }
@@ -53,32 +55,28 @@ export class WavesSection implements SettingsSection {
     return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
   }
 
-  async #choose(cards: HTMLElement, status: HTMLElement, id: string): Promise<void> {
+  async #choose(cards: HTMLElement, status: HTMLElement, id: string, services: SettingsServices): Promise<void> {
     status.textContent = '';
     if (await this.#waves.needsConfirmation()) {
-      this.#confirm(cards, status, id);
+      this.#confirm(cards, status, id, services);
       return;
     }
-    await this.#apply(status, id, false);
+    await this.#apply(status, id, false, services);
   }
 
-  #confirm(cards: HTMLElement, status: HTMLElement, id: string): void {
+  #confirm(cards: HTMLElement, status: HTMLElement, id: string, services: SettingsServices): void {
     const document = cards.ownerDocument;
     const button = document.createElement('button');
     button.setAttribute('type', 'button');
     button.setAttribute(CONFIRM_ATTRIBUTE, id);
     button.textContent = 'Replace my buttons';
-    button.addEventListener('click', () => void this.#apply(status, id, true));
+    button.addEventListener('click', () => void this.#apply(status, id, true, services));
     status.textContent = CONFIRM_TEXT;
     status.append(button);
   }
 
-  async #apply(status: HTMLElement, id: string, confirmed: boolean): Promise<void> {
-    try {
-      await this.#waves.choose(id, { confirmed });
-      status.textContent = '';
-    } catch (error) {
-      status.textContent = error instanceof Error ? error.message : String(error);
-    }
+  async #apply(status: HTMLElement, id: string, confirmed: boolean, services: SettingsServices): Promise<void> {
+    const view = { show: (message: string): void => void (status.textContent = message), restore: (): void => undefined };
+    await new CommandRunner(services.logger).run(new ChooseWaveCommand(this.#waves, id, confirmed), view);
   }
 }

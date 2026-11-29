@@ -1,4 +1,6 @@
 import type { CopyStrategy } from '../../shared/clipboard/TextCopier.js';
+import { CommandRunner } from '../commands/CommandRunner.js';
+import { CopyTextCommand } from '../commands/CopyTextCommand.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 
@@ -50,13 +52,8 @@ export class TroubleshootingSection implements SettingsSection {
     if (report === undefined) {
       return;
     }
-    try {
-      await this.#copier.write(report);
-      button.textContent = 'Copied';
-    } catch (error) {
-      services.logger.warn('Cannot copy the boot diagnostic', error);
-      button.textContent = 'Copy failed';
-    }
+    const view = { show: (message: string): void => void (button.textContent = message), restore: (): void => undefined };
+    await new CommandRunner(services.logger).run(new CopyTextCommand(this.#copier, report, services.logger), view);
   }
 
   #element(host: HTMLElement, tag: string, text: string): HTMLElement {

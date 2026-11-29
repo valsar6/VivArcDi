@@ -1,3 +1,5 @@
+import { CommandRunner } from '../commands/CommandRunner.js';
+import { ToggleModuleCommand } from '../commands/ToggleModuleCommand.js';
 import { SwitchRow } from '../widgets/SwitchRow.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
@@ -53,16 +55,10 @@ export class FeaturesSection implements SettingsSection {
       checked,
       disabled: services.priv,
       onChange: (value): void => {
-        void this.#save(feature.id, value, services).then((saved) => {
-          if (!saved) {
-            SwitchRow.setChecked(toggle, !value);
-          }
-        });
+        const command = new ToggleModuleCommand(services.choices, feature.id, value);
+        const view = { show: (): void => undefined, restore: (): void => SwitchRow.setChecked(toggle, !value) };
+        void new CommandRunner(services.logger).run(command, view);
       },
     });
-  }
-
-  async #save(id: string, enabled: boolean, services: SettingsServices): Promise<boolean> {
-    return (await services.choices.set({ modules: { [id]: enabled } })) !== 'failed';
   }
 }

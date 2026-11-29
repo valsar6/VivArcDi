@@ -2,6 +2,8 @@ import type { WindowPrefsApi } from '../../modules/settingspage/bridge/WindowPre
 import { WORKSPACE_NAME_PREF } from '../../shared/spaces/WorkspaceNamePref.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
+import { CommandRunner } from '../commands/CommandRunner.js';
+import { SAVE_FAILED_TEXT, WriteWindowPrefCommand } from '../commands/WriteWindowPrefCommand.js';
 import { SwitchRow } from '../widgets/SwitchRow.js';
 
 export const OPTION_STATUS_ATTRIBUTE = 'data-vivarcdi-status';
@@ -9,7 +11,7 @@ export const OPTION_LABEL = 'Show only the icon of the workspace';
 export const OPTION_EXPLANATION = 'The workspace button shows its icon and hides its name, whatever the tab bar position.';
 export const PRIVATE_REASON = 'This option cannot be changed in a private window.';
 export const UNAVAILABLE_REASON = 'Vivaldi does not offer this preference in this version, so it cannot be changed here.';
-export const SAVE_FAILED_TEXT = 'The preference could not be saved.';
+export { SAVE_FAILED_TEXT };
 
 /** The switch "Show only the icon of the workspace" of the Tab bar section; checked means `show_name` is `false`. */
 export class WorkspaceIconOption implements SettingsSection {
@@ -46,7 +48,7 @@ export class WorkspaceIconOption implements SettingsSection {
       explanation: OPTION_EXPLANATION,
       checked: value === false,
       disabled: reason !== '',
-      onChange: (checked: boolean): void => void this.#write(toggle, status, checked),
+      onChange: (checked: boolean): void => void this.#write(toggle, status, checked, services),
     });
   }
 
@@ -59,13 +61,9 @@ export class WorkspaceIconOption implements SettingsSection {
     }
   }
 
-  async #write(toggle: HTMLElement, status: HTMLElement, checked: boolean): Promise<void> {
-    try {
-      await this.#prefs.set(WORKSPACE_NAME_PREF, !checked);
-      status.textContent = '';
-    } catch (error) {
-      status.textContent = error instanceof Error && error.message !== '' ? error.message : SAVE_FAILED_TEXT;
-      SwitchRow.setChecked(toggle, !checked);
-    }
+  async #write(toggle: HTMLElement, status: HTMLElement, checked: boolean, services: SettingsServices): Promise<void> {
+    const command = new WriteWindowPrefCommand(this.#prefs, WORKSPACE_NAME_PREF, !checked);
+    const view = { show: (message: string): void => void (status.textContent = message), restore: (): void => SwitchRow.setChecked(toggle, !checked) };
+    await new CommandRunner(services.logger).run(command, view);
   }
 }

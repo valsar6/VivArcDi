@@ -1,9 +1,11 @@
+import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND } from '../commands/ApplyThemeCommand.js';
+import { CommandRunner } from '../commands/CommandRunner.js';
 import { CardGroup } from '../widgets/CardGroup.js';
 import type { Card } from '../widgets/CardGroup.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 
-export const CURRENT_THEME_KEY = 'vivaldi.themes.current';
+export { CURRENT_THEME_KEY };
 
 /** The VivArcDi themes of spec 051, in the order of `theme list`. */
 export const THEMES: ReadonlyArray<{ readonly id: string; readonly name: string }> = [
@@ -14,7 +16,7 @@ export const THEMES: ReadonlyArray<{ readonly id: string; readonly name: string 
   { id: 'vivarcdi-pure-dark', name: 'VivArcDi Pure Dark' },
 ];
 
-export const THEME_COMMAND = 'python3 installer theme apply --theme';
+export { THEME_COMMAND };
 
 export class ThemesSection implements SettingsSection {
   public readonly id = 'themes';
@@ -51,17 +53,12 @@ export class ThemesSection implements SettingsSection {
   }
 
   #choose(id: string, group: CardGroup, note: HTMLElement, services: SettingsServices): void {
-    if (services.priv || !services.prefs.canSet) {
-      note.textContent = `To select this theme, run: ${THEME_COMMAND} ${id}`;
-      return;
-    }
-    try {
-      services.prefs.set(CURRENT_THEME_KEY, id);
-      group.mark(id);
-      note.textContent = '';
-    } catch (error) {
-      services.logger.warn('Cannot select the theme', error);
-      note.textContent = `To select this theme, run: ${THEME_COMMAND} ${id}`;
-    }
+    const command = new ApplyThemeCommand(services.prefs, services.priv, id, services.logger);
+    const view = { show: (message: string): void => void (note.textContent = message), restore: (): void => undefined };
+    void new CommandRunner(services.logger).run(command, view).then((outcome) => {
+      if (outcome.kind === 'done') {
+        group.mark(id);
+      }
+    });
   }
 }

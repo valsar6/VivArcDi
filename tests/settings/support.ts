@@ -23,7 +23,7 @@ export interface SectionOptions {
 }
 
 export const settle = async (): Promise<void> => {
-  for (let turn = 0; turn < 5; turn += 1) {
+  for (let turn = 0; turn < 10; turn += 1) {
     await Promise.resolve();
   }
 };
