@@ -38,9 +38,12 @@ $glyph-size: 16px;
 body {
   display: grid;
   grid-template-columns: $nav-width minmax(0, $page-width);
+  grid-template-rows: minmax(0, 1fr);
   gap: $gap * 2;
+  height: 100vh;
   margin: 0;
   padding: $gap * 2;
+  overflow: hidden;
   background: $bg;
   color: $fg;
   font: 13px/1.5 system-ui, sans-serif;
@@ -50,8 +53,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  position: sticky;
-  top: $gap * 2;
   align-self: start;
 
   a {
@@ -64,6 +65,11 @@ body {
       background: $hover;
     }
   }
+}
+
+#settings-main {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 #settings-main section {

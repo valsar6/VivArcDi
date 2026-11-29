@@ -63,3 +63,14 @@ test("styles the switch and the group card from Vivaldi's variables", () => {
     assert.doesNotMatch(withoutFallbacks(body), COLOR, `${selector} sets no color of its own`);
   }
 });
+
+test('keeps the navigation in view and scrolls only the content', () => {
+  const rules = rulesOf(compiled());
+  const bodyOf = (selector: string): string => rules.filter((rule) => rule.selector === selector).map(({ body }) => body).join('\n');
+
+  assert.match(bodyOf('body'), /height:\s*100vh/, 'the page is as tall as the window');
+  assert.match(bodyOf('body'), /overflow:\s*hidden/, 'the page itself does not scroll');
+  assert.match(bodyOf('#settings-main'), /overflow-y:\s*auto/, 'the content scrolls on its own');
+  assert.match(bodyOf('#settings-main'), /min-height:\s*0/, 'the content may be shorter than its sections');
+  assert.doesNotMatch(bodyOf('#settings-nav'), /sticky/, 'the navigation stays by not being inside the scroll');
+});

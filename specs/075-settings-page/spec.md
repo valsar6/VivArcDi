@@ -258,6 +258,7 @@ red tests exist first.
 | AC-36 | THE Icon section SHALL show one radio card per application icon, with its name, and a check mark on the chosen card only | auto: `lists the application icons as radio cards` |
 | AC-37 | WHEN the user chooses an icon card, THE section SHALL show the command that applies it with a Copy button, and SHALL write no choice, call no preference and run nothing | auto: `shows the command for the chosen application icon and applies nothing` |
 | AC-38 | THE stylesheet SHALL draw the switch (off and on), the group card, the separator and the feature icon square from Vivaldi's variables, and SHALL NOT style `input[type=checkbox]` | auto: `styles the switch and the group card from Vivaldi's variables` |
+| AC-39 | WHILE the page is longer than the window, THE navigation SHALL stay in view and only the content SHALL scroll, so that a click on a navigation link shows its section | auto: `keeps the navigation in view and scrolls only the content` |
 
 AC-28 runs in the lab, whose fixture has the tab bar on the left (`vivaldi.tabs.bar.position` is
 `left` in `tests/live/profile/Preferences.json`): the name is hidden there only by our CSS, so the
