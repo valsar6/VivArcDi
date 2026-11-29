@@ -52,6 +52,7 @@ const POSITION_PREF = 'vivaldi.tabs.bar.position';
 const POSITION_LEFT = 'left';
 const POSITION_RIGHT = 'right';
 const COMPACT_WIDTH = 48;
+const PAGE_AREA = '#webview-container';
 const COMPACT_WAVE = 'breaking-wave';
 const COMPACT_LISTS: ToolbarLists = { before: ['Spacer', 'AddressField'], after: BREAKING_WAVE.after };
 
@@ -323,6 +324,15 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
 }
 
 /**
+ * Moves the pointer off the tab bar onto the page area, so a hover-expanded compact bar can narrow again.
+ *
+ * @param driver The lab driver.
+ */
+export async function leaveBar(driver: Driver): Promise<void> {
+  await driver.hover(PAGE_AREA);
+}
+
+/**
  * Opens the site info popup with a real click on the site-controls button of ours. In a narrow bar the
  * pointer first goes onto the bar, which expands and moves the button, as it does for a person.
  *
@@ -466,6 +476,7 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
   const width = await getPref<number>(driver, WIDTH_PREF);
   try {
+    await leaveBar(driver);
     await toolbars.choose(COMPACT_WAVE);
     await toolbars.write(COMPACT_LISTS);
     await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(COMPACT_WAVE)}`);
@@ -475,6 +486,7 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
     await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
     await check();
   } finally {
+    await leaveBar(driver);
     await setPref(driver, NARROW_PREF, narrow);
     await setPref(driver, WIDTH_PREF, width);
   }
@@ -502,6 +514,7 @@ export async function inPlacement(driver: Driver, placement: Placement, check: (
   } catch (error) {
     throw new Error(`[${placement}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   } finally {
+    await leaveBar(driver);
     await setPref(driver, POSITION_PREF, original);
   }
 }
