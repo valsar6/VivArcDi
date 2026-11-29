@@ -86,6 +86,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [076 Compact Breaking wave](076-compact-breaking-wave/spec.md) | 3 | Approved |
 | [077 Archive button as an icon](077-archive-icon/spec.md) | 3 | Approved |
 | [078 Address field actions](078-url-pill-actions/spec.md) | 3 | Approved |
+| [079 Application icon](079-app-icon/spec.md) | 3 | Draft |
 
 ## Layout
 
