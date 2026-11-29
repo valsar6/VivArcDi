@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Amended | 2026-11-29, pending Tore's confirmation: see [Amendment](#amendment-of-2026-11-29) |
+| Amended | 2026-11-29, confirmed by Tore: see [Amendment](#amendment-of-2026-11-29) |
 
 ## Approach
 

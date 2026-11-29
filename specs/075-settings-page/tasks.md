@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
-| Amended | 2026-11-29, pending Tore's confirmation: T20 to T22 added after T19 |
+| Amended | 2026-11-29, confirmed by Tore: T20 to T22 added after T19 |
 
 Branch `features/settings-page`, with a minor version change (NFR-6). Strictly test first: in every
 task the named tests or scenarios are written and seen red before the code that makes them pass.

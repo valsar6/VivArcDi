@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
-| Amended | 2026-11-29, pending Tore's confirmation: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
+| Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -357,11 +357,11 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
   option with our own CSS. Answered (Tore, 2026-11-28, in chat): VivArcDi's own CSS, so the option also
   works with the tab bar on the left or right; the box stays enabled everywhere (FR-15, FR-16, AC-29 to
   AC-31).
-- [ ] **Q-10. The command the Icon section shows.** The command and the list of icons belong to 079,
+- [x] **Q-10. The command the Icon section shows.** The command and the list of icons belong to 079,
   which is Draft. *Recommendation:* 075 ships the section with a placeholder
   `vivarcdi icon apply <id>` and a two-entry list (default and one more) in one data file, so 079 only
   replaces that file; if 079 chooses another command, one constant changes.
-- [ ] **Q-11. The groups and colors of the features.** *Recommendation:* the groups of the design
+- [x] **Q-11. The groups and colors of the features.** *Recommendation:* the groups of the design
   table (sidebar, address bar, tabs, workspaces, pages, system), one palette entry each, one neutral
   entry; Tore adjusts colors by eye in T21, like the stylesheet in T6.
 
