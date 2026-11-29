@@ -136,7 +136,8 @@ export function scrollDiffers(before: ScrollState, after: ScrollState): string[]
 }
 
 /**
- * Takes 25 points on a 5 by 5 grid inside the open popup, inset by 2 px, and counts those where the
+ * Takes 25 points on a 5 by 5 grid inside the open popup, inset by the largest corner radius plus 2 px so that
+ * the corner points stay inside the rounded corners, and counts those where the
  * element at the point is the popup or one of its descendants.
  *
  * @param driver The lab driver.
@@ -148,7 +149,9 @@ export async function popupGrid(driver: Driver): Promise<{ hits: number; total: 
     if (!popup) return { hits: 0, total: 0 };
     const box = popup.getBoundingClientRect();
     const steps = 5;
-    const inset = 2;
+    const style = getComputedStyle(popup);
+    const radii = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((corner) => parseFloat(style['border' + corner + 'Radius']) || 0);
+    const inset = Math.ceil(Math.max(...radii)) + 2;
     let hits = 0;
     for (let row = 0; row < steps; row++) {
       for (let col = 0; col < steps; col++) {
