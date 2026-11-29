@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here) |
+| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), waiting for approval |
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 
@@ -53,6 +53,11 @@ A constraint found while writing this spec: `#tabs-container` is a scroll contai
 `visible` or `clip`. So `overflow-x: visible` alone cannot work there; releasing it means `overflow:
 visible` on both axes, which stops it being a scroll container while the popup is open. See Q-4.
 
+**Amendment of 2026-11-29 (Q-9), waiting for approval.** The two-step plan below (the release of the
+overflow of the sidebar ancestors while a popup is open, "step 2") is replaced by a small script, see
+[Amendment Q-9](#amendment-q-9-the-popup-is-fixed-and-the-scroll-container-is-left-alone). The text that
+follows describes what was measured before it; where it speaks of the release, read it as superseded.
+
 Two defects found by the compact-mode check (T7) are fixed inside this spec (Q-7): "we do not release a
 broken element".
 
@@ -77,14 +82,17 @@ broken element".
 - **US-2.** As a user, I want the bookmark popup to open without moving the sidebar or scrolling the tab
   list.
 - **US-3.** As a user, I want the tab list to scroll as before when no popup is open.
+- **US-4.** As a user, I want opening or closing a popup not to move the tab list, change its scroll
+  position or make its scrollbar appear or disappear (Q-9).
 
 ## Expected behavior
 
 While the address field is in a vertical tab bar, the site-info popup and the bookmark popup open under
 their button, above the web page, wider than the sidebar if they need it. The sidebar, its tab strip and
 the toolbar do not change position or size, and the tab list does not scroll because of the popup. The
-popups close as they do today (outside click, Escape). With no popup open nothing changes: the tab list
-keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes.
+popups close as they do today (outside click, Escape). The tab list is never touched: its scroll position,
+its scrollbar and the widths of the column are the same with a popup open, closed or opening (Q-9). With no
+popup open nothing changes: the tab list keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes.
 
 ## Requirements
 
@@ -93,15 +101,20 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 - **FR-1.** THE collapse of the native `SiteInfoButton` (`src/styles/address-actions.scss:55-63`) SHALL
   hide only the native icon and SHALL NOT hide the popup that is its child. It SHALL still keep the
   button clickable by the forwarded events (078 FR-3), so `display: none` stays forbidden.
-- **FR-2.** WHILE a `.button-popup` is open inside the tab bar address field, THE sidebar ancestors that
-  clip it (`#tabs-container`, `div.inner`, `#main`) SHALL NOT clip it, so that it is shown whole and, where
-  it is wider than the column (the bookmark popup), extends over the page. The rule SHALL be keyed on `:has(.button-popup)`, so it applies only while a popup exists.
+- **FR-2.** WHILE a `.button-popup` is open inside the tab bar address field, A SCRIPT SHALL set it to
+  `position: fixed` with explicit `top`, `left` and `width` taken from its native rect, so that it is shown
+  whole, above the page, also where it is wider than the column (the bookmark popup). The sidebar ancestors
+  SHALL NOT be changed: no style rule releases the `overflow` of `#tabs-container`, `div.inner` or `#main`
+  (Q-9; the release of the earlier text is removed).
 - **FR-3.** WHILE a popup is open, THE position and size of the sidebar, of `.tab-strip` and of
-  `.toolbar-tabbar-before` SHALL equal those before it opened.
-- **FR-4.** WHILE no popup is open, THE tab list SHALL scroll as before (`#tabs-container` keeps its
-  `overflow` of `column-scroll.scss` and of Vivaldi).
-- **FR-5.** WHEN a popup closes, THE scroll position of the tab list SHALL be the one it had before the
-  popup opened (see Q-4).
+  `.toolbar-tabbar-before`, and the `scrollTop`, the `scrollLeft` and the scrollbar width (`offsetWidth -
+  clientWidth`) of `#tabs-container`, SHALL equal those before it opened, also with a list long enough to
+  scroll.
+- **FR-4.** THE tab list SHALL scroll as before, with a popup open or not (`#tabs-container` keeps its
+  `overflow` of `column-scroll.scss` and of Vivaldi at all times).
+- **FR-5.** WHEN a popup closes, or Vivaldi removes it while it is open (for example on a change of the
+  active tab), THE script SHALL stop following it and SHALL leave nothing behind: no attribute, no custom
+  property, no listener, no frame. The same holds when the module stops.
 - **FR-6.** THE styles SHALL NOT touch the popups of a horizontal tab bar, of the main toolbar, of
   extensions or of downloads.
 - **FR-7.** WHILE the tab bar is narrow (`$narrow-tab-bar`, left, right or compact), THE address field
@@ -109,13 +122,29 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
   button. The rules are scoped by the `$narrow-tab-bar` token in `src/styles/address-actions.scss`. Copy
   link is lost in narrow bars: a trade-off decided by Tore (Q-7).
 - **FR-8.** WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, through one rule in
-  `src/styles/column-scroll.scss` that beats Vivaldi's `overflow: clip` and carries `:not(:has(popup))`, so
-  that FR-2 (the release while a popup is open) stays effective.
+  `src/styles/column-scroll.scss` that beats Vivaldi's `overflow: clip`. The rule no longer carries
+  `:not(:has(popup))` (Q-9): there is no release for it to yield to.
+- **FR-9.** WHILE a popup is open, THE script SHALL keep it aligned with its button wrapper: when the list
+  scrolls, when the window is resized, when the bar changes width (compact expand) and when Vivaldi changes
+  the position class or the width of the popup. The offset between popup and wrapper SHALL be measured once
+  at open, after `#tabs-container.scrollLeft` is set to 0 and with the popup's margin cleared, never from a
+  popup already moved by the script; it is measured again only when Vivaldi changes the position class or
+  `--popupWidth`.
+- **FR-10.** THE script SHALL keep the fixed popup inside the viewport (`left` between 0 and the window
+  width minus the popup width, `top` between 0 and the window height minus its height); a fixed popup has no
+  automatic clamp.
+- **FR-11.** WITH no popup, no button wrapper or no `#tabs-container`, THE script SHALL do nothing. It runs
+  in every window where the module runs (Q-12).
+- **FR-12.** THE alignment SHALL be driven by events (scroll of the column, window resize, observed
+  size changes, mutations), coalesced to one run per animation frame, and SHALL NOT be a permanent polling
+  loop.
 
 ### Non-functional
 
 - **NFR-1.** The fix SHALL be styles only where it can; any script (re-parenting, Q-1) is a separate
-  decision of Tore.
+  decision of Tore. Amended by Q-9: the one script allowed is the `FloatingPopup` component of Q-9, which
+  only sets `position: fixed` coordinates on the popup and moves nothing in the Vivaldi tree; re-parenting
+  stays forbidden.
 - **NFR-2.** Every rule SHALL start from `#{$root}`, use tokens and no literal colors, and live in
   `src/styles/address-actions.scss` or a file listed in `src/config.json`.
 - **NFR-3.** The code SHALL be written test-first: each `auto:` test is written and seen to fail before
@@ -126,17 +155,30 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | THE collapse of the native site-info button SHALL hide the icon and SHALL NOT hide its popup child, and SHALL NOT use `display: none`. | auto: `address actions collapse the native icon and keep its popup visible` |
-| AC-2 | WHILE a `.button-popup` is open, THE sidebar ancestors that clip it SHALL release their overflow, through a `:has(.button-popup)` rule. | auto: `popup open releases the sidebar overflow only with has button-popup` |
-| AC-3 | WHILE no popup is open, THE `#tabs-container` scroll rule SHALL be unchanged. | auto: `no popup keeps the tab list scroll rule` |
-| AC-4 | WHEN the site-controls button is clicked (a real click on our button, also in compact), THE site-info popup SHALL be visible, lie inside the window and not be hidden or clipped (its centre is hit-testable as the popup, no ancestor has opacity 0 or display none, `visibility` is read on the popup itself). | live: `site info popup floats above the page` |
-| AC-5 | WHILE the site-info popup is open, THE rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `site info popup keeps the sidebar still` |
-| AC-6 | WHEN the bookmark button is clicked with the sidebar on the left or on the right, THE popup SHALL be visible beyond the sidebar and the rects of the sidebar and of `.tab-strip` SHALL equal those before. | live: `bookmark popup floats above the page` (n/a in compact mode, see Q-5) |
+| AC-2 | `Removed by Q-9`: the release of the sidebar overflow while a popup is open no longer exists. | none (the test `popup open releases the sidebar overflow only with has button-popup` is deleted) |
+| AC-3 | THE styles SHALL NOT change the `overflow` of `#tabs-container`, `div.inner` or `#main` because of a popup, and the tab list scroll rule of `column-scroll.scss` SHALL be unchanged. | auto: `no popup rule changes the overflow of the sidebar ancestors` |
+| AC-4 | WHEN the site-controls button is clicked (a real click on our button, also in compact), THE site-info popup SHALL be visible, lie inside the window and not be hidden or clipped (its centre is hit-testable as the popup, no ancestor has opacity 0 or display none, `visibility` is read on the popup itself) and, as Q-9 measured, all points of a 5 by 5 grid inside its rect hit the popup and its `position` is `fixed`. | live: `site info popup floats above the page` |
+| AC-5 | WHILE the site-info popup is open, THE rects of the sidebar and of `.tab-strip` SHALL equal those before, with a list long enough to scroll (the clause "on a list that fits" of the earlier text is dropped). | live: `site info popup keeps the sidebar still` |
+| AC-6 | WHEN the bookmark button is clicked with the sidebar on the left or on the right, THE popup SHALL be fully visible beyond the sidebar (the 5 by 5 grid of AC-4 all hits the popup) and the rects of the sidebar and of `.tab-strip` SHALL equal those before, with a list long enough to scroll. | live: `bookmark popup floats above the page` (n/a in compact mode, see Q-5) |
 | AC-7 | WHILE no popup is open, THE tab list SHALL scroll with a long list of tabs, on the left, on the right and in compact. | live: `tab list still scrolls with no popup` |
-| AC-8 | WHEN a popup closes, THE scroll position of the tab list SHALL be as before it opened, on the left, on the right and in compact. | live: `tab list keeps its scroll after a popup closes` |
-| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. In compact, hovering the bar and clicking the site-controls button SHALL open the popup, and the tab list SHALL scroll. | manual |
-| AC-10 | `n/a`: AC-8 is green on the lab after T5, so no keeper is built. IF the lab shows that AC-8 fails, THEN WHEN a popup closes, THE tab list scroll keeper SHALL restore the scroll offset saved before the popup opened. | auto: `popup scroll keeper restores the tab list scroll after the popup closes` |
+| AC-8 | WHEN a popup opens and WHEN it closes, THE `scrollTop` of the tab list and the scrollbar width of `#tabs-container` SHALL be those before it opened (a regression check: opening a popup never moves the scroll), on the left, on the right and in compact. | live: `tab list keeps its scroll after a popup closes` |
+| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. In compact, hovering the bar and clicking the site-controls button SHALL open the popup, and the tab list SHALL scroll. WITH a popup open, a click on the web page SHALL close it as Vivaldi does today; this is not promised (see Q-9, unverified) and the checklist records what Tore sees. | manual |
+| AC-10 | `Removed by Q-9`: there is no release, so no scroll keeper is built or planned. | none |
 | AC-11 | WHILE the tab bar is narrow, THE address field SHALL show only the site-controls button, inside the field box and reachable by a real click, and SHALL NOT show the copy-link button. | auto: `narrow address field shows only the site controls button inside the field`; auto: `address actions narrow rules start from the narrow tab bar`; live: `site controls button is reachable in the narrow bar` (in compact: `elementFromPoint` at its centre is the button, its rect lies inside the field rect, the copy-link button has no box) |
-| AC-12 | WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, and WHILE a popup is open THE overflow release SHALL still apply. | auto: `column scroll beats the hover expand clip with no popup open`; auto: `column scroll hover rule yields to the popup release`; live: `tab list scrolls in the compact bar` (runs `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact too) |
+| AC-12 | WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, with a popup open or not, through one rule that does not mention the popup. | auto: `column scroll beats the hover expand clip with no popup open`; auto: `column scroll hover rule does not mention the popup`; live: `tab list scrolls in the compact bar` (runs `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact too) |
+| AC-13 | WHILE a popup is open, THE `FloatingPopup` component SHALL set it to `position: fixed` with `top`, `left` and `width` equal to its native rect, and SHALL clear its `margin-left`. | auto: `floating popup pins the popup with the coordinates of its native rect` |
+| AC-14 | THE component SHALL set `scrollLeft` of the column to 0 before it measures, and SHALL measure the offset between popup and wrapper once, never from a popup it already moved. | auto: `floating popup measures the offset once with the column at scrollLeft zero` |
+| AC-15 | WHEN the column scrolls or the window is resized, THE component SHALL move the popup so that its offset from the wrapper is unchanged. | auto: `floating popup follows its wrapper when the column scrolls` |
+| AC-16 | WHEN Vivaldi changes the position class or `--popupWidth` of the open popup, THE component SHALL measure again; WHEN it changes anything else (for example `--popupMax*`), it SHALL NOT. | auto: `floating popup measures again only when the position class or the width change` |
+| AC-17 | THE component SHALL keep the offset of each button: the site wrapper is 0 wide and the bookmark wrapper 20 wide, and the popup lands at the same place relative to its own wrapper in both. | auto: `floating popup keeps the offset of the site button and of the bookmark button` |
+| AC-18 | THE component SHALL keep the popup inside the viewport on the four sides. | auto: `floating popup stays inside the viewport` |
+| AC-19 | WHEN the popup closes, is removed by Vivaldi while open, or the module stops, THE component SHALL remove its attribute and properties, its listeners, its observers and its pending frame. | auto: `floating popup leaves nothing behind when the popup goes or the module stops` |
+| AC-20 | WITH no popup, no wrapper or no column, THE component SHALL do nothing and throw nothing. | auto: `floating popup does nothing without a popup a wrapper or a column` |
+| AC-21 | WITH nothing changing, THE component SHALL ask for no frame and start no timer. | auto: `floating popup asks for no frame while nothing changes` |
+| AC-22 | THE module `AddressActions` SHALL start the component with the module and stop it in `stop()`. | auto: `address actions start and stop the floating popup` |
+| AC-23 | THE style rule of the floating popup SHALL be scoped by the popup token and the floating attribute, read the coordinates from custom properties, set `position: fixed` and `margin-left: 0`, and start from the root. | auto: `floating popup rule fixes the popup and clears its margin` |
+| AC-24 | WHILE a popup is open and the list scrolls by a few pixels, THE popup SHALL move with its button wrapper (distance from the wrapper within 1 px), and `scrollTop` SHALL be the one set. | live: `popup follows its button while the list scrolls` |
+| AC-25 | WHEN a popup closes by Escape, THE page SHALL have no `data-vivarcdi-floating` attribute, no `--vivarcdi-popup-*` property, and `#tabs-container` SHALL have the same `style` attribute, `scrollTop`, `scrollLeft` and scrollbar width as before. | live: `nothing is left over after a popup closes` |
 
 ## Out of scope
 
@@ -147,10 +189,84 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
 - Popups of a horizontal tab bar or of the main toolbar (already fine).
 - A copy-link button in narrow bars: dropped by Q-7, not planned.
 - Hiding the 078 buttons in a vertical bar (option C below): it does not fix the native bookmark popup.
+- Right-to-left layouts (RTL): the offsets and the clamp are measured for left-to-right only (Q-9).
+- Making a click on the web page close the popup when Vivaldi does not (Q-9, unverified).
+
+## Amendment Q-9: the popup is fixed and the scroll container is left alone
+
+Amendment of 2026-11-29 (Q-9), waiting for approval. Decision of Tore: opening a popup must NOT change the
+state of the scroll container; scrollbar, `scrollTop` and widths are independent of the popup state.
+
+### What changes
+
+| | Before (step 2 of option A) | After (Q-9) |
+|---|---|---|
+| Clippers while a popup is open | `overflow: visible` on `#tabs-container`, `div.inner`, `#main` (`$popup-clippers`, `address-actions.scss:69-71`) | untouched |
+| Scroll container | removed while the popup is open | always there |
+| Popup | `position: absolute` inside the column, released from clipping | `position: fixed`, `top`, `left`, `width` from its native rect, set by `FloatingPopup` |
+| Scroll position | lost, then to be restored by a keeper (FR-5, AC-10) | never moves, nothing to restore |
+| `column-scroll.scss` hover rule | `:not(:has(popup))` so the release wins | no `:not(:has(popup))` |
+| NFR-1 | styles only | one script allowed: `FloatingPopup` |
+
+### Measured on the lab
+
+Vivaldi 8.3.4191.47, 1440x825, 40 tabs, list at `scrollTop` 30 (raw data in the scratchpad of the session,
+`zz-measure3.json`):
+
+- The popup is `div.button-popup` (position absolute, z-index 10, Vivaldi's CSS), its `offsetParent` is the
+  button wrapper (`.SiteInfoButton` 0 wide, `.BookmarkButton-Button` 20 wide). The clippers are
+  `#tabs-container` (`overflow: hidden auto`), `div.inner` and `#main` (hidden), `#browser` (clip), `body`
+  (hidden). No ancestor has `transform`, `filter`, `contain`, `will-change` or `content-visibility`; the
+  `container-type: inline-size` of `.toolbar-tabbar-before` (and of `#tabs-container` in compact) does not
+  make a containing block for `fixed` (`left` equals the rect exactly).
+- Releasing the overflow removes the scroll container: `scrollTop` 30 goes to 0 and the 6 px scrollbar
+  vanishes (the column goes from 354 to 360). One axis cannot be released alone (`visible` becomes `auto`
+  when the other is not `visible`). With `position: fixed`, `scrollTop` (30), the scrollbar (6), the column
+  and the strip rects stay identical on the left, on the right and in compact, and after Esc or an outside
+  click nothing is left (no attribute, no style).
+- Natively the popups are clipped at left and right (site-info right 15 of 25 sample points visible, bookmark
+  20 of 25). With `fixed` 25 of 25 are visible, also outside the column and above the web view. In compact the
+  site-info popup (x 51..381) fits inside the expanded column (41..401) and is not clipped natively; `fixed`
+  keeps it identical. In compact, when the mouse leaves the bar with the popup open, the popup stays open and
+  the bar stays expanded (361 px) for at least 1.5 s; the compression after close was not measured.
+- Vivaldi positions the popup by class, not by inline `top` and `left`: the right and compact site popup uses
+  `.button-popup-center` (`left: 50%; margin-left: calc(var(--popupWidth) * -0.5)`) on a 0-wide wrapper; the
+  left site popup uses `.button-popup-right` (`left: var(--edgeMargin)`, 0); the bookmark popup uses `-center`
+  on the left (left 10 px, margin -178) and `-left` on the right (`right: 0`). The inline style holds only
+  `--popupWidth`, `--buttonHeight`, `--edgeMargin` and `--popupMax*`. With `fixed`, `margin-left` MUST be 0 or
+  the popup shifts by half its width (760 instead of 925).
+- The address field scrolls with the list: with `scrollTop += 5` (script and a real CDP wheel) the wrapper
+  moves by -5 and a fixed popup stays still; Vivaldi does not close the popup on scroll. Realigning from the
+  wrapper rect (a constant offset) gives a 0 px error.
+- A window resize of -6 px makes React rewrite only the `--popupMax*` inline properties (2 or 3 style
+  mutations, no class or attribute change). Inline properties set with `setProperty(..., 'important')`, and a
+  `[data-attr]` CSS rule that reads custom properties set inline, both survive equally. A hash change of the
+  active tab removes the popup node.
+- Esc closes the fixed popup. A click on the web view through CDP did NOT close it: unknown whether it is a
+  CDP limit or real Vivaldi behavior; a click on the bottom status bar did.
+- Unexplained: the bookmark popup on the left (native x 63..419, beyond the column at 401) makes
+  `#tabs-container` scroll horizontally (`scrollLeft` 86, probably focus or `scrollIntoView`). With `fixed`,
+  `scrollLeft` returns to 0 and the wrapper jumps from 231 to 317. So the offset must be measured with
+  `scrollLeft` at 0.
+
+### Q-8 is superseded
+
+The draft of Q-8 (branch `wip/080-q8`, never part of the approved text: a `ScrollbarGutter` component that
+padded the column to compensate the lost scrollbar, with its AC-13 to AC-18) is rejected: it compensated one
+symptom (the width jump when the scrollbar vanishes) and left the reset of `scrollTop` to 0, which is the
+visible one. Its ACs are not carried over; the AC numbers 13 and above of this spec are new.
+
+### The mechanism
+
+A component `FloatingPopup` (own class, own unit tests, see [design](design.md#floatingpopup-q-9)), started
+by `AddressActions`. WHILE an address popup is open (new selector key `addressPopup`), it sets the popup to
+`position: fixed` with `top`, `left` and `width` (custom properties on the popup, read by one SCSS rule) from
+the native rect, and keeps it aligned with its button wrapper. Design risks and their answers are in the
+design's edge-case table. Not promised: that a click on the web page closes the popup (unverified, AC-9).
 
 ## Design options
 
-- **A (recommended), styles in two steps.** (1) Replace the `opacity: 0` collapse of `.SiteInfoButton`
+- **A (superseded by Q-9 in its step 2), styles in two steps.** (1) Replace the `opacity: 0` collapse of `.SiteInfoButton`
   with one that hides only the native icon, for example `width: 0; overflow: visible; visibility: hidden`
   on the button inside the wrapper, with `visibility: visible` for `.button-popup`. This changes the 078
   contract: [design.md](../078-url-pill-actions/design.md) lines 58-73 and the test `address actions
@@ -164,9 +280,9 @@ keeps its scrolling. In a horizontal bar and in the main toolbar nothing changes
   Escape handling.
 - **C (rejected).** Hide the 078 buttons in a vertical bar: it leaves the native bookmark popup as it is.
 
-A variant of A (not verified): give the popup `position: fixed` with coordinates from the button. It
-escapes overflow clipping, but `container-type: inline-size` (076) may make the tab bar its containing
-block, and the coordinates need a script.
+A variant of A (not verified when first written): give the popup `position: fixed` with coordinates from the
+button. Q-9 measured it: it escapes the clipping, `container-type: inline-size` (076) does not make a
+containing block, and the coordinates need the script of Q-9. It is now the chosen mechanism.
 
 ## Open questions
 
@@ -191,7 +307,7 @@ block, and the coordinates need a script.
   to restore it with a small script (save `scrollTop` when a popup opens, restore when it closes)?
   Recommendation: yes, but only if the lab shows the loss; check it first with AC-8. Answered (Tore, 2026-11-29): yes, a
   small script may save and restore the scroll offset if, and only if, the lab shows the loss; it is a
-  conditional task with its own test (AC-10).
+  conditional task with its own test (AC-10). Moot after Q-9: there is no release, so no keeper.
 - [x] **Q-5.** In compact mode the native bookmark button of the tab-bar field is 0x0 and no bookmark popup opens
   (measured, [design](design.md#measured-findings), finding 1): what does AC-6 do there? Recommendation: `n/a`
   in compact, in force for left and right. Answered (Tore, 2026-11-29): AC-6 is `n/a` in compact mode, because the
@@ -208,6 +324,30 @@ block, and the coordinates need a script.
   narrow bars, a trade-off Tore accepts. S1: one `column-scroll.scss` rule for `.tabs-hover-expand` with
   `:not(:has(popup))`. AC-7 and AC-8 now run in compact, AC-4 holds there by a real click, and the silent
   skip of the AC-8 scenario goes.
+- [x] **Q-8.** Superseded draft (compensate the scrollbar with a gutter component): rejected, see the Amendment Q-9;
+  it was never part of the approved text.
+- [ ] **Q-9.** Opening a popup must not change the state of the scroll container: is the release of step 2
+  replaced by a fixed popup moved by a script? Recommendation: yes, as measured above. Amendment of
+  2026-11-29 (Q-9), waiting for approval; decision of Tore of the same day, to be ticked when he approves the
+  text. It removes step 2 (the overflow release, `$popup-clippers`), FR-5 and AC-10 of the earlier text
+  (keeper) and the `:not(:has(popup))` of FR-8, supersedes Q-8, and amends NFR-1.
+- [ ] **Q-10.** Should the popup follow its button when the list scrolls, or stay still where it opened?
+  Recommendation: follow (FR-9, AC-15, AC-24): a popup that stays while its button moves away looks detached,
+  and the realignment costs one rect read per frame; staying still is one line less in the component.
+- [ ] **Q-11.** Where does the component live: `src/modules/addressactions/FloatingPopup.ts` or
+  `src/core/dom/`? Recommendation: in the module. It holds no Vivaldi name (selectors arrive by options), but
+  its only user is `AddressActions`, and `tests/structure/ModuleBoundaries.test.ts` ("every core file is used
+  by core or by two modules") fails for a core file with one module user. Move it to `core/dom` when a second
+  module needs it.
+- [ ] **Q-12.** Private windows: the module runs there (`privateWindows = 'allowed'`) and the component stores
+  nothing. Recommendation: it runs there too (FR-11 means "do nothing" only when popup, wrapper or column is
+  missing); the lab does not exercise a private window.
+- [ ] **Q-13.** A click on the web page may not close the popup (CDP showed it staying open; unknown if real).
+  Recommendation: do not fix it here; the manual check AC-9 records what Tore sees, and if the native popup
+  closed on that click before this spec, a follow-up task is opened.
+- [ ] **Q-14.** When the list scrolls the button out of the column, the popup follows it and the clamp keeps it
+  in the window (FR-10) rather than hiding it. Recommendation: clamp, never hide or close: Vivaldi does not
+  close it on scroll either.
 
 ## References
 
@@ -215,5 +355,6 @@ block, and the coordinates need a script.
   [#334](https://github.com/valsar6/VivArcDi/issues/334) (out of scope)
 - [074 Toolbar waves](../074-toolbar-waves/spec.md), [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md),
   [078 Address field actions](../078-url-pill-actions/spec.md)
+- [design.md](design.md#floatingpopup-q-9) for the component of Q-9
 - `src/styles/address-actions.scss`, `src/styles/column-scroll.scss`, `src/styles/compact-breaking-wave.scss`,
   `tests/styles/AddressActions.test.ts`

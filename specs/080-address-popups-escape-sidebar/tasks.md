@@ -6,6 +6,12 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
+**Amendment of 2026-11-29 (Q-9), waiting for approval.** T15 to T20 below replace the step 2 work: they
+remove the overflow release and add the `FloatingPopup` component. T4 and T5 are done but the release they
+built is removed by T19 (their test `popup open releases...` and the rule go); T6 stays "not needed" and
+its keeper is struck from the spec; T7, T10 and T11 keep their text and their branches, and their live runs
+are folded into T20. T12 to T14 are taken by the lead's work branches, so the new tasks start at T15.
+
 Two branches, both `fix/` with a patch version change in `package.json`, `package-lock.json` and
 `installer/vivarcdi/__init__.py`: `fix/site-info-popup` for T1 alone, so it can be released first (Q-3),
 and `fix/address-popups` for T2 to T8 from the commit that has T1 merged. Tore asked for test-first work
@@ -17,7 +23,7 @@ Order and parallel work: T1 runs first and alone (it is the quick fix and shares
 and `tests/live/`) and may run in parallel with T1, each in its own `vivarcdi-implementer` worktree from the
 same base commit. T4 needs T1. T5 needs T1, T3 and T4. T6 runs alone after T5, only if the lab asks for it.
 T7 needs T2, T5 and, if built, T6; T3 to T7 run one at a time on the branch `fix/address-popups`, except
-that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) are two parallel tasks, each in its own `vivarcdi-implementer` worktree from the commit of that amendment: T10 touches `address-actions.scss`, its test and `addressPopups.ts`; T11 touches `column-scroll.scss`, its test and the scenarios; they run before T8 and T9 and merge on `fix/address-popups` one after the other. T8 is owned by the lead. T9 is last.
+that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) are two parallel tasks, each in its own `vivarcdi-implementer` worktree from the commit of that amendment: T10 touches `address-actions.scss`, its test and `addressPopups.ts`; T11 touches `column-scroll.scss`, its test and the scenarios; they run before T8 and T9 and merge on `fix/address-popups` one after the other. T8 is owned by the lead. T9 is last. Q-9 order: T15 and T16 run in parallel (each in its own `vivarcdi-implementer` worktree from the same base commit; disjoint files); T17, T18 and T19 run alone, one after the other, on `fix/address-popups` (all three touch the same styles or module files); T20 is the lead with Tore; then T8 and T9.
 
 - [x] **T1. Quick fix: the collapse keeps the popup (FR-1, AC-1).** Branch `fix/site-info-popup`. Rewrite the
   test `address actions collapse the native icon without display none`
@@ -79,9 +85,47 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   list scrolls in the compact bar` (and AC-7 and AC-8 looping over left, right and compact, with the early
   return that skips AC-8 silently removed) in `tests/live/scenarios/`. Done when the unit tests and the
   scenarios pass on the lab (ask Tore first) and `make check` passes.
+- [ ] **T15. Unit tests (red) for Q-9.** Parallel with T16 (own worktree, same base commit). In
+  `tests/modules/addressactions/FloatingPopup.test.ts` the nine tests AC-13 to AC-21, named exactly as the
+  spec, with the fakes of the design added to `tests/modules/addressactions/fakes.ts`; in
+  `AddressActions.test.ts` `address actions start and stop the floating popup`; in
+  `tests/styles/AddressActions.test.ts` `floating popup rule fixes the popup and clears its margin` and
+  `no popup rule changes the overflow of the sidebar ancestors` (replaces `no popup keeps the tab list scroll
+  rule`); in `tests/styles/ColumnScroll.test.ts` `column scroll hover rule does not mention the popup`
+  (replaces `column scroll hover rule yields to the popup release`). Add a stub `FloatingPopup.ts` with the
+  signatures and no behavior so the tests fail on assertions, not on imports. Delete the AC-2 test. Seen to
+  fail for the right reason; `make check` runs but the new tests are red (say so in the commit).
+- [ ] **T16. Live scenarios (red) for Q-9.** Parallel with T15 (files in `tests/live/` only). Add to
+  `addressPopups.ts` `scrollState`, `popupGrid` and `floatingMarks`; extend `site info popup floats above the
+  page` and `bookmark popup floats above the page` (grid 25 of 25, `position: fixed`), `site info popup keeps
+  the sidebar still` and the bookmark case (long list, `scrollState` equal), `tab list keeps its scroll after a
+  popup closes` (three readings, scrollbar included); new `popup follows its button while the list scrolls`
+  and `nothing is left over after a popup closes`, all `spec: '080'`, looping over the placements as the
+  others do. Add the `addressPopup` key to `tests/live/selector-states.json`. Does not need a lab to be
+  written; `make check` (type and lint) passes.
+- [ ] **T17. The component (AC-13 to AC-21).** Alone, after T15. `src/modules/addressactions/FloatingPopup.ts`
+  as in [design.md](design.md#floatingpopup-q-9), until the nine unit tests pass. No wiring yet. One class,
+  small private methods (`engage`, `measure`, `align`, `remeasure`, `release`), no timer, no comment lines.
+- [ ] **T18. Wiring, selector key and style (AC-22, AC-23).** Alone, after T17. `addressPopup` in
+  `src/selectors/8.1.json`; `$floating-popup` in `src/styles/_tokens.scss`; the floating rule in
+  `src/styles/address-actions.scss`; start and stop of the component in `AddressActions`. Done when AC-22 and
+  AC-23 pass. If the lab shows a Vivaldi rule beating the SCSS rule, move to `setProperty(..., 'important')`
+  and say so in the commit (needs a design note from the lead).
+- [ ] **T19. Remove step 2 and what it left (AC-2, AC-3, AC-12).** Alone, after T18, never before it (without
+  the floating popup the popup would be clipped again). Delete the release rule in `address-actions.scss` and
+  `$popup-clippers` in `_tokens.scss`; in `column-scroll.scss` drop `:not(:has(#{$address-popup}))` and write
+  the attribute twice (`#{$column-scroll}#{$column-scroll}`: without the `:not` the specificity ties with
+  Vivaldi's, see the design); reword the comment-free code and every test or helper that mentions the release.
+  `grep` for `popup-clippers`, `PopupScrollKeeper` and `releases` leaves only the spec history. Done when the
+  tests of T15 for AC-3 and AC-12 pass and `make check` passes.
+- [ ] **T20. Lab run (ask Tore first).** The lead with Tore, after T19: `npm run live` on all the scenarios of
+  spec 080 in left, right and compact; read the compression of the compact bar after the popup closes; try the
+  click on the web page with a popup open and note what happens (unverified, Q-13); check the order of the
+  native `scrollIntoView` (design edge case 9). Failures go back as tasks; if `fixed` cannot work on a
+  placement, stop and report (option B is a separate spec). This run also closes T7, T10 and T11.
 - [ ] **T8. Docs and version.** Owned by the lead; now only a re-read of the version on main right before the merge (T10 and T11 add no bump of their own): patch version bump on both branches, checked with
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
-  `fix/address-popups`; `docs/architecture.md` only if T6 built the keeper; Status of the spec to
+  `fix/address-popups`; `docs/architecture.md` only if it lists the classes of the address actions module (then add `FloatingPopup`); Status of the spec to
   `Implemented` and the README row when T9 is green.
 - [ ] **T9. Manual check.** Italian checklist for AC-9 under
   `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: con la barra a sinistra, poi a destra, poi
@@ -89,7 +133,7 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   informazioni del sito (pulsante dei controlli) e il popup dei segnalibri (nella Breaking wave compatta solo quello delle informazioni del sito: il
   pulsante dei segnalibri li' e' nascosto); verificare che si aprano sotto
   il pulsante, sopra la pagina, piu larghi della barra se serve, che la barra e le schede non si muovano e
-  che la lista non scorra; chiuderli con clic fuori e con Escape e vedere che la lista torni dov'era;
+  che la lista non scorra e che la barra di scorrimento della lista non compaia ne sparisca quando il popup si apre o si chiude; con la lista scorsa un po', aprire il popup, scorrere la lista e vedere che il popup segue il suo pulsante; chiuderli con Escape e vedere che la lista torni dov'era; con un popup aperto cliccare sulla pagina web e annotare se il popup si chiude oppure no (non e' verificato: lo scopo e' saperlo); nella Breaking wave compatta aprire il popup, allontanare il mouse dalla barra e annotare se la barra resta larga e quando si stringe dopo la chiusura;
   con molte schede aprire un popup e guardare che la lista non sbordi in modo brutto sotto la finestra;
   nella Breaking wave compatta passare il mouse sulla barra, cliccare il pulsante dei controlli del sito (deve aprire il popup, e il pulsante copia link non c'e') e scorrere la lista delle schede con molte schede; controllare che con la barra in alto o in basso e con il campo nella barra principale nulla cambi. When
   Tore reports it green, the spec becomes `Implemented`.

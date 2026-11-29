@@ -6,26 +6,26 @@
 | Approved | Tore, 2026-11-29 |
 | Spec | [spec.md](spec.md) |
 
-Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A only (Q-1): two
-style steps and, only if the lab shows the loss, one small script (Q-4). Option B (re-parenting) is not
-designed here.
+Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A, step 1 only (Q-1),
+plus the component of Q-9 (amendment of 2026-11-29, waiting for approval): the earlier step 2 (release of
+the overflow) and step 3 (`PopupScrollKeeper`) are removed. Option B (re-parenting) is not designed here.
 
 ## Approach
 
 ```text
 step 1  .SiteInfoButton  visibility: hidden        (icon gone, still clickable by NativeClick)
           .button-popup  visibility: visible       (popup child shown again)         FR-1, AC-1
-step 2  :has(tab bar field .button-popup)
-          #tabs-container, #main, .inner  overflow: visible   (both axes)            FR-2, AC-2
-        no popup: column-scroll.scss untouched                                       FR-4, AC-3
+step 2  REMOVED by Q-9 (the overflow release, $popup-clippers)
+step 3  REMOVED by Q-9 (PopupScrollKeeper, AC-10; it was never built)
 step 4  narrow bar: only the site-controls button, centred in the field                  FR-7, AC-11
-step 5  hover-expand clip: column-scroll beats Vivaldi's overflow: clip                  FR-8, AC-12
-step 3  (only if AC-8 fails on the lab)
-          PopupScrollKeeper saves scrollTop and puts it back after the popup closes  FR-5, AC-10
+step 5  hover-expand clip: column-scroll beats Vivaldi's overflow: clip (no :not)        FR-8, AC-12
+step 6  FloatingPopup: while an address popup is open it is position: fixed,
+        with top, left, width from its native rect, aligned with its wrapper            FR-2, FR-9..12
 ```
 
-All of it is in `src/styles/address-actions.scss` (already listed in `src/config.json` `styles`) and, for
-step 3, in one class of `src/modules/addressactions/`. No new module, no new config entry.
+The styles are in `src/styles/address-actions.scss` and `src/styles/column-scroll.scss` (both already in
+`src/config.json` `styles`). The script is one class of `src/modules/addressactions/`, started and stopped
+by `AddressActions`. No new module, no new config entry.
 
 ## Step 1: the collapse hides the icon, not the popup (FR-1)
 
@@ -77,52 +77,149 @@ narrow box (it measured 330 x 347 at x=51 without the rule), T1 adds `width: max
   text and rewrites it (see [Tests](#tests)). It is the only test of that name; no spec lists it as a check,
   so the rename touches no other document.
 
-## Step 2: release the overflow while a popup is open (FR-2, FR-3, FR-4)
+## Step 2 removed (Q-9)
 
-New tokens in `src/styles/_tokens.scss`, next to `$address-site-info` (line 344):
+Removed, with what hung on it:
 
-| Token | Value |
+| Removed | Where |
 |---|---|
-| `$address-popup` | `':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup'` |
-| `$popup-clippers` | `'#tabs-container, #main, .inner'` |
+| The rule `#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) { overflow: visible; }` | `src/styles/address-actions.scss:69-71` |
+| The token `$popup-clippers` | `src/styles/_tokens.scss:348` |
+| The test `popup open releases the sidebar overflow only with has button-popup` (AC-2) | `tests/styles/AddressActions.test.ts` |
+| The test `column scroll hover rule yields to the popup release` (AC-12), replaced by `column scroll hover rule does not mention the popup` | `tests/styles/ColumnScroll.test.ts` |
+| The `:not(:has(#{$address-popup}))` of the hover rule (S1, step 5) | `src/styles/column-scroll.scss:40` |
+| FR-5 and AC-10 of the earlier text, `PopupScrollKeeper` (never built) and the conditional T6 | spec, design, tasks |
 
-In `src/styles/address-actions.scss`:
+Why the release was wrong: removing the scroll container resets `scrollTop` to 0 and makes the 6 px
+scrollbar vanish (column 354 to 360). A single axis cannot be released: `visible` computes to `auto` when
+the other axis is not `visible`. Q-8, a gutter that padded the column to hide the width jump, compensated
+that symptom and left the reset; it is rejected (spec, Amendment Q-9).
 
-```scss
-#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) {
-  overflow: visible;
+`$address-popup` stays: the floating rule and the selector key use the same value.
+
+### Is the `:not(:has(popup))` of S1 still needed? No
+
+Vivaldi's own hover-expand rule carries `:not(:has(:is(.button-popup, .menu, .OmniDropdown,
+.UrlBar-AddressField:focus-within, .UrlBar-SearchField:focus-within)))`, so with a popup open it does not
+match `#tabs-container`, and the base rule of `column-scroll.scss` (`overflow: hidden auto`) applies. Our S1
+rule without the `:not` (with the extra specificity below) gives the same `overflow: hidden auto` in that case, so it has nothing to yield to.
+Compact (S1, AC-12): the lab measured `scrollTop`, the scrollbar and the rects identical with the popup open
+in compact (spec, Amendment Q-9), so FR-8 holds with the simpler rule. T19 removes the `:not`.
+
+## FloatingPopup (Q-9)
+
+**Name and place.** `src/modules/addressactions/FloatingPopup.ts`. It holds no Vivaldi name (the popup
+selector and the column arrive by options), so it could be `core/dom`, but `tests/structure/ModuleBoundaries.test.ts`
+fails "every core file is used by core or by two modules" for a core file with one module user, and only
+`AddressActions` uses it. It moves to `core/dom` when a second module needs it (spec Q-11).
+
+```ts
+export const FLOATING_ATTRIBUTE = 'data-vivarcdi-floating';
+
+export interface FloatingPopupOptions {
+  document: Document;
+  root: Element;                        // #browser: the subtree where a popup appears
+  popup: string;                        // selector key addressPopup
+  container: () => HTMLElement | null;  // selectors.get('tabsContainer')
+  watch?: SubtreeWatcher;               // default watchSubtree(), replaceable in tests
+  watchAttributes?: SubtreeWatcher;     // default watchSubtree(['class', 'style']) on the popup
+  observeResize?: (target: Element, run: () => void) => () => void;
+  timing?: FrameTiming;                 // FrameTask, replaceable in tests
+}
+
+export class FloatingPopup {
+  constructor(options: FloatingPopupOptions);
+  public start(): void;
+  public stop(): void;
 }
 ```
 
-- **Both axes.** `overflow: visible` (the shorthand), never `overflow-x` alone: a `visible` on one axis
-  computes to `auto` when the other is not `visible` (spec, "A constraint found while writing"). While the
-  popup is open `#tabs-container` is no longer a scroll container; that is the cost of A and the reason for
-  FR-5.
-- **Only ancestors of the popup.** `:has(#{$address-popup})` limits the rule to the elements that contain a
-  popup of the tab bar address field, so the other `.inner` elements of Vivaldi are not touched, and a
-  popup of the main toolbar, of extensions or of downloads never matches (FR-6, which are direct children
-  of `#browser` in the cases measured).
-- **Specificity.** The rule is `#browser[data-vivarcdi-active] :is(...)`: 2 ids (the `:is` takes its most
-  specific argument, `#tabs-container`) and 4 classes or attributes (root attribute plus the 3 of the
-  `:has` argument, whose `:is(.a, .b)` counts once). The column-scroll rule
-  `#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]` has 2 ids and 2
-  attributes, so ours wins without `!important`. Vivaldi's own rules are ids at most plus classes below
-  that.
-- **Start with three, add on measure.** FR-2 names `#tabs-container`, `div.inner` and `#main`. The
-  experiment of the spec also released `.tabbar-wrapper` and `#tabs-tabbar-container`. T5 starts with the
-  three; if `site info popup floats above the page` still sees a clip, it adds the missing ancestor to
-  `$popup-clippers`, walking up from the popup on the lab, and records which one it was in the commit.
-- **FR-3.** `.tab-strip` already has `overflow: visible !important` (`src/styles/column-scroll.scss:15-17`)
-  and the sidebar has its own width, so releasing the clip must not change their rects. The scenarios
-  measure it. With a list long enough to scroll, the loss of the scroll offset does move `.tab-strip`; that
-  is FR-5, tested by AC-8, and not part of AC-5 and AC-6, which use a list that fits.
-- **FR-4, AC-3.** `src/styles/column-scroll.scss` is not edited. With no popup nothing matches `:has`, so
-  `overflow: hidden auto` stays.
-- **Compact mode.** `#tabs-container` and `.toolbar-tabbar-before` carry `container-type: inline-size`
-  there (`src/styles/compact-breaking-wave.scss:11-13`, `:15-18`). That gives them layout and inline-size
-  containment, which makes them containing blocks for positioned descendants but does not clip. T7
-  measures it; if the popup is cut or mispositioned, the follow-up is the spec of option B (Q-1), not a
-  change here.
+The CSS rule (in `src/styles/address-actions.scss`, new token `$floating-popup: '[data-vivarcdi-floating]'`
+in `_tokens.scss`) holds the look; the script supplies only numbers as custom properties on the popup:
+
+```scss
+#{$root} #{$address-popup}#{$floating-popup} {
+  position: fixed;
+  top: var(--vivarcdi-popup-top);
+  left: var(--vivarcdi-popup-left);
+  right: auto;
+  bottom: auto;
+  width: var(--vivarcdi-popup-width);
+  margin-left: 0;
+}
+```
+
+`margin-left: 0` is required (without it the `-center` popup shifts by half its width: 760 instead of 925
+measured). `right: auto` and `bottom: auto` are defensive for the bookmark `-left` popup (`right: 0`); T18
+drops them if the lab shows no need. The measured attribute rule and the inline `setProperty` both survive a
+React re-render, which rewrites only `--popupMax*`; the rule is chosen so the look stays in SCSS and in the
+style tests. If the lab shows a Vivaldi rule that beats it, T18 moves to `setProperty(..., 'important')` and
+says so.
+
+### What it does
+
+1. `start()` installs `watch(root, sync)`: a MutationObserver on `root` (`childList`, `subtree`), whose
+   callback runs as a microtask, before the next paint. Nothing else is listened to while no popup is open
+   (FR-12, AC-21).
+2. `sync()` looks for `root.querySelector(popup)`.
+   - Absent, or a different node from the one it follows: `release()`.
+   - New, with a wrapper (`popup.parentElement`) and a container: `engage(popup)`.
+   - The same node: nothing (the frame task and the attribute watcher handle it).
+3. `engage(popup)`, synchronously (no frame is painted with the native position):
+   1. if `container.scrollLeft !== 0` set it to 0 (the bookmark popup beyond the column makes it scroll,
+      measured `scrollLeft` 86);
+   2. `measure()`: read `popup.getBoundingClientRect()` and `wrapper.getBoundingClientRect()` with the popup
+      still in Vivaldi's own position and margin; `offset = { dx: pr.left - wr.left, dy: pr.top - wr.top }`,
+      `width = pr.width`, `signature = popup.className + '|' + popup.style.getPropertyValue('--popupWidth')`;
+   3. write the three properties and set `FLOATING_ATTRIBUTE` (the CSS rule takes effect);
+   4. attach `scroll` on the container (passive), `resize` on the window, `observeResize` on popup, wrapper
+      and container, and `watchAttributes(popup, ...)`; all of them call `frame.request()`.
+4. `align()` (the `FrameTask` callback, one run per frame at most): if `scrollLeft !== 0` set it to 0; compare
+   the signature, and if it changed `remeasure()`; read the wrapper rect and the popup height; `left = wr.left
+   + dx`, `top = wr.top + dy`; clamp (below); write a property only when its value changed, so the style
+   attribute watcher does not loop.
+5. `remeasure()`: remove `FLOATING_ATTRIBUTE` (Vivaldi's class, margin and `--popupWidth` apply again), run
+   `measure()`, set the attribute. All in one task: no frame is painted in between. It runs only when the
+   signature changed, not for `--popupMax*` rewrites (AC-16).
+6. `release()`: remove the attribute and the three properties from the popup if it is still connected,
+   remove every listener, disconnect the observers, cancel the frame, forget the popup. `stop()` does
+   `release()` and removes the root watcher (AC-19).
+
+### The clamp (FR-10)
+
+`width = min(width, vw)`; `left = min(max(left, 0), vw - width)`; `top = min(max(top, 0), vh - height)`,
+where `vw`, `vh` are `document.documentElement.clientWidth` and `clientHeight` and `height` is the popup's
+current height (its max-height measured 646 to 728 px). If the popup is taller than the window, `top` is 0.
+A popup that follows its button out of the column stays in the window (Q-14).
+
+### Edge cases and risks
+
+| # | Case | Behavior | Test |
+|---|---|---|---|
+| 1 | Offset taken from a popup the script already moved | `measure()` runs only at engage and in `remeasure()`, after the attribute is removed; never in `align()` | `floating popup measures the offset once with the column at scrollLeft zero` |
+| 2 | Vivaldi changes the position class or `--popupWidth` while open | the attribute watcher compares the signature; a change goes to `remeasure()`; `--popupMax*` rewrites do not | `floating popup measures again only when the position class or the width change` |
+| 3 | Anchor depends on the button (site wrapper 0 wide, bookmark 20 wide) | the offset is taken from the popup's own parent, not a constant | `floating popup keeps the offset of the site button and of the bookmark button` |
+| 4 | `fixed` has no clamp (popup max-height 646 to 728, right edge) | the clamp above | `floating popup stays inside the viewport` |
+| 5 | Vivaldi removes the popup while open (hash change of the active tab) | the root watcher sees it, `release()`; `stop()` does the same | `floating popup leaves nothing behind when the popup goes or the module stops` |
+| 6 | Polling | none: scroll, resize, ResizeObserver and mutations, coalesced by `FrameTask`; no timer | `floating popup asks for no frame while nothing changes` |
+| 7 | A click on the web view may not close the popup | not handled and not promised; manual check AC-9, Q-13 | manual |
+| 8 | No popup, no wrapper, no container; private window | nothing happens; the module runs in private windows and the component stores nothing (Q-12) | `floating popup does nothing without a popup a wrapper or a column` |
+| 9 | `scrollLeft` of the column jumps after engage (native focus or `scrollIntoView` after our microtask; order unverified) | `align()` resets it and the offset is unaffected because it is taken from the wrapper | `floating popup measures the offset once with the column at scrollLeft zero` (second case) |
+| 10 | The bar expands or compresses in compact (width 42 to 361) | the ResizeObserver on the column and the wrapper requests a frame | `floating popup follows its wrapper when the column scrolls` (resize case) |
+| 11 | RTL | out of scope (spec) | none |
+
+### Wiring
+
+- `AddressActions.start`: after `bar.start()`, `this.#floating = new FloatingPopup({ document, root, popup:
+  selectors.get('addressPopup'), container: () => document.querySelector(selectors.get('tabsContainer')) })`;
+  `start()` it. `stop()`: `this.#floating?.stop()` and set it to `null`, with the others. It is created in the
+  same `start` path as the bar, so it does not run when `chrome.tabs` is missing or all the options are off:
+  they leave the module off, as today.
+- Selector key `addressPopup`, value `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField
+  .button-popup`, in `src/selectors/8.1.json`; in `tests/live/selector-states.json` as
+  `{ "notChecked": "a popup exists only while open" }`, the convention the file has for selectors that match
+  nothing in the default state.
+- Logging: none in the normal path. A missing wrapper or container is silent (FR-11).
 
 ## Step 4: the narrow bar shows only the site-controls button (FR-7, AC-11; Q-7)
 
@@ -162,63 +259,24 @@ It also happens in a left or right bar with that preference.
 Fix S1, one rule in `src/styles/column-scroll.scss`:
 
 ```scss
-#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}:not(:has(#{$address-popup})) {
+#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}#{$column-scroll} {
   overflow: hidden auto;
 }
 ```
 
-Specificity: 3 ids (`#browser`, `#tabs-tabbar-container`, `#tabs-container`) and 7 classes or attributes
-(root attribute, `.tabs-hover-expand`, `:is(.left, .right)`, the column-scroll attribute, and the 3 of
-the `:has` argument, counted by its most specific branch), above Vivaldi's 3 ids and 4 classes. The
-`:not(:has(popup))` keeps the step 2 release effective: while a popup is open the rule does not match and
-the step 2 rule (`overflow: visible`) wins as before. `$address-popup` lives in `_tokens.scss`, which
-`column-scroll.scss` already uses.
+Specificity, a trap of the amendment: the old rule won with 3 ids and 7 classes or attributes, of which 3
+came from the `:has(popup)` argument. Without it the rule has 3 ids and 4 attributes or classes (root
+attribute, `.tabs-hover-expand`, `:is(.left, .right)`, the column-scroll attribute), which TIES with
+Vivaldi's 3 ids and 4 classes (`.left`, `.tabs-hover-expand` and the 2 of `.UrlBar-AddressField:focus-within`,
+the most specific argument of its `:not(:has(...))`), and a tie is decided by stylesheet order. So T19 writes
+`#{$column-scroll}#{$column-scroll}` (the attribute twice, 3 ids and 5), not `!important`, which would also
+override Vivaldi's own overflow in its other states (menu, OmniDropdown, focus). The AC-12 first test
+computes the specificity and fails on a tie. With a popup open Vivaldi's own rule does not match and the
+same `overflow: hidden auto` applies, so there is no release for the rule to yield to (Q-9).
 
-## Step 3: keep the scroll offset (conditional, FR-5, AC-8, AC-10)
+## Step 3 removed (Q-9)
 
-Built only if `tab list keeps its scroll after a popup closes` is red with steps 1 and 2 in place (task
-T6). Decision of Tore (Q-4).
-
-**`PopupScrollKeeper`** (`src/modules/addressactions/PopupScrollKeeper.ts`): it follows the scroll offset of
-the column while no popup is open and puts it back when the popup goes.
-
-```ts
-export interface PopupScrollKeeperOptions {
-  container: () => HTMLElement | null;
-  popup: string;
-  frame: FrameTask;
-}
-
-export class PopupScrollKeeper {
-  constructor(options: PopupScrollKeeperOptions);
-  public start(): void;
-  public stop(): void;
-}
-```
-
-- `container` returns the `tabsContainer` element (`selectors.get('tabsContainer')`); `popup` is the new
-  selector key `addressPopup`, value `:is(.toolbar-tabbar-before, .toolbar-tabbar-after)
-  .UrlBar-AddressField .button-popup`, added to `src/selectors/8.1.json` and to
-  `tests/live/selector-states.json` (a popup exists only while open, so T6 follows the convention the file
-  already has for selectors that match nothing in the default state).
-- It stores `top`, the last `scrollTop` seen. A `scroll` listener on the container updates `top` only when
-  `container.querySelector(popup)` is `null`: when the popup is open the browser resets the offset because
-  the element is not a scroll container, and that reset must not overwrite `top`. Reading `scrollTop` in a
-  `MutationObserver` callback would force a style recalculation that already applies the `:has` rule, so
-  the offset is never read at open time.
-- A `MutationObserver` (`childList`, `subtree`) on the container notices that the popup was removed (it was
-  present at the previous call and is not now) and asks `frame.request()`; the frame callback sets
-  `container.scrollTop = top`. One frame after the close, because Vivaldi and the browser lay out the
-  restored `overflow` first.
-- `stop()` disconnects the observer, removes the listener and cancels the frame. Logging: none in the normal
-  path; `logger.debug` is not used.
-- Started and stopped by `AddressActions` (`src/modules/addressactions/AddressActions.ts`): built in
-  `start` after the bar, `stop()` in `stop()`, set to `null` with the others. It runs in private windows like
-  the module (`privateWindows = 'allowed'`) and stores nothing.
-
-If the lab shows the offset survives, T6 is closed as "not needed", with the measured values in the commit
-of T5, and neither `PopupScrollKeeper`, its selector key nor AC-10 are built (AC-10 is then marked
-`n/a` in the spec by the lead).
+`PopupScrollKeeper`, its test and AC-10 are removed: it was never built (T6 was "not needed"), and with no release there is no scroll offset to restore. The scenario `tab list keeps its scroll after a popup closes` stays as a regression check that opening a popup never moves the scroll.
 
 ## Placements: left, right, compact (Q-2, AC-9)
 
@@ -285,16 +343,18 @@ Hit test at the popup centre on current main: left `input.UrlBar-UrlField`, righ
 
 Lab facts (2026-11-29, after T1 and T5): the site-info popup sits at x 51..381, y 172..225 (330x53) on the lab
 page, inside the window; the earlier x 51..381, y -45..302 on main was measured with the collapse hiding it.
-With a popup open the only ancestors with non-visible overflow are `#browser` (clip), `body` and `html`;
-`#tabs-container`, `#main` and `.inner` are released by the T5 rule `#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) { overflow: visible; }`.
+Superseded by Q-9: those figures were taken with the overflow released (the earlier T5 rule, removed). With
+the component the popup is `position: fixed` and the clippers are not touched; the new figures are the
+measures of the spec's Amendment Q-9 (site popup x 51..381 in compact and on the left, bookmark popup beyond the
+column, 25 of 25 sample points visible).
 
-Notes for T5 and T7:
+Notes for the lab runs:
 
-- T5: do not rely on `#tabs-container`'s `container-type` alone; `contain` stays none, and in compact only
-  `overflow` clips.
+- `#tabs-container`'s `container-type` does not make a containing block for `fixed` (measured, Q-9); `contain`
+  stays none everywhere.
 - T7: a probe cannot write preferences; set the placements through the lab profile `Preferences.json`.
-- Not verified: Escape, hover expand of the compact bar, a real mouse click on the bookmark button, the fix
-  itself, a private window.
+- Not verified (after Q-9): a private window, the outside click on the web view, the compression of the
+  compact bar after the popup closes, the order of the native `scrollIntoView` against our engage.
 
 The live scenarios of AC-4 to AC-8 loop over the placements through one helper (T7), so a failure says
 which placement. In the right sidebar the popup must reach beyond the LEFT edge of the sidebar (towards the
@@ -312,13 +372,23 @@ helpers `rules()` and `compiled()`. `column-scroll.scss` is compiled the same wa
 | AC | Test | File |
 |---|---|---|
 | AC-1 | `address actions collapse the native icon and keep its popup visible` | `tests/styles/AddressActions.test.ts` |
-| AC-2 | `popup open releases the sidebar overflow only with has button-popup` | same |
-| AC-3 | `no popup keeps the tab list scroll rule` | same |
-| AC-11 | `narrow address field shows only the site controls button inside the field` | `tests/styles/AddressActions.test.ts` |
+| AC-2 | removed by Q-9: `popup open releases the sidebar overflow only with has button-popup` is deleted | `tests/styles/AddressActions.test.ts` |
+| AC-3 | `no popup rule changes the overflow of the sidebar ancestors` (replaces `no popup keeps the tab list scroll rule`) | same |
+| AC-11 | `narrow address field shows only the site controls button inside the field` | same |
 | AC-11 | `address actions narrow rules start from the narrow tab bar` | same |
 | AC-12 | `column scroll beats the hover expand clip with no popup open` | `tests/styles/ColumnScroll.test.ts` |
-| AC-12 | `column scroll hover rule yields to the popup release` | same |
-| AC-10 | `popup scroll keeper restores the tab list scroll after the popup closes` | `tests/modules/addressactions/PopupScrollKeeper.test.ts` (only if T6 runs) |
+| AC-12 | `column scroll hover rule does not mention the popup` (replaces `column scroll hover rule yields to the popup release`) | same |
+| AC-13 | `floating popup pins the popup with the coordinates of its native rect` | `tests/modules/addressactions/FloatingPopup.test.ts` |
+| AC-14 | `floating popup measures the offset once with the column at scrollLeft zero` | same |
+| AC-15 | `floating popup follows its wrapper when the column scrolls` | same |
+| AC-16 | `floating popup measures again only when the position class or the width change` | same |
+| AC-17 | `floating popup keeps the offset of the site button and of the bookmark button` | same |
+| AC-18 | `floating popup stays inside the viewport` | same |
+| AC-19 | `floating popup leaves nothing behind when the popup goes or the module stops` | same |
+| AC-20 | `floating popup does nothing without a popup a wrapper or a column` | same |
+| AC-21 | `floating popup asks for no frame while nothing changes` | same |
+| AC-22 | `address actions start and stop the floating popup` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-23 | `floating popup rule fixes the popup and clears its margin` | `tests/styles/AddressActions.test.ts` |
 
 What each asserts:
 
@@ -327,13 +397,15 @@ What each asserts:
   `opacity`; a rule whose selector ends in `.SiteInfoButton .button-popup` has `visibility: visible`; no
   rule of the file has `display: none`; every selector starts from the root (the existing test
   `address actions rules all start from the root` still holds).
-- **AC-2**. A rule exists whose selector contains `:has(` and `.button-popup` and starts from the root;
-  its body is `overflow: visible`; no rule that sets `overflow: visible` on `#tabs-container`, `#main` or
-  `.inner` lacks the `:has(` (the release is never unconditional); the body does not use `overflow-x`
-  alone.
-- **AC-3**. The compiled `column-scroll.scss` still has the rule on `#tabs-container` with the column-scroll
-  mark and `overflow: hidden auto`, and it contains no `:has(`; `address-actions.scss` has no rule on
-  `#tabs-container` without `:has(`.
+- **AC-3** (rewritten). Neither compiled `address-actions.scss` nor `column-scroll.scss` has a rule that sets
+  `overflow` on `#tabs-container`, `div.inner` or `#main` and mentions `.button-popup` or the popup token;
+  `column-scroll.scss` still has the base rule on `#tabs-container` with the column-scroll mark and `overflow:
+  hidden auto`; `address-actions.scss` has no `overflow` declaration on those three elements, and the
+  token `$popup-clippers` is gone from `_tokens.scss`.
+- **AC-23**. In the compiled `address-actions.scss` one rule has a selector that starts from the root, contains
+  the popup token and `[data-vivarcdi-floating]`, and declares `position: fixed`, `margin-left: 0`, `top`,
+  `left` and `width` reading `var(--vivarcdi-popup-top)`, `-left` and `-width`; no other rule mentions the
+  floating attribute; `address actions rules all start from the root` still holds.
 - **AC-11, first test.** In the compiled `address-actions.scss`, a rule whose selector contains
   `#tabs-tabbar-container.narrow` hides the copy-link button (`display: none`) and positions the group
   inside the field (centred); no narrow rule hides the site-controls button.
@@ -343,13 +415,48 @@ What each asserts:
   a small specificity function (ids, then classes, attributes and pseudo-classes, `:is`, `:not` and
   `:has` counted by their most specific argument) shows that the compiled hover rule of `column-scroll.scss`
   has `overflow: hidden auto` and a specificity above the fixture.
-- **AC-12, second test.** The hover rule contains `:not(:has(` with the popup token, so it does not match
-  while a popup is open (the step 2 rule keeps applying).
-- **AC-10** (T6). A fake container (an object with `scrollTop` and listeners as in the other fakes of
-  `tests/modules/addressactions/fakes.ts`), a fake `MutationObserver` and a `FrameTask` with a manual
-  scheduler: scroll to 200 with no popup; add the popup, fire the reset to 0, remove the popup, run the
-  frame: `scrollTop` is 200. A second case: a `scroll` event while the popup is open does not change the
-  saved value.
+- **AC-12, second test.** The hover rule of `column-scroll.scss` contains neither `:has(` nor the popup
+  token. Red proof: the rule of today has `:not(:has(` with the popup token.
+
+### Unit (component), `tests/modules/addressactions/FloatingPopup.test.ts`
+
+Fakes in `tests/modules/addressactions/fakes.ts` (T15): a root with `querySelector` returning a fake popup;
+a popup with `className`, `style.setProperty`/`getPropertyValue`/`removeProperty`, attributes, a settable
+rect, `parentElement` (the wrapper, with its own settable rect), `isConnected`; a container with `scrollLeft`
+and recorded `scroll` listeners; `watch` and `watchAttributes` fakes that expose the callback; `observeResize`
+that records targets and exposes `fire()`; `FrameTask` timing with a manual scheduler that counts requests; a
+fake window with `innerWidth`/`innerHeight` and recorded `resize` listeners. No real timers.
+
+- **AC-13**. Native rect (925, 120, 330x347), wrapper rect (925, 98): after the root watcher fires, the popup
+  has the attribute and `--vivarcdi-popup-top` 120, `-left` 925, `-width` 330.
+- **AC-14**. Container `scrollLeft` 86 and the wrapper at 231 before, 317 after the reset: the offset is
+  taken after `scrollLeft` is 0 (call order recorded). Frames and a later `scroll` do not call the measure
+  again (spy on the rect reads of the popup before the attribute). Second case: `scrollLeft` goes back to 86
+  after engage: the next `align()` sets it to 0 and the coordinates still equal wrapper plus offset.
+- **AC-15**. Wrapper top changes by -5: after a `scroll` event and one frame, `top` is the old value minus 5
+  and `left` is unchanged; a `resize` event and a `fire()` of the resize observer do the same; the three
+  causes in one frame run one `align()` (frame spy).
+- **AC-16**. Changing the class from `button-popup-center` to `button-popup-right` and firing the attribute
+  watcher removes the attribute, measures and sets it again (order recorded; the new coordinates are used);
+  the same for `--popupWidth`; a rewrite of `--popupMax*` only runs no measure; a style mutation caused by
+  our own properties runs no measure.
+- **AC-17**. Two cases with the same code: wrapper 0 wide (site), popup `-center` with dx -165 and width
+  330; wrapper 20 wide (bookmark), popup `-left` with dx -336 (right-aligned) and width 356. Each ends at its
+  native rect, then follows a 5 px wrapper move keeping its own dx.
+- **AC-18**. Window 1440x825: a wrapper pushed 100 px past the right edge puts `left` at `1440 - width`; a
+  wrapper at y -40 puts `top` at 0; a popup of height 900 puts `top` at 0; a wrapper near the bottom puts
+  `top` at `825 - height`.
+- **AC-19**. After close (root `querySelector` returns null) and after the node is removed while open, no
+  attribute, no `--vivarcdi-popup-*` property, no scroll or resize listener remains, the observers are
+  disconnected and the frame is cancelled; `stop()` while open does the same and a second `stop()` is
+  harmless; a new popup after a close is followed from scratch.
+- **AC-20**. No popup; a popup without `parentElement`; `container()` returning null: nothing is written, no
+  listener is added, nothing throws, and a later valid popup is engaged.
+- **AC-21**. After engage and the first frame, running the scheduler with no event requests no frame and
+  adds no timer (a counting scheduler); `start()` with no popup requests none.
+- **AC-22** (`AddressActions.test.ts`). With the fakes the module already uses, `start()` creates a
+  `FloatingPopup` with the `addressPopup` selector and the `tabsContainer` column and starts it; `stop()`
+  stops it and a second `stop()` is harmless; with `chrome.tabs` missing it is not created.
 
 ### Live, `tests/live/scenarios/` (all `spec: '080'`)
 
@@ -360,6 +467,8 @@ What each asserts:
 | AC-6 | `bookmark popup floats above the page` | `bookmark-popup-floats-above-the-page.live.ts` |
 | AC-7 | `tab list still scrolls with no popup` | `tab-list-still-scrolls-with-no-popup.live.ts` |
 | AC-8 | `tab list keeps its scroll after a popup closes` | `tab-list-keeps-its-scroll-after-a-popup-closes.live.ts` |
+| AC-24 | `popup follows its button while the list scrolls` | `popup-follows-its-button-while-the-list-scrolls.live.ts` |
+| AC-25 | `nothing is left over after a popup closes` | `nothing-is-left-over-after-a-popup-closes.live.ts` |
 
 Shared helper `tests/live/scenarios/addressPopups.ts` (new), built on `addressActions.ts` (`TAB_BAR_FIELD`,
 `GROUP`, `SITE_BUTTON`, `SITE_INFO_POPUP`, `withAddressInTabBar`, `waitForButtons`):
@@ -377,7 +486,18 @@ export function openBookmark(driver: Driver): Promise<void>;
 export function closePopup(driver: Driver): Promise<void>;
 export function inPlacement(driver: Driver, placement: Placement, check: () => Promise<void>): Promise<void>;
 export function reachesPage(popup: Rect, column: Rect, placement: Placement): boolean;
+
+export interface ScrollState { scrollTop: number; scrollLeft: number; scrollbar: number }
+export function scrollState(driver: Driver): Promise<ScrollState>;
+export function popupGrid(driver: Driver): Promise<{ hits: number; total: number }>;
+export function floatingMarks(driver: Driver): Promise<{ attribute: number; properties: number; style: string }>;
 ```
+
+New in Q-9: `scrollState` reads `scrollTop`, `scrollLeft` and `offsetWidth - clientWidth` of
+`driver.selector('tabsContainer')`; `popupGrid` takes 25 points on a 5 by 5 grid inside the popup rect (inset 2
+px) and counts those where `elementFromPoint` returns the popup or a descendant (total 25); `floatingMarks`
+counts `[data-vivarcdi-floating]` elements, elements with a `--vivarcdi-popup-*` property in their style
+attribute, and returns the `style` attribute of the column.
 
 - `sidebarRects` reads `getBoundingClientRect()` of `driver.selector('tabsContainer')`,
   `driver.selector('tabStrip')` and `driver.selector('tabBar')`. Equal means each of `left`, `top`,
@@ -405,39 +525,59 @@ export function reachesPage(popup: Rect, column: Rect, placement: Placement): bo
 
 Scenarios:
 
-- **AC-4**: in the placement, the site-controls button opens the popup; `elementFromPoint` at the centre
-  of the popup rect returns the popup or a descendant (it is visible, not clipped to nothing as at
-  `y=-85` in a zero-width box); the popup rect lies inside the window; no ancestor has `opacity` 0 or
-  `display` none and `visibility` is read on the popup itself. `reachesPage` is not used: the popup is 330 px
-  wide in a 360 px sidebar and never passes its edge (spec Q-6, Tore, 2026-11-29). After T1 the popup sits at
-  x 51..381, y 172..225 (330x53) on the lab page.
-- **AC-5**: `sidebarRects` before and after `openSiteInfo`, equal within `TOLERANCE`; the list is the one
-  of the lab, which fits.
-- **AC-6**: the same for `openBookmark` (`reachesPage` stays for this popup, which does go beyond the column): `reachesPage` true and the rects equal. The scenario runs the
-  placement loop over the placements whose `HAS_BOOKMARK_POPUP` flag is true (left and right) and skips
-  compact, where the native button is 0x0 and no popup opens (Tore, 2026-11-29). The flag is typed per
-  placement, so adding a placement forces the choice; the skipped placement is not an error and not a pass
-  of a check, and `inPlacement` is not called for it in this scenario.
+- **AC-4**: in the placement, the site-controls button opens the popup; `popupGrid` is 25 of 25 (visible,
+  not clipped, above the sidebar and the web view); the popup rect lies inside the window; its computed
+  `position` is `fixed`; no ancestor has `opacity` 0 or `display` none and `visibility` is read on the popup
+  itself. `reachesPage` is not used: the popup is 330 px wide in a 360 px sidebar and never passes its edge
+  (spec Q-6). The 25 of 25 is the measure of Q-9: natively 15 of 25 on the right.
+- **AC-5**: with `openTabs` (40 tabs) and the list scrolled to 30, `sidebarRects` and `scrollState` before and
+  after `openSiteInfo`, equal within `TOLERANCE` (the earlier "the list fits" excuse is gone: the list is long).
+- **AC-6**: the same for `openBookmark` with `popupGrid` 25 of 25, `reachesPage` true and the rects equal. The
+  scenario runs the placement loop over the placements whose `HAS_BOOKMARK_POPUP` flag is true (left and
+  right) and skips compact, where the native button is 0x0 and no popup opens (Tore, 2026-11-29). The flag is
+  typed per placement, so adding a placement forces the choice; the skipped placement is not an error and
+  not a pass of a check, and `inPlacement` is not called for it in this scenario.
 - **AC-7** (left, right and compact, Q-7): `openTabs(driver)` of `column.ts` (40 tabs), check `box.scrollHeight > box.clientHeight` and
   that setting `scrollTop = 120` reads back 120 (it scrolls) with no popup; closes the tabs after, as the
   other `column.ts` scenarios do.
-- **AC-8** (left, right and compact; the early return that skipped it silently is removed, Q-7): `openTabs`, set `scrollTop = 60` (the address field lives in the scrolling column, and above about 84 px the site-controls button leaves the view and cannot be clicked; Tore accepted this for now, 2026-11-29), `openSiteInfo`, `closePopup`, wait one frame and 300 ms,
-  `scrollTop` is 200 within 1 px. Run it also with the bookmark popup, in the placements with `HAS_BOOKMARK_POPUP` true. This is the scenario that decides
-  whether T6 is needed.
-
+- **AC-8** (left, right and compact; the early return that skipped it silently is removed, Q-7): now a
+  regression check that opening a popup never moves the scroll. `openTabs`, set `scrollTop = 30` (the
+  address field lives in the scrolling column, and above about 84 px the site-controls button leaves the
+  view and cannot be clicked; Tore accepted this, 2026-11-29), `scrollState` before; `openSiteInfo`;
+  `scrollState` while open; `closePopup`, wait one frame and 300 ms; `scrollState` after. `scrollTop`,
+  `scrollLeft` and `scrollbar` equal in the three readings (within 1 px). The same with the bookmark popup in
+  the placements with `HAS_BOOKMARK_POPUP` true. The `scrollbar` reading is what the release used to change
+  (6 px to 0).
+- **AC-24** (left, right and compact; site-info, and bookmark where `HAS_BOOKMARK_POPUP`): `openTabs`,
+  `scrollTop = 30`, open the popup, read the popup rect and the wrapper rect, set `scrollTop` to 35 (a
+  script, then once with a real wheel through the driver if it offers one), wait one frame; the wrapper moved
+  by -5 and the popup by -5 within 1 px (the distance popup to wrapper unchanged), `scrollTop` is 35.
+- **AC-25** (left, right and compact; the same popups): `floatingMarks` before; open; `floatingMarks` shows
+  one attribute and the properties; `closePopup` (Escape); wait for the popup to go and one frame;
+  `floatingMarks` has no attribute and no property, the column `style` attribute equals the one before, and
+  `scrollState` equals the one before.
 - **AC-11**: `site controls button is reachable in the narrow bar` (`site-controls-button-is-reachable-in-the-narrow-bar.live.ts`), in compact: `elementFromPoint` at the centre of the site-controls button returns the button, its rect lies inside the field rect, and the copy-link button has no box (`display: none`).
 - **AC-12**: `tab list scrolls in the compact bar` (`tab-list-scrolls-in-the-compact-bar.live.ts`) runs the bodies of `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact, with `scrollTop = 120` reading back 120 and `scrollHeight > clientHeight`.
 
-AC-9 is `manual`: see T9. It now also asks to hover the compact bar, click site controls and scroll the list
-in compact.
+AC-9 is `manual`: see T9. It asks to hover the compact bar, click site controls and scroll the list in
+compact, and, new with Q-9, to click the web page with a popup open and say whether the popup closes
+(unverified, Q-13), to scroll the list with a popup open and see it follow, and to see that the scrollbar of
+the list does not appear or vanish when a popup opens.
 
 ## Risks
 
-- **The popup shrinks in the zero-width wrapper** (step 1): handled by the `width` note above.
-- **The `#tabs-container` scroll offset is lost** (step 2): the reason for step 3.
+- **The popup shrinks in the zero-width wrapper** (step 1): handled by the `width` note above; with Q-9 the
+  explicit `width` of the floating popup also covers it.
+- **Q-9 not yet proven on the lab as a component**: the measures were taken with a probe that set `fixed`
+  by hand. The component adds the engage order (microtask, before paint), the re-measure and the
+  frame alignment, which T20 checks on the lab. Order of the native `scrollIntoView` against our engage is
+  unverified (edge case 9).
 - **A first click on the bookmark button shows no popup** (spec, "Not verified"): the helper retries once;
   if it is a Vivaldi behavior independent of this spec the scenario message says so and Tore decides.
-- **Taller list while the popup is open**: with `overflow: visible` a list longer than the sidebar
-  spills below the column for the time the popup is open, and `#browser` clips it at the window edge. The
-  scenarios do not assert it; T9 asks Tore to look at it.
-- **Placement preference values** are unverified (T2).
+- **A click on the web page may not close the popup** (Q-13): CDP showed it open; manual check AC-9, not
+  promised.
+- **Compact: compression after close**: with the popup open and the mouse outside, the bar stays expanded
+  (361 px) for at least 1.5 s; the compression after close was not measured, T20 reads it.
+- **Our own style writes**: the attribute watcher on the popup sees the properties the component writes; the
+  signature comparison and the write-only-on-change rule keep it from looping (AC-16, AC-21).
+- **Placement preference values** are measured (T2); RTL is out of scope.
