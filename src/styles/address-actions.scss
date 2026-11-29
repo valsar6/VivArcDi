@@ -66,10 +66,6 @@
   visibility: visible;
 }
 
-#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) {
-  overflow: visible;
-}
-
 #{$root} #{$address-popup}#{$floating-popup} {
   position: fixed;
   top: var(--vivarcdi-popup-top);

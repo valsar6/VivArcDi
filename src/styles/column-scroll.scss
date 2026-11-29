@@ -37,6 +37,6 @@
   }
 }
 
-#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}:not(:has(#{$address-popup})) {
+#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}#{$column-scroll} {
   overflow: hidden auto;
 }
