@@ -28,7 +28,7 @@ that T3 and T4 can run in parallel. T8 is owned by the lead. T9 is last.
   click the site-controls button and look at the popup: if it is narrower than 330 px add the `width` of the
   design to rule 2 and say so in the commit. Done when `make check` passes and the existing scenario `site
   controls opens the site info popup` still passes. Releasable alone.
-- [ ] **T2. Lab measure: right sidebar and compact (Q-2).** On the lab, with Tore's agreement, find the
+- [x] **T2. Lab measure: right sidebar and compact (Q-2).** On the lab, with Tore's agreement, find the
   preference value of `vivaldi.tabs.bar.position` that puts the bar on the right, the marker and bar
   width of compact mode (`CompactBar.run`), and the x ranges of the sidebar and of the bookmark popup in
   each, with `npm run live -- --probe <file>` (a file under the scratchpad, not pasted into DevTools). Fill the

@@ -170,20 +170,70 @@ of T5, and neither `PopupScrollKeeper`, its selector key nor AC-10 are built (AC
 
 ## Placements: left, right, compact (Q-2, AC-9)
 
-The rule is the same on every placement; only the measure changes. Values not yet verified, to be measured
-on the lab by T2 and written in the table below (the implementer fills it; no code comment holds them,
-because `no-line-comments` forbids them and the values belong to the design):
+The rule is the same on every placement; only the measure changes. Values measured on the lab by T2 (Vivaldi 8.3.4191.47, Mac, window 1440x825, `origin/main` 5a3b09a3, fix not
+applied). No code comment holds them, because `no-line-comments` forbids them and the values belong to the
+design.
 
-| Placement | How the lab sets it | Value to record |
+| Placement | How the lab sets it | Value recorded |
 |---|---|---|
-| Left | `vivaldi.tabs.bar.position` = 1 (the spec's measure) | none |
-| Right | the same preference, probably 2 | the value that puts the bar on the right |
-| Compact | the Breaking wave plus a narrow bar (`CompactBar.run` of `tests/live/scenarios/compactBar.ts`, `NARROW_PREF`, `WIDTH_PREF`) | the marker that proves compact mode (the `$compact` selector of `compact-breaking-wave.scss:3`) and the bar width used |
+| Left | `vivaldi.tabs.bar.position` = 1 (the spec's measure) | `#tabs-container` x 41..401 (360) |
+| Right | the same preference | 2 (reads back "right"); `#tabs-container.right`, `body` keeps `tabs-left`, `#main` stays class `left`; x 1080..1440 (360) |
+| Compact | lab profile `Preferences.json`: `vivaldi.tabs.bar.expand_on_hover` true, `vivaldi.tabs.bar.width` 48, `vivaldi.toolbars.tabbar_before` ["Spacer","AddressField"], `tabbar_after` ["FlexibleSpacer","WorkspaceButton","FlexibleSpacer","NewTab"], position 1 | marker `body[data-vivarcdi-wave="breaking-wave"]` plus `.toolbar-tabbar-after`; the tab bar has class `narrow`; the `$compact` selector matches; rendered bar 42 px wide (x 41..83) |
 
-| Placement | Preference or marker | Sidebar x range | Bookmark popup x range |
+| Placement | Sidebar x range | Site-info popup | Bookmark popup |
 |---|---|---|---|
-| Right | to measure | to measure | to measure |
-| Compact | to measure | to measure | to measure |
+| Left | 41..401 (360); `.tab-strip` 47..395 | x 51..381, y -45..302 (330x347) | x 69..425, y 165..730 (356x565) |
+| Right | 1080..1440 (360); `.tab-strip` 1086..1434 | x 925..1255, y -45..302 | x 1026..1382, y 165..730 |
+| Compact | 41..83 (42); `.tab-strip` 47..77 | x 51..381, y -92..255 | none (see finding 1) |
+
+The popups are the same through our button and through the native one. The sidebar rect after a popup
+opens is identical to the rect before, in all three (41,54,360x736 for left). Popup computed style:
+`visibility` visible, `opacity` 1; the popup does not inherit the opacity, only clipping hides it on main.
+
+Address field and buttons:
+
+| Placement | Address field | Native SiteInfoButton wrapper | Native BookmarkButton |
+|---|---|---|---|
+| Left | x47 y134, 348x30 | x51, 0x22 (collapsed) | x322, 22x22 |
+| Right | x1086 y134, 348x30 | x1090, 0x22 | x1361, 22x22 |
+| Compact | x47 y87, 30x30 | x51, 0x22 | 0x0 (hidden) |
+
+Both popups open toward the page in the right layout. The check "beyond the edge" is
+`popup.left < column.left` there: the site-info left edge (925) is 155 px past the sidebar edge 1080, the
+bookmark one (1026) 54 px. On the left, the bookmark popup right edge 425 is 24 px past the sidebar edge
+401; the site-info popup (right edge 381) fits the width but is clipped at the top (y -45).
+
+Clipping ancestors (computed overflow x/y; `contain` is none everywhere):
+
+| Popup | Placement | Chain from the button up |
+|---|---|---|
+| Site-info | Left | `div.button-toolbar.button-addressfield.SiteInfoButton` (hidden/hidden, 0x22) cuts everything; `.toolbar-tabbar-before` (visible, `container-type: inline-size`); `#tabs-container.left` (hidden/auto); `div.inner` (hidden/hidden); `#main.left` (hidden/hidden); `#browser` (clip/clip); `body` (hidden) |
+| Site-info | Right | the same, with `#tabs-container.right` |
+| Site-info | Compact | the same chain, but `.toolbar-tabbar-before` and `#tabs-container` both have `container-type: inline-size` |
+| Bookmark | Left, Right | only `#tabs-container` cuts it |
+| Bookmark | Compact | not applicable |
+
+Hit test at the popup centre on current main: left `input.UrlBar-UrlField`, right
+`div.tabbar-nested-buttons`, compact `webview`; bookmark popup, left: the popup itself.
+
+### Measured findings
+
+1. In compact the native BookmarkButton of the tab-bar address field is 0x0 (the field is 30 px wide), so
+   no bookmark popup opens there. AC-6 for compact is not measurable as written. Open point for Tore.
+2. Compact needs the Breaking wave lists plus an extra `AddressField` in `tabbar_before`: the exact Breaking
+   wave lists (`before: ['Spacer']`) have no address field in the tab bar.
+3. The bookmark button only appears after a real page load (https://example.com/ after file:///); on
+   file:/// the field has no BookmarkButton.
+4. The first bookmark click shows nothing (`aria-expanded` false), the second opens it. A blind retry after
+   1.2 s would close a popup that opened late, so a retry must read `aria-expanded` first.
+
+Notes for T5 and T7:
+
+- T5: do not rely on `#tabs-container`'s `container-type` alone; `contain` stays none, and in compact only
+  `overflow` clips.
+- T7: a probe cannot write preferences; set the placements through the lab profile `Preferences.json`.
+- Not verified: Escape, hover expand of the compact bar, a real mouse click on the bookmark button, the fix
+  itself, a private window.
 
 The live scenarios of AC-4 to AC-8 loop over the placements through one helper (T7), so a failure says
 which placement. In the right sidebar the popup must reach beyond the LEFT edge of the sidebar (towards the
