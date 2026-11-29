@@ -2,7 +2,7 @@ import type { WindowPrefsApi } from '../../modules/settingspage/bridge/WindowPre
 import { WORKSPACE_NAME_PREF } from '../../shared/spaces/WorkspaceNamePref.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
-import { CheckboxRow } from '../widgets/CheckboxRow.js';
+import { SwitchRow } from '../widgets/SwitchRow.js';
 
 export const OPTION_STATUS_ATTRIBUTE = 'data-vivarcdi-status';
 export const OPTION_LABEL = 'Show only the icon of the workspace';
@@ -11,7 +11,7 @@ export const PRIVATE_REASON = 'This option cannot be changed in a private window
 export const UNAVAILABLE_REASON = 'Vivaldi does not offer this preference in this version, so it cannot be changed here.';
 export const SAVE_FAILED_TEXT = 'The preference could not be saved.';
 
-/** The checkbox "Show only the icon of the workspace" of the Tab bar section; checked means `show_name` is `false`. */
+/** The switch "Show only the icon of the workspace" of the Tab bar section; checked means `show_name` is `false`. */
 export class WorkspaceIconOption implements SettingsSection {
   public readonly id = 'tab-bar';
   public readonly title = 'Tab bar';
@@ -41,15 +41,13 @@ export class WorkspaceIconOption implements SettingsSection {
     const known = typeof value === 'boolean';
     const reason = services.priv ? PRIVATE_REASON : known ? '' : UNAVAILABLE_REASON;
     status.textContent = reason;
-    let input: HTMLInputElement | null = null;
-    const row = new CheckboxRow({
+    const toggle = SwitchRow.render(slot, {
       label: OPTION_LABEL,
       explanation: OPTION_EXPLANATION,
       checked: value === false,
       disabled: reason !== '',
-      onChange: (checked: boolean): void => void this.#write(input, status, checked),
+      onChange: (checked: boolean): void => void this.#write(toggle, status, checked),
     });
-    input = row.render(slot);
   }
 
   async #read(services: SettingsServices): Promise<unknown> {
@@ -61,15 +59,13 @@ export class WorkspaceIconOption implements SettingsSection {
     }
   }
 
-  async #write(input: HTMLInputElement | null, status: HTMLElement, checked: boolean): Promise<void> {
+  async #write(toggle: HTMLElement, status: HTMLElement, checked: boolean): Promise<void> {
     try {
       await this.#prefs.set(WORKSPACE_NAME_PREF, !checked);
       status.textContent = '';
     } catch (error) {
       status.textContent = error instanceof Error && error.message !== '' ? error.message : SAVE_FAILED_TEXT;
-      if (input !== null) {
-        input.checked = !checked;
-      }
+      SwitchRow.setChecked(toggle, !checked);
     }
   }
 }

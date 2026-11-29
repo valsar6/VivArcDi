@@ -24,8 +24,8 @@ class FakePrefs implements WindowPrefsApi {
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const servicesOf = (priv = false): SettingsServices => ({ logger: new Logger('test', new SilentSink()), priv }) as unknown as SettingsServices;
-const boxOf = (host: DomNode): DomNode => host.descendants().find((node) => node.tagName === 'INPUT') as DomNode;
-const state = (box: DomNode): { checked: boolean; disabled: boolean } => box as unknown as { checked: boolean; disabled: boolean };
+const boxOf = (host: DomNode): DomNode => host.descendants().find((node) => node.getAttribute('role') === 'switch') as DomNode;
+const state = (box: DomNode): { checked: boolean; disabled: boolean } => ({ checked: box.getAttribute('aria-checked') === 'true', disabled: box.hasAttribute('disabled') });
 
 async function drawn(prefs: WindowPrefsApi, priv = false): Promise<DomNode> {
   const host = new DomNode('div', new DomDocument());
@@ -48,10 +48,8 @@ test('shows the workspace icon option from the current preference', async () => 
 test('writes show_name from the workspace icon checkbox', async () => {
   const prefs = new FakePrefs(true);
   const box = boxOf(await drawn(prefs));
-  state(box).checked = true;
-  box.bubble({ type: 'change', target: box } as unknown as Event);
-  state(box).checked = false;
-  box.bubble({ type: 'change', target: box } as unknown as Event);
+  box.click();
+  box.click();
   await settle();
   assert.deepEqual(prefs.writes, [[WORKSPACE_NAME_PREF, false], [WORKSPACE_NAME_PREF, true]]);
 });
@@ -72,8 +70,7 @@ test('leaves the waves alone when the workspace icon changes', async () => {
   await settle();
   const before = [...calls];
   const box = boxOf(host);
-  state(box).checked = true;
-  box.bubble({ type: 'change', target: box } as unknown as Event);
+  box.click();
   await settle();
   assert.deepEqual(prefs.writes, [[WORKSPACE_NAME_PREF, false]]);
   assert.deepEqual(calls, before);

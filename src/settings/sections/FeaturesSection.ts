@@ -1,4 +1,4 @@
-import { CheckboxRow } from '../widgets/CheckboxRow.js';
+import { SwitchRow } from '../widgets/SwitchRow.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 
@@ -23,7 +23,7 @@ export class FeaturesSection implements SettingsSection {
   #source: FeatureSource;
 
   /**
-   * One checkbox per module of `config.json`; a switch writes only the module's `enabled` choice.
+   * One switch per module of `config.json`; a switch writes only the module's `enabled` choice.
    *
    * @param source The modules to list.
    */
@@ -47,7 +47,7 @@ export class FeaturesSection implements SettingsSection {
   }
 
   #row(host: HTMLElement, feature: FeatureEntry, checked: boolean, services: SettingsServices): void {
-    const input = new CheckboxRow({
+    const toggle = SwitchRow.render(host, {
       label: feature.name,
       explanation: feature.explanation,
       checked,
@@ -55,11 +55,11 @@ export class FeaturesSection implements SettingsSection {
       onChange: (value): void => {
         void this.#save(feature.id, value, services).then((saved) => {
           if (!saved) {
-            input.checked = !value;
+            SwitchRow.setChecked(toggle, !value);
           }
         });
       },
-    }).render(host);
+    });
   }
 
   async #save(id: string, enabled: boolean, services: SettingsServices): Promise<boolean> {

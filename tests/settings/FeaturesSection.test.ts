@@ -12,8 +12,8 @@ const FEATURES: FeatureEntry[] = [
   { id: 'copy-url', name: 'Copy URL', explanation: 'Copies the address with a shortcut', enabled: true },
 ];
 
-const inputs = (host: DomNode): DomNode[] => host.descendants().filter((node) => node.tagName === 'INPUT');
-const checkedOf = (input: DomNode): boolean => (input as unknown as { checked: boolean }).checked;
+const inputs = (host: DomNode): DomNode[] => host.descendants().filter((node) => node.getAttribute('role') === 'switch');
+const checkedOf = (input: DomNode): boolean => input.getAttribute('aria-checked') === 'true';
 
 const draw = async (stored?: unknown): Promise<SectionSetup> => {
   const setup = sectionSetUp();
@@ -39,8 +39,7 @@ test('writes only the enabled option of a module', async () => {
   const setup = await draw({ waves: 'swell', modules: { peek: false } });
   const box = inputs(setup.host)[1];
   assert.ok(box !== undefined);
-  (box as unknown as { checked: boolean }).checked = true;
-  box.bubble({ type: 'change', target: box } as unknown as Event);
+  box.click();
   await settle();
   const saved: unknown = JSON.parse(setup.storage.items.get(SETTINGS_KEY) ?? '{}');
   assert.deepEqual(saved, { waves: 'swell', modules: { peek: false, 'today-archive': true } });
@@ -51,8 +50,7 @@ test('puts the switch back when the save fails', async () => {
   setup.storage.outcome = 'failed';
   const box = inputs(setup.host)[0];
   assert.ok(box !== undefined);
-  (box as unknown as { checked: boolean }).checked = false;
-  box.bubble({ type: 'change', target: box } as unknown as Event);
+  box.click();
   await settle();
   assert.equal(checkedOf(box), true);
 });

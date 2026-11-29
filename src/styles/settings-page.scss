@@ -22,6 +22,9 @@ $spacer-height: 4px;
 $check-size: 20px;
 $check-offset: 6px;
 $swatch-border: 1px;
+$switch-width: 40px;
+$switch-height: 24px;
+$knob-offset: 2px;
 
 *,
 *::before,
@@ -89,22 +92,85 @@ body {
   }
 }
 
-label {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: $gap-small;
-  align-items: baseline;
+.vivarcdi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gap;
   padding: $gap-small 0;
+}
 
-  input {
-    margin: 0;
-    accent-color: $highlight;
-  }
+.vivarcdi-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 
-  small {
-    grid-column: 2;
+  .explanation {
     color: $faded;
     font-size: 12px;
+    font-style: italic;
+  }
+}
+
+.vivarcdi-card-group {
+  padding: 0 $gap;
+  border: $rule solid $border;
+  border-radius: $radius * 1.5;
+  background: $bg-intense;
+}
+
+.vivarcdi-row + .vivarcdi-row {
+  border-top: $rule solid $border;
+}
+
+.vivarcdi-feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: $switch-height;
+  height: $switch-height;
+  border-radius: $radius;
+}
+
+.vivarcdi-switch {
+  position: relative;
+  flex: none;
+  width: $switch-width;
+  height: $switch-height;
+  padding: 0;
+  border: 0;
+  border-radius: $switch-height;
+  background: $soft;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  .knob {
+    position: absolute;
+    top: $knob-offset;
+    left: $knob-offset;
+    width: $switch-height - $knob-offset * 2;
+    height: $switch-height - $knob-offset * 2;
+    border-radius: 50%;
+    background: $bg-intense;
+    box-shadow: 0 1px 2px $soft;
+    transition: transform 0.15s;
+  }
+
+  &[aria-checked='true'] {
+    background: $highlight;
+  }
+
+  &[aria-checked='true'] .knob {
+    transform: translateX($switch-width - $switch-height);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $highlight;
+    outline-offset: 2px;
+  }
+
+  &[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }
 
