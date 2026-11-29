@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), waiting for approval |
+| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29 |
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 
@@ -53,7 +53,7 @@ A constraint found while writing this spec: `#tabs-container` is a scroll contai
 `visible` or `clip`. So `overflow-x: visible` alone cannot work there; releasing it means `overflow:
 visible` on both axes, which stops it being a scroll container while the popup is open. See Q-4.
 
-**Amendment of 2026-11-29 (Q-9), waiting for approval.** The two-step plan below (the release of the
+**Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29.** The two-step plan below (the release of the
 overflow of the sidebar ancestors while a popup is open, "step 2") is replaced by a small script, see
 [Amendment Q-9](#amendment-q-9-the-popup-is-fixed-and-the-scroll-container-is-left-alone). The text that
 follows describes what was measured before it; where it speaks of the release, read it as superseded.
@@ -194,7 +194,7 @@ popup open nothing changes: the tab list keeps its scrolling. In a horizontal ba
 
 ## Amendment Q-9: the popup is fixed and the scroll container is left alone
 
-Amendment of 2026-11-29 (Q-9), waiting for approval. Decision of Tore: opening a popup must NOT change the
+Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29. Decision of Tore: opening a popup must NOT change the
 state of the scroll container; scrollbar, `scrollTop` and widths are independent of the popup state.
 
 ### What changes
@@ -326,26 +326,25 @@ containing block, and the coordinates need the script of Q-9. It is now the chos
   skip of the AC-8 scenario goes.
 - [x] **Q-8.** Superseded draft (compensate the scrollbar with a gutter component): rejected, see the Amendment Q-9;
   it was never part of the approved text.
-- [ ] **Q-9.** Opening a popup must not change the state of the scroll container: is the release of step 2
+- [x] **Q-9.** Opening a popup must not change the state of the scroll container: is the release of step 2
   replaced by a fixed popup moved by a script? Recommendation: yes, as measured above. Amendment of
-  2026-11-29 (Q-9), waiting for approval; decision of Tore of the same day, to be ticked when he approves the
-  text. It removes step 2 (the overflow release, `$popup-clippers`), FR-5 and AC-10 of the earlier text
+  2026-11-29 (Q-9), approved by Tore the same day, with Q-10 to Q-14 as recommended. It removes step 2 (the overflow release, `$popup-clippers`), FR-5 and AC-10 of the earlier text
   (keeper) and the `:not(:has(popup))` of FR-8, supersedes Q-8, and amends NFR-1.
-- [ ] **Q-10.** Should the popup follow its button when the list scrolls, or stay still where it opened?
+- [x] **Q-10.** Should the popup follow its button when the list scrolls, or stay still where it opened?
   Recommendation: follow (FR-9, AC-15, AC-24): a popup that stays while its button moves away looks detached,
   and the realignment costs one rect read per frame; staying still is one line less in the component.
-- [ ] **Q-11.** Where does the component live: `src/modules/addressactions/FloatingPopup.ts` or
+- [x] **Q-11.** Where does the component live: `src/modules/addressactions/FloatingPopup.ts` or
   `src/core/dom/`? Recommendation: in the module. It holds no Vivaldi name (selectors arrive by options), but
   its only user is `AddressActions`, and `tests/structure/ModuleBoundaries.test.ts` ("every core file is used
   by core or by two modules") fails for a core file with one module user. Move it to `core/dom` when a second
   module needs it.
-- [ ] **Q-12.** Private windows: the module runs there (`privateWindows = 'allowed'`) and the component stores
+- [x] **Q-12.** Private windows: the module runs there (`privateWindows = 'allowed'`) and the component stores
   nothing. Recommendation: it runs there too (FR-11 means "do nothing" only when popup, wrapper or column is
   missing); the lab does not exercise a private window.
-- [ ] **Q-13.** A click on the web page may not close the popup (CDP showed it staying open; unknown if real).
+- [x] **Q-13.** A click on the web page may not close the popup (CDP showed it staying open; unknown if real).
   Recommendation: do not fix it here; the manual check AC-9 records what Tore sees, and if the native popup
   closed on that click before this spec, a follow-up task is opened.
-- [ ] **Q-14.** When the list scrolls the button out of the column, the popup follows it and the clamp keeps it
+- [x] **Q-14.** When the list scrolls the button out of the column, the popup follows it and the clamp keeps it
   in the window (FR-10) rather than hiding it. Recommendation: clamp, never hide or close: Vivaldi does not
   close it on scroll either.
 

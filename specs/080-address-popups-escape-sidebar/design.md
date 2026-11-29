@@ -7,7 +7,7 @@
 | Spec | [spec.md](spec.md) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A, step 1 only (Q-1),
-plus the component of Q-9 (amendment of 2026-11-29, waiting for approval): the earlier step 2 (release of
+plus the component of Q-9 (amendment of 2026-11-29, approved by Tore): the earlier step 2 (release of
 the overflow) and step 3 (`PopupScrollKeeper`) are removed. Option B (re-parenting) is not designed here.
 
 ## Approach

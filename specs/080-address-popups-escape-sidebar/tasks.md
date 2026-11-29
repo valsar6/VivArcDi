@@ -6,7 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
-**Amendment of 2026-11-29 (Q-9), waiting for approval.** T15 to T20 below replace the step 2 work: they
+**Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29.** T15 to T20 below replace the step 2 work: they
 remove the overflow release and add the `FloatingPopup` component. T4 and T5 are done but the release they
 built is removed by T19 (their test `popup open releases...` and the rule go); T6 stays "not needed" and
 its keeper is struck from the spec; T7, T10 and T11 keep their text and their branches, and their live runs
