@@ -6,6 +6,7 @@ import { Option } from '../../src/core/boot/options/Option.js';
 import { OptionSchema } from '../../src/core/boot/options/OptionSchema.js';
 import type { OptionValues } from '../../src/core/boot/options/OptionSchema.js';
 import { ModuleRegistry } from '../../src/core/boot/ModuleRegistry.js';
+import type { ModuleOverrides } from '../../src/core/boot/ModuleOverrides.js';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { VivArcDi } from '../../src/core/boot/VivArcDi.js';
 import { ActivationMarker } from '../../src/modules/ActivationMarker.js';
@@ -90,6 +91,7 @@ export interface AppOptions {
   missing?: string[];
   browser?: boolean;
   marker?: typeof Module;
+  overrides?: ModuleOverrides;
 }
 
 function payloadFiles(vivaldiVersion: string, modules: Record<string, ModuleOptions> | undefined, missing: string[]): Record<string, unknown> {
@@ -119,6 +121,7 @@ export function createApp({
   missing = [],
   browser: hasBrowser = true,
   marker = ActivationMarker,
+  overrides,
 }: AppOptions = {}): {
   app: VivArcDi;
   browser: FakeElement;
@@ -136,6 +139,7 @@ export function createApp({
     document: document as unknown as Document,
     storage,
     ...(runtime === undefined ? {} : { runtime }),
+    overrides,
   });
   return { app, browser, document, sink };
 }

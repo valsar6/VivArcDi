@@ -1,0 +1,126 @@
+import { GuardedStorage } from '../core/boot/GuardedStorage.js';
+import { NoticedStorage } from '../core/boot/NoticedStorage.js';
+import { BrowserPrefs } from '../core/browser/BrowserPrefs.js';
+import type { PrefsApi } from '../core/browser/BrowserPrefs.js';
+import { BrowserRuntime } from '../core/browser/BrowserRuntime.js';
+import type { ChromeApi } from '../core/browser/BrowserTabs.js';
+import { PersistentStorage } from '../core/browser/PersistentStorage.js';
+import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
+import { Toast } from '../core/dom/Toast.js';
+import type { Logger } from '../core/support/Logger.js';
+import { ResourceLoader } from '../core/boot/ResourceLoader.js';
+import { TextCopier } from '../shared/clipboard/TextCopier.js';
+import { BridgeCaller } from './BridgeCaller.js';
+import { FeatureCatalog } from './FeatureCatalog.js';
+import { SettingsApp } from './SettingsApp.js';
+import { SettingsChoices } from './SettingsChoices.js';
+import { SettingsRegistry } from './SettingsRegistry.js';
+import { FeaturesSection } from './sections/FeaturesSection.js';
+import { IconSection } from './sections/IconSection.js';
+import { ThemesSection } from './sections/ThemesSection.js';
+import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
+import { StoredDiagnostic } from './StoredDiagnostic.js';
+import type { SettingsServices } from './SettingsServices.js';
+import { WavesSection } from './sections/WavesSection.js';
+import { WavesClient } from './WavesClient.js';
+import { WindowPrefsClient } from './WindowPrefsClient.js';
+import { WorkspaceIconOption } from './sections/WorkspaceIconOption.js';
+
+export const MISSING_TEXT = 'VivArcDi Settings needs chrome.storage and vivaldi.prefs, which this page does not have. See the console.';
+
+/** The globals of the page that the settings depend on. */
+export interface PageGlobals {
+  readonly chrome?: ChromeApi | undefined;
+  readonly vivaldi?: { readonly prefs?: PrefsApi | undefined } | undefined;
+}
+
+export class PageStarter {
+  #globals: PageGlobals;
+  #nav: HTMLElement;
+  #main: HTMLElement;
+  #logger: Logger;
+
+  /**
+   * The composition root of the settings page: tests that Vivaldi's APIs reach this page, builds
+   * the services the sections share and draws the page.
+   *
+   * @param globals `chrome` and `vivaldi` of the page.
+   * @param nav The navigation element of the page.
+   * @param main The content element of the page.
+   * @param logger The page logger.
+   */
+  constructor(globals: PageGlobals, nav: HTMLElement, main: HTMLElement, logger: Logger) {
+    this.#globals = globals;
+    this.#nav = nav;
+    this.#main = main;
+    this.#logger = logger;
+  }
+
+  /**
+   * Draws the sections, or one message when `chrome.storage` or `vivaldi.prefs` is missing.
+   *
+   * @returns Resolves when the page is drawn; never rejects for a missing API.
+   */
+  public async start(): Promise<void> {
+    const { chrome, vivaldi } = this.#globals;
+    if (chrome?.storage?.local === undefined || vivaldi?.prefs === undefined) {
+      this.#logger.error('chrome.storage or vivaldi.prefs is missing in the settings page: the sections are not drawn');
+      this.#message(MISSING_TEXT);
+      return;
+    }
+    const document = this.#main.ownerDocument;
+    const services = await this.#services(chrome, vivaldi.prefs, document);
+    const registry = new SettingsRegistry(this.#logger.child('registry'));
+    this.#register(registry, document);
+    await this.#registerWaves(registry, chrome);
+    new SettingsApp(this.#nav, this.#main, registry, services).start();
+  }
+
+  async #registerWaves(registry: SettingsRegistry, chrome: ChromeApi): Promise<void> {
+    const caller = BridgeCaller.over(chrome.runtime);
+    const client = caller === null ? null : new WavesClient(caller);
+    const option = caller === null ? null : new WorkspaceIconOption(new WindowPrefsClient(caller));
+    if (client !== null && (await client.available().catch(() => false))) {
+      registry.register(new WavesSection(client, option));
+    } else if (option !== null) {
+      registry.register(option);
+    }
+  }
+
+  #register(registry: SettingsRegistry, document: Document): void {
+    const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
+    const payload = new ResourceLoader(new URL('../', document.baseURI));
+    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new IconSection(copier), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
+  }
+
+  async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {
+    const notices = new Notices(new Toast({ document, parent: document.body, durationMs: NOTICE_MS }));
+    const noticed = new NoticedStorage(await PersistentStorage.open(document, chrome, this.#logger.child('storage')), notices);
+    noticed.announce();
+    const storage = new GuardedStorage(noticed, notices, this.#logger.child('storage'));
+    const priv = await this.#isPrivate(new BrowserRuntime(chrome));
+    return {
+      choices: new SettingsChoices(storage, priv),
+      prefs: new BrowserPrefs(prefs),
+      diagnostic: new StoredDiagnostic(storage),
+      priv,
+      logger: this.#logger,
+    };
+  }
+
+  async #isPrivate(runtime: BrowserRuntime): Promise<boolean> {
+    try {
+      return await runtime.isPrivateWindow();
+    } catch (error) {
+      this.#logger.warn('Cannot tell if this is a private window, treating it as a normal window', error);
+      return false;
+    }
+  }
+
+  #message(text: string): void {
+    const note = this.#main.ownerDocument.createElement('p');
+    note.textContent = text;
+    this.#nav.replaceChildren();
+    this.#main.replaceChildren(note);
+  }
+}

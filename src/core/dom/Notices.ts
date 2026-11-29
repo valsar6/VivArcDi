@@ -23,9 +23,10 @@ export class Notices {
    *
    * @param text The message.
    * @param kind The icon of the message: `ok` by default.
+   * @param onClick What a click on the notice does, once; without it the notice ignores the pointer.
    */
-  public show(text: string, kind: ToastKind = 'ok'): void {
-    this.#toast.show(text, kind);
+  public show(text: string, kind: ToastKind = 'ok', onClick?: () => void): void {
+    this.#toast.show(text, kind, onClick);
   }
 
   /**

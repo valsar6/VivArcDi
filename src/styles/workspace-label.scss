@@ -1,0 +1,8 @@
+@use 'tokens' as *;
+
+$label-hidden: 'body[data-vivarcdi-workspace-name="hidden"]';
+$workspace-button-label: 'button[data-name="WorkspaceButton"] #{$workspace-label}';
+
+#{$label-hidden} #{$workspace-button-label} {
+  display: none;
+}

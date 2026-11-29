@@ -8,7 +8,7 @@ import { BrowserSearch } from '../browser/BrowserSearch.js';
 import type { BrowserTabs } from '../browser/BrowserTabs.js';
 import { BrowserWindows } from '../browser/BrowserWindows.js';
 import type { Logger } from '../support/Logger.js';
-import type { ModuleOutcome } from './BootReport.js';
+import type { BootReport, ModuleOutcome } from './BootReport.js';
 import type { EnabledModule } from './ModuleRegistry.js';
 import type { PayloadSource } from './ResourceLoader.js';
 import type { StartServices } from './WindowServices.js';
@@ -75,6 +75,26 @@ export class ModuleStarter {
   constructor(services: ModuleServices, logger: Logger) {
     this.#services = services;
     this.#logger = logger;
+  }
+
+  /**
+   * Starts the modules in order, records how each ended and keeps going after a failure.
+   *
+   * @param entries The modules to start.
+   * @param start The services of this window and the checked settings.
+   * @param report Receives the outcome of each module.
+   * @returns The modules that started.
+   */
+  public async startAll(entries: readonly EnabledModule[], start: StartServices, report: Pick<BootReport, 'record'>): Promise<EnabledModule[]> {
+    const started: EnabledModule[] = [];
+    for (const entry of entries) {
+      const outcome = await this.start(entry, start);
+      report.record(entry.id, outcome);
+      if (outcome === 'started') {
+        started.push(entry);
+      }
+    }
+    return started;
   }
 
   /**

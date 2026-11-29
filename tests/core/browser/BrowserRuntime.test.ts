@@ -31,3 +31,34 @@ test('rejects when the window cannot be read', async () => {
   await assert.rejects(new BrowserRuntime(undefined).isPrivateWindow(), /not available/);
   await assert.rejects(runtimeWith((callback) => callback({})).currentWindowId(), /no id/);
 });
+
+test('browser runtime listens to connections and to replies', () => {
+  const connects: Array<(port: unknown) => void> = [];
+  const messages: Array<(message: unknown, sender: unknown, reply: (value: unknown) => void) => boolean | void> = [];
+  const chromeApi = {
+    runtime: {
+      onMessage: { addListener: (l: never): void => void messages.push(l), removeListener: (l: unknown): void => void messages.splice(messages.indexOf(l as never), 1) },
+      onConnect: { addListener: (l: never): void => void connects.push(l), removeListener: (l: unknown): void => void connects.splice(connects.indexOf(l as never), 1) },
+    },
+  } as unknown as ChromeApi;
+  const runtime = new BrowserRuntime(chromeApi);
+  assert.equal(runtime.connectionsAvailable, true);
+  const received: unknown[] = [];
+  const stopConnect = runtime.onConnect((port) => void received.push(port));
+  connects[0]?.('port');
+  assert.deepEqual(received, ['port']);
+  stopConnect();
+  assert.equal(connects.length, 0);
+  const replies: unknown[] = [];
+  const stopMessage = runtime.onRequest((message, _sender, reply) => (reply(message), true));
+  assert.equal(messages[0]?.('hello', {}, (value) => void replies.push(value)), true);
+  assert.deepEqual(replies, ['hello']);
+  stopMessage();
+  assert.equal(messages.length, 0);
+});
+
+test('browser runtime refuses connections where chrome has none', () => {
+  const runtime = new BrowserRuntime(undefined);
+  assert.equal(runtime.connectionsAvailable, false);
+  assert.throws(() => runtime.onConnect(() => undefined), /onConnect is not available/);
+});

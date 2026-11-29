@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pageTabs } from '../../scripts/live/cdp/PageTabs.js';
+import type { CdpConnection } from '../../scripts/live/cdp/CdpConnection.js';
+import { Driver } from '../../scripts/live/Driver.js';
+import { fakeCdp } from './fakes.js';
+import type { FakeSocket } from './fakes.js';
+
+const SETTINGS = '/vivarcdi/settings/settings.html';
+
+const keyEvents = (socket: FakeSocket): Array<Record<string, unknown>> =>
+  socket.sent.filter(({ method }) => method === 'Input.dispatchKeyEvent').map(({ params }) => params);
+
+test('press sends the code Comma for a comma', async () => {
+  const { cdp, socket } = fakeCdp();
+
+  await new Driver(cdp, {}).press(',', ['Meta', 'Alt']);
+
+  assert.deepEqual(keyEvents(socket).map(({ type, key, code, modifiers }) => [type, key, code, modifiers]), [
+    ['keyDown', ',', 'Comma', 5],
+    ['keyUp', ',', 'Comma', 5],
+  ]);
+});
+
+test('press sends the code of other punctuation and keeps letters as KeyX', async () => {
+  const { cdp, socket } = fakeCdp();
+  const driver = new Driver(cdp, {});
+
+  for (const key of ['.', ';', '/', '[', ']', 't', 'Enter']) {
+    await driver.press(key);
+  }
+
+  const codes = keyEvents(socket).filter(({ type }) => type === 'keyDown').map(({ code }) => code);
+  assert.deepEqual(codes, ['Period', 'Semicolon', 'Slash', 'BracketLeft', 'BracketRight', 'KeyT', 'Enter']);
+});
+
+test('evaluateInTab runs the expression in the tab and not in the window', async () => {
+  const window = fakeCdp();
+  const tab = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: 7 } } : {}));
+  const driver = new Driver(window.cdp, {}, { connect: async (): Promise<CdpConnection> => tab.cdp });
+
+  const value = await driver.evaluateInTab<number>(SETTINGS, '3 + 4');
+
+  assert.equal(value, 7);
+  assert.deepEqual(tab.socket.sent.map(({ method, params }) => [method, params['expression']]), [['Runtime.evaluate', '3 + 4']]);
+  assert.deepEqual(window.socket.sent, []);
+  assert.equal(tab.socket.closed, true);
+});
+
+test('evaluateInTab throws what the page throws and says when there is no tab', async () => {
+  const thrower = fakeCdp(() => ({ exceptionDetails: { exception: { description: 'Error: boom' } } }));
+  const driver = new Driver(fakeCdp().cdp, {}, { connect: async (): Promise<CdpConnection> => thrower.cdp });
+  await assert.rejects(driver.evaluateInTab(SETTINGS, 'x'), /boom/);
+  assert.equal(thrower.socket.closed, true);
+
+  const lonely = new Driver(fakeCdp().cdp, {}, { connect: async (suffix): Promise<CdpConnection> => Promise.reject(new Error(`No tab ends in ${suffix}`)) });
+  await assert.rejects(lonely.evaluateInTab(SETTINGS, 'x'), /No tab ends in \/vivarcdi\/settings\/settings.html/);
+  await assert.rejects(new Driver(fakeCdp().cdp, {}).evaluateInTab(SETTINGS, 'x'), /No tab targets/);
+});
+
+test('clickInTab presses the centre of the element inside the tab', async () => {
+  const tab = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+  const driver = new Driver(fakeCdp().cdp, {}, { connect: async (): Promise<CdpConnection> => tab.cdp });
+
+  await driver.clickInTab(SETTINGS, '.card');
+
+  const mouse = tab.socket.sent.filter(({ method }) => method === 'Input.dispatchMouseEvent').map(({ params }) => [params['type'], params['x'], params['y']]);
+  assert.deepEqual(mouse, [['mouseMoved', 10, 20], ['mousePressed', 10, 20], ['mouseReleased', 10, 20]]);
+  assert.equal(tab.socket.closed, true);
+});
+
+test('the tab lookup picks the page that ends in the address and says what it saw otherwise', async () => {
+  const targets = [
+    { type: 'page', url: 'chrome-extension://id/window.html', webSocketDebuggerUrl: 'ws://window' },
+    { type: 'page', url: `chrome-extension://id${SETTINGS}`, webSocketDebuggerUrl: 'ws://settings' },
+  ];
+  const opened: string[] = [];
+  const open = async (url: string): Promise<CdpConnection> => {
+    opened.push(url);
+    return fakeCdp().cdp;
+  };
+
+  await pageTabs('http://127.0.0.1:1', async (): Promise<typeof targets> => targets, open).connect(SETTINGS);
+
+  assert.deepEqual(opened, ['ws://settings']);
+  await assert.rejects(pageTabs('http://127.0.0.1:1', async (): Promise<typeof targets> => targets.slice(0, 1), open).connect(SETTINGS), /window.html/);
+});

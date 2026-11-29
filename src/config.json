@@ -20,6 +20,7 @@
     "styles/column-scroll.css",
     "styles/inline-editor.css",
     "styles/compact-breaking-wave.css",
+    "styles/workspace-label.css",
     "styles/address-actions.css"
   ],
   "modules": {
@@ -118,6 +119,13 @@
     "toolbar-waves": {
       "enabled": true,
       "wave": "none"
+    },
+    "workspace-label": {
+      "enabled": true
+    },
+    "settings-page": {
+      "enabled": true,
+      "shortcut": "Mod+Alt+,"
     },
     "workspace-sync": {
       "enabled": true,

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import * as sass from 'sass';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.VIVARCDI_BUILD_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE_FOLDER = 'page';
 
 class SourceTree {
@@ -145,12 +145,14 @@ class StyleBuilder {
   }
 }
 
+const ASSET_EXTENSIONS = ['.json', '.html', '.png', '.svg'];
+
 class AssetCopier {
   #sourceDir;
   #outputDir;
 
   /**
-   * Copies the static files of the payload, such as `config.json` and the selector catalogs.
+   * Copies the static files of the payload, such as `config.json`, the selector catalogs and the settings page.
    *
    * @param {string} sourceDir Folder with the static files.
    * @param {string} outputDir Folder that receives the copies.
@@ -164,7 +166,7 @@ class AssetCopier {
    * @returns {Promise<void>}
    */
   async run() {
-    const assets = await new SourceTree(this.#sourceDir).files((path) => path.endsWith('.json'));
+    const assets = await new SourceTree(this.#sourceDir).files((path) => ASSET_EXTENSIONS.some((extension) => path.endsWith(extension)));
     for (const asset of assets) {
       const target = join(this.#outputDir, asset);
       await mkdir(dirname(target), { recursive: true });
