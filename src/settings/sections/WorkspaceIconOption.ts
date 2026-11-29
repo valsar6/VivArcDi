@@ -4,9 +4,9 @@ import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 import { CommandRunner } from '../commands/CommandRunner.js';
 import { SAVE_FAILED_TEXT, WriteWindowPrefCommand } from '../commands/WriteWindowPrefCommand.js';
+import { SettingsCard } from '../widgets/SettingsCard.js';
 import { SwitchRow } from '../widgets/SwitchRow.js';
 
-export const OPTION_STATUS_ATTRIBUTE = 'data-vivarcdi-status';
 export const OPTION_LABEL = 'Show only the icon of the workspace';
 export const OPTION_EXPLANATION = 'The workspace button shows its icon and hides its name, whatever the tab bar position.';
 export const PRIVATE_REASON = 'This option cannot be changed in a private window.';
@@ -31,25 +31,23 @@ export class WorkspaceIconOption implements SettingsSection {
    * @param services What the section may use.
    */
   public render(host: HTMLElement, services: SettingsServices): void {
-    const status = host.ownerDocument.createElement('p');
-    status.setAttribute(OPTION_STATUS_ATTRIBUTE, '');
-    const slot = host.ownerDocument.createElement('div');
-    host.append(slot, status);
-    void this.#draw(slot, status, services).catch((error: unknown) => services.logger.error('the workspace icon option cannot be drawn', error));
+    void this.#draw(host, services).catch((error: unknown) => services.logger.error('the workspace icon option cannot be drawn', error));
   }
 
-  async #draw(slot: HTMLElement, status: HTMLElement, services: SettingsServices): Promise<void> {
+  async #draw(host: HTMLElement, services: SettingsServices): Promise<void> {
     const value = await this.#read(services);
     const known = typeof value === 'boolean';
     const reason = services.priv ? PRIVATE_REASON : known ? '' : UNAVAILABLE_REASON;
-    status.textContent = reason;
-    const toggle = SwitchRow.render(slot, {
+    const staging = host.ownerDocument.createElement('div');
+    const toggle = SwitchRow.render(staging, {
       label: OPTION_LABEL,
       explanation: OPTION_EXPLANATION,
       checked: value === false,
       disabled: reason !== '',
-      onChange: (checked: boolean): void => void this.#write(toggle, status, checked, services),
+      ...(reason === '' ? {} : { reason }),
+      onChange: (checked: boolean): void => void this.#write(toggle, checked, services),
     });
+    SettingsCard.render(host, [toggle.parentElement as HTMLElement]);
   }
 
   async #read(services: SettingsServices): Promise<unknown> {
@@ -61,9 +59,9 @@ export class WorkspaceIconOption implements SettingsSection {
     }
   }
 
-  async #write(toggle: HTMLElement, status: HTMLElement, checked: boolean, services: SettingsServices): Promise<void> {
+  async #write(toggle: HTMLElement, checked: boolean, services: SettingsServices): Promise<void> {
     const command = new WriteWindowPrefCommand(this.#prefs, WORKSPACE_NAME_PREF, !checked);
-    const view = { show: (message: string): void => void (status.textContent = message), restore: (): void => SwitchRow.setChecked(toggle, !checked) };
+    const view = { show: (message: string): void => SwitchRow.setNote(toggle, message), restore: (): void => SwitchRow.setChecked(toggle, !checked) };
     await new CommandRunner(services.logger).run(command, view);
   }
 }

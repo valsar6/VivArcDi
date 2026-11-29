@@ -6,7 +6,7 @@ import { SilentSink } from '../loader/fakes.js';
 import { BridgeCallError } from '../../src/settings/BridgeCaller.js';
 import { WavesSection } from '../../src/settings/sections/WavesSection.js';
 import { WORKSPACE_NAME_PREF } from '../../src/shared/spaces/WorkspaceNamePref.js';
-import { WorkspaceIconOption } from '../../src/settings/sections/WorkspaceIconOption.js';
+import { UNAVAILABLE_REASON, WorkspaceIconOption } from '../../src/settings/sections/WorkspaceIconOption.js';
 import type { SettingsServices } from '../../src/settings/SettingsServices.js';
 import type { WindowPrefsApi } from '../../src/modules/settingspage/bridge/WindowPrefsProtocol.js';
 import type { WavesApi } from '../../src/modules/settingspage/bridge/WavesProtocol.js';
@@ -84,5 +84,8 @@ test('disables the workspace icon option when preferences cannot be set', async 
   refused.failure = new BridgeCallError('unavailable', 'no answer from the window');
   assert.equal(state(boxOf(await drawn(refused))).disabled, true);
   assert.equal(state(boxOf(await drawn(new FakePrefs(false), true))).disabled, true);
-  assert.ok(missing.descendants().some((node) => node.hasAttribute('data-vivarcdi-status') && node.textContent !== ''));
+  const lines = missing.descendants().filter((node) => node.hasAttribute('data-vivarcdi-explanation'));
+  assert.equal(lines.length, 1, 'the reason shares the line of the explanation');
+  assert.equal(lines[0]?.textContent, UNAVAILABLE_REASON);
+  assert.equal(missing.descendants().filter((node) => node.hasAttribute('data-vivarcdi-status')).length, 0, 'no second paragraph says it again');
 });
