@@ -56,8 +56,12 @@
   flex: none;
   width: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   margin: 0;
   padding: 0;
-  opacity: 0;
+  visibility: hidden;
+}
+
+#{$root} #{$address-site-info} .button-popup {
+  visibility: visible;
 }

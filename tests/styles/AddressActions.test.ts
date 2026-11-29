@@ -24,12 +24,16 @@ test('address actions rules all start from the root', () => {
   list.forEach(({ selector }) => assert.ok(selector.startsWith(ROOT), selector));
 });
 
-test('address actions collapse the native icon without display none', () => {
-  const collapse = rules().find(({ selector }) => selector.includes(NATIVE_ICON));
+test('address actions collapse the native icon and keep its popup visible', () => {
+  const collapse = rules().find(({ selector }) => selector.endsWith(NATIVE_ICON));
   assert.ok(collapse, 'the native icon has a rule');
   assert.match(collapse.body, /width: 0/);
-  assert.match(collapse.body, /overflow: hidden/);
-  assert.match(collapse.body, /opacity: 0/);
+  assert.match(collapse.body, /visibility: hidden/);
+  assert.equal(/overflow: hidden/.test(collapse.body), false);
+  assert.equal(/opacity/.test(collapse.body), false);
+  const popup = rules().find(({ selector }) => selector.endsWith(`${NATIVE_ICON} .button-popup`));
+  assert.ok(popup, 'the popup has a rule');
+  assert.match(popup.body, /visibility: visible/);
   rules().forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
 });
 
