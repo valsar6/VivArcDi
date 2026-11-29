@@ -16,6 +16,7 @@ import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
 import { FeaturesSection } from './sections/FeaturesSection.js';
+import { IconSection } from './sections/IconSection.js';
 import { ThemesSection } from './sections/ThemesSection.js';
 import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
 import { StoredDiagnostic } from './StoredDiagnostic.js';
@@ -89,7 +90,7 @@ export class PageStarter {
   #register(registry: SettingsRegistry, document: Document): void {
     const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
     const payload = new ResourceLoader(new URL('../', document.baseURI));
-    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
+    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new IconSection(copier), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
   }
 
   async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {

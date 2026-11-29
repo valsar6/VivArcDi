@@ -145,6 +145,8 @@ class StyleBuilder {
   }
 }
 
+const ASSET_EXTENSIONS = ['.json', '.html', '.png', '.svg'];
+
 class AssetCopier {
   #sourceDir;
   #outputDir;
@@ -164,7 +166,7 @@ class AssetCopier {
    * @returns {Promise<void>}
    */
   async run() {
-    const assets = await new SourceTree(this.#sourceDir).files((path) => path.endsWith('.json') || path.endsWith('.html'));
+    const assets = await new SourceTree(this.#sourceDir).files((path) => ASSET_EXTENSIONS.some((extension) => path.endsWith(extension)));
     for (const asset of assets) {
       const target = join(this.#outputDir, asset);
       await mkdir(dirname(target), { recursive: true });

@@ -327,3 +327,15 @@ pre {
   margin-left: $gap;
   color: $highlight;
 }
+
+/* Icon section (T22) */
+[data-vivarcdi-card-preview] img {
+  display: block;
+  max-width: 100%;
+  max-height: 64px;
+  margin: 0 auto;
+}
+
+#settings-main button[data-vivarcdi-copy] {
+  margin-bottom: $gap-small;
+}
