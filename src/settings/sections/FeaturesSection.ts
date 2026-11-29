@@ -1,8 +1,14 @@
 import { CommandRunner } from '../commands/CommandRunner.js';
 import { ToggleModuleCommand } from '../commands/ToggleModuleCommand.js';
+import { GROUP_IDS, GROUP_STYLES, groupOf } from '../FeatureGroups.js';
+import type { GroupId } from '../FeatureGroups.js';
+import { FeatureIcon } from '../widgets/FeatureIcon.js';
+import { SettingsCard } from '../widgets/SettingsCard.js';
 import { SwitchRow } from '../widgets/SwitchRow.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
+
+export const GROUP_TITLE_ATTRIBUTE = 'data-vivarcdi-group-title';
 
 /** One module of `config.json` as the page shows it. */
 export interface FeatureEntry {
@@ -43,22 +49,36 @@ export class FeaturesSection implements SettingsSection {
 
   async #draw(host: HTMLElement, services: SettingsServices): Promise<void> {
     const [features, choices] = await Promise.all([this.#source.read(), services.choices.read()]);
-    for (const feature of features) {
-      this.#row(host, feature, choices.modules[feature.id] ?? feature.enabled, services);
+    for (const group of GROUP_IDS) {
+      const members = features.filter((feature) => groupOf(feature.id) === group);
+      if (members.length > 0) {
+        this.#card(host, group, members.map((feature) => this.#row(host, feature, choices.modules[feature.id] ?? feature.enabled, services)));
+      }
     }
   }
 
-  #row(host: HTMLElement, feature: FeatureEntry, checked: boolean, services: SettingsServices): void {
-    const toggle = SwitchRow.render(host, {
+  #card(host: HTMLElement, group: GroupId, rows: HTMLElement[]): void {
+    const title = host.ownerDocument.createElement('span');
+    title.setAttribute(GROUP_TITLE_ATTRIBUTE, '');
+    title.textContent = GROUP_STYLES[group].name;
+    host.append(title);
+    SettingsCard.render(host, rows);
+  }
+
+  #row(host: HTMLElement, feature: FeatureEntry, checked: boolean, services: SettingsServices): HTMLElement {
+    const staging = host.ownerDocument.createElement('div');
+    const toggle = SwitchRow.render(staging, {
       label: feature.name,
       explanation: feature.explanation,
       checked,
       disabled: services.priv,
+      icon: FeatureIcon.render(staging, groupOf(feature.id)),
       onChange: (value): void => {
         const command = new ToggleModuleCommand(services.choices, feature.id, value);
         const view = { show: (): void => undefined, restore: (): void => SwitchRow.setChecked(toggle, !value) };
         void new CommandRunner(services.logger).run(command, view);
       },
     });
+    return toggle.parentElement as HTMLElement;
   }
 }
