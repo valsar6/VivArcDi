@@ -1,6 +1,9 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
 import { SETTLE_MS, TOLERANCE } from './column.js';
+import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
+import type { ToolbarLists } from './toolbar.js';
 
 export type Placement = 'left' | 'right' | 'compact';
 
@@ -17,7 +20,7 @@ export interface Sidebar {
   bar: Rect;
 }
 
-export const PLACEMENTS: Placement[] = ['left'];
+export const PLACEMENTS: Placement[] = ['left', 'right', 'compact'];
 export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, compact: false };
 export const ANY_POPUP = `${TAB_BAR_FIELD} .button-popup`;
 export const BOOKMARK_BUTTON = `${TAB_BAR_FIELD} .BookmarkButton .BookmarkButton-Button button`;
@@ -28,6 +31,12 @@ const LATE_POPUP_MS = 1500;
 const BOOKMARK_PAGE = 'https://example.com/';
 const FRAME_MS = 50;
 const LOAD_WAIT_MS = 10_000;
+const POSITION_PREF = 'vivaldi.tabs.bar.position';
+const POSITION_LEFT = 'left';
+const POSITION_RIGHT = 'right';
+const COMPACT_WIDTH = 48;
+const COMPACT_WAVE = 'breaking-wave';
+const COMPACT_LISTS: ToolbarLists = { before: ['Spacer', 'AddressField'], after: BREAKING_WAVE.after };
 
 const NATIVE_CLICK = (css: string): string => `(() => {
   const button = document.querySelector(${JSON.stringify(css)});
@@ -136,14 +145,25 @@ async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
 }
 
 /**
- * Opens the site info popup with a click on the site-controls button of ours.
+ * Opens the site info popup with a click on the site-controls button of ours; when something else covers
+ * that button (the compact bar crops the address field) it sends the pointer sequence to the native button.
  *
  * @param driver The lab driver.
  * @throws {Error} When no popup appears.
  */
 export async function openSiteInfo(driver: Driver): Promise<void> {
   await waitForButtons(driver, 'the site controls button cannot be clicked');
-  await driver.click(`${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`);
+  const ours = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
+  const reachable = await driver.evaluate<boolean>(`(() => {
+    const box = document.querySelector(${JSON.stringify(ours)}).getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return hit !== null && hit.closest(${JSON.stringify(SITE_BUTTON)}) !== null;
+  })()`);
+  if (reachable) {
+    await driver.click(ours);
+  } else {
+    await driver.evaluate(NATIVE_CLICK(`${TAB_BAR_FIELD} .SiteInfoButton button`));
+  }
   if (!(await waitForPopup(driver, `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`))) {
     const expanded = await driver.evaluate<string | null>(`document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} .SiteInfoButton button`)})?.getAttribute('aria-expanded') ?? null`);
     throw new Error(`the site info popup did not open after a click on the site controls button; aria-expanded of the native button is ${JSON.stringify(expanded)}`);
@@ -232,9 +252,34 @@ export async function settle(driver: Driver): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS / 5));
 }
 
+async function applyPosition(driver: Driver, position: string): Promise<void> {
+  await setPref(driver, POSITION_PREF, position);
+  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)})`);
+}
+
+async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const toolbars = new Toolbars(driver);
+  const narrow = await getPref<boolean>(driver, NARROW_PREF);
+  const width = await getPref<number>(driver, WIDTH_PREF);
+  try {
+    await toolbars.choose(COMPACT_WAVE);
+    await toolbars.write(COMPACT_LISTS);
+    await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(COMPACT_WAVE)}`);
+    await setPref(driver, NARROW_PREF, true);
+    await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
+    await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
+    await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
+    await check();
+  } finally {
+    await setPref(driver, NARROW_PREF, narrow);
+    await setPref(driver, WIDTH_PREF, width);
+  }
+}
+
 /**
- * Runs a check in a sidebar placement. Until the placements are measured it runs the check on the left
- * sidebar whatever the placement, and puts the placement in every error.
+ * Runs a check in a sidebar placement and puts the preferences back: the tab bar on the left, on the
+ * right, or the compact Breaking wave in a bar 48 px wide that opens on hover. The placement is in every
+ * error.
  *
  * @param driver The lab driver.
  * @param placement Where the sidebar is.
@@ -242,10 +287,17 @@ export async function settle(driver: Driver): Promise<void> {
  * @throws {Error} With the placement in front of the message.
  */
 export async function inPlacement(driver: Driver, placement: Placement, check: () => Promise<void>): Promise<void> {
-  void driver;
+  const original = await getPref<string>(driver, POSITION_PREF);
   try {
-    await check();
+    if (placement === 'right') {
+      await applyPosition(driver, POSITION_RIGHT);
+    } else {
+      await applyPosition(driver, POSITION_LEFT);
+    }
+    await (placement === 'compact' ? inCompact(driver, check) : check());
   } catch (error) {
     throw new Error(`[${placement}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  } finally {
+    await setPref(driver, POSITION_PREF, original);
   }
 }

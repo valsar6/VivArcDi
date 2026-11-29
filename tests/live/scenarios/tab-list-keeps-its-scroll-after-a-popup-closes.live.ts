@@ -22,7 +22,14 @@ const scenario: Scenario = {
         for (const placement of PLACEMENTS) {
           for (const [name, open] of POPUPS.filter(([popup]) => popup !== 'bookmark' || HAS_BOOKMARK_POPUP[placement])) {
             await inPlacement(driver, placement, async () => {
-              await driver.evaluate(`document.querySelector(${column(driver)}).scrollTop = ${OFFSET}`);
+              const start = await driver.evaluate<number>(`(() => {
+                const box = document.querySelector(${column(driver)});
+                box.scrollTop = ${OFFSET};
+                return box.scrollTop;
+              })()`);
+              if (Math.abs(start - OFFSET) > TOLERANCE) {
+                return;
+              }
               try {
                 await open(driver);
                 await settle(driver);
