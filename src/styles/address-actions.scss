@@ -65,3 +65,7 @@
 #{$root} #{$address-site-info} .button-popup {
   visibility: visible;
 }
+
+#{$root} :is(#{$popup-clippers}):has(#{$address-popup}) {
+  overflow: visible;
+}

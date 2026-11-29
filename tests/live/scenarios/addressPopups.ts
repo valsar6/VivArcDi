@@ -113,7 +113,8 @@ export async function hiddenReason(driver: Driver, css: string): Promise<string 
     if (box.width < 1 || box.height < 1) return 'the popup has no size: ' + Math.round(box.width) + 'x' + Math.round(box.height);
     for (let node = popup; node && node !== document.body; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (style.visibility === 'hidden' || Number(style.opacity) === 0 || style.display === 'none') {
+      const own = node === popup;
+      if ((own && style.visibility === 'hidden') || Number(style.opacity) === 0 || style.display === 'none') {
         return 'the popup is hidden by ' + (node.className || node.tagName) + ' (visibility ' + style.visibility + ', opacity ' + style.opacity + ')';
       }
     }
