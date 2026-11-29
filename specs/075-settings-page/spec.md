@@ -364,6 +364,8 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
 - [x] **Q-11. The groups and colors of the features.** *Recommendation:* the groups of the design
   table (sidebar, address bar, tabs, workspaces, pages, system), one palette entry each, one neutral
   entry; Tore adjusts colors by eye in T21, like the stylesheet in T6.
+- [x] **Q-12. DOM marks: classes or `data-vivarcdi-*` attributes.** Answered by Tore on 2026-11-29: attributes,
+  as the code-style rule asks; see the design.
 
 ## References
 

@@ -547,7 +547,7 @@ purpose.
 
 ### Open question of the amendment
 
-- [ ] **Q-12. DOM marks: classes or `data-vivarcdi-*` attributes.** The design and T20 mark the page's
+- [x] **Q-12. DOM marks: classes or `data-vivarcdi-*` attributes.** The design and T20 mark the page's
   elements with classes (`vivarcdi-row`, `vivarcdi-switch`, `vivarcdi-card-group`,
   `vivarcdi-feature-icon`, `knob`, `label`, `explanation`), while the code-style rule says "DOM marks:
   `data-vivarcdi-*` attributes, never classes". The rule is written for Vivaldi's window, where Vivaldi
@@ -555,3 +555,5 @@ purpose.
   *Recommendation:* follow the rule (attributes) in T21, and rename the T20 marks and their SCSS
   selectors in the same task, so the code has one convention and AC-38 reads one kind of selector;
   until Tore answers, T20 and T20b keep the classes. *Open (Tore).*
+
+*Answer (Tore, 2026-11-29):* attributes, `data-vivarcdi-*`. T21 replaces the classes of T20 and writes the new rules on attributes.
