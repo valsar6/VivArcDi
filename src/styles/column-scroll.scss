@@ -36,3 +36,7 @@
     background-color: color-mix(in srgb, var(--vivarcdi-ink) #{$scrollbar-thumb}, transparent);
   }
 }
+
+#{$root} #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container#{$column-scroll}:not(:has(#{$address-popup})) {
+  overflow: hidden auto;
+}
