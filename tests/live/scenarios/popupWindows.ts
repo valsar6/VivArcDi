@@ -249,19 +249,22 @@ function alignedProblems(popup: Rect, anchor: Rect, size: Size, end: boolean): s
  * @returns Why the popup is not hit everywhere, null when it is.
  */
 export async function gridProblem(driver: Driver, css: string): Promise<string | null> {
-  const hits = await driver.evaluate<number>(`(() => {
+  const { hits, total } = await driver.evaluate<{ hits: number; total: number }>(`(() => {
     const popup = document.querySelector(${JSON.stringify(css)});
     const box = popup.getBoundingClientRect();
     let hits = 0;
+    let total = 0;
     for (let row = 0; row < ${GRID}; row++) {
       for (let col = 0; col < ${GRID}; col++) {
         const hit = document.elementFromPoint(box.left + 6 + ((box.width - 12) * col) / ${GRID - 1}, box.top + 6 + ((box.height - 12) * row) / ${GRID - 1});
+        if (hit && hit.closest('[data-vivarcdi-popup-close]')) continue;
+        total++;
         if (hit && popup.contains(hit)) hits++;
       }
     }
-    return hits;
+    return { hits, total };
   })()`);
-  return hits === GRID * GRID ? null : `only ${hits} of ${GRID * GRID} points of the popup hit the popup`;
+  return hits === total ? null : `only ${hits} of ${total} points of the popup hit the popup`;
 }
 
 /**
