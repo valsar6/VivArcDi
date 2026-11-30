@@ -135,3 +135,14 @@ test('popup window animates opacity and transform only and honors reduced motion
   assert.match(arrow.body, /display: none/);
   assert.equal(/transition:[^;]*\b(?!opacity|transform)(?:all|top|left|width|height)\b/.test(css), false);
 });
+
+test('popup close button style rule matches where the button is inserted', () => {
+  const rule = rules().find(({ selector }) => selector === `${ROOT} [data-vivarcdi-popup-close]`);
+  assert.ok(rule, 'the close button has a rule under the root');
+  assert.match(rule.body, /position: fixed/);
+  const insertion = readFileSync(fileURLToPath(new URL('../../src/modules/addressactions/popups/PopupCloseButton.ts', import.meta.url)), 'utf8');
+  assert.match(insertion, /parent\.append\(button\)/);
+  assert.equal(/document\.body/.test(insertion), false);
+  const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/selectors/8.1.json', import.meta.url)), 'utf8')) as Record<string, string>;
+  assert.ok(ROOT.startsWith(catalog['browser'] ?? '?'));
+});

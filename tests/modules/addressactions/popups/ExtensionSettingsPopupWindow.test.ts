@@ -139,7 +139,7 @@ test('popup window closes and notifies when no popup appears within 5 seconds', 
   assert.equal(missing.window.isOpen(), false);
   assert.deepEqual(shown, [['This extension has no popup', 'neutral']]);
   assert.equal(missing.scene.listeners(), 0);
-  assert.equal(missing.scene.document.body.children.length, 0);
+  assert.equal(missing.scene.root.children.length, 0);
   const found = built({ timers, notices });
   found.window.open(found.anchor as unknown as HTMLElement);
   assert.equal(timers.pending.size, 0);

@@ -14,14 +14,16 @@ export class PopupCloseButton {
   readonly #closeHandler: () => void;
 
   /**
-   * The close control of a popup window: a sibling overlay in the document body, never inside Vivaldi's node.
+   * The close control of a popup window: a sibling overlay in the browser root, never inside Vivaldi's node.
    *
-   * @param document The document that receives the button.
+   * @param document The document that creates the button.
+   * @param parent The browser root that receives the button, where the style rule reaches it.
    * @param close Called when the button is pressed, by pointer or by keyboard.
    * @param stateAttribute The attribute that carries the animation state, shared with the popup node.
    */
   constructor(
     document: Document,
+    parent: Element,
     close: () => void,
     private readonly stateAttribute: string,
   ) {
@@ -31,7 +33,7 @@ export class PopupCloseButton {
     button.setAttribute(POPUP_CLOSE_ATTRIBUTE, '');
     button.setAttribute(stateAttribute, 'entering');
     button.addEventListener('click', close);
-    document.body.append(button);
+    parent.append(button);
     this.#button = button;
     this.#closeHandler = close;
   }

@@ -21,7 +21,7 @@ export interface Placer {
 
 export interface PopupWindowDependencies {
   document: Document;
-  root: Node;
+  root: Element;
   windows: PopupWindows;
   logger: Logger;
   side: () => Side;

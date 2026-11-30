@@ -136,6 +136,7 @@ export class PopupScene {
   public document = new FakeDocument();
   public windows = new PopupWindows();
   public logger = new FakeLogger();
+  public root = new PopupElement();
   public roots = new FakeWatch();
   public attributes = new FakeWatch();
   public resizes = new FakeResizes();
@@ -147,7 +148,7 @@ export class PopupScene {
   public dependencies(): PopupWindowDependencies {
     return {
       document: this.document as unknown as Document,
-      root: new PopupElement() as unknown as Node,
+      root: this.root as unknown as Element,
       windows: this.windows,
       logger: this.logger as unknown as Logger,
       side: () => this.side,

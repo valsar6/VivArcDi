@@ -105,7 +105,7 @@ export abstract class PopupWindow {
     const { windows, document, root, watch = watchSubtree() } = this.dependencies;
     windows.claim(this);
     this.#anchor = anchor;
-    this.#closeButton = new PopupCloseButton(document, () => this.close(), POPUP_STATE_ATTRIBUTE);
+    this.#closeButton = new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE);
     document.addEventListener('pointerdown', this.#onPress, true);
     this.#stops.push(
       () => document.removeEventListener('pointerdown', this.#onPress, true),
