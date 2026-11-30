@@ -58,7 +58,7 @@ Use your package manager, or download the file from the
 [Releases page](https://github.com/valsar6/VivArcDi/releases/latest):
 
 - **macOS:**
-  - Homebrew: `brew install --cask valsar6/vivarcdi/vivarcdi`
+  - [Homebrew](#homebrew): `brew install --cask valsar6/vivarcdi/vivarcdi`
   - Direct download: `VivArcDi-<version>.dmg`
 - **Debian:**
   - Apt repository: [set it up in the terminal](#debian-apt-repository), or install the `.deb` and it enrolls the repository for you.
@@ -143,6 +143,30 @@ curl -fsSL https://valsar6.github.io/vivarcdi/apt/vivarcdi-archive-keyring.gpg |
 printf 'Types: deb\nURIs: https://valsar6.github.io/vivarcdi/apt\nSuites: stable\nComponents: main\nSigned-By: /usr/share/keyrings/vivarcdi-archive-keyring.gpg\n' | sudo tee /etc/apt/sources.list.d/vivarcdi.sources > /dev/null
 sudo apt update && sudo apt install vivarcdi
 ```
+
+The commands do three things: they save the signing key in `/usr/share/keyrings`, they add the
+repository (suite `stable`, component `main`) to `/etc/apt/sources.list.d/vivarcdi.sources` with that
+key as its only trusted signer, and they install the package. After that, `sudo apt update && sudo apt
+upgrade` brings each new version, and `sudo apt remove vivarcdi` or `sudo apt purge vivarcdi` removes it
+(see [Uninstall](#uninstall)).
+
+### Homebrew
+
+VivArcDi is a cask in its own tap, `valsar6/vivarcdi`. The full name in the command taps it for you,
+so there is nothing to add first:
+
+```sh
+brew install --cask valsar6/vivarcdi/vivarcdi
+```
+
+| Task | Command |
+|---|---|
+| Update | `brew upgrade --cask vivarcdi` |
+| Uninstall | `brew uninstall --cask vivarcdi` |
+
+Homebrew installs the same `VivArcDi.app` as the `.dmg`, so the first launch needs the same two steps:
+**Open Anyway** in System Settings > Privacy & Security, then App Management for VivArcDi. They are
+described in [macOS](#macos).
 
 ### Update VivArcDi
 
