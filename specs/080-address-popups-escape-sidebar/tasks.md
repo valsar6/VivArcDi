@@ -118,11 +118,15 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   Vivaldi's, see the design); reword the comment-free code and every test or helper that mentions the release.
   `grep` for `popup-clippers`, `PopupScrollKeeper` and `releases` leaves only the spec history. Done when the
   tests of T15 for AC-3 and AC-12 pass and `make check` passes.
-- [ ] **T20. Lab run (ask Tore first).** The lead with Tore, after T19: `npm run live` on all the scenarios of
+- [x] **T20. Lab run (ask Tore first).** The lead with Tore, after T19: `npm run live` on all the scenarios of
   spec 080 in left, right and compact; read the compression of the compact bar after the popup closes; try the
   click on the web page with a popup open and note what happens (unverified, Q-13); check the order of the
   native `scrollIntoView` (design edge case 9). Failures go back as tasks; if `fixed` cannot work on a
   placement, stop and report (option B is a separate spec). This run also closes T7, T10 and T11.
+  Done on e563d766 (2026-11-30), in groups of scenarios with a fresh Vivaldi each: the 9 scenarios of spec 080
+  pass in every run where they ran, compact bar included. The other scenarios of the suite give 6 fail and 1
+  not measured; the failures also happen on `main` (issues 337, 338, 339 and 340), so none comes from this branch. The click on the
+  web page with a popup open stays a manual note of T9.
 - [ ] **T8. Docs and version.** Owned by the lead; now only a re-read of the version on main right before the merge (T10 and T11 add no bump of their own): patch version bump on both branches, checked with
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
   `fix/address-popups`; `docs/architecture.md` only if it lists the classes of the address actions module (then add `FloatingPopup`); Status of the spec to

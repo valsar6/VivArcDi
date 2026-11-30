@@ -585,5 +585,8 @@ the list does not appear or vanish when a popup opens.
   read the popup grid with an inset of 30 px (OFFSET 30), so that a corner of the rounded popup or the
   pointer resting on the compact bar does not change what is measured. Scenarios end with `leaveBar`
   (hover over the web page) after the preferences are restored.
-- **Lab availability**: the live lab needs an unlocked desktop session. On a locked screen the lab starts
-  but `npm run live` never answers; run T20 only with the screen unlocked.
+- **Lab availability**: the lab Vivaldi 8.3.4191.47 can crash on macOS 27 (`EXC_BREAKPOINT` on the main
+  thread, always the same frames), after which `npm run live` never answers. One scenario
+  (`the separator and the minus work on the pinned group`, issue 339) reproduces it on `main`. Run T20 in
+  small groups of scenarios, each with a fresh Vivaldi, and read the scenario rows of `report.md` even
+  after a crash.
