@@ -39,6 +39,9 @@ module needs them):
 | `SiteSettingsPopupWindow.ts` | `SiteSettingsPopupWindow` | The hooks for Vivaldi's site-info popup |
 | `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
 | `PopupCloseButton.ts` | `PopupCloseButton` | The small close control (D-6 = yes, v1), an overlay owned by the window |
+| `PopupMarks.ts` | `markPlacement` (function) | Writes the flags of a placement on the popup node, for the animation rule |
+
+Changed in T16: `PopupWindow.ts` (timer), `ExtensionSettingsPopupWindow.ts` (`missingNotice`), `AddressActionSet.ts` (passes `context.notices`).
 
 Changed files: `SiteControlsAction.ts`, `ExtensionShortcutAction.ts`, `AddressActionSet.ts`,
 `AddressActions.ts`, `AddressButton.ts` (passes its element to `run`), `AddressAction.ts`,
@@ -81,6 +84,7 @@ export interface TransformDependencies {
   node: HTMLElement | null;        // the popup node, given: no query inside
   anchor: () => Rect;              // where the shortcut is now
   window: () => Size;
+  side?: Side;                     // 'end' when the sidebar is on the right; default 'start'
   placement?: typeof PopupPlacement;
 }
 
@@ -113,9 +117,12 @@ export interface PopupWindowDependencies {
   windows: PopupWindows;
   logger: Logger;
   side: () => Side;
-  watch?: SubtreeWatcher;
+  watch?: SubtreeWatcher;           // finds the native node when the DOM changes
+  watchAttributes?: SubtreeWatcher; // re-places after a Vivaldi rewrite; default `watchSubtree(['class', 'style'])`
   observeResize?: (target: Element, run: () => void) => () => void;
   timing?: FrameTiming;
+  notices?: Pick<NoticeBoard, 'show'>;  // T16: the notice of the timeout
+  wait?: PopupWait;                 // T16: replaceable timer, for tests
 }
 
 export abstract class PopupWindow {
@@ -126,13 +133,18 @@ export abstract class PopupWindow {
   public isOpen(): boolean;
   public stop(): void;                              // close and forget (module stop)
 
+  protected abstract get kind(): PopupKind;                           // 'site' | 'extension': the value of data-vivarcdi-popup
+  protected get missingNotice(): string | null;                       // T16: text when no popup appears in time; null: no timer
   protected abstract reveal(anchor: HTMLElement): void;               // press the native button
   protected abstract find(): HTMLElement | null;                      // the native node, once shown
   protected abstract createPlacer(node: HTMLElement, anchor: HTMLElement): Placer;
   protected abstract dismiss(): void;                                 // ask Vivaldi to close it
 }
 
-export interface Placer { place(): void; release(): void }
+export type PopupKind = 'site' | 'extension';
+export interface PlacerFlags { flipped: boolean; tall: boolean }
+export interface Placer { place(): void; release(): void; flags?(): PlacerFlags }   // flags() is optional
+export const POPUP_WAIT_MS = 5000;   // T16: how long the window waits for the popup, AC-9 and AC-35
 ```
 
 The base class does the same things for every tool: claims the mediator, calls `reveal`, watches `root` for
@@ -145,8 +157,52 @@ and removes every listener, observer, attribute and style (AC-6, NFR-2). Any exc
 `createPlacer` or `place` is caught, logged with `logger.error`, the window released, and the native popup
 left as Vivaldi shows it (FR-9, AC-10): `reveal` was already the 078 behavior.
 
-Attribute while engaged: `data-vivarcdi-popup="<site|extension>"` on the node; the animation state is
-`data-vivarcdi-popup-state="entering|open|leaving"`.
+Attributes while engaged, all on the popup node and all removed in `release()` (`PopupWindow.ts`, `PopupMarks.ts`):
+
+| Attribute | Value | Meaning |
+|---|---|---|
+| `data-vivarcdi-popup` | the `kind` of the window, `site` or `extension` | Marks the node as engaged |
+| `data-vivarcdi-popup-state` | `entering`, `open`, `leaving` | The animation state |
+| `data-vivarcdi-popup-flip` | present or absent | The window was flipped above the anchor (`Placer.flags().flipped`) |
+| `data-vivarcdi-popup-tall` | present or absent | The popup is taller than `maxHeight`: fade only, no slide (C-8; `flags().tall`) |
+| `data-vivarcdi-popup-side` | `end`, or absent | The sidebar is on the right (`dependencies.side()`), for the slide of C-5 |
+
+`PopupMarks.markPlacement(node, flags, side)` writes the last three after every `place()`. The fifth hook is
+`kind`, an abstract getter of the base class. `PopupWindowDependencies.watchAttributes` is optional: it
+replaces the default `watchSubtree(['class', 'style'])` that re-places the window after a Vivaldi rewrite
+(`watch` is the one that finds the node). The site placer reports `flags()`; the extension placer does not.
+
+#### Timeout when no popup appears (T16, AC-9, AC-35)
+
+The base class starts a timer in `open()` right after `reveal()`, only when `missingNotice` is not `null`, and
+clears it in `release()` and when `find()` returns the node. The wait is the named constant `POPUP_WAIT_MS = 5000`
+(`PopupWindow.ts`), through the replaceable `wait` dependency (`PopupWait`: `{ set(run, ms): handle; clear(handle) }`,
+default `setTimeout` and `clearTimeout`) so that tests do not wait. When it fires with no node: `close()` (which
+releases and asks `dismiss()`), then `dependencies.notices.show(missingNotice, 'neutral')`. The extension window
+returns `"This extension has no popup"`; the site window returns `null`. `notices` is the `context.notices` of the
+module (`NoticeBoard`, `src/core/dom/Notices.ts`), passed by `AddressActionSet` to the extension window; the new
+dependency is optional in the type and a missing board only skips the notice. The 078 fallback (the native button
+is gone) is unchanged and shows no window and no timer.
+
+### PopupCloseButton and PopupMarks (T15)
+
+```ts
+export const POPUP_CLOSE_ATTRIBUTE = 'data-vivarcdi-popup-close';
+export interface CornerRect { top: number; right: number }
+
+export class PopupCloseButton {
+  constructor(document: Document, close: () => void, stateAttribute: string);
+  public place(rect: CornerRect): void;   // top right corner of the placed popup, inset 4 px, button 24 px
+  public settle(): void;                  // state attribute to 'open'
+  public remove(): void;                  // listener and element
+}
+```
+
+The constructor appends a `button` (`type=button`, `aria-label="Close"`, `data-vivarcdi-popup-close`) to
+`document.body`, with the state `entering` in the shared attribute `data-vivarcdi-popup-state`; a click, which
+the keyboard also raises on a `button`, calls `close`. It is created by the base class in `open()` and removed in
+`release()`. `PopupMarks.ts` holds `markPlacement` and the three constants `POPUP_FLIP_ATTRIBUTE`,
+`POPUP_SIDE_ATTRIBUTE` and `POPUP_TALL_ATTRIBUTE`, re-exported by `PopupWindow.ts`.
 
 ### PopupWindows (mediator)
 
@@ -225,7 +281,7 @@ The spike S-4 and `PopupHost` are cancelled (T3 and T10). If a case ever shows t
 | `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup` | Measured on the lab in T2 (`role=dialog`, class `SiteInfo`) |
 | `bookmarkPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup` | Measured in T2; told apart from the site popup by the parent wrapper |
 | `extensionPopup` | `#browser > div.extension-popup` | Measured in T2: one child `webview.ignore-react-onclickoutside` |
-| `tabStrip` | `#tabs-container .tab-strip` | Target of the synthetic outside press (T2); added if `tabsContainer` plus `.tab-strip` is not already a key |
+| `tabStrip` | `#tabs-container .tab-strip` | Target of the synthetic outside press (T2), and the rectangle that AC-11 checks the site window stays clear of |
 
 `extensionPopupArrow` is NOT a selector: the arrow is the pseudo-elements `::before` and `::after` of
 `div.extension-popup` (border triangles at `left` = `--anchorPosition`). The v1 rule hides them with
@@ -244,6 +300,8 @@ state of each selector); `addressPopup` stays until step 2 removes it.
 $popup-enter: 120ms;
 $popup-leave: 80ms;
 $popup-slide: 4px;
+$popup-close: '[data-vivarcdi-popup-close]';   // T15: the close button, a child of the body
+$popup-close-size: 24px;                      // T15: its width and height
 
 [data-vivarcdi-popup] {
   transition: opacity $popup-enter ease-out, transform $popup-enter ease-out;
@@ -255,8 +313,9 @@ $popup-slide: 4px;
 ```
 
 Only `opacity` and `transform` are animated (AC-17). The slide follows the case: `translateY` up for a flip
-and for the bottom bar (C-6), `translateX` for the right sidebar (C-5), none for C-8 (a class from the
-placement result: `data-vivarcdi-popup-flip`). Placement uses `translate` (extension) and the 080 custom
+and for the bottom bar (C-6), `translateX` for the right sidebar (C-5), none for C-8, chosen by the attributes
+`data-vivarcdi-popup-flip`, `data-vivarcdi-popup-side` and `data-vivarcdi-popup-tall` (see PopupWindow), which set
+the custom property `--vivarcdi-popup-from` that the `entering` and `leaving` states use as `transform`. Placement uses `translate` (extension) and the 080 custom
 properties (site), never `transform`. The exit animation is best effort: Vivaldi may remove its node at
 once, in which case there is nothing to animate (D-4).
 
@@ -284,13 +343,14 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-6 | `popup window close leaves nothing behind` | `PopupWindow.test.ts` |
 | AC-7 | `popup window closes on outside press, second click and a second window` | `PopupWindow.test.ts` |
 | AC-8 | `address actions open their popup window with the button as anchor` | `SiteControlsAction.test.ts` |
-| AC-9 | `extension shortcut without a popup shows no popup window` | `ExtensionShortcutAction.test.ts` |
+| AC-9 | `extension shortcut without a popup shows no popup window` | `ExtensionShortcutAction.test.ts` (the 5 s timeout and its notice are AC-35) |
 | AC-10 | `popup window failure logs and falls back to the native popup` | `PopupWindow.test.ts` |
 | AC-30 | Second iteration, not in v1: `popup window closes on escape from a document listener and returns the focus` | `PopupWindow.test.ts` |
 | AC-31 | Second iteration, not in v1: `popup window ignores escape when no window is open` | `PopupWindow.test.ts` |
 | AC-32 | `extension popup window closes by a synthetic outside press on request` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-34 | `popup close button closes its window and is reachable by keyboard` | `PopupCloseButton.test.ts` |
 | AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
+| AC-35 | `popup window closes and notifies when no popup appears within 5 seconds` | `PopupWindow.test.ts` (with a fake `wait` and a fake notice board; a case that the timer is cleared when the popup appears in time) |
 | AC-22 | `extension popup window writes only translate and not left or top` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-23 | `extension popup transform places by translate and never writes left top or anchor position` | `ExtensionPopupTransform.test.ts` |
 | AC-24 | `extension popup transform places again after a Vivaldi rewrite within 1 px` | `ExtensionPopupTransform.test.ts` |
@@ -310,7 +370,7 @@ The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSi
 
 | AC | Scenario name (verbatim) | File |
 |---|---|---|
-| AC-11 | `site settings window opens under its button outside the sidebar` | `site-settings-window-opens-under-its-button-outside-the-sidebar.live.ts` |
+| AC-11 | `site settings window opens under its button and clear of the tab strip` | `site-settings-window-opens-under-its-button-and-clear-of-the-tab-strip.live.ts` (renamed from `...-outside-the-sidebar.live.ts`; the check is no point inside the rect of `#tabs-container .tab-strip`, not the absence of a sidebar ancestor) |
 | AC-12 | `extension popup opens under its shortcut` | `extension-popup-opens-under-its-shortcut.live.ts` |
 | AC-13 | `popup window keeps the sidebar still` | `popup-window-keeps-the-sidebar-still.live.ts` |
 | AC-14 | `popup window closes and leaves #browser as it was` | `popup-window-closes-and-leaves-browser-as-it-was.live.ts` |

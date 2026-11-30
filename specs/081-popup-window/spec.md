@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346. Amendment of 2026-11-30 (D-3, three ways to close), approved by Tore 2026-11-30 |
+| Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346. Amendment of 2026-11-30 (D-3, three ways to close), approved by Tore 2026-11-30. Amendment of 2026-11-30 (AC-9 and AC-35: the 5 s timeout and its notice; AC-11: no point in the tab strip; AC-32: five events), approved by Tore 2026-11-30 |
 | Extends | [078](../078-url-pill-actions/spec.md) (the buttons and their actions). Relates to [080](../080-address-popups-escape-sidebar/spec.md) (`FloatingPopup`, see Q-1), [074](../074-toolbar-waves/spec.md) and [076](../076-compact-breaking-wave/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -97,9 +97,10 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   below, align it to the start of the anchor (to its end when the sidebar is on the right) and clamp it in
   the window with a margin (Q-7). The placement SHALL be recomputed on the resize of the window, of the
   popup and of the anchor and when the anchor moves.
-- **FR-3.** The shown element SHALL not be a descendant of the sidebar (`#tabs-container`,
-  `.tabbar-wrapper`, `.toolbar-tabbar-before`): it SHALL be, or SHALL be shown in, a host that is a new `div`, child of `#app`,
-  `position: fixed`, above the sidebar (Q-3). A wrapped native popup that Vivaldi renders inside the tab bar
+- **FR-3.** The shown element SHALL not be cut by the sidebar and SHALL have no point inside the rectangle of the
+  tab strip: it SHALL be `position: fixed` above the sidebar. Amendment of 2026-11-30 (D-1 of the design): the
+  site popup stays a child of `.toolbar-tabbar-before` and is not moved, so "not a descendant of the sidebar" does
+  not hold for it (it was the first wording, with a host `div` under `#app`, Q-3). A wrapped native popup that Vivaldi renders inside the tab bar
   wrapper SHALL be moved out of it or hosted from outside it, as the design decides from the spike results
   (the extension popup needs no re-parenting, see S-2). Its size SHALL not depend on the size of
   the sidebar.
@@ -116,7 +117,9 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   ask their `PopupWindow` to open or toggle with the button as anchor, and SHALL NOT place or style anything
   (Q-6).
 - **FR-8.** WHERE an extension has no popup, its action SHALL run as in 078 (FR-4b, the fallback with
-  `executeExtensionAction`) and no `PopupWindow` SHALL be shown.
+  `executeExtensionAction`) and no `PopupWindow` SHALL be shown. WHEN the native button was pressed and no
+  popup appears within 5 seconds, the window SHALL close itself and tell the user with the notice "This
+  extension has no popup" (AC-9, AC-35). Amendment of 2026-11-30, approved by Tore.
 - **FR-9.** A failure to build or place a window SHALL be logged by the module and SHALL leave Vivaldi
   working: the action falls back to what 078 does today (the native popup).
 - **FR-11.** (Amendment of 2026-11-30, D-3. SECOND ITERATION, NOT in v1: Tore decided on 2026-11-30 to test
@@ -202,9 +205,9 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-6 | WHEN the window is closed, THEN no element, listener, observer, style or attribute that it added SHALL remain. | auto: `popup window close leaves nothing behind` |
 | AC-7 | WHEN the pointer is pressed outside the window and its anchor, or the anchor is clicked again, THE window SHALL close; WHEN a second window opens, THE first SHALL close. | auto: `popup window closes on outside press, second click and a second window` |
 | AC-8 | WHEN a button's action runs, THE action SHALL ask its `PopupWindow` to open with the button as anchor and SHALL NOT touch the position or the style of the popup. | auto: `address actions open their popup window with the button as anchor` |
-| AC-9 | WHERE an extension has no popup, THE shortcut SHALL run the action as in 078 and SHALL show no window. | auto: `extension shortcut without a popup shows no popup window` |
+| AC-9 | WHERE an extension has no popup, THE shortcut SHALL run the action as in 078, SHALL show no popup window, and, WHEN no popup appears within 5 seconds of the open request, THE window SHALL close itself and show the notice "This extension has no popup" through the shared notices (`core/dom/Notices`, `context.notices.show`, kind `neutral`). | auto: `extension shortcut without a popup shows no popup window` |
 | AC-10 | IF building or placing the window throws, THEN THE module SHALL log it and fall back to the native popup. | auto: `popup window failure logs and falls back to the native popup` |
-| AC-11 | WHEN the site-controls button is clicked, THE site settings window SHALL be visible, lie inside the window, not be a descendant of the sidebar, and be placed under the button (its top within 16 px of the button's bottom and its left within the button's width of the button's left, unless clamped). | live: `site settings window opens under its button outside the sidebar` |
+| AC-11 | WHEN the site-controls button is clicked, THE site settings window SHALL be visible, lie inside the window, have no point inside the rectangle of the tab strip (`#tabs-container .tab-strip`), and be placed under the button (its top within 16 px of the button's bottom and its left within the button's width of the button's left, unless clamped). | live: `site settings window opens under its button and clear of the tab strip` |
 | AC-12 | WHEN the extension shortcut is clicked, THE extension popup SHALL be visible, inside the window, hit-testable on a 5 by 5 grid, and placed under the shortcut, not under the toolbar Extensions button. | live: `extension popup opens under its shortcut` |
 | AC-21 | WHILE the extension window is open, WHEN the browser window is resized, or the sidebar is moved right and back, or Vivaldi rewrites the position of its popup, THE window SHALL be placed again under the shortcut (within 2 px); WHEN it closes, THE style we added (`translate`, `transform`) SHALL be removed so that the next open starts clean; THE arrow SHALL not point at a wrong place (it is hidden in v1). | live: `extension popup follows its shortcut and leaves no style` |
 | AC-22 | THE extension window SHALL never write `left`, `top` or `--anchorPosition` of Vivaldi's popup. | auto: `extension popup window writes only translate and not left or top` |
@@ -214,7 +217,8 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-26 | WHEN the transform is released, THE `translate` it wrote SHALL be removed and the style of the node SHALL be as it was found (the properties that were there, with the same values). | auto: `extension popup transform release leaves the node style as found` |
 | AC-27 | WHEN the node is opened a second time after a release, THE transform SHALL leave nothing of the first open (no `translate` carried over). | auto: `extension popup transform second open leaves nothing from the first` |
 | AC-28 | WITHOUT a node (null, or a node that is no longer connected), THE transform SHALL do nothing and throw nothing, on place, on place again and on release. | auto: `extension popup transform without a node does nothing and throws nothing` |
-| AC-32 | WHEN a close is requested for the extension window (a second window, `stop()`, the close button, the outside click), THE window SHALL ask Vivaldi to close its popup with a synthetic outside press on the tab strip, and SHALL release what it added. | auto: `extension popup window closes by a synthetic outside press on request` |
+| AC-32 | WHEN a close is requested for the extension window (a second window, `stop()`, the close button, the outside click), THE window SHALL ask Vivaldi to close its popup with a synthetic outside press on the tab strip, the five events `pointerdown`, `mousedown`, `pointerup`, `mouseup` and `click` in this order, and SHALL release what it added. | auto: `extension popup window closes by a synthetic outside press on request` |
+| AC-35 | WHEN the extension shortcut opens its window and no popup appears within 5 seconds of the open request, THE window SHALL close itself, release what it added and show the notice "This extension has no popup" (kind `neutral`) through the shared notices; WHEN the popup appears in time, THE timer SHALL be cleared and no notice SHALL show. | auto: `popup window closes and notifies when no popup appears within 5 seconds` |
 | AC-33 | WHEN a site settings window or an extension window is open, THE click outside it (also over the page, see the risk in "Lab findings of T2") and its close button SHALL each close it, with no element of ours left in `#browser`. | live: `both popup windows close by outside click and by the close button` |
 | AC-34 | THE close button SHALL close its window, SHALL carry an `aria-label`, SHALL be reachable by keyboard, SHALL be a sibling overlay and not a child of Vivaldi's node, and SHALL be removed on close. | auto: `popup close button closes its window and is reachable by keyboard` |
 | AC-13 | WHILE a window is open, THE rects of the sidebar and of `.tab-strip`, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `popup window keeps the sidebar still` |

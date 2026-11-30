@@ -29,17 +29,18 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   T9 (wiring in `AddressActions.ts`).
 - T11 is written against the helpers of `addressPopups.ts` and may run in parallel with T4 and T5.
 - T3 and T10 are cancelled (D-1, D-2). T15 is mandatory (D-6 = yes) and runs after T5 and T7 (the base class creates the button, the windows give it the corner), before T9.
+- T16 runs alone after T9 (AC-9 and AC-35 amended on 2026-11-30).
 - T12, T13 and T14 are owned by the lead. T2, T9 (lab part) and T13 need the lab and Tore's agreement
   before `npm run live` runs.
 
 ## Tasks
 
-- [ ] **T1. `PopupPlacement` (AC-2, AC-3, AC-4).** Files `src/modules/addressactions/popups/PopupPlacement.ts`
+- [x] **T1. `PopupPlacement` (AC-2, AC-3, AC-4).** Done in `6ac95041`. Files `src/modules/addressactions/popups/PopupPlacement.ts`
   and `tests/modules/addressactions/popups/PopupPlacement.test.ts`. Write the three tests of the design
   (`popup placement puts the window below the anchor`, `popup placement flips above and clamps in the
   window`, `popup placement aligns to the end for a sidebar on the right`) with plain numbers, see them
   fail, then implement `PopupPlacement.compute` with the gap 4, the margin 8 and `maxHeight`. No DOM.
-- [ ] **T2. Selectors measured on the lab.** With Tore's agreement, in a throwaway worktree on the lab
+- [x] **T2. Selectors measured on the lab.** Done in `0feb3029`. With Tore's agreement, in a throwaway worktree on the lab
   (Vivaldi 8.3.4191.47) read `div.extension-popup`, the real site-info popup and the bookmark popup (done once on 2026-11-30, see
   the spec, "Lab findings of T2"). Add `siteInfoPopup`, `bookmarkPopup`, `extensionPopup` and `tabStrip` to
   `src/selectors/8.1.json`, extend `tests/live/selector-states.json` and
@@ -47,7 +48,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   on the lab. The arrow is not an element: it is the pseudo-elements `::before` and `::after` hidden by CSS.
 - [x] **T3. Spike S-4: the real site popup under `#app`.** Not needed (D-1, D-2): Tore decided on 2026-11-30 that
   the popup stays in place; nothing is moved. Cancelled, id kept.
-- [ ] **T4. `ExtensionPopupTransform` (AC-23 to AC-28).** Needs T1. Files
+- [x] **T4. `ExtensionPopupTransform` (AC-23 to AC-28).** Done in `af5b0728`. Needs T1. Files
   `src/modules/addressactions/popups/ExtensionPopupTransform.ts` and
   `tests/modules/addressactions/popups/ExtensionPopupTransform.test.ts`, with a fake node that records every
   style write. The six tests, named verbatim, first: `places by translate and never writes left top or
@@ -55,7 +56,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   window 1440 to 1240, anchor unchanged, then back); `clamps inside the window`; `release leaves the node
   style as found` (also with a `translate` that was there before); `second open leaves nothing from the first`;
   `without a node does nothing and throws nothing` (null and disconnected). Then implement the class of FR-10.
-- [ ] **T5. `PopupWindows` and `PopupWindow` (AC-1, AC-5, AC-6, AC-7, AC-10; no Escape listener in v1).** Needs T1. Files
+- [x] **T5. `PopupWindows` and `PopupWindow` (AC-1, AC-5, AC-6, AC-7, AC-10; no Escape listener in v1).** Done in `47c31d9a`. Needs T1. Files
   `PopupWindows.ts`, `PopupWindow.ts`, `tests/.../popups/PopupWindows.test.ts`, `PopupWindow.test.ts`, and the
   fake concrete window in `tests/.../popups/fakes.ts`. Tests first, verbatim (no Escape test in v1: AC-30 and AC-31 are the second iteration), `popup window is abstract and both
   concrete windows extend it` (the second half is finished in T6 and T7: the test lists the classes and is
@@ -64,20 +65,20 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   second click and a second window`, `popup window failure logs and
   falls back to the native popup`. Implement the template method of the design, `FrameTask` for one placement
   per frame, `MutationObserver` that ignores its own write.
-- [ ] **T6. `SiteSettingsPopupWindow` and the command contract (AC-8, first half of AC-1).** Needs T2, T5, T11.
+- [x] **T6. `SiteSettingsPopupWindow` and the command contract (AC-8, first half of AC-1).** Done in `ab092d95`. Needs T2, T5, T11.
   Files `SiteSettingsPopupWindow.ts`, `AddressAction.ts` (`run(anchor)`), `AddressButton.ts`,
   `SiteControlsAction.ts`, `FloatingPopup.ts` (selector `bookmarkPopup`, step 1 of Q-1) and their tests,
   including `address actions open their popup window with the button as anchor` in
   `SiteControlsAction.test.ts` and the existing `FloatingPopup.test.ts` for the bookmark popup. The window
   places the popup in place (D-1) with the 080 custom properties and the rule `#{$floating-popup}`.
-- [ ] **T7. `ExtensionSettingsPopupWindow` (AC-9, AC-22, second half of AC-1, AC-8 for the extension).** Needs
+- [x] **T7. `ExtensionSettingsPopupWindow` (AC-9, AC-22, second half of AC-1, AC-8 for the extension).** Done in `edce1c8d`. Needs
   T2, T4, T5, T6 and T11. Files `ExtensionSettingsPopupWindow.ts`, `ExtensionShortcutAction.ts` and tests,
   including `extension shortcut without a popup shows no popup window`, `address actions open their popup
   window with the button as anchor` in `ExtensionShortcutAction.test.ts` and `extension popup window writes
   only translate and not left or top` and `extension popup window closes by a synthetic outside press on
-  request` (AC-32: `pointerdown`, `mousedown`, `mouseup`, `click` on the body). It composes `ExtensionPopupTransform` and sets the attribute that
+  request` (AC-32: the five events `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` on the tab strip). It composes `ExtensionPopupTransform` and sets the attribute that
   hides the arrow.
-- [ ] **T8. Styles (AC-17).** Needs T2. Files `src/styles/address-actions.scss`, `src/styles/_tokens.scss`,
+- [x] **T8. Styles (AC-17).** Done in `81c5b273`. Needs T2. Files `src/styles/address-actions.scss`, `src/styles/_tokens.scss`,
   `tests/styles/AddressActions.test.ts`. Test first: `popup window animates opacity and transform only and
   honors reduced motion`. Then the tokens (120 ms, 80 ms, 4 px), the state rules, the flip and right-bar
   variants of the slide (C-5, C-6, C-8), the arrow rule of the extension popup, and the reduced-motion media
@@ -88,8 +89,8 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   animation shows (D-4); write the result in the commit message of the task and report it. Adjust `dismiss`
   of the extension window if needed, with its test. Measure risk R-3 of the design (the site popup does not close on a press over the page webview) and choose how the outside click closes it; report measured against inferred.
 - [x] **T10. `PopupHost`.** Not needed (D-1, D-2): no host and no `app` selector in v1. Cancelled, id kept.
-- [ ] **T11. Live scenarios, red first (AC-11 to AC-16, AC-18, AC-19, AC-21, AC-33).** Needs T2 (for the selectors).
-  The ten scenarios of the design table (the amendment adds `both popup windows close by outside click and by the close button`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
+- [x] **T11. Live scenarios, red first (AC-11 to AC-16, AC-18, AC-19, AC-21, AC-33).** Done in `c4c1af4e`. Needs T2 (for the selectors).
+  The ten scenarios of the design table (AC-11 is `site settings window opens under its button and clear of the tab strip`, renamed on 2026-11-30) (the amendment adds `both popup windows close by outside click and by the close button`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
   `addressPopups.ts` (placements left, right, compact; narrow bar 360, 480 and 680 px; bottom bar; resized
   window; a long list that scrolls). They fail before T6 and T7 and pass after T9. AC-33 clicks outside (on the tab strip and over the page webview, risk R-3) and presses the close button.
 - [ ] **T12. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor
@@ -104,9 +105,18 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing by a
   click outside and by the close button, with the animation of the cases. Escape (AC-29) is Tore's own probe,
   second iteration, not in this checklist. The 480 px popup is issue #346, not here.
-- [ ] **T15. `PopupCloseButton` (AC-34), mandatory (D-6 = yes).** Needs T5 and T7. Files `PopupCloseButton.ts`,
+- [x] **T15. `PopupCloseButton` (AC-34), mandatory (D-6 = yes).** Done in `1028ec97`. Needs T5 and T7. Files `PopupCloseButton.ts`,
   `tests/modules/addressactions/popups/PopupCloseButton.test.ts` and a few lines in `address-actions.scss`. Test
   first, verbatim: `popup close button closes its window and is reachable by keyboard` (click and keyboard
   close the window, `aria-label` present, a sibling overlay and not a child of the native node, removed on
   close). The base class creates it in `open()` and removes it in `release()`; it sits at the top right corner
   of the placed popup and uses the animation rule of T8.
+- [ ] **T16. Timeout and notice for an extension without a popup (AC-9, AC-35).** Needs T5, T7 and T9 (the
+  wiring that gives the windows their dependencies). Files `PopupWindow.ts`, `ExtensionSettingsPopupWindow.ts`,
+  `AddressActionSet.ts` and their tests. Test first, verbatim: `popup window closes and notifies when no popup
+  appears within 5 seconds` in `PopupWindow.test.ts` (fake `wait`, fake notice board; also the case where the
+  popup appears in time: timer cleared, no notice), and the AC-9 test `extension shortcut without a popup
+  shows no popup window` kept as it is. Then the named constant `POPUP_WAIT_MS = 5000`, the `missingNotice`
+  getter (extension: `This extension has no popup`; site: `null`), the optional `notices` and `wait`
+  dependencies, and `context.notices` passed from `AddressActions`; the notice is `show(text, 'neutral')`.
+  Runs alone, after T9 (it edits `PopupWindow.ts` and `AddressActionSet.ts`).
