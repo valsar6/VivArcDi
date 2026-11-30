@@ -14,6 +14,8 @@ export { POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE };
 
 const FLAG_ATTRIBUTES = [POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE];
 
+const CLOSE_CONTROL_DEFAULT = true;
+
 export type { PlacerFlags, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 
 export abstract class PopupWindow {
@@ -64,9 +66,7 @@ export abstract class PopupWindow {
    * @param anchor The button that was clicked.
    */
   public open(anchor: HTMLElement): void {
-    if (this.isOpen()) {
-      return;
-    }
+    if (this.isOpen()) return;
     this.#guard(() => this.#begin(anchor));
   }
 
@@ -92,6 +92,12 @@ export abstract class PopupWindow {
 
   protected abstract get kind(): PopupKind;
 
+  protected get closeControl(): boolean {
+    return CLOSE_CONTROL_DEFAULT;
+  }
+
+  protected releaseContent(): void {}
+
   protected readonly missingNotice: string | null = null;
 
   protected abstract reveal(anchor: HTMLElement): void;
@@ -106,7 +112,9 @@ export abstract class PopupWindow {
     const { windows, document, root, watch = watchSubtree() } = this.dependencies;
     windows.claim(this);
     this.#anchor = anchor;
-    this.#closeButton = new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE);
+    this.#closeButton = this.closeControl
+      ? new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE)
+      : null;
     const pageFocus = new PopupPageFocus(
       document,
       (element) => this.#owns(element),
@@ -119,9 +127,7 @@ export abstract class PopupWindow {
       pageFocus.start(),
       watch(root, () => this.#guard(() => this.#sync())),
     );
-    if (this.missingNotice !== null) {
-      this.#giveUp.start();
-    }
+    if (this.missingNotice !== null) this.#giveUp.start();
     this.reveal(anchor);
     this.#sync();
   }
@@ -129,16 +135,12 @@ export abstract class PopupWindow {
   #expire(): void {
     const text = this.missingNotice;
     this.close();
-    if (text !== null) {
-      this.dependencies.notices?.show(text, 'neutral');
-    }
+    if (text !== null) this.dependencies.notices?.show(text, 'neutral');
   }
 
   #sync(): void {
     const anchor = this.#anchor;
-    if (anchor === null) {
-      return;
-    }
+    if (anchor === null) return;
     if (this.#engaged === null) {
       this.#engageFound(anchor);
     } else if (!this.#engaged.node.isConnected) {
@@ -148,9 +150,7 @@ export abstract class PopupWindow {
 
   #engageFound(anchor: HTMLElement): void {
     const node = this.find();
-    if (node === null) {
-      return;
-    }
+    if (node === null) return;
     this.#giveUp.cancel();
     const placer = this.createPlacer(node, anchor);
     const engaged: Engaged = { node, placer, stops: [] };
@@ -221,9 +221,7 @@ export abstract class PopupWindow {
   }
 
   #release(): void {
-    if (this.#anchor === null) {
-      return;
-    }
+    if (this.#anchor === null) return;
     const engaged = this.#engaged;
     this.#anchor = null;
     this.#engaged = null;
@@ -233,6 +231,11 @@ export abstract class PopupWindow {
     this.#closeButton?.remove();
     this.#closeButton = null;
     this.#stops.splice(0).forEach((stop) => stop());
+    try {
+      this.releaseContent();
+    } catch (error) {
+      this.dependencies.logger.error('the popup window could not release its content', error);
+    }
     if (engaged !== null) {
       this.#undo(engaged);
     }

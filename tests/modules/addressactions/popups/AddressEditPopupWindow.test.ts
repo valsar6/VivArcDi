@@ -1,0 +1,236 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ADDRESS_EDIT_INFO_ATTRIBUTE,
+} from '../../../../src/modules/addressactions/popups/AddressEditInfoButton.js';
+import { AddressEditPopupWindow } from '../../../../src/modules/addressactions/popups/AddressEditPopupWindow.js';
+import type { AddressEditParts } from '../../../../src/modules/addressactions/popups/AddressEditPopupWindow.js';
+import { POPUP_ATTRIBUTE, PopupWindow } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import { PanelElement, PanelInput, PopupElement, PopupScene } from './fakes.js';
+
+const DROPDOWN = '.OmniDropdown';
+const FIELD = { left: 47, top: 134, width: 231, height: 30 };
+const TOOLBAR = { left: 47, top: 54, width: 237, height: 116 };
+const VIEWPORT = { clientWidth: 1440, clientHeight: 825 };
+
+class FakePage extends PopupElement {
+  public focused = 0;
+
+  public override focus(): void {
+    this.focused += 1;
+  }
+}
+
+class FakeSite {
+  public opened: HTMLElement[] = [];
+
+  public open(anchor: HTMLElement): void {
+    this.opened.push(anchor);
+  }
+}
+
+class DropdownItem extends PopupElement {
+  public closest(selector: string): PopupElement | null {
+    return selector === DROPDOWN ? this : null;
+  }
+}
+
+interface Options {
+  withSite?: boolean;
+  missingInput?: boolean;
+  missingToolbar?: boolean;
+}
+
+interface Harness {
+  scene: PopupScene;
+  window: AddressEditPopupWindow;
+  field: PanelElement;
+  input: PanelInput;
+  toolbar: PanelElement;
+  page: FakePage;
+  site: FakeSite | null;
+  open: () => void;
+}
+
+function built({ withSite = true, missingInput = false, missingToolbar = false }: Options = {}): Harness {
+  const scene = new PopupScene();
+  const field = new PanelElement('div');
+  field.setRect(FIELD.left, FIELD.top, FIELD.width, FIELD.height);
+  const input = new PanelInput('input');
+  const toolbar = new PanelElement('div');
+  toolbar.setRect(TOOLBAR.left, TOOLBAR.top, TOOLBAR.width, TOOLBAR.height);
+  const page = new FakePage('WEBVIEW');
+  const site = withSite ? new FakeSite() : null;
+  new PopupElement('div').append(field);
+  Object.assign(scene.document, { documentElement: VIEWPORT, activeElement: null });
+  const parts: AddressEditParts = {
+    field: (): HTMLElement | null => field as unknown as HTMLElement,
+    input: (): HTMLInputElement | null => (missingInput ? null : (input as unknown as HTMLInputElement)),
+    toolbar: (): HTMLElement | null => (missingToolbar ? null : (toolbar as unknown as HTMLElement)),
+    page: (): HTMLElement | null => page as unknown as HTMLElement,
+    site,
+    dropdown: DROPDOWN,
+  };
+  const window = new AddressEditPopupWindow(scene.dependencies(), parts);
+  return { scene, window, field, input, toolbar, page, site, open: (): void => window.open(field as unknown as HTMLElement) };
+}
+
+function readGet<Value>(type: object, name: string): Value {
+  const descriptor = Object.getOwnPropertyDescriptor(type, name);
+  assert.equal(typeof descriptor?.get, 'function');
+  return (descriptor?.get as () => Value).call(null);
+}
+
+function pressKey(scene: PopupScene, key: string): { prevented: number } {
+  const state = { prevented: 0 };
+  const event = { key, preventDefault: (): void => { state.prevented += 1; } } as unknown as Event;
+  [...(scene.document.listeners.get('keydown') ?? [])].forEach((listener) => listener(event));
+  return state;
+}
+
+const hasInfo = (field: PanelElement): boolean =>
+  field.children.some((child) => child.hasAttribute(ADDRESS_EDIT_INFO_ATTRIBUTE));
+
+test('address edit popup window extends popup window and implements every hook', () => {
+  const { window } = built();
+  assert.ok(window instanceof PopupWindow);
+  assert.ok(Object.create(AddressEditPopupWindow.prototype) instanceof PopupWindow);
+  const hooks = ['reveal', 'find', 'createPlacer', 'dismiss', 'releaseContent'];
+  hooks.forEach((name) => assert.equal(Object.hasOwn(AddressEditPopupWindow.prototype, name), true));
+  assert.equal(readGet<boolean>(PopupWindow.prototype, 'closeControl'), true);
+  assert.equal(readGet<string>(AddressEditPopupWindow.prototype, 'kind'), 'address');
+  assert.equal(readGet<boolean>(AddressEditPopupWindow.prototype, 'closeControl'), false);
+  assert.equal(window.isOpen(), false);
+});
+
+test('address edit popup selects the whole url on open', () => {
+  const { window, field, input, open } = built();
+  input.onFocus = (): void => field.setRect(FIELD.left, FIELD.top, 348, FIELD.height);
+  open();
+  assert.equal(input.focused, 1);
+  assert.equal(input.selected, 1);
+  assert.equal(field.properties.get('width'), '240px');
+  assert.equal(window.isOpen(), true);
+  window.close();
+});
+
+test('address edit popup shows the top row and highlights the first suggestion', () => {
+  const { window, field, site, open } = built();
+  open();
+  assert.equal(field.getAttribute(POPUP_ATTRIBUTE), 'address');
+  const info = field.children.find((child) => child.hasAttribute(ADDRESS_EDIT_INFO_ATTRIBUTE));
+  assert.ok(info);
+  assert.equal(info.getAttribute('type'), 'button');
+  assert.equal(info.getAttribute('aria-label'), 'Site information');
+  assert.equal(info.getAttribute('title'), 'Site information');
+  let prevented = 0;
+  info.dispatch('mousedown', { preventDefault: (): void => { prevented += 1; } });
+  assert.equal(prevented, 1);
+  info.dispatch('click');
+  assert.equal(site?.opened.length, 1);
+  assert.equal(site?.opened[0], field as unknown as HTMLElement);
+  window.close();
+});
+
+test('address edit popup closes on outside press, escape and a second window', () => {
+  const { scene, window, page, open } = built();
+  open();
+  scene.document.press(new PopupElement());
+  assert.equal(window.isOpen(), false);
+  open();
+  pressKey(scene, 'Escape');
+  assert.equal(window.isOpen(), false);
+  assert.equal(page.focused, 1);
+  open();
+  const other = scene.window('extension');
+  other.open(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+  other.close();
+});
+
+test('address edit popup hands the chosen address to vivaldi and closes', () => {
+  const { scene, window, field, open } = built();
+  open();
+  const enter = pressKey(scene, 'Enter');
+  assert.equal(enter.prevented, 0);
+  assert.equal(window.isOpen(), false);
+  open();
+  let prevented = 0;
+  field.dispatch('click', { target: new DropdownItem(), preventDefault: (): void => { prevented += 1; } });
+  assert.equal(prevented, 0);
+  assert.equal(window.isOpen(), false);
+  open();
+  field.dispatch('click', { target: field });
+  assert.equal(window.isOpen(), true);
+  window.close();
+});
+
+test('address edit popup close leaves nothing behind', () => {
+  const { scene, window, field, input, toolbar, open } = built();
+  field.style.setProperty('top', '1px', 'important');
+  open();
+  assert.equal(field.getAttribute(POPUP_ATTRIBUTE), 'address');
+  assert.equal(hasInfo(field), true);
+  Object.assign(scene.document, { activeElement: input });
+  window.close();
+  assert.equal(window.isOpen(), false);
+  assert.equal(input.blurred, 1);
+  assert.deepEqual([...field.attributes.keys()], []);
+  assert.deepEqual([...field.properties.keys()], ['top']);
+  assert.equal(field.properties.get('top'), '1px');
+  assert.equal(field.priorities.get('top'), 'important');
+  assert.deepEqual([...toolbar.properties.keys()], []);
+  assert.deepEqual([...input.properties.keys()], []);
+  assert.equal(hasInfo(field), false);
+  assert.equal(scene.document.listeners.get('keydown')?.size ?? 0, 0);
+  assert.equal(field.listeners.get('click')?.size ?? 0, 0);
+  assert.equal(scene.document.defaultView.count('blur'), 0);
+  assert.equal(scene.listeners(), 0);
+  assert.equal(scene.frames.pending, 0);
+  open();
+  assert.equal(field.getAttribute(POPUP_ATTRIBUTE), 'address');
+  assert.equal(hasInfo(field), true);
+  window.close();
+  assert.equal(hasInfo(field), false);
+});
+
+test('address edit popup keyboard enter arrows and escape', () => {
+  const { scene, window, page, open } = built();
+  open();
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    const state = pressKey(scene, key);
+    assert.equal(state.prevented, 0);
+    assert.equal(window.isOpen(), true);
+  }
+  const enter = pressKey(scene, 'Enter');
+  assert.equal(enter.prevented, 0);
+  assert.equal(window.isOpen(), false);
+  open();
+  const escape = pressKey(scene, 'Escape');
+  assert.equal(escape.prevented, 1);
+  assert.equal(window.isOpen(), false);
+  assert.equal(page.focused, 1);
+  open();
+  const tab = pressKey(scene, 'Tab');
+  assert.equal(tab.prevented, 0);
+  assert.equal(window.isOpen(), false);
+});
+
+test('address edit popup failure logs and falls back to the native field', () => {
+  const missingInput = built({ missingInput: true });
+  missingInput.open();
+  assert.equal(missingInput.window.isOpen(), false);
+  assert.equal(missingInput.scene.logger.errors.length, 1);
+  assert.equal(missingInput.input.focused, 0);
+  assert.deepEqual([...missingInput.field.properties.keys()], []);
+  assert.equal(missingInput.scene.listeners(), 0);
+
+  const missingToolbar = built({ missingToolbar: true });
+  missingToolbar.open();
+  assert.equal(missingToolbar.window.isOpen(), false);
+  assert.equal(missingToolbar.scene.logger.errors.length, 1);
+  assert.deepEqual([...missingToolbar.field.properties.keys()], []);
+  assert.deepEqual([...missingToolbar.field.attributes.keys()], []);
+  assert.equal(hasInfo(missingToolbar.field), false);
+  assert.equal(missingToolbar.scene.listeners(), 0);
+});

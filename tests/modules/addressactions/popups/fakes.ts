@@ -29,6 +29,53 @@ export class PopupElement extends FakeElement {
   }
 }
 
+export class PanelElement extends PopupElement {
+  public override rect = { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0 };
+  public writes: Array<[string, string, string]> = [];
+  public priorities = new Map<string, string>();
+  public override style = {
+    setProperty: (name: string, value: string, priority = ''): Map<string, string> => {
+      this.writes.push([name, value, priority]);
+      this.priorities.set(name, priority);
+      return this.properties.set(name, value);
+    },
+    removeProperty: (name: string): boolean => {
+      this.priorities.delete(name);
+      return this.properties.delete(name);
+    },
+    getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
+    getPropertyPriority: (name: string): string => this.priorities.get(name) ?? '',
+  };
+
+  public override getBoundingClientRect(): typeof this.rect {
+    return this.rect;
+  }
+
+  public setRect(left: number, top: number, width: number, height: number): void {
+    this.rect = { left, top, right: left + width, bottom: top + height, width, height };
+  }
+}
+
+export class PanelInput extends PanelElement {
+  public focused = 0;
+  public selected = 0;
+  public blurred = 0;
+  public onFocus: (() => void) | null = null;
+
+  public override focus(): void {
+    this.focused += 1;
+    this.onFocus?.();
+  }
+
+  public select(): void {
+    this.selected += 1;
+  }
+
+  public blur(): void {
+    this.blurred += 1;
+  }
+}
+
 export class FakeDocument {
   public listeners = new Map<string, Set<(event: Event) => void>>();
   public defaultView = new FakeView();

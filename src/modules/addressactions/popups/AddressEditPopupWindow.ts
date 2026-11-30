@@ -1,0 +1,141 @@
+import { AddressEditInfoButton } from './AddressEditInfoButton.js';
+import { AddressFieldPanel } from './AddressFieldPanel.js';
+import type { AddressFieldElements, AddressFieldResting } from './AddressFieldPanel.js';
+import { PopupWindow } from './PopupWindow.js';
+import type { Placer, PopupKind, PopupWindowDependencies } from './PopupWindow.js';
+
+export interface AddressEditParts {
+  field: () => HTMLElement | null;
+  input: () => HTMLInputElement | null;
+  toolbar: (field: HTMLElement) => HTMLElement | null;
+  page: () => HTMLElement | null;
+  site: Pick<PopupWindow, 'open'> | null;
+  dropdown: string;
+}
+
+const MISSING_INPUT = 'the address field has no input to edit';
+
+const MISSING_RESTING = 'the address panel has no resting geometry';
+
+export class AddressEditPopupWindow extends PopupWindow {
+  #parts: AddressEditParts;
+  #input: HTMLInputElement | null = null;
+  #field: HTMLElement | null = null;
+  #resting: AddressFieldResting | null = null;
+  #info: AddressEditInfoButton | null = null;
+
+  /**
+   * The native address field taken out of flow as the edit panel, over the resting pill.
+   *
+   * @param dependencies What every popup window needs.
+   * @param parts How to find the field, its input, its toolbar, the page, the site window and the dropdown.
+   */
+  constructor(dependencies: PopupWindowDependencies, parts: AddressEditParts) {
+    super(dependencies);
+    this.#parts = parts;
+  }
+
+  protected override get kind(): PopupKind {
+    return 'address';
+  }
+
+  protected override get closeControl(): boolean {
+    return false;
+  }
+
+  protected override reveal(anchor: HTMLElement): void {
+    const input = this.#parts.input();
+    if (input === null) {
+      throw new Error(MISSING_INPUT);
+    }
+    this.#input = input;
+    this.#field = anchor;
+    this.#resting = this.#restingOf(anchor);
+    input.focus();
+    input.select();
+    this.#addInfo(anchor);
+    this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);
+    anchor.addEventListener('click', this.#onClick);
+  }
+
+  protected override find(): HTMLElement | null {
+    const field = this.#parts.field();
+    return field !== null && field.isConnected ? field : null;
+  }
+
+  protected override createPlacer(node: HTMLElement): Placer {
+    const resting = this.#resting;
+    if (resting === null) {
+      throw new Error(MISSING_RESTING);
+    }
+    const { document, side, timing, watchAttributes } = this.dependencies;
+    const elements = (): AddressFieldElements | null => {
+      const input = this.#parts.input();
+      const toolbar = this.#parts.toolbar(node);
+      return input === null || toolbar === null ? null : { field: node, input, toolbar };
+    };
+    return new AddressFieldPanel({
+      document,
+      elements,
+      resting,
+      side,
+      ...(timing === undefined ? {} : { timing }),
+      ...(watchAttributes === undefined ? {} : { watchAttributes }),
+    });
+  }
+
+  protected override dismiss(): void {
+    const input = this.#input;
+    if (input !== null && this.dependencies.document.activeElement === input) {
+      input.blur();
+    }
+  }
+
+  protected override releaseContent(): void {
+    this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
+    this.#field?.removeEventListener('click', this.#onClick);
+    this.#info?.stop();
+    this.#info = null;
+    this.#field = null;
+    this.#input = null;
+    this.#resting = null;
+  }
+
+  #restingOf(anchor: HTMLElement): AddressFieldResting {
+    const field = anchor.getBoundingClientRect();
+    const toolbar = this.#parts.toolbar(anchor)?.getBoundingClientRect() ?? null;
+    return {
+      field: { left: field.left, top: field.top, width: field.width, height: field.height },
+      toolbar: toolbar === null ? { left: field.left, top: field.top } : { left: toolbar.left, top: toolbar.top },
+      toolbarHeight: toolbar?.height ?? 0,
+    };
+  }
+
+  #addInfo(anchor: HTMLElement): void {
+    if (this.#parts.site === null) {
+      return;
+    }
+    this.#info = new AddressEditInfoButton(this.dependencies.document, anchor, () => this.#parts.site?.open(anchor));
+    this.#info.start();
+  }
+
+  readonly #onKeydown = (event: Event): void => {
+    const { key } = event as KeyboardEvent;
+    if (key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      this.#parts.page()?.focus();
+      return;
+    }
+    if (key === 'Tab' || key === 'Enter') {
+      this.close();
+    }
+  };
+
+  readonly #onClick = (event: Event): void => {
+    const target = event.target as Element | null;
+    if (target !== null && typeof target.closest === 'function' && target.closest(this.#parts.dropdown) !== null) {
+      this.close();
+    }
+  };
+}
