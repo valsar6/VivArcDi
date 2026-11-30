@@ -3,14 +3,15 @@ import type { SubtreeWatcher } from '../../../core/dom/KeptElement.js';
 import { FrameTask } from '../../../core/support/FrameTask.js';
 import type { FrameTiming } from '../../../core/support/FrameTask.js';
 import type { Logger } from '../../../core/support/Logger.js';
+import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
+import { PopupCloseButton } from './PopupCloseButton.js';
 import type { Side } from './PopupPlacement.js';
 import type { PopupWindows } from './PopupWindows.js';
 
 export const POPUP_ATTRIBUTE = 'data-vivarcdi-popup';
 export const POPUP_STATE_ATTRIBUTE = 'data-vivarcdi-popup-state';
-export const POPUP_FLIP_ATTRIBUTE = 'data-vivarcdi-popup-flip';
-export const POPUP_SIDE_ATTRIBUTE = 'data-vivarcdi-popup-side';
-export const POPUP_TALL_ATTRIBUTE = 'data-vivarcdi-popup-tall';
+
+export { POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE };
 
 const FLAG_ATTRIBUTES = [POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE];
 
@@ -58,6 +59,7 @@ export abstract class PopupWindow {
   #engaged: Engaged | null = null;
   #stops: Array<() => void> = [];
   #closing = false;
+  #closeButton: PopupCloseButton | null = null;
 
   /**
    * A popup that Vivaldi shows, placed under its button. Subclasses say how to reveal, find, place and dismiss
@@ -67,7 +69,7 @@ export abstract class PopupWindow {
    */
   constructor(protected readonly dependencies: PopupWindowDependencies) {
     this.#frame = new FrameTask(() => this.#guard(() => this.#replace()), dependencies.timing);
-    this.#settle = new FrameTask(() => this.#engaged?.node.setAttribute(POPUP_STATE_ATTRIBUTE, 'open'), dependencies.timing);
+    this.#settle = new FrameTask(() => this.#settleOpen(), dependencies.timing);
   }
 
   /**
@@ -136,6 +138,7 @@ export abstract class PopupWindow {
     const { windows, document, root, watch = watchSubtree() } = this.dependencies;
     windows.claim(this);
     this.#anchor = anchor;
+    this.#closeButton = new PopupCloseButton(document, () => this.close(), POPUP_STATE_ATTRIBUTE);
     document.addEventListener('pointerdown', this.#onPress, true);
     this.#stops.push(
       () => document.removeEventListener('pointerdown', this.#onPress, true),
@@ -178,16 +181,15 @@ export abstract class PopupWindow {
     }
   }
 
+  #settleOpen(): void {
+    this.#engaged?.node.setAttribute(POPUP_STATE_ATTRIBUTE, 'open');
+    this.#closeButton?.settle();
+  }
+
   #placeAndMark(engaged: Engaged): void {
     engaged.placer.place();
-    const flags = engaged.placer.flags?.();
-    engaged.node.toggleAttribute(POPUP_FLIP_ATTRIBUTE, flags?.flipped === true);
-    engaged.node.toggleAttribute(POPUP_TALL_ATTRIBUTE, flags?.tall === true);
-    if (this.dependencies.side() === 'end') {
-      engaged.node.setAttribute(POPUP_SIDE_ATTRIBUTE, 'end');
-    } else {
-      engaged.node.removeAttribute(POPUP_SIDE_ATTRIBUTE);
-    }
+    this.#closeButton?.place(engaged.node.getBoundingClientRect());
+    markPlacement(engaged.node, engaged.placer.flags?.(), this.dependencies.side());
   }
 
   #listen(engaged: Engaged, anchor: HTMLElement): void {
@@ -230,6 +232,8 @@ export abstract class PopupWindow {
     this.#engaged = null;
     this.#frame.cancel();
     this.#settle.cancel();
+    this.#closeButton?.remove();
+    this.#closeButton = null;
     this.#stops.splice(0).forEach((stop) => stop());
     if (engaged !== null) {
       this.#undo(engaged);

@@ -18,6 +18,12 @@ export class PopupElement extends FakeElement {
     super.append(...nodes);
   }
 
+  public rect = { top: 100, right: 300, bottom: 200, left: 100 };
+
+  public getBoundingClientRect(): { top: number; right: number; bottom: number; left: number } {
+    return this.rect;
+  }
+
   public contains(target: unknown): boolean {
     return target === this || this.children.some((child) => (child as PopupElement).contains(target));
   }
@@ -26,6 +32,11 @@ export class PopupElement extends FakeElement {
 export class FakeDocument {
   public listeners = new Map<string, Set<(event: Event) => void>>();
   public defaultView = new FakeView();
+  public body = new PopupElement('body');
+
+  public createElement(tagName: string): PopupElement {
+    return new PopupElement(tagName);
+  }
 
   public addEventListener(type: string, listener: (event: Event) => void): void {
     this.listeners.set(type, (this.listeners.get(type) ?? new Set()).add(listener));
