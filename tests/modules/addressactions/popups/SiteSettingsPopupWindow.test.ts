@@ -1,0 +1,101 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FLOATING_ATTRIBUTE } from '../../../../src/modules/addressactions/FloatingPopup.js';
+import { SiteSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteSettingsPopupWindow.js';
+import { POPUP_ATTRIBUTE, POPUP_FLIP_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import { AddressElement, PointerFakes, SEQUENCE } from '../fakes.js';
+import { PopupScene } from './fakes.js';
+
+const pointers = new PointerFakes();
+
+class Box extends AddressElement {
+  public rect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  public override style = {
+    setProperty: (name: string, value: string): Map<string, string> => this.properties.set(name, value),
+    removeProperty: (name: string): boolean => this.properties.delete(name),
+    getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
+  };
+
+  public getBoundingClientRect(): typeof this.rect {
+    return this.rect;
+  }
+
+  public contains(target: unknown): boolean {
+    return target === this;
+  }
+}
+
+function rect(left: number, top: number, width: number, height: number): Box['rect'] {
+  return { left, top, right: left + width, bottom: top + height, width, height };
+}
+
+function built(popupHeight = 300): { scene: PopupScene; window: SiteSettingsPopupWindow; button: Box; popup: Box; anchor: Box } {
+  const scene = new PopupScene();
+  const button = new Box('button');
+  const popup = new Box('div');
+  popup.rect = rect(0, 0, 330, popupHeight);
+  new Box('div').append(popup);
+  const anchor = new Box('button');
+  anchor.rect = rect(100, 40, 24, 24);
+  Object.assign(scene.document, { documentElement: { clientWidth: 1000, clientHeight: 800 } });
+  const shown = { present: false };
+  const window = new SiteSettingsPopupWindow(scene.dependencies(), {
+    button: (): HTMLElement => button as unknown as HTMLElement,
+    popup: (): HTMLElement | null => (shown.present ? (popup as unknown as HTMLElement) : null),
+  });
+  Object.assign(button, {
+    dispatchEvent: (event: Event): boolean => {
+      button.received.push(event.type);
+      shown.present = event.type === 'click' ? !shown.present : shown.present;
+      return true;
+    },
+  });
+  return { scene, window, button, popup, anchor };
+}
+
+test('site settings window presses the native button and pins the popup under the anchor', () => {
+  pointers.install();
+  const { scene, window, button, popup, anchor } = built();
+  window.open(anchor as unknown as HTMLElement);
+  assert.deepEqual(button.received, SEQUENCE);
+  scene.roots.change();
+  assert.equal(popup.getAttribute(POPUP_ATTRIBUTE), 'site');
+  assert.equal(popup.hasAttribute(FLOATING_ATTRIBUTE), true);
+  assert.equal(popup.properties.get('--vivarcdi-popup-top'), '68px');
+  assert.equal(popup.properties.get('--vivarcdi-popup-left'), '100px');
+  assert.equal(popup.properties.get('--vivarcdi-popup-width'), '330px');
+  assert.equal(popup.hasAttribute(POPUP_FLIP_ATTRIBUTE), false);
+  assert.equal(popup.hasAttribute(POPUP_TALL_ATTRIBUTE), false);
+  window.close();
+  assert.equal(button.received.length, SEQUENCE.length * 2);
+  assert.deepEqual([...popup.properties.keys()], []);
+  assert.deepEqual([...popup.attributes.keys()], []);
+  assert.equal(scene.listeners(), 0);
+  pointers.restore();
+});
+
+test('site settings window flips above and marks a popup taller than the window', () => {
+  pointers.install();
+  const near = built();
+  near.anchor.rect = rect(100, 700, 24, 24);
+  near.window.open(near.anchor as unknown as HTMLElement);
+  near.scene.roots.change();
+  assert.equal(near.popup.hasAttribute(POPUP_FLIP_ATTRIBUTE), true);
+  assert.equal(near.popup.properties.get('--vivarcdi-popup-top'), '396px');
+  near.window.close();
+  const tall = built(900);
+  tall.window.open(tall.anchor as unknown as HTMLElement);
+  tall.scene.roots.change();
+  assert.equal(tall.popup.hasAttribute(POPUP_TALL_ATTRIBUTE), true);
+  tall.window.close();
+  pointers.restore();
+});
+
+test('site settings window logs and releases when the native button is gone', () => {
+  const scene = new PopupScene();
+  const window = new SiteSettingsPopupWindow(scene.dependencies(), { button: (): null => null, popup: (): null => null });
+  window.open(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+  assert.equal(scene.logger.errors.length, 1);
+  assert.equal(scene.listeners(), 0);
+});

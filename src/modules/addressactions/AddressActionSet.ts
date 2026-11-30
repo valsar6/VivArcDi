@@ -7,6 +7,8 @@ import { CopyLinkAction } from './CopyLinkAction.js';
 import { ExtensionChoice } from './ExtensionChoice.js';
 import { ExtensionShortcutAction, extensionButtonMissing } from './ExtensionShortcutAction.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
+import type { PopupWindows } from './popups/PopupWindows.js';
+import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
 
 export const SITE_INFO_MISSING = 'the site info button was not found: the site controls button is off';
 
@@ -20,6 +22,7 @@ export class AddressActionSet {
   #extension: AddressAction | null = null;
   #private: boolean | null = null;
   #warned = '';
+  #siteWindow: SiteSettingsPopupWindow | null = null;
 
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
@@ -27,17 +30,27 @@ export class AddressActionSet {
    *
    * @param context What the module may use.
    * @param toast Confirms a copy.
+   * @param windows Lets one popup window be open at a time.
+   * @param root Where Vivaldi shows its popups.
    */
-  constructor(context: ModuleContext<AddressActionsOptions>, toast: Toast) {
+  constructor(context: ModuleContext<AddressActionsOptions>, toast: Toast, windows: PopupWindows, root: Element) {
     const { document, selectors, tabs, logger, options } = context;
     this.#context = context;
     this.#find = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('siteInfoButton'));
     const clipboard = document.defaultView?.navigator.clipboard;
     this.#copyLink = options.copyLink ? new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger) : null;
-    this.#siteControls = options.siteControls ? new SiteControlsAction(this.#find) : null;
+    this.#siteWindow = options.siteControls ? this.#buildSiteWindow(windows, root) : null;
+    this.#siteControls = this.#siteWindow === null ? null : new SiteControlsAction(this.#find, this.#siteWindow);
     if (this.#siteControls !== null && this.#find() === null) {
       logger.warn(SITE_INFO_MISSING);
     }
+  }
+
+  /**
+   * Closes the popup windows, at the stop of the module.
+   */
+  public stop(): void {
+    this.#siteWindow?.stop();
   }
 
   /**
@@ -57,6 +70,20 @@ export class AddressActionSet {
   public current(): AddressAction[] {
     const site = this.#find() === null ? null : this.#siteControls;
     return [this.#extension, this.#copyLink, site].filter((action) => action !== null);
+  }
+
+  #buildSiteWindow(windows: PopupWindows, root: Element): SiteSettingsPopupWindow {
+    const { document, selectors, logger } = this.#context;
+    const view = document.defaultView;
+    return new SiteSettingsPopupWindow(
+      { document, root, windows, logger, side: () => this.#sideOfButton(view?.innerWidth ?? 0) },
+      { button: this.#find, popup: () => root.querySelector<HTMLElement>(selectors.get('siteInfoPopup')) },
+    );
+  }
+
+  #sideOfButton(width: number): 'start' | 'end' {
+    const rect = this.#find()?.getBoundingClientRect();
+    return rect !== undefined && rect.left + rect.width / 2 > width / 2 ? 'end' : 'start';
   }
 
   async #buildExtension(): Promise<AddressAction | null> {

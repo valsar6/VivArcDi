@@ -11,5 +11,6 @@ export interface AddressAction {
   readonly needsAddress: boolean;
   /** Extra attributes of the button. */
   readonly attributes?: Readonly<Record<string, string>>;
-  run(): Promise<void> | void;
+  /** Runs the click; `anchor` is the button that was clicked, for the actions that open a popup window. */
+  run(anchor: HTMLElement): Promise<void> | void;
 }

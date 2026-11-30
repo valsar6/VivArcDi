@@ -45,7 +45,7 @@ test('extension shortcut runs the chosen action', async () => {
   const { action, extensions, sink } = await built(native);
   assert.equal(action.id, 'extensionShortcut');
   assert.equal(action.needsAddress, false);
-  await action.run();
+  await action.run({} as HTMLElement);
   assert.deepEqual(native.received, SEQUENCE);
   assert.deepEqual(extensions.executed, []);
   assert.deepEqual(warnings(sink), []);
@@ -53,11 +53,11 @@ test('extension shortcut runs the chosen action', async () => {
 
 test('extension shortcut falls back to the extension action only without a popup', async () => {
   const plain = await built(null);
-  await plain.action.run();
+  await plain.action.run({} as HTMLElement);
   assert.deepEqual(plain.extensions.executed, [['abc', WINDOW_ID]]);
   assert.deepEqual(warnings(plain.sink), []);
   const popup = await built(null);
   popup.extensions.result = { popupUrl: 'chrome-extension://abc/popup.html' };
-  await popup.action.run();
+  await popup.action.run({} as HTMLElement);
   assert.deepEqual(warnings(popup.sink), [extensionPopupGone('abc')]);
 });

@@ -2,9 +2,11 @@ import type { Logger } from '../../../../src/core/support/Logger.js';
 import { PopupWindow } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
 import type {
   Placer,
+  PlacerFlags,
   PopupKind,
   PopupWindowDependencies,
 } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import type { Side } from '../../../../src/modules/addressactions/popups/PopupPlacement.js';
 import { PopupWindows } from '../../../../src/modules/addressactions/popups/PopupWindows.js';
 import { FakeElement } from '../../peek/fakes.js';
 import { FakeFrames, FakeResizes, FakeView, FakeWatch } from '../fakes.js';
@@ -54,8 +56,13 @@ export class FakePlacer implements Placer {
   public places = 0;
   public releases = 0;
   public throwOnPlace = false;
+  public report: PlacerFlags = { flipped: false, tall: false };
 
   constructor(private readonly node: PopupElement) {}
+
+  public flags(): PlacerFlags {
+    return this.report;
+  }
 
   public place(): void {
     this.places += 1;
@@ -124,6 +131,7 @@ export class PopupScene {
   public frames = new FakeFrames();
   public anchor = new PopupElement('button');
   public shown: PopupElement | null = null;
+  public side: Side = 'start';
 
   public dependencies(): PopupWindowDependencies {
     return {
@@ -131,7 +139,7 @@ export class PopupScene {
       root: new PopupElement() as unknown as Node,
       windows: this.windows,
       logger: this.logger as unknown as Logger,
-      side: () => 'start',
+      side: () => this.side,
       watch: this.roots.watch,
       watchAttributes: this.attributes.watch,
       observeResize: this.resizes.observe,

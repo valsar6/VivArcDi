@@ -1,0 +1,127 @@
+import { FLOATING_ATTRIBUTE } from '../FloatingPopup.js';
+import { nativeClick } from '../NativeClick.js';
+import { PopupPlacement } from './PopupPlacement.js';
+import type { Side, Size } from './PopupPlacement.js';
+import { PopupWindow } from './PopupWindow.js';
+import type { Placer, PlacerFlags, PopupKind, PopupWindowDependencies } from './PopupWindow.js';
+
+const PROPERTY_PREFIX = '--vivarcdi-popup-';
+const WIDTH_PROPERTY = '--popupWidth';
+const NAMES = ['top', 'left', 'width'] as const;
+
+export interface SiteSettingsParts {
+  /** Finds the native site info button that listens to the pointer. */
+  button: () => HTMLElement | null;
+  /** Finds the native site info popup, once Vivaldi shows it. */
+  popup: () => HTMLElement | null;
+}
+
+class SitePopupPlacer implements Placer {
+  #node: HTMLElement;
+  #anchor: HTMLElement;
+  #document: Document;
+  #side: () => Side;
+  #width = 0;
+  #signature = '';
+  #flags: PlacerFlags = { flipped: false, tall: false };
+  #written: Partial<Record<(typeof NAMES)[number], string>> = {};
+
+  constructor(node: HTMLElement, anchor: HTMLElement, document: Document, side: () => Side) {
+    this.#node = node;
+    this.#anchor = anchor;
+    this.#document = document;
+    this.#side = side;
+    this.#measure();
+  }
+
+  public place(): void {
+    if (this.#signatureOf() !== this.#signature) {
+      this.#node.removeAttribute(FLOATING_ATTRIBUTE);
+      this.#measure();
+    }
+    this.#node.setAttribute(FLOATING_ATTRIBUTE, '');
+    const { clientWidth, clientHeight } = this.#document.documentElement;
+    const size: Size = { width: this.#width, height: this.#node.getBoundingClientRect().height };
+    const placement = PopupPlacement.compute({
+      anchor: this.#anchor.getBoundingClientRect(),
+      size,
+      window: { width: clientWidth, height: clientHeight },
+      side: this.#side(),
+    });
+    this.#flags = { flipped: placement.flipped, tall: size.height > placement.maxHeight };
+    this.#write({ top: placement.top, left: placement.left, width: Math.min(this.#width, clientWidth) });
+  }
+
+  public flags(): PlacerFlags {
+    return this.#flags;
+  }
+
+  public release(): void {
+    this.#node.removeAttribute(FLOATING_ATTRIBUTE);
+    NAMES.forEach((name) => this.#node.style.removeProperty(`${PROPERTY_PREFIX}${name}`));
+    this.#written = {};
+  }
+
+  #measure(): void {
+    this.#width = this.#node.getBoundingClientRect().width;
+    this.#signature = this.#signatureOf();
+  }
+
+  #signatureOf(): string {
+    return `${this.#node.className}|${this.#node.style.getPropertyValue(WIDTH_PROPERTY)}`;
+  }
+
+  #write(values: Record<(typeof NAMES)[number], number>): void {
+    for (const name of NAMES) {
+      const value = `${values[name]}px`;
+      if (this.#written[name] !== value) {
+        this.#node.style.setProperty(`${PROPERTY_PREFIX}${name}`, value);
+        this.#written[name] = value;
+      }
+    }
+  }
+}
+
+export class SiteSettingsPopupWindow extends PopupWindow {
+  #parts: SiteSettingsParts;
+
+  /**
+   * The site info popup of Vivaldi, left in place and pinned under the button that opened it.
+   *
+   * @param dependencies What every popup window needs.
+   * @param parts How to find the native button and the native popup.
+   */
+  constructor(dependencies: PopupWindowDependencies, parts: SiteSettingsParts) {
+    super(dependencies);
+    this.#parts = parts;
+  }
+
+  protected override get kind(): PopupKind {
+    return 'site';
+  }
+
+  protected override reveal(): void {
+    this.#press('the site info button is gone: the popup cannot open');
+  }
+
+  protected override find(): HTMLElement | null {
+    return this.#parts.popup();
+  }
+
+  protected override createPlacer(node: HTMLElement, anchor: HTMLElement): Placer {
+    const { document, side } = this.dependencies;
+    return new SitePopupPlacer(node, anchor, document, side);
+  }
+
+  protected override dismiss(): void {
+    this.#press('the site info button is gone: the popup cannot be asked to close');
+  }
+
+  #press(missing: string): void {
+    const native = this.#parts.button();
+    if (native === null) {
+      throw new Error(missing);
+    }
+    nativeClick(native);
+  }
+}

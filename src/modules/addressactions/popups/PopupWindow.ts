@@ -8,12 +8,23 @@ import type { PopupWindows } from './PopupWindows.js';
 
 export const POPUP_ATTRIBUTE = 'data-vivarcdi-popup';
 export const POPUP_STATE_ATTRIBUTE = 'data-vivarcdi-popup-state';
+export const POPUP_FLIP_ATTRIBUTE = 'data-vivarcdi-popup-flip';
+export const POPUP_SIDE_ATTRIBUTE = 'data-vivarcdi-popup-side';
+export const POPUP_TALL_ATTRIBUTE = 'data-vivarcdi-popup-tall';
+
+const FLAG_ATTRIBUTES = [POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE];
 
 export type PopupKind = 'site' | 'extension';
+
+export interface PlacerFlags {
+  flipped: boolean;
+  tall: boolean;
+}
 
 export interface Placer {
   place(): void;
   release(): void;
+  flags?(): PlacerFlags;
 }
 
 export interface PopupWindowDependencies {
@@ -55,7 +66,7 @@ export abstract class PopupWindow {
    * @param dependencies The document, the root to watch, the mediator, the logger and the frame services.
    */
   constructor(protected readonly dependencies: PopupWindowDependencies) {
-    this.#frame = new FrameTask(() => this.#guard(() => this.#engaged?.placer.place()), dependencies.timing);
+    this.#frame = new FrameTask(() => this.#guard(() => this.#replace()), dependencies.timing);
     this.#settle = new FrameTask(() => this.#engaged?.node.setAttribute(POPUP_STATE_ATTRIBUTE, 'open'), dependencies.timing);
   }
 
@@ -156,9 +167,27 @@ export abstract class PopupWindow {
     this.#engaged = engaged;
     node.setAttribute(POPUP_ATTRIBUTE, this.kind);
     node.setAttribute(POPUP_STATE_ATTRIBUTE, 'entering');
-    placer.place();
+    this.#placeAndMark(engaged);
     this.#listen(engaged, anchor);
     this.#settle.request();
+  }
+
+  #replace(): void {
+    if (this.#engaged !== null) {
+      this.#placeAndMark(this.#engaged);
+    }
+  }
+
+  #placeAndMark(engaged: Engaged): void {
+    engaged.placer.place();
+    const flags = engaged.placer.flags?.();
+    engaged.node.toggleAttribute(POPUP_FLIP_ATTRIBUTE, flags?.flipped === true);
+    engaged.node.toggleAttribute(POPUP_TALL_ATTRIBUTE, flags?.tall === true);
+    if (this.dependencies.side() === 'end') {
+      engaged.node.setAttribute(POPUP_SIDE_ATTRIBUTE, 'end');
+    } else {
+      engaged.node.removeAttribute(POPUP_SIDE_ATTRIBUTE);
+    }
   }
 
   #listen(engaged: Engaged, anchor: HTMLElement): void {
@@ -217,5 +246,6 @@ export abstract class PopupWindow {
     }
     engaged.node.removeAttribute(POPUP_ATTRIBUTE);
     engaged.node.removeAttribute(POPUP_STATE_ATTRIBUTE);
+    FLAG_ATTRIBUTES.forEach((name) => engaged.node.removeAttribute(name));
   }
 }

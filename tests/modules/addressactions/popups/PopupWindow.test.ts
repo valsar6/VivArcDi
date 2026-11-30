@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { POPUP_ATTRIBUTE, POPUP_STATE_ATTRIBUTE, PopupWindow } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import {
+  POPUP_ATTRIBUTE,
+  POPUP_FLIP_ATTRIBUTE,
+  POPUP_SIDE_ATTRIBUTE,
+  POPUP_STATE_ATTRIBUTE,
+  POPUP_TALL_ATTRIBUTE,
+  PopupWindow,
+} from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import { SiteSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteSettingsPopupWindow.js';
 import { PLACED_PROPERTY, PopupElement, PopupScene } from './fakes.js';
 import type { FakeWindow } from './fakes.js';
 
@@ -15,8 +23,11 @@ function opened(kind: 'site' | 'extension' = 'site'): { scene: PopupScene; windo
 test('popup window is abstract and both concrete windows extend it', () => {
   const scene = new PopupScene();
   assert.ok(scene.window() instanceof PopupWindow);
+  assert.ok(Object.create(SiteSettingsPopupWindow.prototype) instanceof PopupWindow);
   const members = ['reveal', 'find', 'createPlacer', 'dismiss'];
   members.forEach((name) => assert.equal(Object.hasOwn(PopupWindow.prototype, name), false));
+  members.forEach((name) => assert.equal(typeof Reflect.get(SiteSettingsPopupWindow.prototype, name), 'function'));
+  assert.equal(typeof Object.getOwnPropertyDescriptor(SiteSettingsPopupWindow.prototype, 'kind')?.get, 'function');
 });
 
 test('popup window places again on resize in one frame', () => {
@@ -105,4 +116,48 @@ test('popup window closes when Vivaldi removes the native popup', () => {
   assert.equal(window.isOpen(), false);
   assert.equal(window.dismissed, 0);
   assert.equal(scene.listeners(), 0);
+});
+
+test('popup window marks a flip above and clears it when the placement no longer flips', () => {
+  const { scene, window, node } = opened();
+  assert.equal(node.hasAttribute(POPUP_FLIP_ATTRIBUTE), false);
+  assert.ok(window.placer);
+  window.placer.report = { flipped: true, tall: false };
+  scene.document.defaultView.fire('resize');
+  scene.frames.flush();
+  assert.equal(node.hasAttribute(POPUP_FLIP_ATTRIBUTE), true);
+  window.placer.report = { flipped: false, tall: false };
+  scene.document.defaultView.fire('resize');
+  scene.frames.flush();
+  assert.equal(node.hasAttribute(POPUP_FLIP_ATTRIBUTE), false);
+  window.placer.report = { flipped: true, tall: false };
+  scene.document.defaultView.fire('resize');
+  scene.frames.flush();
+  window.close();
+  assert.equal(node.hasAttribute(POPUP_FLIP_ATTRIBUTE), false);
+});
+
+test('popup window marks the end side for a sidebar on the right', () => {
+  const scene = new PopupScene();
+  scene.side = 'end';
+  const window = scene.window();
+  window.open(scene.anchorHandle());
+  const node = scene.show();
+  assert.equal(node.getAttribute(POPUP_SIDE_ATTRIBUTE), 'end');
+  window.close();
+  assert.equal(node.hasAttribute(POPUP_SIDE_ATTRIBUTE), false);
+  const left = opened();
+  assert.equal(left.node.hasAttribute(POPUP_SIDE_ATTRIBUTE), false);
+});
+
+test('popup window marks a popup taller than the window', () => {
+  const { scene, window, node } = opened();
+  assert.equal(node.hasAttribute(POPUP_TALL_ATTRIBUTE), false);
+  assert.ok(window.placer);
+  window.placer.report = { flipped: false, tall: true };
+  scene.document.defaultView.fire('resize');
+  scene.frames.flush();
+  assert.equal(node.hasAttribute(POPUP_TALL_ATTRIBUTE), true);
+  window.close();
+  assert.equal(node.hasAttribute(POPUP_TALL_ATTRIBUTE), false);
 });
