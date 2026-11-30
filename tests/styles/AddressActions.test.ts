@@ -11,6 +11,8 @@ const NARROW = '#tabs-tabbar-container.narrow';
 const EXTENSION_POPUP = '[data-vivarcdi-popup=extension]';
 const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const EXTENSION_SHORTCUT = '[data-vivarcdi-address-action=extensionShortcut]';
+const ADDRESS_PANEL = '[data-vivarcdi-popup=address]';
+const ADDRESS_GROUP = '[data-vivarcdi-address-actions]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
@@ -141,6 +143,43 @@ test('popup window animates opacity and transform only and honors reduced motion
   assert.ok(arrow, 'the extension popup arrow has a rule');
   assert.match(arrow.body, /display: none/);
   assert.equal(/transition:[^;]*\b(?!opacity|transform)(?:all|top|left|width|height)\b/.test(css), false);
+});
+
+test('address edit popup hides the pill buttons while open and restores them', () => {
+  const group = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(ADDRESS_GROUP));
+  assert.ok(group, 'the address kind has a rule for the pill buttons');
+  assert.match(group.body, /visibility: hidden/);
+  assert.equal(/display: none/.test(group.body), false);
+  const base = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_GROUP}`);
+  assert.ok(base, 'the pill buttons have a base rule');
+  assert.equal(/visibility: hidden/.test(base.body), false);
+  assert.equal(/display: none/.test(base.body), false);
+});
+
+test('address edit popup animates opacity and transform only and honors reduced motion', () => {
+  const css = compiled();
+  const fade = rules().find(
+    ({ selector, body }) => selector.includes(ADDRESS_PANEL) && /--vivarcdi-popup-from: none/.test(body),
+  );
+  assert.ok(fade, 'the address kind fades without a translate');
+  const window = rules().find(({ selector }) => selector === `${ROOT} [data-vivarcdi-popup]`);
+  assert.ok(window, 'the shared popup window has a rule');
+  assert.match(window.body, /transition: opacity [^;]*transform/);
+  assert.equal(/transition:[^;]*\b(?:all|top|left|width|height)\b/.test(window.body), false);
+  const states = rules().filter(
+    ({ selector }) => selector.includes('[data-vivarcdi-popup]') && selector.includes('data-vivarcdi-popup-state'),
+  );
+  assert.ok(states.length >= 2, 'the entering and leaving states have rules');
+  const motion = states.filter(({ body }) => /opacity: 0/.test(body));
+  assert.ok(motion.length >= 1, 'the shared state fades from opacity 0');
+  motion.forEach(({ body }) => assert.match(body, /transform: var\(--vivarcdi-popup-from\)/));
+  states.forEach(({ selector, body }) => {
+    assert.equal(/\b(?:top|left|right|width|height|margin|translate):/.test(body), false, selector);
+  });
+  const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\}\s*\}/);
+  assert.ok(reduced, 'the reduced motion query exists');
+  assert.match(reduced[1] ?? '', /\[data-vivarcdi-popup\][\s,]/);
+  assert.match(reduced[1] ?? '', /transition: none/);
 });
 
 test('popup close button style rule matches where the button is inserted', () => {
