@@ -117,3 +117,23 @@ lead and cover part C as well.
 - [ ] **T19. Note for another spec.** Not built here: one line in the PR description that
   `vivaldi.address_bar.show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
   page, so the QR button is for a spec of its own (Q-4).
+
+## Amendment Q-7: click in a narrow bar (proposal, pending Tore's approval)
+
+Amendment of 2026-11-30 (issue #334). These tasks are proposals: none starts before Tore approves
+[Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). Branch `fix/address-narrow-click`, patch
+version change. T20 and T21 run in parallel (own worktrees, same base commit, disjoint files); T22 needs T20; T23 is
+the lead with Tore.
+
+- [ ] **T20. Unit tests (red), then the fix.** Test-first: `address buttons do not take focus on a mouse press` and
+  `address buttons still run their action after a mouse press and from the keyboard` in
+  `tests/modules/addressactions/AddressActionBar.test.ts`, then the `mousedown` listener of `AddressButton`. Done
+  when both pass and `make check` is green.
+- [ ] **T21. Live scenario (red).** `address buttons open their popup with a narrow bar` as in the design, at 243 and
+  330 px, site controls and extension shortcut. It fails before T20. Done when `make check` passes.
+- [ ] **T22. Run the scenario.** With Tore's agreement, `npm run live -- --extension tests/live/fixtures/extension
+  --only 078` on a lab profile: the scenario turns green, or the design returns to its Risks.
+- [ ] **T23. Docs, version, manual check.** Lead only. Version bump (read `origin/main` right before) and
+  `make check`. Italian checklist for AC-25 under `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: con la
+  barra laterale stretta (circa 243 px) cliccare con il mouse i controlli del sito e il collegamento
+  all'estensione, vedere che i popup si aprano; provare anche con Tab e Invio e dire se il campo si allarga (Q-8).

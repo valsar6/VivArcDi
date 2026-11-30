@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
+| Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **pending Tore's approval**, not part of the approved scope until he answers. See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -166,6 +167,78 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 
 AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual check for all three icons.
 
+## Amendment Q-7: the buttons take a mouse press without focus
+
+Amendment of 2026-11-30 (Q-7 and Q-8), **pending Tore's approval**. Nothing below is built until he answers; AC-22 to
+AC-25 and T20 to T23 are proposals. The source is issue #334: with a real pointer, our buttons do nothing in a narrow
+bar.
+
+### The problem, as measured
+
+Lab Vivaldi 8.3.4191.47, address field in the left tab bar, real pointer through `driver.click`; Tore reproduced it
+on his machine at about 243 px.
+
+- A click on one of our buttons (`data-vivarcdi-address-action`, for example `siteControls`) fails when the bar is
+  narrower than about 360 px: it fails at 243, 270, 300 and 330 px and works at 360 px; the flip is between 331 and
+  360 px (not measured more finely). The `click` handler of `AddressButton` never runs, so `SiteControlsAction.run`
+  is never called and the native popup does not open (`aria-expanded` stays `false`).
+- The cause: `pointerdown` and `mousedown` hit our button; Vivaldi's address field takes `focus-within` and its CSS
+  goes from `min-width: 100%` to `min-width: 348px`. The field is wider than the narrow sidebar, so our buttons slide
+  right before `mouseup` (at 243 px a button went from x 252 to x 369, +117 px). `mouseup` and `click` land on another
+  element (`INPUT.UrlBar-UrlField` at 243, a button that is not ours at 330, `DIV.UrlBar-AddressField`), and the
+  browser sends no `click` to our button.
+- Focus alone is enough: a script `.focus()` gives the same shift. Hover alone does not.
+- The native side is fine: a synthetic native sequence (`NativeClick`) opens the popup at all widths and the popup is
+  visible. The `FloatingPopup` of [080](../080-address-popups-escape-sidebar/spec.md) is not involved.
+
+Not measured: the extension shortcut (part C) at narrow widths. It shares the group and the `AddressButton`, so it
+very probably has the same defect; the live scenario of AC-24 measures it.
+
+### The candidate fix, as tested
+
+Injected in the lab, repo untouched: `preventDefault()` on `mousedown` of our buttons, so a mouse press does not give
+them focus and the field does not widen. A real click then opened the popup at 243, 330 and 345 px.
+
+Inferred, not measured: the group needs no other change; after the popup opens, focus moves into the popup and the
+field may widen to 348 px anyway, which does not matter once the popup is open.
+
+### Requirement
+
+- **FR-10.** WHEN a mouse button is pressed on a button of the group, THE module SHALL cancel the default action of
+  the `mousedown` (so the button does not take focus), and the `click` that follows SHALL still run the action of the
+  button, at any width of the bar. The keyboard (Tab, Enter, Space) SHALL work as before.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-22 | WHEN a mouse button is pressed on a button of the group, THE module SHALL cancel the default of the `mousedown`. | auto: `address buttons do not take focus on a mouse press` |
+| AC-23 | WHEN a button of the group is clicked, or activated with Enter or Space, THE action SHALL still run once. | auto: `address buttons still run their action after a mouse press and from the keyboard` |
+| AC-24 | WHEN the bar is 243 px or 330 px wide and a button is pressed with a real pointer, THE popup of the site controls and the popup of the extension shortcut SHALL open. | live: `address buttons open their popup with a narrow bar` |
+| AC-25 | WHEN Tore clicks the site controls and the extension shortcut in a narrow bar on his own machine, THE popups SHALL open. | manual |
+
+The live scenario sets the bar to each width, clicks with the real pointer and checks `aria-expanded` and the popup
+(`.SiteInfo.button-popup`, `div.extension-popup`); the extension part needs `--extension` as in AC-17.
+
+### Alternatives
+
+| | Option | State |
+|---|---|---|
+| A | `preventDefault()` on `mousedown` of our buttons (recommended) | Tested: opens at 243, 330 and 345 px |
+| B | Run the action on `pointerdown` | Not tested; changes the click semantics (no cancel by moving away) and the native popup may close on the `pointerup` |
+| C | Give the group `min-width` or `flex: none` so it does not slide | Not tested; the field still overflows, the buttons may stay under the pointer but the layout changes |
+
+Recommendation: A. It is the smallest change, it is measured, and it keeps the click semantics.
+
+### Open questions of this amendment
+
+- [ ] **Q-7.** Approve the amendment and option A? Recommendation: yes, as measured above.
+- [ ] **Q-8.** The keyboard path: Tab to a button still gives it focus, so the field still widens to 348 px and the
+  buttons slide, and an Enter on a focused button did not open the popup even at 360 px (not verified: the key
+  delivery of the lab, or a real defect). Recommendation: accept it as a known limit of this amendment, say so in the
+  PR, and open a follow-up issue that measures Enter and Space with real key events and, if it is a defect, fixes it
+  in its own change. Alternative: widen the amendment to the keyboard now (more work, more unknowns).
+
 ## Out of scope
 
 - A settings page entry for the options: it belongs to [075](../075-settings-page/spec.md).
@@ -236,6 +309,8 @@ AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual chec
 ## References
 
 - [074 Toolbar waves](../074-toolbar-waves/spec.md)
+- [080 Address popups escape the sidebar](../080-address-popups-escape-sidebar/spec.md)
+- Issue #334 (narrow bar click); `src/modules/addressactions/AddressButton.ts`
 - [075 VivArcDi Settings](../075-settings-page/spec.md)
 - `src/modules/copyurl/CopyUrl.ts`, `src/modules/copyurl/UrlCopier.ts`
 - `src/core/dom/KeptElement.ts`, `src/core/dom/TabBarAnchor.ts`

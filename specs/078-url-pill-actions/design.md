@@ -327,6 +327,28 @@ live scenarios:
   `toolbar-tabbar-before`) and load `file:///`; `site controls opens the site info popup` looks for
   `div.SiteInfo.button-popup`, a child of the `SiteInfoButton` wrapper.
 
+## Amendment Q-7: mousedown without focus (proposal, pending Tore's approval)
+
+Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). Nothing here is built
+until Tore approves it.
+
+- **Code.** `AddressButton` (`src/modules/addressactions/AddressButton.ts`) adds, next to its `click` listener, a
+  `mousedown` listener that calls `event.preventDefault()`. It does not call `stopPropagation`, and `click` and the
+  keyboard stay as they are, so `SiteControlsAction`, `ExtensionShortcutAction` and `AddressActionBar` do not change.
+  No style change (option A of the spec).
+- **Tests.** In `tests/modules/addressactions/AddressActionBar.test.ts`: `address buttons do not take focus on a
+  mouse press` (dispatch a cancelable `mousedown` on each button, assert `defaultPrevented`) and `address buttons
+  still run their action after a mouse press and from the keyboard` (a `mousedown` then `click` runs the action once;
+  a `click` without `mousedown`, as the keyboard sends it, runs it once). `FakeElement` needs `dispatchEvent` of a
+  cancelable event if it lacks it.
+- **Scenario.** `tests/live/scenarios/address-buttons-open-their-popup-with-a-narrow-bar.live.ts`, `spec: '078'`, named
+  exactly as AC-24. For each width of 243 and 330 px (set through the sidebar width pref, restored in `finally`), it
+  clicks the site controls with `driver.click`, waits for `.SiteInfo.button-popup` and `aria-expanded`, closes it, and
+  does the same for the extension shortcut and `div.extension-popup`; without `--extension` it fails naming it, as the
+  scenario of AC-17. It helps itself with `addressActions.ts` and `addressPopups.ts`.
+- **Risk.** Keyboard focus still widens the field (Q-8); `preventDefault` on `mousedown` also stops a text selection
+  start on the button, which a button does not need.
+
 ## Risks
 
 - **The popup anchor.** Measured: the popup is anchored at the native button, at the left of the field,
