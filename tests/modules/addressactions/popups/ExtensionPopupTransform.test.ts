@@ -134,7 +134,23 @@ test('extension popup transform without a node does nothing and throws nothing',
   assert.doesNotThrow(() => {
     transform.place();
     transform.place();
-    transform.release();
   });
   assert.deepEqual(gone.style.writes, []);
+});
+
+test('extension popup transform releases a detached node and reopens clean', () => {
+  const node = new FakeNode(1134, 10);
+  const first = transformOf(node);
+  first.place();
+  assert.equal(node.style.properties.has('translate'), true);
+  node.isConnected = false;
+  first.release();
+  assert.equal(node.style.properties.has('translate'), false);
+  node.isConnected = true;
+  const second = transformOf(node);
+  assert.equal(node.style.properties.has('translate'), false);
+  second.place();
+  assert.equal(node.getBoundingClientRect().left, 1100);
+  second.release();
+  assert.equal(node.style.properties.has('translate'), false);
 });

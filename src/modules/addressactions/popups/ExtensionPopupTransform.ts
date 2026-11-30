@@ -47,9 +47,9 @@ export class ExtensionPopupTransform {
     node.style.setProperty(PROPERTY, `${target.left - natural.left}px ${target.top - natural.top}px`);
   }
 
-  /** Puts back the `translate` the node had when this transform was created, or removes it. */
+  /** Puts back the `translate` the node had when this transform was created, or removes it, even on a detached node. */
   public release(): void {
-    const node = this.#liveNode();
+    const node = this.#node;
     if (node === null) return;
     if (this.#found === '') node.style.removeProperty(PROPERTY);
     else node.style.setProperty(PROPERTY, this.#found);
