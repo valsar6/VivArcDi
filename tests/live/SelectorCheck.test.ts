@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SelectorCatalog } from '../../src/core/dom/SelectorCatalog.js';
 import { SelectorCheck } from '../../scripts/live/checks/SelectorCheck.js';
@@ -74,4 +75,18 @@ test('selector check matches versions like the catalog', async () => {
   }
   assert.deepEqual(await SelectorCheck.catalogFor(folder, '8.3.4191.44'), { version: '8.1', selectors: { browser: '#browser-81' } });
   assert.deepEqual(await SelectorCheck.catalogFor(folder, '8.0.1.1'), { version: null, selectors: {} });
+});
+
+test('selector check lists a state for every popup selector of 8.1', () => {
+  const root = join(import.meta.dirname, '..', '..');
+  const read = (path: string): Record<string, unknown> => JSON.parse(readFileSync(join(root, path), 'utf8')) as Record<string, unknown>;
+  const selectors = read('src/selectors/8.1.json');
+  const states = read('tests/live/selector-states.json');
+
+  for (const key of ['siteInfoPopup', 'bookmarkPopup', 'extensionPopup']) {
+    assert.equal(typeof selectors[key], 'string', key);
+    assert.ok(key in states, key);
+  }
+  assert.equal(selectors.extensionPopup, '#browser > div.extension-popup');
+  assert.equal('extensionPopupArrow' in selectors, false);
 });
