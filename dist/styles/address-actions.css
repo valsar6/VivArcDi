@@ -85,6 +85,10 @@
   display: none;
 }
 
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow .UrlBar-AddressField [data-vivarcdi-address-action=extensionShortcut] {
+  display: none;
+}
+
 #browser[data-vivarcdi-active] [data-vivarcdi-popup] {
   --vivarcdi-popup-from: translateY(-4px);
   transition: opacity 120ms ease-out, transform 120ms ease-out;
