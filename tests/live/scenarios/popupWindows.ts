@@ -1,0 +1,365 @@
+import type { Driver } from '../../../scripts/live/Driver.js';
+import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
+import type { Rect } from './addressPopups.js';
+import { getPref, setPref } from './compactBar.js';
+import { SETTLE_MS } from './column.js';
+
+export type Kind = 'site' | 'extension';
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface How {
+  end: boolean;
+  above: boolean;
+}
+
+export interface Bounds extends Size {
+  state: string;
+}
+
+export const KINDS: Kind[] = ['site', 'extension'];
+export const START: How = { end: false, above: false };
+export const SITE_SHORTCUT = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
+export const EXTENSION_SHORTCUT = `${TAB_BAR_FIELD} ${GROUP} [data-vivarcdi-address-action="extensionShortcut"]`;
+export const MARGIN = 8;
+export const POSITION_PREF = 'vivaldi.tabs.bar.position';
+
+const CLOSE_BUTTON = 'button[data-vivarcdi-popup-close]';
+const OURS = '[data-vivarcdi-popup], [data-vivarcdi-popup-state], [data-vivarcdi-popup-close]';
+const SIDEBAR = '#tabs-container, .tabbar-wrapper, .toolbar-tabbar-before';
+const OPEN_WAIT_MS = 3000;
+const GONE_WAIT_MS = 3000;
+const FRAME_MS = 50;
+const ANIMATION_MS = 300;
+const NEAR = 16;
+const GRID = 5;
+const NO_FIXTURE =
+  'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut';
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * @param driver The lab driver.
+ * @param kind Which window.
+ * @returns The selector of the popup it wraps, read from the selector catalog.
+ */
+export function popupCss(driver: Driver, kind: Kind): string {
+  return driver.selector(kind === 'site' ? 'siteInfoPopup' : 'extensionPopup');
+}
+
+/**
+ * @param kind Which window.
+ * @returns The selector of the button of ours that opens it.
+ */
+export function anchorCss(kind: Kind): string {
+  return kind === 'site' ? SITE_SHORTCUT : EXTENSION_SHORTCUT;
+}
+
+async function waitStill(driver: Driver, css: string): Promise<void> {
+  const deadline = Date.now() + OPEN_WAIT_MS;
+  while (Date.now() < deadline) {
+    const still = await driver.evaluate<boolean>(`new Promise((resolve) => {
+      const read = () => JSON.stringify(document.querySelector(${JSON.stringify(css)}).getBoundingClientRect());
+      const first = read();
+      requestAnimationFrame(() => setTimeout(() => resolve(read() === first), ${FRAME_MS}));
+    })`);
+    if (still) {
+      return;
+    }
+  }
+}
+
+async function appears(driver: Driver, css: string): Promise<boolean> {
+  try {
+    await driver.waitFor(`document.querySelector(${JSON.stringify(css)})`, OPEN_WAIT_MS);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Opens a window with a real click on the button of ours, as a person does. The extension shortcut is clicked
+ * a second time when the first click only ran the action of the fixture extension.
+ *
+ * @param driver The lab driver.
+ * @param kind Which window.
+ * @throws {Error} When the window does not open.
+ */
+export async function openWindow(driver: Driver, kind: Kind): Promise<void> {
+  const anchor = anchorCss(kind);
+  await waitForButtons(driver, 'a popup window cannot be opened');
+  if (kind === 'extension') {
+    await driver.waitForElement(anchor).catch(() => Promise.reject(new Error(NO_FIXTURE)));
+  }
+  await hoverNarrowBar(driver);
+  await waitStill(driver, anchor);
+  await driver.click(anchor);
+  if (await appears(driver, popupCss(driver, kind))) {
+    return;
+  }
+  if (kind === 'extension') {
+    await pause(SETTLE_MS);
+    await driver.click(anchor);
+    if (await appears(driver, popupCss(driver, kind))) {
+      return;
+    }
+  }
+  throw new Error(`the ${kind} popup did not open after a click on its button of ours`);
+}
+
+/**
+ * Lets the opening animation end.
+ *
+ * @param driver The lab driver.
+ */
+export async function afterOpen(driver: Driver): Promise<void> {
+  await settle(driver);
+  await pause(ANIMATION_MS);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns What of ours is in the document: elements with a popup attribute or a close button.
+ */
+export async function leftovers(driver: Driver): Promise<string[]> {
+  return driver.evaluate<string[]>(`Array.from(document.querySelectorAll(${JSON.stringify(OURS)})).map((element) =>
+    element.tagName.toLowerCase() + ' in ' + (element.closest('#browser') ? '#browser' : 'the document'))`);
+}
+
+/**
+ * Waits until the popup is gone and nothing of ours is left.
+ *
+ * @param driver The lab driver.
+ * @param kind Which window.
+ * @param how What closed it, for the message.
+ * @throws {Error} When the popup or something of ours stays.
+ */
+export async function expectGone(driver: Driver, kind: Kind, how: string): Promise<void> {
+  try {
+    await driver.waitFor(`!document.querySelector(${JSON.stringify(popupCss(driver, kind))})`, GONE_WAIT_MS);
+  } catch {
+    throw new Error(`the ${kind} popup is still open after ${how}`);
+  }
+  await pause(ANIMATION_MS);
+  const left = await leftovers(driver);
+  if (left.length > 0) {
+    throw new Error(`after ${how} the ${kind} window left ${left.join(', ')}`);
+  }
+}
+
+const PRESS = (css: string): string => `(() => {
+  const target = document.querySelector(${JSON.stringify(css)});
+  if (!target) return false;
+  const box = target.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  target.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, isPrimary: true }));
+  target.dispatchEvent(new MouseEvent('mousedown', init));
+  target.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, isPrimary: true }));
+  target.dispatchEvent(new MouseEvent('mouseup', init));
+  target.dispatchEvent(new MouseEvent('click', init));
+  return true;
+})()`;
+
+/**
+ * Cleans up after a scenario: a synthetic outside press on the tab strip, which Vivaldi answers by closing
+ * its popups, then the pointer leaves the bar. Never throws.
+ *
+ * @param driver The lab driver.
+ * @param kind Which window.
+ */
+export async function closeWindow(driver: Driver, kind: Kind): Promise<void> {
+  await driver.evaluate(PRESS(driver.selector('tabStrip'))).catch(() => false);
+  await driver.waitFor(`!document.querySelector(${JSON.stringify(popupCss(driver, kind))})`, GONE_WAIT_MS).catch(() => undefined);
+  await leaveBar(driver).catch(() => undefined);
+  await pause(ANIMATION_MS);
+}
+
+/**
+ * Clicks, as a person does, on the tab strip (outside the window) or over the page.
+ *
+ * @param driver The lab driver.
+ * @param where The tab strip or the page webview.
+ */
+export async function clickOutside(driver: Driver, where: 'strip' | 'page'): Promise<void> {
+  await driver.click(driver.selector(where === 'strip' ? 'tabStrip' : 'webviewContainer'));
+}
+
+/**
+ * Clicks the close button of the open window, found by its attribute.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When there is no button.
+ */
+export async function clickCloseButton(driver: Driver): Promise<void> {
+  try {
+    await driver.waitForElement(CLOSE_BUTTON);
+  } catch {
+    throw new Error(`the open window has no close button (${CLOSE_BUTTON})`);
+  }
+  await driver.click(CLOSE_BUTTON);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The size of the window of the browser.
+ */
+export async function windowSize(driver: Driver): Promise<Size> {
+  return driver.evaluate<Size>('({ width: innerWidth, height: innerHeight })');
+}
+
+/**
+ * @param popup The popup rectangle.
+ * @param size The window size.
+ * @returns What is outside the window.
+ */
+export function insideProblems(popup: Rect, size: Size): string[] {
+  const inside = popup.left >= 0 && popup.top >= 0 && popup.right <= size.width + 1 && popup.bottom <= size.height + 1;
+  return inside ? [] : [`the popup ${JSON.stringify(popup)} is outside the window ${JSON.stringify(size)}`];
+}
+
+/**
+ * @param popup The popup rectangle.
+ * @param anchor The button rectangle.
+ * @param size The window size.
+ * @param how Whether the popup aligns to the end of the button, and whether it sits above it.
+ * @returns Why the popup is not where the placement puts it, empty when it is.
+ */
+export function placedProblems(popup: Rect, anchor: Rect, size: Size, how: How): string[] {
+  const gap = how.above ? Math.abs(popup.bottom - anchor.top) : Math.abs(popup.top - anchor.bottom);
+  const problems = gap > NEAR ? [`the popup is ${Math.round(gap)} px from the ${how.above ? 'top' : 'bottom'} of its button, expected within ${NEAR}`] : [];
+  return [...problems, ...alignedProblems(popup, anchor, size, how.end)];
+}
+
+function alignedProblems(popup: Rect, anchor: Rect, size: Size, end: boolean): string[] {
+  const reach = anchor.right - anchor.left;
+  const clamped = popup.left <= MARGIN + 1 || popup.right >= size.width - MARGIN - 1;
+  const aligned = end ? Math.abs(popup.right - anchor.right) : Math.abs(popup.left - anchor.left);
+  return aligned > reach && !clamped ? [`the ${end ? 'end' : 'start'} of the popup is ${Math.round(aligned)} px from that of its button, expected within ${Math.round(reach)}`] : [];
+}
+
+/**
+ * Counts the points of a 5 by 5 grid inside the popup where the element at the point is the popup.
+ *
+ * @param driver The lab driver.
+ * @param css Selector of the popup.
+ * @returns Why the popup is not hit everywhere, null when it is.
+ */
+export async function gridProblem(driver: Driver, css: string): Promise<string | null> {
+  const hits = await driver.evaluate<number>(`(() => {
+    const popup = document.querySelector(${JSON.stringify(css)});
+    const box = popup.getBoundingClientRect();
+    let hits = 0;
+    for (let row = 0; row < ${GRID}; row++) {
+      for (let col = 0; col < ${GRID}; col++) {
+        const hit = document.elementFromPoint(box.left + 6 + ((box.width - 12) * col) / ${GRID - 1}, box.top + 6 + ((box.height - 12) * row) / ${GRID - 1});
+        if (hit && popup.contains(hit)) hits++;
+      }
+    }
+    return hits;
+  })()`);
+  return hits === GRID * GRID ? null : `only ${hits} of ${GRID * GRID} points of the popup hit the popup`;
+}
+
+/**
+ * Everything the criteria ask of an open window: visible, hit everywhere, inside the browser window and placed
+ * as the case says.
+ *
+ * @param driver The lab driver.
+ * @param kind Which window.
+ * @param how Where it should be placed.
+ * @returns The problems, empty when it is right.
+ */
+export async function windowProblems(driver: Driver, kind: Kind, how: How): Promise<string[]> {
+  const css = popupCss(driver, kind);
+  const hidden = await hiddenReason(driver, css);
+  if (hidden) {
+    return [hidden];
+  }
+  const popup = await rectOf(driver, css);
+  const grid = await gridProblem(driver, css);
+  const size = await windowSize(driver);
+  return [...(grid ? [grid] : []), ...insideProblems(popup, size), ...placedProblems(popup, await rectOf(driver, anchorCss(kind)), size, how)];
+}
+
+/**
+ * @param driver The lab driver.
+ * @param css Selector of the popup.
+ * @returns The sidebar element that contains the popup, or null when it is outside the sidebar.
+ */
+export async function sidebarAncestor(driver: Driver, css: string): Promise<string | null> {
+  return driver.evaluate<string | null>(`(() => {
+    const ancestor = document.querySelector(${JSON.stringify(css)})?.closest(${JSON.stringify(SIDEBAR)});
+    return ancestor ? ancestor.tagName.toLowerCase() + '.' + ancestor.className : null;
+  })()`);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns How many children #browser has.
+ */
+export async function browserChildren(driver: Driver): Promise<number> {
+  return driver.evaluate<number>(`document.querySelector(${JSON.stringify(driver.selector('browser'))}).children.length`);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The state and size of the window of the browser.
+ */
+export async function readBounds(driver: Driver): Promise<Bounds> {
+  return driver.evaluate<Bounds>(`new Promise((resolve) => chrome.windows.getCurrent((win) => resolve({ width: win.width, height: win.height, state: win.state })))`);
+}
+
+/**
+ * Sets the size of the window of the browser and waits until the page area is not larger than it.
+ *
+ * @param driver The lab driver.
+ * @param bounds The wanted size and state.
+ */
+export async function writeBounds(driver: Driver, bounds: Bounds): Promise<void> {
+  const normal = bounds.state === 'normal';
+  const update = normal ? { state: 'normal', width: bounds.width, height: bounds.height } : { state: bounds.state };
+  await driver.evaluate(`new Promise((resolve) => chrome.windows.getCurrent((win) => chrome.windows.update(win.id, ${JSON.stringify(update)}, () => resolve(true))))`);
+  if (normal) {
+    await driver.waitFor(`innerWidth <= ${bounds.width} && innerHeight <= ${bounds.height}`);
+  }
+  await settle(driver);
+  await pause(SETTLE_MS / 3);
+}
+
+/**
+ * Moves the tab bar and waits until Vivaldi has applied it.
+ *
+ * @param driver The lab driver.
+ * @param position The wanted position.
+ */
+export async function movePosition(driver: Driver, position: string): Promise<void> {
+  await setPref(driver, POSITION_PREF, position);
+  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)}) || document.querySelector(${JSON.stringify(driver.selector('tabBar'))})?.classList.contains(${JSON.stringify(position)})`);
+  await settle(driver);
+}
+
+/**
+ * Runs a check with the tab bar at a position and puts the preference back.
+ *
+ * @param driver The lab driver.
+ * @param position The wanted position.
+ * @param check What to look at.
+ * @throws {Error} With the position in front of the message.
+ */
+export async function atPosition(driver: Driver, position: string, check: () => Promise<void>): Promise<void> {
+  const original = await getPref<string>(driver, POSITION_PREF);
+  try {
+    await movePosition(driver, position);
+    await check();
+  } catch (error) {
+    throw new Error(`[${position}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  } finally {
+    await setPref(driver, POSITION_PREF, original);
+    await leaveBar(driver).catch(() => undefined);
+  }
+}
