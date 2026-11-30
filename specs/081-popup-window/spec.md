@@ -120,6 +120,16 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   `executeExtensionAction`) and no `PopupWindow` SHALL be shown.
 - **FR-9.** A failure to build or place a window SHALL be logged by the module and SHALL leave Vivaldi
   working: the action falls back to what 078 does today (the native popup).
+- **FR-10.** (Tore, 2026-11-30, Q-4 = b.) The placement of the extension popup SHALL be done by a dedicated
+  class `ExtensionPopupTransform` (`src/modules/addressactions/popups/`) with one responsibility and one
+  feature: to place a given popup node under a given anchor rect by `translate`, to place it again when told,
+  and to release it. It SHALL take the node, the anchor and the window size through its constructor (or
+  through the calls `place(anchor, window)`), SHALL NOT query the DOM and SHALL NOT know any Vivaldi
+  selector, so that it is tested with fakes and numbers, like `PopupPlacement`. It SHALL write only
+  `translate` and SHALL NEVER write `left`, `top` or `--anchorPosition`. `ExtensionSettingsPopupWindow`
+  composes it and owns the observers (a `ResizeObserver` and a `MutationObserver` that re-measure on every
+  Vivaldi rewrite and on a sidebar move) and the lifecycle (release on close, so the style is cleared). The
+  arrow is hidden by a CSS rule on our floating state in v1.
 
 ### Non-functional
 
@@ -140,6 +150,7 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
 | Command | `SiteControlsAction.run()` presses the native button (`src/modules/addressactions/SiteControlsAction.ts:27`); `ExtensionShortcutAction.run()` presses the native toolbar button (`ExtensionShortcutAction.ts:57-61`) | The same actions ask a `PopupWindow` to open, with the clicked button as anchor |
 | Site popup | Native, inline in `.SiteInfoButton`, pinned by `FloatingPopup` (`FloatingPopup.ts:50-182`) | `SiteSettingsPopupWindow` (Q-1, Q-2) |
 | Extension popup | Native `div.extension-popup`, anchored to the toolbar Extensions button, up to 1000 px from our shortcut | `ExtensionSettingsPopupWindow` anchored to our shortcut (Q-2, Q-4) |
+| Extension popup placement | Nothing: Vivaldi anchors it to the toolbar Extensions button | `ExtensionPopupTransform` places the node by `translate`, composed by `ExtensionSettingsPopupWindow` that owns the observers and the release (FR-10) |
 | Placement | Offsets measured from the native popup at the moment it appears (`FloatingPopup.ts:128-133`) | `PopupPlacement` from the anchor rect and the window size |
 | Narrow bar (360 to 680 px) | Site popup visible (S-1); Tore's 480 px screenshot shows it invisible, unexplained | Visible, case C-3 |
 | Close | Vivaldi's own | `PopupWindow` closes, Vivaldi's close is followed for wrapped native content (Q-8) |
@@ -184,7 +195,14 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-11 | WHEN the site-controls button is clicked, THE site settings window SHALL be visible, lie inside the window, not be a descendant of the sidebar, and be placed under the button (its top within 16 px of the button's bottom and its left within the button's width of the button's left, unless clamped). | live: `site settings window opens under its button outside the sidebar` |
 | AC-12 | WHEN the extension shortcut is clicked, THE extension popup SHALL be visible, inside the window, hit-testable on a 5 by 5 grid, and placed under the shortcut, not under the toolbar Extensions button. | live: `extension popup opens under its shortcut` |
 | AC-21 | WHILE the extension window is open, WHEN the browser window is resized, or the sidebar is moved right and back, or Vivaldi rewrites the position of its popup, THE window SHALL be placed again under the shortcut (within 2 px); WHEN it closes, THE style we added (`translate`, `transform`) SHALL be removed so that the next open starts clean; THE arrow SHALL not point at a wrong place (it is hidden in v1). | live: `extension popup follows its shortcut and leaves no style` |
-| AC-22 | THE extension window SHALL never write `left`, `top` or `--anchorPosition` of Vivaldi's popup (if Q-4 is answered (b)). | auto: `extension popup window writes only translate and not left or top` |
+| AC-22 | THE extension window SHALL never write `left`, `top` or `--anchorPosition` of Vivaldi's popup. | auto: `extension popup window writes only translate and not left or top` |
+| AC-23 | THE class `ExtensionPopupTransform` SHALL place a node under an anchor rect by `translate` only and SHALL never write `left`, `top` or `--anchorPosition`. | auto: `extension popup transform places by translate and never writes left top or anchor position` |
+| AC-24 | WHEN Vivaldi rewrites the position of its popup (the `left` of the node goes from 1134 to 934 on a window resize from 1440 to 1240, or the node moves with the sidebar), THE transform SHALL, once told, recompute its offset so that the rect of the node lands at the anchor within 1 px, and again on the way back. | auto: `extension popup transform places again after a Vivaldi rewrite within 1 px` |
+| AC-25 | WITH an anchor near the edge or a popup larger than the room, THE transform SHALL clamp the node inside the window, with the margin of Q-7. | auto: `extension popup transform clamps inside the window` |
+| AC-26 | WHEN the transform is released, THE `translate` it wrote SHALL be removed and the style of the node SHALL be as it was found (the properties that were there, with the same values). | auto: `extension popup transform release leaves the node style as found` |
+| AC-27 | WHEN the node is opened a second time after a release, THE transform SHALL leave nothing of the first open (no `translate` carried over). | auto: `extension popup transform second open leaves nothing from the first` |
+| AC-28 | WITHOUT a node (null, or a node that is no longer connected), THE transform SHALL do nothing and throw nothing, on place, on place again and on release. | auto: `extension popup transform without a node does nothing and throws nothing` |
+| AC-29 | WHEN Tore presses Escape with a real keyboard on the open extension popup, on macOS and on Debian, THE result (Vivaldi closes it or not) SHALL be reported; the live scenarios do not assert it (S-3: Escape did not close it in the lab, key delivery by CDP). | manual |
 | AC-13 | WHILE a window is open, THE rects of the sidebar and of `.tab-strip`, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `popup window keeps the sidebar still` |
 | AC-14 | WHEN a window is open and the page is clicked (and Escape, for the site settings window only; the extension window is not asserted on Escape, S-3), THE window SHALL be gone, with no element of ours left in `#browser`. | live: `popup window closes and leaves #browser as it was` |
 | AC-15 | WITH a popup taller or wider than the free space (the 380 by 560 extension popup in a small window), THE window SHALL stay inside the window of the browser. | live: `large extension popup stays inside the window` |
@@ -286,7 +304,7 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
   sidebar (the extension popup, S-2) and is hosted from outside the tab bar wrapper otherwise (the site
   popup: the design decides). `#app` is not in `src/selectors/` today: it is added there (NFR-4). Not
   tested: other versions, private windows, Vivaldi's own popup above a host.
-- [ ] **Q-4.** How does the extension popup follow our shortcut? Spikes S-2 and S-3 are measured. Options:
+- [x] **Q-4.** Answered (Tore, 2026-11-30): option (b), the transform wrapper, with a re-measure on every Vivaldi rewrite (`ResizeObserver` and `MutationObserver`), a release on close (style cleared), the arrow hidden by CSS in v1, and no write to Vivaldi's `left`, `top` or `--anchorPosition`; implemented by the dedicated class of FR-10. How does the extension popup follow our shortcut? Spikes S-2 and S-3 are measured. Options:
   (a) rewrite Vivaldi's inline `left`/`top`/`--anchorPosition` (S-2): Vivaldi overwrites them on a resize and
   the style leaks into the next open; (b) a `transform` wrapper that never writes Vivaldi's properties (S-3):
   no loop with Vivaldi, but the offset is relative to Vivaldi's anchor, so it needs re-measuring on every
@@ -295,11 +313,13 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
   `MutationObserver` that re-measure and re-place on every Vivaldi rewrite and on a sidebar move, a release
   on close, and the arrow hidden by a CSS rule in v1 (no write to Vivaldi's properties). If both fail, D of
   Q-2, which Tore did not choose. Open until Tore decides.
-- [ ] **Q-5.** The in-sidebar symptom of #334 did not reproduce. Tore's screenshot of the site popup
+- [ ] **Q-5.** Proposed to move out of this spec (Tore to agree; kept unchecked until then). The in-sidebar symptom of #334 did not reproduce. Tore's screenshot of the site popup
   invisible with a 480 px bar did not reproduce either (S-1) and is unexplained; the 243 px click failure
   is a different cause, in spec 078. Recommendation: run the probe `tore-probe-hit.js` on Tore's machine
   and, before the design, Tore names the layout of the two recordings (where the Extensions item is, whether
-  the main toolbar is hidden, `render_in_dropdown`). Open for the 480 px case only; AC-16 is its guard.
+  the main toolbar is hidden, `render_in_dropdown`). Open for the 480 px case only; AC-16 is its guard. Recommendation for Tore: the case does not concern the design of
+  `PopupWindow`; move it to a separate issue (with the probe `tore-probe-hit.js`) so that it no longer blocks
+  approval, and keep AC-16 as the regression guard of C-3.
 - [x] **Q-6.** Answered (Tore, 2026-11-30): the recommendation. Shape of the command. Recommendation: no new `Command` interface. `AddressAction`
   (`src/modules/addressactions/AddressAction.ts`) already is the command (`run()`); each action receives
   its `PopupWindow` and the button element it was clicked from, and calls `window.toggle(anchor)`. A small
