@@ -78,6 +78,12 @@ test('floating popup rule fixes the popup and clears its margin', () => {
   }
 });
 
+test('site popup window caps its height to the room below the button', () => {
+  const [rule] = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  assert.ok(rule);
+  assert.match(rule.body, /max-height: min\(var\(--popupMaxHeight, 65vh\), var\(--vivarcdi-popup-max-height\)\)/);
+});
+
 test('narrow address field shows only the site controls button inside the field', () => {
   const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
   const copy = narrow.find(({ selector }) => selector.endsWith(COPY_LINK));

@@ -83,10 +83,11 @@ test('selector check lists a state for every popup selector of 8.1', () => {
   const selectors = read('src/selectors/8.1.json');
   const states = read('tests/live/selector-states.json');
 
-  for (const key of ['siteInfoPopup', 'bookmarkPopup', 'extensionPopup']) {
+  for (const key of ['siteInfoPopup', 'bookmarkPopup', 'extensionPopup', 'sidebarEnd']) {
     assert.equal(typeof selectors[key], 'string', key);
     assert.ok(key in states, key);
   }
   assert.equal(selectors.extensionPopup, '#browser > div.extension-popup');
+  assert.equal(selectors.sidebarEnd, '#tabs-tabbar-container.right');
   assert.equal('extensionPopupArrow' in selectors, false);
 });

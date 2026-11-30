@@ -186,6 +186,9 @@ export abstract class PopupWindow {
   }
 
   readonly #onPress = (event: Event): void => {
+    if (!event.isTrusted) {
+      return;
+    }
     const target = event.target as Node | null;
     const inside = (node: Node | null | undefined): boolean => node?.contains(target) === true;
     if (!inside(this.#anchor) && !inside(this.#engaged?.node)) {

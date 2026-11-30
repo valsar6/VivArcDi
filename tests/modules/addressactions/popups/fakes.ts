@@ -50,8 +50,8 @@ export class FakeDocument {
     return [...this.listeners.values()].reduce((sum, set) => sum + set.size, 0);
   }
 
-  public press(target: unknown): void {
-    [...(this.listeners.get('pointerdown') ?? [])].forEach((listener) => listener({ target } as unknown as Event));
+  public press(target: unknown, isTrusted = true): void {
+    [...(this.listeners.get('pointerdown') ?? [])].forEach((listener) => listener({ target, isTrusted } as unknown as Event));
   }
 }
 

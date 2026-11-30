@@ -281,6 +281,7 @@ The spike S-4 and `PopupHost` are cancelled (T3 and T10). If a case ever shows t
 | `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup` | Measured on the lab in T2 (`role=dialog`, class `SiteInfo`) |
 | `bookmarkPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup` | Measured in T2; told apart from the site popup by the parent wrapper |
 | `extensionPopup` | `#browser > div.extension-popup` | Measured in T2: one child `webview.ignore-react-onclickoutside` |
+| `sidebarEnd` | `#tabs-tabbar-container.right` | T9: the side of the windows is `end` when it matches, replacing the half-window guess on the button position |
 | `tabStrip` | `#tabs-container .tab-strip` | Target of the synthetic outside press (T2), and the rectangle that AC-11 checks the site window stays clear of |
 
 `extensionPopupArrow` is NOT a selector: the arrow is the pseudo-elements `::before` and `::after` of
@@ -349,6 +350,8 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-31 | Second iteration, not in v1: `popup window ignores escape when no window is open` | `PopupWindow.test.ts` |
 | AC-32 | `extension popup window closes by a synthetic outside press on request` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-34 | `popup close button closes its window and is reachable by keyboard` | `PopupCloseButton.test.ts` |
+| AC-36 | `popup window ignores the synthetic presses of its own native click` | `PopupWindow.test.ts` (an untrusted `pointerdown` does not close; measured on the lab in T9) |
+| AC-37 | `site popup window caps its height to the room below the button` | `SiteSettingsPopupWindow.test.ts` (the property, the flip, the 120 px floor) and `tests/styles/AddressActions.test.ts` (the `min()` rule) |
 | AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
 | AC-35 | `popup window closes and notifies when no popup appears within 5 seconds` | `PopupWindow.test.ts` (with a fake `wait` and a fake notice board; a case that the timer is cleared when the popup appears in time) |
 | AC-22 | `extension popup window writes only translate and not left or top` | `ExtensionSettingsPopupWindow.test.ts` |

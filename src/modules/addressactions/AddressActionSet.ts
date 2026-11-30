@@ -80,18 +80,16 @@ export class AddressActionSet {
 
   #buildSiteWindow(windows: PopupWindows, root: Element): SiteSettingsPopupWindow {
     const { document, selectors, logger } = this.#context;
-    const view = document.defaultView;
     return new SiteSettingsPopupWindow(
-      { document, root, windows, logger, side: () => this.#sideOfButton(view?.innerWidth ?? 0) },
+      { document, root, windows, logger, side: this.#side },
       { button: this.#find, popup: () => root.querySelector<HTMLElement>(selectors.get('siteInfoPopup')) },
     );
   }
 
   #buildExtensionWindow(windows: PopupWindows, root: Element): ExtensionSettingsPopupWindow {
     const { document, selectors, logger, notices } = this.#context;
-    const view = document.defaultView;
     return new ExtensionSettingsPopupWindow(
-      { document, root, windows, logger, notices, side: () => this.#sideOfButton(view?.innerWidth ?? 0) },
+      { document, root, windows, logger, notices, side: this.#side },
       {
         button: () => this.#nativeButton(this.#extensionId),
         popup: () => root.querySelector<HTMLElement>(selectors.get('extensionPopup')),
@@ -100,10 +98,8 @@ export class AddressActionSet {
     );
   }
 
-  #sideOfButton(width: number): 'start' | 'end' {
-    const rect = this.#find()?.getBoundingClientRect();
-    return rect !== undefined && rect.left + rect.width / 2 > width / 2 ? 'end' : 'start';
-  }
+  readonly #side = (): 'start' | 'end' =>
+    this.#context.document.querySelector(this.#context.selectors.get('sidebarEnd')) === null ? 'start' : 'end';
 
   async #buildExtension(): Promise<AddressAction | null> {
     const { options, extensions, logger } = this.#context;

@@ -91,6 +91,30 @@ test('site settings window flips above and marks a popup taller than the window'
   pointers.restore();
 });
 
+test('site popup window caps its height to the room below the button', () => {
+  pointers.install();
+  const below = built();
+  below.window.open(below.anchor as unknown as HTMLElement);
+  below.scene.roots.change();
+  assert.equal(below.popup.properties.get('--vivarcdi-popup-max-height'), '724px');
+  below.window.close();
+  assert.equal(below.popup.properties.has('--vivarcdi-popup-max-height'), false);
+  const above = built();
+  above.anchor.rect = rect(100, 700, 24, 24);
+  above.window.open(above.anchor as unknown as HTMLElement);
+  above.scene.roots.change();
+  assert.equal(above.popup.properties.get('--vivarcdi-popup-max-height'), '688px');
+  above.window.close();
+  const crowded = built();
+  crowded.anchor.rect = rect(100, 0, 24, 24);
+  Object.assign(crowded.scene.document, { documentElement: { clientWidth: 1000, clientHeight: 100 } });
+  crowded.window.open(crowded.anchor as unknown as HTMLElement);
+  crowded.scene.roots.change();
+  assert.equal(crowded.popup.properties.get('--vivarcdi-popup-max-height'), '120px');
+  crowded.window.close();
+  pointers.restore();
+});
+
 test('site settings window logs and releases when the native button is gone', () => {
   const scene = new PopupScene();
   const window = new SiteSettingsPopupWindow(scene.dependencies(), { button: (): null => null, popup: (): null => null });

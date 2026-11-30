@@ -88,6 +88,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   agreement, check whether a synthetic outside press closes the extension popup (D-3) and whether the exit
   animation shows (D-4); write the result in the commit message of the task and report it. Adjust `dismiss`
   of the extension window if needed, with its test. Measure risk R-3 of the design (the site popup does not close on a press over the page webview) and choose how the outside click closes it; report measured against inferred.
+  T9 lab fixes (AC-36, AC-37): `#onPress` ignores untrusted presses (the native click of `reveal` closed the window); the site popup gets `--vivarcdi-popup-max-height` (room below or above the button, floor 120 px) and `max-height: min(...)`; the side comes from the selector `sidebarEnd`, not from a half-window guess.
 - [x] **T10. `PopupHost`.** Not needed (D-1, D-2): no host and no `app` selector in v1. Cancelled, id kept.
 - [x] **T11. Live scenarios, red first (AC-11 to AC-16, AC-18, AC-19, AC-21, AC-33).** Done in `c4c1af4e`. Needs T2 (for the selectors).
   The ten scenarios of the design table (AC-11 is `site settings window opens under its button and clear of the tab strip`, renamed on 2026-11-30) (the amendment adds `both popup windows close by outside click and by the close button`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing

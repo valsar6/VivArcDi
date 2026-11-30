@@ -1,13 +1,14 @@
 import { FLOATING_ATTRIBUTE } from '../FloatingPopup.js';
 import { nativeClick } from '../NativeClick.js';
-import { PopupPlacement } from './PopupPlacement.js';
+import { DEFAULT_GAP, DEFAULT_MARGIN, PopupPlacement } from './PopupPlacement.js';
 import type { Side, Size } from './PopupPlacement.js';
 import { PopupWindow } from './PopupWindow.js';
 import type { Placer, PlacerFlags, PopupKind, PopupWindowDependencies } from './PopupWindow.js';
 
 const PROPERTY_PREFIX = '--vivarcdi-popup-';
 const WIDTH_PROPERTY = '--popupWidth';
-const NAMES = ['top', 'left', 'width'] as const;
+const NAMES = ['top', 'left', 'width', 'max-height'] as const;
+const MIN_ROOM = 120;
 
 export interface SiteSettingsParts {
   /** Finds the native site info button that listens to the pointer. */
@@ -49,7 +50,14 @@ class SitePopupPlacer implements Placer {
       side: this.#side(),
     });
     this.#flags = { flipped: placement.flipped, tall: size.height > placement.maxHeight };
-    this.#write({ top: placement.top, left: placement.left, width: Math.min(this.#width, clientWidth) });
+    const anchor = this.#anchor.getBoundingClientRect();
+    const room = placement.flipped ? anchor.top - DEFAULT_GAP - DEFAULT_MARGIN : clientHeight - placement.top - DEFAULT_MARGIN;
+    this.#write({
+      top: placement.top,
+      left: placement.left,
+      width: Math.min(this.#width, clientWidth),
+      'max-height': Math.max(MIN_ROOM, room),
+    });
   }
 
   public flags(): PlacerFlags {

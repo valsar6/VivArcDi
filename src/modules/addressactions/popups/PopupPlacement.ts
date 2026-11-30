@@ -28,8 +28,8 @@ export interface Placement {
   flipped: boolean;
 }
 
-const DEFAULT_GAP = 4;
-const DEFAULT_MARGIN = 8;
+export const DEFAULT_GAP = 4;
+export const DEFAULT_MARGIN = 8;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
 

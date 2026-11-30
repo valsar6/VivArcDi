@@ -87,6 +87,15 @@ test('popup window closes on outside press, second click and a second window', (
   assert.equal(other.isOpen(), true);
 });
 
+test('popup window ignores the synthetic presses of its own native click', () => {
+  const { scene, window } = opened();
+  scene.document.press(new PopupElement(), false);
+  assert.equal(window.isOpen(), true);
+  assert.equal(window.dismissed, 0);
+  scene.document.press(new PopupElement());
+  assert.equal(window.isOpen(), false);
+});
+
 test('popup window failure logs and falls back to the native popup', () => {
   const scene = new PopupScene();
   const revealing = scene.window();

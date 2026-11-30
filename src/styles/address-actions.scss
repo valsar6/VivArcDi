@@ -74,6 +74,7 @@
   inset-block-end: auto;
   width: var(--vivarcdi-popup-width);
   margin-left: 0;
+  max-height: min(var(--popupMaxHeight, 65vh), var(--vivarcdi-popup-max-height));
 }
 
 #{$root} #{$narrow-tab-bar} #{$address-field} {
