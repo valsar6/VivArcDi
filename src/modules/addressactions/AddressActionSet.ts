@@ -3,11 +3,15 @@ import type { ToolbarExtension } from '../../core/browser/BrowserExtensions.js';
 import type { Toast } from '../../core/dom/Toast.js';
 import { UrlCopier } from '../../shared/clipboard/UrlCopier.js';
 import type { AddressAction } from './AddressAction.js';
+import { GROUP_ATTRIBUTE } from './AddressActionBar.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { CopyLinkAction } from './CopyLinkAction.js';
 import { ExtensionChoice } from './ExtensionChoice.js';
 import { ExtensionShortcutAction, extensionButtonMissing } from './ExtensionShortcutAction.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
+import { ADDRESS_EDIT_INFO_ATTRIBUTE } from './popups/AddressEditInfoButton.js';
+import { AddressEditPopupWindow } from './popups/AddressEditPopupWindow.js';
+import { AddressEditTrigger } from './popups/AddressEditTrigger.js';
 import { ExtensionSettingsPopupWindow } from './popups/ExtensionSettingsPopupWindow.js';
 import type { PopupWindows } from './popups/PopupWindows.js';
 import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
@@ -18,7 +22,7 @@ export const EXTENSION_API_MISSING = 'the extension API is missing: the extensio
 
 export class AddressActionSet {
   #copyLink: AddressAction | null;
-  #siteControls: AddressAction | null;
+  #siteControls: AddressAction | null = null;
   #find: () => HTMLElement | null;
   #context: ModuleContext<AddressActionsOptions>;
   #extension: AddressAction | null = null;
@@ -26,6 +30,8 @@ export class AddressActionSet {
   #warned = '';
   #siteWindow: SiteSettingsPopupWindow | null = null;
   #extensionWindow: ExtensionSettingsPopupWindow | null = null;
+  #addressWindow: AddressEditPopupWindow | null = null;
+  #trigger: AddressEditTrigger | null = null;
   #extensionId = '';
 
   /**
@@ -43,18 +49,23 @@ export class AddressActionSet {
     this.#find = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('siteInfoButton'));
     const clipboard = document.defaultView?.navigator.clipboard;
     this.#copyLink = options.copyLink ? new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger) : null;
-    this.#siteWindow = options.siteControls ? this.#buildSiteWindow(windows, root) : null;
-    this.#siteControls = this.#siteWindow === null ? null : new SiteControlsAction(this.#find, this.#siteWindow);
-    this.#extensionWindow = options.extensionShortcut ? this.#buildExtensionWindow(windows, root) : null;
-    if (this.#siteControls !== null && this.#find() === null) {
-      logger.warn(SITE_INFO_MISSING);
-    }
+    this.#buildPopups(windows, root);
+    this.#warnMissingSite();
+  }
+
+  /**
+   * Starts the activation trigger of the address edit panel; the popup windows need no start.
+   */
+  public start(): void {
+    this.#trigger?.start();
   }
 
   /**
    * Closes the popup windows, at the stop of the module.
    */
   public stop(): void {
+    this.#trigger?.stop();
+    this.#addressWindow?.stop();
     this.#siteWindow?.stop();
     this.#extensionWindow?.stop();
   }
@@ -78,11 +89,66 @@ export class AddressActionSet {
     return [this.#extension, this.#copyLink, site].filter((action) => action !== null);
   }
 
+  #buildPopups(windows: PopupWindows, root: Element): void {
+    const { options } = this.#context;
+    this.#siteWindow = options.siteControls ? this.#buildSiteWindow(windows, root) : null;
+    this.#siteControls = this.#siteWindow === null ? null : new SiteControlsAction(this.#find, this.#siteWindow);
+    this.#extensionWindow = options.extensionShortcut ? this.#buildExtensionWindow(windows, root) : null;
+    this.#addressWindow = options.addressEdit ? this.#buildAddressWindow(windows, root) : null;
+    this.#trigger = this.#addressWindow === null ? null : this.#buildTrigger(this.#addressWindow);
+  }
+
+  #warnMissingSite(): void {
+    if (this.#siteControls !== null && this.#find() === null) {
+      this.#context.logger.warn(SITE_INFO_MISSING);
+    }
+  }
+
   #buildSiteWindow(windows: PopupWindows, root: Element): SiteSettingsPopupWindow {
     const { document, selectors, logger } = this.#context;
     return new SiteSettingsPopupWindow(
       { document, root, windows, logger, side: this.#side },
       { button: this.#find, popup: () => root.querySelector<HTMLElement>(selectors.get('siteInfoPopup')) },
+    );
+  }
+
+  #buildAddressWindow(windows: PopupWindows, root: Element): AddressEditPopupWindow {
+    const { document, selectors, logger } = this.#context;
+    return new AddressEditPopupWindow(
+      { document, root, windows, logger, side: this.#side },
+      {
+        field: (): HTMLElement | null => this.#field(),
+        input: (): HTMLInputElement | null => document.querySelector<HTMLInputElement>(selectors.get('tabAddressInput')),
+        toolbar: (field: HTMLElement): HTMLElement | null => field.closest<HTMLElement>(selectors.get('addressToolbar')),
+        page: (): HTMLElement | null => this.#visiblePage(),
+        site: this.#siteWindow,
+        dropdown: selectors.get('omniDropdown'),
+      },
+    );
+  }
+
+  #buildTrigger(window: AddressEditPopupWindow): AddressEditTrigger {
+    const { document, selectors } = this.#context;
+    return new AddressEditTrigger({
+      document,
+      field: (): HTMLElement | null => this.#field(),
+      isOpen: (): boolean => window.isOpen(),
+      open: (anchor: HTMLElement): void => window.open(anchor),
+      ignore: (): string =>
+        `${selectors.get('addressNativeControls')}, [${GROUP_ATTRIBUTE}], [${ADDRESS_EDIT_INFO_ATTRIBUTE}]`,
+    });
+  }
+
+  #field(): HTMLElement | null {
+    const { document, selectors } = this.#context;
+    return document.querySelector<HTMLElement>(selectors.get('tabAddressField'));
+  }
+
+  #visiblePage(): HTMLElement | null {
+    const { document, selectors } = this.#context;
+    return (
+      Array.from(document.querySelectorAll<HTMLElement>(selectors.get('tabWebview')))
+        .find((view) => view.getBoundingClientRect().width > 0) ?? null
     );
   }
 
