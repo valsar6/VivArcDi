@@ -94,7 +94,7 @@ apt/
 `publish-apt` checks out `gh-pages` into a folder, copies the new `.deb` next to the existing pool,
 runs `apt_repo.py`, commits with the subject "Publish VivArcDi <version> to the apt repository"
 (Salvatore as author) and pushes. GitHub Pages then serves it at
-`https://valsar6.github.io/vivarcdi/apt` (Q4). The `gh-pages` branch is rewritten only by this job;
+`https://valsar6.github.io/VivArcDi/apt` (Q4). The `gh-pages` branch is rewritten only by this job;
 `.nojekyll` at its root keeps Pages from processing the files. Four versions of a 1 MB package stay
 far under the 100 MB limit (NFR-4).
 
@@ -109,7 +109,7 @@ usr/share/vivarcdi/vivarcdi-archive-keyring.gpg
 
 ```text
 Types: deb
-URIs: https://valsar6.github.io/vivarcdi/apt
+URIs: https://valsar6.github.io/VivArcDi/apt
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/vivarcdi-archive-keyring.gpg

@@ -139,8 +139,8 @@ updater and `sudo apt upgrade` bring every new version. To subscribe from a term
 install anything:
 
 ```sh
-curl -fsSL https://valsar6.github.io/vivarcdi/apt/vivarcdi-archive-keyring.gpg | sudo tee /usr/share/keyrings/vivarcdi-archive-keyring.gpg > /dev/null
-printf 'Types: deb\nURIs: https://valsar6.github.io/vivarcdi/apt\nSuites: stable\nComponents: main\nSigned-By: /usr/share/keyrings/vivarcdi-archive-keyring.gpg\n' | sudo tee /etc/apt/sources.list.d/vivarcdi.sources > /dev/null
+curl -fsSL https://valsar6.github.io/VivArcDi/apt/vivarcdi-archive-keyring.gpg | sudo tee /usr/share/keyrings/vivarcdi-archive-keyring.gpg > /dev/null
+printf 'Types: deb\nURIs: https://valsar6.github.io/VivArcDi/apt\nSuites: stable\nComponents: main\nSigned-By: /usr/share/keyrings/vivarcdi-archive-keyring.gpg\n' | sudo tee /etc/apt/sources.list.d/vivarcdi.sources > /dev/null
 sudo apt update && sudo apt install vivarcdi
 ```
 

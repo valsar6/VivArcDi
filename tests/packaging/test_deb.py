@@ -125,7 +125,7 @@ class DebTreeTest(DebCase):
                 sources.splitlines(),
                 [
                     "Types: deb",
-                    "URIs: https://valsar6.github.io/vivarcdi/apt",
+                    "URIs: https://valsar6.github.io/VivArcDi/apt",
                     "Suites: stable",
                     "Components: main",
                     "Signed-By: /usr/share/keyrings/vivarcdi-archive-keyring.gpg",

@@ -174,7 +174,7 @@ Answered by Tore on 2026-11-01.
 - [x] **Q3. Restoring Vivaldi on `brew uninstall`.** Accepted: the caveats and README say "click
   Uninstall in the app first"; the cask only removes the app and the agent.
 - [x] **Q4. Where the apt repository lives.** The `gh-pages` branch of this repository, served at
-  `https://valsar6.github.io/vivarcdi/apt`, so no second repository is needed (Tore accepted the
+  `https://valsar6.github.io/VivArcDi/apt`, so no second repository is needed (Tore accepted the
   proposal, 2026-11-01).
 - [x] **Q5. The `.deb` enrolls the repository.** Accepted (US-3).
 - [x] **Q6. One-time setup.** Accepted, and documented as a runbook (FR-12): creating the tap

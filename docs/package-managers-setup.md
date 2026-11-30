@@ -10,7 +10,7 @@ working.
 | 1 | Create the tap repository | `valsar6/homebrew-vivarcdi` |
 | 2 | Create a token for it | secret `HOMEBREW_TAP_TOKEN` |
 | 3 | Create the apt signing key | secret `APT_SIGNING_KEY` and the file `packaging/apt/vivarcdi-archive-keyring.gpg` |
-| 4 | Enable GitHub Pages | the site `https://valsar6.github.io/vivarcdi/apt` |
+| 4 | Enable GitHub Pages | the site `https://valsar6.github.io/VivArcDi/apt` |
 | 5 | Check with a test release | |
 | 6 | Rotate the key, renew the token | |
 
@@ -53,7 +53,7 @@ build to another keyring.
 1. Merge the pull request and let the first release run: `publish-apt` creates the `gh-pages` branch.
 2. Settings > Pages > Build and deployment > Source **Deploy from a branch**, branch `gh-pages`,
    folder `/ (root)`.
-3. Check: `https://valsar6.github.io/vivarcdi/apt/dists/stable/InRelease` shows a signed message
+3. Check: `https://valsar6.github.io/VivArcDi/apt/dists/stable/InRelease` shows a signed message
    (Pages may need a minute).
 
 ## 5. Check with a release
