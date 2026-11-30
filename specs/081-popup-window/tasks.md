@@ -1,0 +1,113 @@
+# 081 PopupWindow: tasks
+
+| | |
+|---|---|
+| Status | Awaiting Tore's approval of the design |
+| Spec | [spec.md](spec.md) |
+| Design | [design.md](design.md) |
+
+Branch `features/popup-window` from `origin/main` (minor version bump, T12). Test-first (NFR-3): each
+`auto:` test is written and seen to fail before the code, each `live:` scenario is written before the
+feature it proves (T11 runs before T6 and T7). Every task ends green on its own tests and on `make check`.
+Each task is one `vivarcdi-implementer` in its own worktree from the same base commit and one commit,
+integrated into the feature branch with `git cherry-pick`.
+
+## Order and parallel work
+
+```text
+T1 PopupPlacement ----+--> T4 ExtensionPopupTransform ----+
+                      +--> T5 PopupWindows + PopupWindow -+--> T6 Site window ----+
+T2 selectors (lab) ---+--> T8 styles                      +--> T7 Extension window +--> T9 wiring + lab
+T3 spike S-4 (lab, read only)            T11 live scenarios (red) before T6, T7        |
+                                                                   T10 PopupHost (only if D-1) 
+T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (lead)
+```
+
+- **In parallel, own files, same base:** T1, T2 and T3 (T3 touches no file of the repo). Then T4, T5 and T8
+  together (T4 needs T1; T5 needs T1; T8 needs T2; disjoint files).
+- **Alone, one after the other:** T6, then T7 (both edit `AddressActionSet.ts` and the action files), then
+  T9 (wiring in `AddressActions.ts`).
+- T11 is written against the helpers of `addressPopups.ts` and may run in parallel with T4 and T5.
+- T10 exists only if Tore answers D-1 with re-parenting after T3.
+- T12, T13 and T14 are owned by the lead. T2, T3, T9 (lab part) and T13 need the lab and Tore's agreement
+  before `npm run live` runs.
+
+## Tasks
+
+- [ ] **T1. `PopupPlacement` (AC-2, AC-3, AC-4).** Files `src/modules/addressactions/popups/PopupPlacement.ts`
+  and `tests/modules/addressactions/popups/PopupPlacement.test.ts`. Write the three tests of the design
+  (`popup placement puts the window below the anchor`, `popup placement flips above and clamps in the
+  window`, `popup placement aligns to the end for a sidebar on the right`) with plain numbers, see them
+  fail, then implement `PopupPlacement.compute` with the gap 4, the margin 8 and `maxHeight`. No DOM.
+- [ ] **T2. Selectors measured on the lab.** With Tore's agreement, in a throwaway worktree on the lab
+  (Vivaldi 8.3.4191.47) read `div.extension-popup`, the element that draws its arrow, the real site-info popup
+  (`.SiteInfo.button-popup`) and the bookmark popup. Add `siteInfoPopup`, `bookmarkPopup`, `extensionPopup`,
+  `extensionPopupArrow` to `src/selectors/8.1.json`, extend `tests/live/selector-states.json` and
+  `SelectorCheck.test.ts`; leave `addressPopup` in place (it goes in step 2 of Q-1). Report the arrow element
+  found (D-5).
+- [ ] **T3. Spike S-4: the real site popup under `#app`.** Read-only on the lab, nothing committed to `src/`.
+  Move the real `.SiteInfo.button-popup` node under a fixed `div` child of `#app` and, separately, of
+  `#browser`: measure whether it stays visible and hit 25 of 25, whether Vivaldi's own close, the toggle of the
+  native button and the React updates keep working, whether its sizes and variables hold, what happens on a
+  resize, a toolbar rebuild and a sidebar move, and whether the in-place fixed popup fails in any measured
+  composition. Report measured against inferred, and a recommendation for D-1 (Tore decides).
+- [ ] **T4. `ExtensionPopupTransform` (AC-23 to AC-28).** Needs T1. Files
+  `src/modules/addressactions/popups/ExtensionPopupTransform.ts` and
+  `tests/modules/addressactions/popups/ExtensionPopupTransform.test.ts`, with a fake node that records every
+  style write. The six tests, named verbatim, first: `places by translate and never writes left top or
+  anchor position`; `places again after a Vivaldi rewrite within 1 px` (the numbers of S-3: left 1134 to 934,
+  window 1440 to 1240, anchor unchanged, then back); `clamps inside the window`; `release leaves the node
+  style as found` (also with a `translate` that was there before); `second open leaves nothing from the first`;
+  `without a node does nothing and throws nothing` (null and disconnected). Then implement the class of FR-10.
+- [ ] **T5. `PopupWindows` and `PopupWindow` (AC-1, AC-5, AC-6, AC-7, AC-10).** Needs T1. Files
+  `PopupWindows.ts`, `PopupWindow.ts`, `tests/.../popups/PopupWindows.test.ts`, `PopupWindow.test.ts`, and the
+  fake concrete window in `tests/.../popups/fakes.ts`. Tests first, verbatim: `popup window is abstract and both
+  concrete windows extend it` (the second half is finished in T6 and T7: the test lists the classes and is
+  completed there), `popup window places again on resize in one frame`, `popup window close leaves nothing
+  behind` (no element, listener, observer, style or attribute), `popup window closes on escape, outside
+  press, second click and a second window` (Escape only when `closesOnEscape`), `popup window failure logs and
+  falls back to the native popup`. Implement the template method of the design, `FrameTask` for one placement
+  per frame, `MutationObserver` that ignores its own write.
+- [ ] **T6. `SiteSettingsPopupWindow` and the command contract (AC-8, first half of AC-1).** Needs T2, T5, T11.
+  Files `SiteSettingsPopupWindow.ts`, `AddressAction.ts` (`run(anchor)`), `AddressButton.ts`,
+  `SiteControlsAction.ts`, `FloatingPopup.ts` (selector `bookmarkPopup`, step 1 of Q-1) and their tests,
+  including `address actions open their popup window with the button as anchor` in
+  `SiteControlsAction.test.ts` and the existing `FloatingPopup.test.ts` for the bookmark popup. The window
+  places the popup in place (D-1) with the 080 custom properties and the rule `#{$floating-popup}`.
+- [ ] **T7. `ExtensionSettingsPopupWindow` (AC-9, AC-22, second half of AC-1, AC-8 for the extension).** Needs
+  T2, T4, T5, T6 and T11. Files `ExtensionSettingsPopupWindow.ts`, `ExtensionShortcutAction.ts` and tests,
+  including `extension shortcut without a popup shows no popup window`, `address actions open their popup
+  window with the button as anchor` in `ExtensionShortcutAction.test.ts` and `extension popup window writes
+  only translate and not left or top`. It composes `ExtensionPopupTransform` and sets the attribute that
+  hides the arrow.
+- [ ] **T8. Styles (AC-17).** Needs T2. Files `src/styles/address-actions.scss`, `src/styles/_tokens.scss`,
+  `tests/styles/AddressActions.test.ts`. Test first: `popup window animates opacity and transform only and
+  honors reduced motion`. Then the tokens (120 ms, 80 ms, 4 px), the state rules, the flip and right-bar
+  variants of the slide (C-5, C-6, C-8), the arrow rule of the extension popup, and the reduced-motion media
+  query.
+- [ ] **T9. Wiring and the lab check of D-3.** Needs T6, T7, T8. `AddressActionSet.ts` builds the two windows
+  with the shared `PopupWindows`, `AddressActions.ts` creates and stops it. On the lab, with Tore's
+  agreement, check whether a synthetic outside press closes the extension popup (D-3) and whether the exit
+  animation shows (D-4); write the result in the commit message of the task and report it. Adjust `dismiss`
+  of the extension window if needed, with its test.
+- [ ] **T10. `PopupHost` (conditional).** Only if Tore chooses re-parenting for D-1 after T3. Creates and
+  removes the `div` child of `#app`, adds the selector `app`, moves the site popup into it. Its tests come
+  from the result of T3. Otherwise this task is struck out.
+- [ ] **T11. Live scenarios, red first (AC-11 to AC-16, AC-18, AC-19, AC-21).** Needs T2 (for the selectors).
+  The nine scenarios of the design table in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
+  `addressPopups.ts` (placements left, right, compact; narrow bar 360, 480 and 680 px; bottom bar; resized
+  window; a long list that scrolls). They fail before T6 and T7 and pass after T9. AC-14 and AC-21 do not
+  press Escape for the extension window (S-3).
+- [ ] **T12. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor
+  bump on `features/popup-window` in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`;
+  check with `npm run release -- check --base origin/main --branch features/popup-window`; `docs/architecture.md`
+  only if it lists the module's classes; Status of the spec to `Implemented` and the README row when T14 is
+  done.
+- [ ] **T13. Lab run.** Lead with Tore's agreement: `npm run live` in groups with a fresh Vivaldi, the nine
+  scenarios of 081 and those of 080 as regression; record the result in this file as 080's T7 did, and name
+  any failure that also happens on `main`.
+- [ ] **T14. Manual check (AC-20, AC-29).** Lead only. The Italian checklist under
+  `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`: AC-20, the site-controls and the extension buttons
+  with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing, with
+  the animation of the cases; AC-29, Escape with a real keyboard on the open extension popup on macOS and on
+  Debian, reporting whether Vivaldi closes it. The 480 px popup is issue #346, not here.
