@@ -88,10 +88,10 @@ export class AddressActionSet {
   }
 
   #buildExtensionWindow(windows: PopupWindows, root: Element): ExtensionSettingsPopupWindow {
-    const { document, selectors, logger } = this.#context;
+    const { document, selectors, logger, notices } = this.#context;
     const view = document.defaultView;
     return new ExtensionSettingsPopupWindow(
-      { document, root, windows, logger, side: () => this.#sideOfButton(view?.innerWidth ?? 0) },
+      { document, root, windows, logger, notices, side: () => this.#sideOfButton(view?.innerWidth ?? 0) },
       {
         button: () => this.#nativeButton(this.#extensionId),
         popup: () => root.querySelector<HTMLElement>(selectors.get('extensionPopup')),

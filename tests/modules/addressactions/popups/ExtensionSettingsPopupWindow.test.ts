@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ExtensionSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/ExtensionSettingsPopupWindow.js';
 import { POPUP_ATTRIBUTE } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import type { PopupWindowDependencies } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
 import { AddressElement, PointerFakes, SEQUENCE } from '../fakes.js';
+import { POPUP_WAIT_MS } from '../../../../src/modules/addressactions/popups/PopupGiveUp.js';
+import type { Timers } from '../../../../src/core/support/Timers.js';
 import { PopupScene } from './fakes.js';
 
 const pointers = new PointerFakes();
@@ -35,7 +38,7 @@ function rect(left: number, top: number, width: number, height: number): Box['re
   return { left, top, right: left + width, bottom: top + height, width, height };
 }
 
-function built(): { scene: PopupScene; window: ExtensionSettingsPopupWindow; button: Box; popup: Box; tabStrip: Box; anchor: Box } {
+function built(extra: Partial<PopupWindowDependencies> = {}): { scene: PopupScene; window: ExtensionSettingsPopupWindow; button: Box; popup: Box; tabStrip: Box; anchor: Box } {
   const scene = new PopupScene();
   const button = new Box('button');
   const tabStrip = new Box('div');
@@ -45,7 +48,7 @@ function built(): { scene: PopupScene; window: ExtensionSettingsPopupWindow; but
   anchor.rect = rect(100, 40, 24, 24);
   Object.assign(scene.document, { documentElement: { clientWidth: 1440, clientHeight: 800 } });
   const shown = { present: false };
-  const window = new ExtensionSettingsPopupWindow(scene.dependencies(), {
+  const window = new ExtensionSettingsPopupWindow({ ...scene.dependencies(), ...extra }, {
     button: (): HTMLElement => button as unknown as HTMLElement,
     popup: (): HTMLElement | null => (shown.present ? (popup as unknown as HTMLElement) : null),
     tabStrip: (): HTMLElement => tabStrip as unknown as HTMLElement,
@@ -97,5 +100,49 @@ test('extension popup window closes by a synthetic outside press on request', ()
   assert.equal(window.isOpen(), false);
   window.close();
   assert.deepEqual(tabStrip.received, SEQUENCE);
+  pointers.restore();
+});
+
+class ManualTimers implements Timers {
+  public pending = new Map<number, { run: () => void; delayMs: number }>();
+  #next = 1;
+
+  public set(run: () => void, delayMs: number): number {
+    this.pending.set(this.#next, { run, delayMs });
+    return this.#next++;
+  }
+
+  public clear(handle: unknown): void {
+    this.pending.delete(handle as number);
+  }
+
+  public fire(): void {
+    const [first] = [...this.pending.entries()];
+    if (first !== undefined) {
+      this.pending.delete(first[0]);
+      first[1].run();
+    }
+  }
+}
+
+test('popup window closes and notifies when no popup appears within 5 seconds', () => {
+  pointers.install();
+  const timers = new ManualTimers();
+  const shown: Array<[string, string | undefined]> = [];
+  const notices = { show: (text: string, kind?: string): void => void shown.push([text, kind]) };
+  const missing = built({ timers, notices });
+  Object.assign(missing.button, { dispatchEvent: (): boolean => true });
+  missing.window.open(missing.anchor as unknown as HTMLElement);
+  assert.deepEqual([...timers.pending.values()].map((timer) => timer.delayMs), [POPUP_WAIT_MS]);
+  assert.equal(missing.window.isOpen(), true);
+  timers.fire();
+  assert.equal(missing.window.isOpen(), false);
+  assert.deepEqual(shown, [['This extension has no popup', 'neutral']]);
+  assert.equal(missing.scene.listeners(), 0);
+  assert.equal(missing.scene.document.body.children.length, 0);
+  const found = built({ timers, notices });
+  found.window.open(found.anchor as unknown as HTMLElement);
+  assert.equal(timers.pending.size, 0);
+  assert.equal(shown.length, 1);
   pointers.restore();
 });

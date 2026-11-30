@@ -1,12 +1,10 @@
 import { watchSubtree } from '../../../core/dom/KeptElement.js';
-import type { SubtreeWatcher } from '../../../core/dom/KeptElement.js';
 import { FrameTask } from '../../../core/support/FrameTask.js';
-import type { FrameTiming } from '../../../core/support/FrameTask.js';
-import type { Logger } from '../../../core/support/Logger.js';
 import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
 import { PopupCloseButton } from './PopupCloseButton.js';
-import type { Side } from './PopupPlacement.js';
-import type { PopupWindows } from './PopupWindows.js';
+import { PopupGiveUp } from './PopupGiveUp.js';
+import { observeWithResizeObserver } from './PopupWindowParts.js';
+import type { Engaged, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 
 export const POPUP_ATTRIBUTE = 'data-vivarcdi-popup';
 export const POPUP_STATE_ATTRIBUTE = 'data-vivarcdi-popup-state';
@@ -15,42 +13,7 @@ export { POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE };
 
 const FLAG_ATTRIBUTES = [POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE];
 
-export type PopupKind = 'site' | 'extension';
-
-export interface PlacerFlags {
-  flipped: boolean;
-  tall: boolean;
-}
-
-export interface Placer {
-  place(): void;
-  release(): void;
-  flags?(): PlacerFlags;
-}
-
-export interface PopupWindowDependencies {
-  document: Document;
-  root: Node;
-  windows: PopupWindows;
-  logger: Logger;
-  side: () => Side;
-  watch?: SubtreeWatcher;
-  watchAttributes?: SubtreeWatcher;
-  observeResize?: (target: Element, run: () => void) => () => void;
-  timing?: FrameTiming;
-}
-
-interface Engaged {
-  node: HTMLElement;
-  placer: Placer;
-  stops: Array<() => void>;
-}
-
-const observeWithResizeObserver = (target: Element, run: () => void): (() => void) => {
-  const observer = new ResizeObserver(run);
-  observer.observe(target);
-  return () => observer.disconnect();
-};
+export type { PlacerFlags, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 
 export abstract class PopupWindow {
   #frame: FrameTask;
@@ -60,6 +23,7 @@ export abstract class PopupWindow {
   #stops: Array<() => void> = [];
   #closing = false;
   #closeButton: PopupCloseButton | null = null;
+  #giveUp: PopupGiveUp;
 
   /**
    * A popup that Vivaldi shows, placed under its button. Subclasses say how to reveal, find, place and dismiss
@@ -70,6 +34,7 @@ export abstract class PopupWindow {
   constructor(protected readonly dependencies: PopupWindowDependencies) {
     this.#frame = new FrameTask(() => this.#guard(() => this.#replace()), dependencies.timing);
     this.#settle = new FrameTask(() => this.#settleOpen(), dependencies.timing);
+    this.#giveUp = new PopupGiveUp(() => this.#expire(), dependencies.timers);
   }
 
   /**
@@ -126,6 +91,8 @@ export abstract class PopupWindow {
 
   protected abstract get kind(): PopupKind;
 
+  protected readonly missingNotice: string | null = null;
+
   protected abstract reveal(anchor: HTMLElement): void;
 
   protected abstract find(): HTMLElement | null;
@@ -144,8 +111,19 @@ export abstract class PopupWindow {
       () => document.removeEventListener('pointerdown', this.#onPress, true),
       watch(root, () => this.#guard(() => this.#sync())),
     );
+    if (this.missingNotice !== null) {
+      this.#giveUp.start();
+    }
     this.reveal(anchor);
     this.#sync();
+  }
+
+  #expire(): void {
+    const text = this.missingNotice;
+    this.close();
+    if (text !== null) {
+      this.dependencies.notices?.show(text, 'neutral');
+    }
   }
 
   #sync(): void {
@@ -165,6 +143,7 @@ export abstract class PopupWindow {
     if (node === null) {
       return;
     }
+    this.#giveUp.cancel();
     const placer = this.createPlacer(node, anchor);
     const engaged: Engaged = { node, placer, stops: [] };
     this.#engaged = engaged;
@@ -232,6 +211,7 @@ export abstract class PopupWindow {
     this.#engaged = null;
     this.#frame.cancel();
     this.#settle.cancel();
+    this.#giveUp.cancel();
     this.#closeButton?.remove();
     this.#closeButton = null;
     this.#stops.splice(0).forEach((stop) => stop());

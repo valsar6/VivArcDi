@@ -4,6 +4,8 @@ import type { Size } from './PopupPlacement.js';
 import { PopupWindow } from './PopupWindow.js';
 import type { Placer, PopupKind, PopupWindowDependencies } from './PopupWindow.js';
 
+export const NO_POPUP_NOTICE = 'This extension has no popup';
+
 export interface ExtensionSettingsParts {
   /** Finds the native toolbar button of the chosen extension. */
   button: () => HTMLElement | null;
@@ -51,6 +53,8 @@ export class ExtensionSettingsPopupWindow extends PopupWindow {
   protected override get kind(): PopupKind {
     return 'extension';
   }
+
+  protected override readonly missingNotice: string = NO_POPUP_NOTICE;
 
   protected override reveal(): void {
     this.#press(this.#parts.button(), 'the extension toolbar button is gone: the popup cannot open');
