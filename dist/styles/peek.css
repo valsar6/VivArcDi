@@ -58,6 +58,16 @@
   background: #e5484d;
 }
 
+#browser[data-vivarcdi-active] .vivarcdi-peek-actions .vivarcdi-peek-expand:hover {
+  background: #bfe0c8;
+  color: #0f2129;
+}
+
+#browser[data-vivarcdi-active] .vivarcdi-peek-actions .vivarcdi-peek-split:hover {
+  background: #b8dbe8;
+  color: #0f2129;
+}
+
 #browser[data-vivarcdi-active] .vivarcdi-peek-page {
   flex: 1 1 auto;
   width: 100%;

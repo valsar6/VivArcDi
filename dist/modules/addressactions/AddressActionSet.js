@@ -3,6 +3,8 @@ import { CopyLinkAction } from "./CopyLinkAction.js";
 import { ExtensionChoice } from "./ExtensionChoice.js";
 import { ExtensionShortcutAction, extensionButtonMissing } from "./ExtensionShortcutAction.js";
 import { SiteControlsAction } from "./SiteControlsAction.js";
+import { ExtensionSettingsPopupWindow } from "./popups/ExtensionSettingsPopupWindow.js";
+import { SiteSettingsPopupWindow } from "./popups/SiteSettingsPopupWindow.js";
 const SITE_INFO_MISSING = "the site info button was not found: the site controls button is off";
 const EXTENSION_API_MISSING = "the extension API is missing: the extension shortcut is off";
 class AddressActionSet {
@@ -13,23 +15,37 @@ class AddressActionSet {
   #extension = null;
   #private = null;
   #warned = "";
+  #siteWindow = null;
+  #extensionWindow = null;
+  #extensionId = "";
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
    * draws its native button.
    *
    * @param context What the module may use.
    * @param toast Confirms a copy.
+   * @param windows Lets one popup window be open at a time.
+   * @param root Where Vivaldi shows its popups.
    */
-  constructor(context, toast) {
+  constructor(context, toast, windows, root) {
     const { document, selectors, tabs, logger, options } = context;
     this.#context = context;
     this.#find = () => document.querySelector(selectors.get("siteInfoButton"));
     const clipboard = document.defaultView?.navigator.clipboard;
     this.#copyLink = options.copyLink ? new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger) : null;
-    this.#siteControls = options.siteControls ? new SiteControlsAction(this.#find) : null;
+    this.#siteWindow = options.siteControls ? this.#buildSiteWindow(windows, root) : null;
+    this.#siteControls = this.#siteWindow === null ? null : new SiteControlsAction(this.#find, this.#siteWindow);
+    this.#extensionWindow = options.extensionShortcut ? this.#buildExtensionWindow(windows, root) : null;
     if (this.#siteControls !== null && this.#find() === null) {
       logger.warn(SITE_INFO_MISSING);
     }
+  }
+  /**
+   * Closes the popup windows, at the stop of the module.
+   */
+  stop() {
+    this.#siteWindow?.stop();
+    this.#extensionWindow?.stop();
   }
   /**
    * Asks again which extension the shortcut shows: the list and the toolbar can change. Draws
@@ -48,6 +64,25 @@ class AddressActionSet {
     const site = this.#find() === null ? null : this.#siteControls;
     return [this.#extension, this.#copyLink, site].filter((action) => action !== null);
   }
+  #buildSiteWindow(windows, root) {
+    const { document, selectors, logger } = this.#context;
+    return new SiteSettingsPopupWindow(
+      { document, root, windows, logger, side: this.#side },
+      { button: this.#find, popup: () => root.querySelector(selectors.get("siteInfoPopup")) }
+    );
+  }
+  #buildExtensionWindow(windows, root) {
+    const { document, selectors, logger, notices } = this.#context;
+    return new ExtensionSettingsPopupWindow(
+      { document, root, windows, logger, notices, side: this.#side },
+      {
+        button: () => this.#nativeButton(this.#extensionId),
+        popup: () => root.querySelector(selectors.get("extensionPopup")),
+        tabStrip: () => document.querySelector(selectors.get("tabStrip"))
+      }
+    );
+  }
+  #side = () => this.#context.document.querySelector(this.#context.selectors.get("sidebarEnd")) === null ? "start" : "end";
   async #buildExtension() {
     const { options, extensions, logger } = this.#context;
     if (!options.extensionShortcut) {
@@ -70,11 +105,26 @@ class AddressActionSet {
         return null;
       }
       this.#warned = "";
-      return new ExtensionShortcutAction(chosen, extensions, (id) => this.#nativeButton(id), () => this.#windowId(), logger);
+      this.#extensionId = chosen.id;
+      return this.#extensionAction(chosen);
     } catch (error) {
       logger.error("Could not read the extensions of the toolbar", error);
       return null;
     }
+  }
+  #extensionAction(chosen) {
+    const { extensions, logger } = this.#context;
+    if (this.#extensionWindow === null) {
+      return null;
+    }
+    return new ExtensionShortcutAction(
+      chosen,
+      extensions,
+      (id) => this.#nativeButton(id),
+      () => this.#windowId(),
+      logger,
+      this.#extensionWindow
+    );
   }
   async #inPrivateWindow() {
     const { windows } = this.#context;

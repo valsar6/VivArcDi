@@ -18,7 +18,7 @@ class AddressButton {
     Object.entries(action.attributes ?? {}).forEach(([name, value]) => this.#element.setAttribute(name, value));
     this.#element.innerHTML = action.icon;
     this.#element.addEventListener("mousedown", (event) => event.preventDefault());
-    this.#element.addEventListener("click", () => void action.run());
+    this.#element.addEventListener("click", () => void action.run(this.#element));
   }
   /**
    * @returns The `button` element.

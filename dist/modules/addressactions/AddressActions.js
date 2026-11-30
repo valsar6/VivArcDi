@@ -7,12 +7,14 @@ import { AddressActionBar } from "./AddressActionBar.js";
 import { ADDRESS_ACTIONS_OPTIONS } from "./AddressActionsOptions.js";
 import { AddressState } from "./AddressState.js";
 import { FloatingPopup } from "./FloatingPopup.js";
+import { PopupWindows } from "./popups/PopupWindows.js";
 class AddressActions extends Module {
   static id = "address-actions";
   static privateWindows = "allowed";
   static options = ADDRESS_ACTIONS_OPTIONS;
   #bar = null;
   #floating = null;
+  #set = null;
   #state = null;
   #toast = null;
   #task = null;
@@ -36,7 +38,8 @@ class AddressActions extends Module {
     }
     const root = document.querySelector(selectors.get("browser")) ?? document.body;
     const toast = new Toast({ document, parent: root, durationMs: options.toastMs });
-    const set = new AddressActionSet(context, toast);
+    const set = new AddressActionSet(context, toast, new PopupWindows(), root);
+    this.#set = set;
     await set.refresh();
     const bar = new AddressActionBar({
       document,
@@ -54,7 +57,7 @@ class AddressActions extends Module {
     this.#floating = new FloatingPopup({
       document,
       root,
-      popup: selectors.get("addressPopup"),
+      popup: selectors.get("bookmarkPopup"),
       container: () => document.querySelector(selectors.get("tabsContainer"))
     });
     this.#floating.start();
@@ -68,15 +71,23 @@ class AddressActions extends Module {
     this.#unwatchTabs?.();
     this.#task?.cancel();
     this.#state?.stop();
+    this.#removeParts();
+    this.#forget();
+  }
+  #removeParts() {
+    this.#set?.stop();
     this.#floating?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
+  }
+  #forget() {
     this.#unwatch = null;
     this.#unwatchTabs = null;
     this.#task = null;
     this.#state = null;
     this.#bar = null;
     this.#floating = null;
+    this.#set = null;
     this.#toast = null;
   }
   #followTabs(tabs, set) {
