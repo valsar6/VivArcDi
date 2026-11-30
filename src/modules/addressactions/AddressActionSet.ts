@@ -1,4 +1,5 @@
 import type { ModuleContext } from '../../core/boot/Module.js';
+import type { ToolbarExtension } from '../../core/browser/BrowserExtensions.js';
 import type { Toast } from '../../core/dom/Toast.js';
 import { UrlCopier } from '../../shared/clipboard/UrlCopier.js';
 import type { AddressAction } from './AddressAction.js';
@@ -7,6 +8,9 @@ import { CopyLinkAction } from './CopyLinkAction.js';
 import { ExtensionChoice } from './ExtensionChoice.js';
 import { ExtensionShortcutAction, extensionButtonMissing } from './ExtensionShortcutAction.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
+import { ExtensionSettingsPopupWindow } from './popups/ExtensionSettingsPopupWindow.js';
+import type { PopupWindows } from './popups/PopupWindows.js';
+import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
 
 export const SITE_INFO_MISSING = 'the site info button was not found: the site controls button is off';
 
@@ -20,6 +24,9 @@ export class AddressActionSet {
   #extension: AddressAction | null = null;
   #private: boolean | null = null;
   #warned = '';
+  #siteWindow: SiteSettingsPopupWindow | null = null;
+  #extensionWindow: ExtensionSettingsPopupWindow | null = null;
+  #extensionId = '';
 
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
@@ -27,17 +34,29 @@ export class AddressActionSet {
    *
    * @param context What the module may use.
    * @param toast Confirms a copy.
+   * @param windows Lets one popup window be open at a time.
+   * @param root Where Vivaldi shows its popups.
    */
-  constructor(context: ModuleContext<AddressActionsOptions>, toast: Toast) {
+  constructor(context: ModuleContext<AddressActionsOptions>, toast: Toast, windows: PopupWindows, root: Element) {
     const { document, selectors, tabs, logger, options } = context;
     this.#context = context;
     this.#find = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('siteInfoButton'));
     const clipboard = document.defaultView?.navigator.clipboard;
     this.#copyLink = options.copyLink ? new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger) : null;
-    this.#siteControls = options.siteControls ? new SiteControlsAction(this.#find) : null;
+    this.#siteWindow = options.siteControls ? this.#buildSiteWindow(windows, root) : null;
+    this.#siteControls = this.#siteWindow === null ? null : new SiteControlsAction(this.#find, this.#siteWindow);
+    this.#extensionWindow = options.extensionShortcut ? this.#buildExtensionWindow(windows, root) : null;
     if (this.#siteControls !== null && this.#find() === null) {
       logger.warn(SITE_INFO_MISSING);
     }
+  }
+
+  /**
+   * Closes the popup windows, at the stop of the module.
+   */
+  public stop(): void {
+    this.#siteWindow?.stop();
+    this.#extensionWindow?.stop();
   }
 
   /**
@@ -58,6 +77,29 @@ export class AddressActionSet {
     const site = this.#find() === null ? null : this.#siteControls;
     return [this.#extension, this.#copyLink, site].filter((action) => action !== null);
   }
+
+  #buildSiteWindow(windows: PopupWindows, root: Element): SiteSettingsPopupWindow {
+    const { document, selectors, logger } = this.#context;
+    return new SiteSettingsPopupWindow(
+      { document, root, windows, logger, side: this.#side },
+      { button: this.#find, popup: () => root.querySelector<HTMLElement>(selectors.get('siteInfoPopup')) },
+    );
+  }
+
+  #buildExtensionWindow(windows: PopupWindows, root: Element): ExtensionSettingsPopupWindow {
+    const { document, selectors, logger, notices } = this.#context;
+    return new ExtensionSettingsPopupWindow(
+      { document, root, windows, logger, notices, side: this.#side },
+      {
+        button: () => this.#nativeButton(this.#extensionId),
+        popup: () => root.querySelector<HTMLElement>(selectors.get('extensionPopup')),
+        tabStrip: () => document.querySelector<HTMLElement>(selectors.get('tabStrip')),
+      },
+    );
+  }
+
+  readonly #side = (): 'start' | 'end' =>
+    this.#context.document.querySelector(this.#context.selectors.get('sidebarEnd')) === null ? 'start' : 'end';
 
   async #buildExtension(): Promise<AddressAction | null> {
     const { options, extensions, logger } = this.#context;
@@ -81,11 +123,27 @@ export class AddressActionSet {
         return null;
       }
       this.#warned = '';
-      return new ExtensionShortcutAction(chosen, extensions, (id) => this.#nativeButton(id), () => this.#windowId(), logger);
+      this.#extensionId = chosen.id;
+      return this.#extensionAction(chosen);
     } catch (error) {
       logger.error('Could not read the extensions of the toolbar', error);
       return null;
     }
+  }
+
+  #extensionAction(chosen: ToolbarExtension): AddressAction | null {
+    const { extensions, logger } = this.#context;
+    if (this.#extensionWindow === null) {
+      return null;
+    }
+    return new ExtensionShortcutAction(
+      chosen,
+      extensions,
+      (id) => this.#nativeButton(id),
+      () => this.#windowId(),
+      logger,
+      this.#extensionWindow,
+    );
   }
 
   async #inPrivateWindow(): Promise<boolean> {

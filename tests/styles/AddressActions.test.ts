@@ -8,6 +8,7 @@ const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const ROOT = '#browser[data-vivarcdi-active]';
 const NATIVE_ICON = '.SiteInfoButton';
 const NARROW = '#tabs-tabbar-container.narrow';
+const EXTENSION_POPUP = '[data-vivarcdi-popup=extension]';
 const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
@@ -39,7 +40,7 @@ test('address actions collapse the native icon and keep its popup visible', () =
   assert.ok(popup, 'the popup has a rule');
   assert.match(popup.body, /visibility: visible/);
   rules()
-    .filter(({ selector }) => !selector.endsWith(COPY_LINK))
+    .filter(({ selector }) => !selector.endsWith(COPY_LINK) && !selector.includes(EXTENSION_POPUP))
     .forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
 });
 
@@ -77,6 +78,12 @@ test('floating popup rule fixes the popup and clears its margin', () => {
   }
 });
 
+test('site popup window caps its height to the room below the button', () => {
+  const [rule] = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  assert.ok(rule);
+  assert.match(rule.body, /max-height: min\(var\(--popupMaxHeight, 65vh\), var\(--vivarcdi-popup-max-height\)\)/);
+});
+
 test('narrow address field shows only the site controls button inside the field', () => {
   const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
   const copy = narrow.find(({ selector }) => selector.endsWith(COPY_LINK));
@@ -97,4 +104,45 @@ test('address actions narrow rules start from the narrow tab bar', () => {
   const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
   assert.ok(narrow.length > 0);
   narrow.forEach(({ selector }) => assert.ok(selector.startsWith(`${ROOT} ${NARROW}`), selector));
+});
+
+test('popup window animates opacity and transform only and honors reduced motion', () => {
+  const css = compiled();
+  const window = rules().find(({ selector }) => selector === `${ROOT} [data-vivarcdi-popup]`);
+  assert.ok(window, 'the popup window has a rule');
+  assert.match(window.body, /transition: opacity 120ms ease-out, transform 120ms ease-out/);
+  const states = rules().filter(({ selector }) => selector.includes('data-vivarcdi-popup-state'));
+  assert.ok(states.length >= 2, 'the entering and leaving states have rules');
+  states.forEach(({ selector }) => assert.ok(selector.startsWith(ROOT), selector));
+  const entering = states.find(({ selector }) => selector.includes('entering'));
+  assert.ok(entering, 'the entering state has a rule');
+  assert.match(entering.body, /opacity: 0/);
+  assert.match(entering.body, /transform: var\(--vivarcdi-popup-from\)/);
+  const leaving = states.find(({ selector }) => selector.endsWith('[data-vivarcdi-popup-state=leaving]') && !selector.includes('entering'));
+  assert.ok(leaving, 'the leaving state has a rule');
+  assert.match(leaving.body, /transition-duration: 80ms/);
+  states.forEach(({ selector, body }) => assert.equal(/\b(?:top|left|right|width|height|margin|translate):/.test(body), false, selector));
+  assert.match(window.body, /--vivarcdi-popup-from: translateY\(-4px\)/);
+  const variant = (attribute: string): string => rules().find(({ selector }) => selector.endsWith(`[${attribute}]`) || selector.endsWith(`[${attribute}=end]`))?.body ?? '';
+  assert.match(variant('data-vivarcdi-popup-flip'), /translateY\(4px\)/);
+  assert.match(variant('data-vivarcdi-popup-side'), /translateX\(4px\)/);
+  assert.match(variant('data-vivarcdi-popup-tall'), /--vivarcdi-popup-from: none/);
+  const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?\})\s*\}/);
+  assert.ok(reduced, 'the reduced motion query exists');
+  assert.match(reduced[1] ?? '', /transition: none/);
+  const arrow = rules().find(({ selector }) => selector.includes('::before') && selector.includes('::after') && selector.includes(EXTENSION_POPUP));
+  assert.ok(arrow, 'the extension popup arrow has a rule');
+  assert.match(arrow.body, /display: none/);
+  assert.equal(/transition:[^;]*\b(?!opacity|transform)(?:all|top|left|width|height)\b/.test(css), false);
+});
+
+test('popup close button style rule matches where the button is inserted', () => {
+  const rule = rules().find(({ selector }) => selector === `${ROOT} [data-vivarcdi-popup-close]`);
+  assert.ok(rule, 'the close button has a rule under the root');
+  assert.match(rule.body, /position: fixed/);
+  const insertion = readFileSync(fileURLToPath(new URL('../../src/modules/addressactions/popups/PopupCloseButton.ts', import.meta.url)), 'utf8');
+  assert.match(insertion, /parent\.append\(button\)/);
+  assert.equal(/document\.body/.test(insertion), false);
+  const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/selectors/8.1.json', import.meta.url)), 'utf8')) as Record<string, string>;
+  assert.ok(ROOT.startsWith(catalog['browser'] ?? '?'));
 });

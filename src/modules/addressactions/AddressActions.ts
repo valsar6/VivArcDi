@@ -10,6 +10,7 @@ import { ADDRESS_ACTIONS_OPTIONS } from './AddressActionsOptions.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { AddressState } from './AddressState.js';
 import { FloatingPopup } from './FloatingPopup.js';
+import { PopupWindows } from './popups/PopupWindows.js';
 
 export class AddressActions extends Module<AddressActionsOptions> {
   public static override id = 'address-actions';
@@ -19,6 +20,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
 
   #bar: AddressActionBar | null = null;
   #floating: FloatingPopup | null = null;
+  #set: AddressActionSet | null = null;
   #state: AddressState | null = null;
   #toast: Toast | null = null;
   #task: FrameTask | null = null;
@@ -43,7 +45,8 @@ export class AddressActions extends Module<AddressActionsOptions> {
     }
     const root = document.querySelector(selectors.get('browser')) ?? document.body;
     const toast = new Toast({ document, parent: root, durationMs: options.toastMs });
-    const set = new AddressActionSet(context, toast);
+    const set = new AddressActionSet(context, toast, new PopupWindows(), root);
+    this.#set = set;
     await set.refresh();
     const bar = new AddressActionBar({
       document,
@@ -61,7 +64,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#floating = new FloatingPopup({
       document,
       root,
-      popup: selectors.get('addressPopup'),
+      popup: selectors.get('bookmarkPopup'),
       container: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabsContainer')),
     });
     this.#floating.start();
@@ -76,15 +79,25 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#unwatchTabs?.();
     this.#task?.cancel();
     this.#state?.stop();
+    this.#removeParts();
+    this.#forget();
+  }
+
+  #removeParts(): void {
+    this.#set?.stop();
     this.#floating?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
+  }
+
+  #forget(): void {
     this.#unwatch = null;
     this.#unwatchTabs = null;
     this.#task = null;
     this.#state = null;
     this.#bar = null;
     this.#floating = null;
+    this.#set = null;
     this.#toast = null;
   }
 

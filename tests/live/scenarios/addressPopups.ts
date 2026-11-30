@@ -53,6 +53,8 @@ const POSITION_LEFT = 'left';
 const POSITION_RIGHT = 'right';
 const COMPACT_WIDTH = 48;
 const PAGE_AREA = '#webview-container';
+const NEUTRAL_AREA = '.toolbar-addressbar';
+const POINTER_ATTEMPTS = 5;
 const COMPACT_WAVE = 'breaking-wave';
 const COMPACT_LISTS: ToolbarLists = { before: ['Spacer', 'AddressField'], after: BREAKING_WAVE.after };
 
@@ -139,7 +141,8 @@ export function scrollDiffers(before: ScrollState, after: ScrollState): string[]
 /**
  * Takes 25 points on a 5 by 5 grid inside the open popup, inset by the largest corner radius plus 2 px so that
  * the corner points stay inside the rounded corners, and counts those where the
- * element at the point is the popup or one of its descendants.
+ * element at the point is the popup or one of its descendants. Points covered by the close button of the popup
+ * window are left out of both counts.
  *
  * @param driver The lab driver.
  * @returns The hits and the total.
@@ -154,15 +157,18 @@ export async function popupGrid(driver: Driver): Promise<{ hits: number; total: 
     const radii = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((corner) => parseFloat(style['border' + corner + 'Radius']) || 0);
     const inset = Math.ceil(Math.max(...radii)) + 2;
     let hits = 0;
+    let total = 0;
     for (let row = 0; row < steps; row++) {
       for (let col = 0; col < steps; col++) {
         const x = box.left + inset + ((box.width - 2 * inset) * col) / (steps - 1);
         const y = box.top + inset + ((box.height - 2 * inset) * row) / (steps - 1);
         const hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest('[data-vivarcdi-popup-close]')) continue;
+        total++;
         if (hit && popup.contains(hit)) hits++;
       }
     }
-    return { hits, total: steps * steps };
+    return { hits, total };
   })()`);
 }
 
@@ -315,8 +321,10 @@ async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
  */
 export async function hoverNarrowBar(driver: Driver): Promise<void> {
   const bar = driver.selector('tabBar');
-  const narrow = await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
-  if (narrow) {
+  const collapsed = await driver.evaluate<boolean>(
+    `(() => { const list = document.querySelector(${JSON.stringify(bar)}).classList; return list.contains('narrow') && list.contains('tabs-hover-collapsed'); })()`,
+  );
+  if (collapsed) {
     await driver.hover(bar);
     await driver.waitFor(`!document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
@@ -329,6 +337,7 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
  * @param driver The lab driver.
  */
 export async function leaveBar(driver: Driver): Promise<void> {
+  await driver.hover(NEUTRAL_AREA);
   await driver.hover(PAGE_AREA);
 }
 
@@ -471,6 +480,17 @@ async function applyPosition(driver: Driver, position: string): Promise<void> {
   await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)})`);
 }
 
+async function pointerOffBar(driver: Driver): Promise<void> {
+  const bar = JSON.stringify(driver.selector('tabBar'));
+  for (let attempt = 0; attempt < POINTER_ATTEMPTS; attempt++) {
+    if (await driver.evaluate<boolean>(`!document.querySelector(${bar}).matches(':hover')`)) {
+      return;
+    }
+    await leaveBar(driver);
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  }
+}
+
 async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
   const toolbars = new Toolbars(driver);
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
@@ -482,6 +502,7 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
     await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(COMPACT_WAVE)}`);
     await setPref(driver, NARROW_PREF, true);
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
+    await pointerOffBar(driver);
     await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
     await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
     await check();

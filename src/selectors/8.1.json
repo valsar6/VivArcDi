@@ -2,6 +2,7 @@
   "browser": "#browser",
   "autoHideWrapper": ".auto-hide-wrapper",
   "tabBar": "#tabs-tabbar-container",
+  "sidebarEnd": "#tabs-tabbar-container.right",
   "tabsContainer": "#tabs-container",
   "verticalTabBar": "#tabs-tabbar-container:is(.left, .right)",
   "tabListHost": "#tabs-container > :has(> .tab-strip)",
@@ -43,6 +44,9 @@
   "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]",
   "addressFieldBox": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child",
   "addressPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup",
+  "siteInfoPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup",
+  "bookmarkPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup",
+  "extensionPopup": "#browser > div.extension-popup",
   "siteInfoButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button",
   "extensionButtons": ".toolbar-extensions button"
 }

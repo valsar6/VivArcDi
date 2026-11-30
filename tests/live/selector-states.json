@@ -36,6 +36,18 @@
   "addressPopup": {
     "notChecked": "a popup exists only while open"
   },
+  "sidebarEnd": {
+    "notChecked": "needs the tab bar on the right"
+  },
+  "siteInfoPopup": {
+    "notChecked": "a popup exists only while open"
+  },
+  "bookmarkPopup": {
+    "notChecked": "a popup exists only while open"
+  },
+  "extensionPopup": {
+    "notChecked": "needs an extension popup open; the scenarios of spec 081 prove it"
+  },
   "extensionButtons": {
     "notChecked": "needs an extension loaded; the scenario of spec 078 proves it"
   }

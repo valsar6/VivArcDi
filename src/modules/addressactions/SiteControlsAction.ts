@@ -1,6 +1,6 @@
-import { nativeClick } from './NativeClick.js';
 import type { AddressAction } from './AddressAction.js';
 import { AddressIcons } from './AddressIcons.js';
+import type { PopupWindow } from './popups/PopupWindow.js';
 
 export class SiteControlsAction implements AddressAction {
   public readonly id = 'siteControls';
@@ -8,23 +8,27 @@ export class SiteControlsAction implements AddressAction {
   public readonly icon = AddressIcons.siteControls;
   public readonly needsAddress = true;
   #find: () => HTMLElement | null;
+  #window: Pick<PopupWindow, 'toggle'>;
 
   /**
-   * Opens the site info popup of Vivaldi by pressing its native button.
+   * Opens the site info popup of Vivaldi in its popup window, under the button that was clicked.
    *
    * @param find Finds the native button that listens to the pointer.
+   * @param window The popup window of the site info popup.
    */
-  constructor(find: () => HTMLElement | null) {
+  constructor(find: () => HTMLElement | null, window: Pick<PopupWindow, 'toggle'>) {
     this.#find = find;
+    this.#window = window;
   }
 
   /**
-   * Presses the native button, if it is still there.
+   * Opens or closes the popup window, if the native button is still there.
+   *
+   * @param anchor The button that was clicked.
    */
-  public run(): void {
-    const native = this.#find();
-    if (native !== null) {
-      nativeClick(native);
+  public run(anchor: HTMLElement): void {
+    if (this.#find() !== null) {
+      this.#window.toggle(anchor);
     }
   }
 }

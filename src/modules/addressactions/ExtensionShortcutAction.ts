@@ -1,7 +1,7 @@
 import type { BrowserExtensions, ToolbarExtension } from '../../core/browser/BrowserExtensions.js';
 import type { Logger } from '../../core/support/Logger.js';
-import { nativeClick } from './NativeClick.js';
 import type { AddressAction } from './AddressAction.js';
+import type { PopupWindow } from './popups/PopupWindow.js';
 
 const SMALL = 16;
 const LARGE = 32;
@@ -18,6 +18,7 @@ export type ExtensionShortcutParts = [
   find: (id: string) => HTMLElement | null,
   windowId: () => Promise<number>,
   logger: Logger,
+  window: Pick<PopupWindow, 'toggle'>,
 ];
 
 export class ExtensionShortcutAction implements AddressAction {
@@ -31,20 +32,23 @@ export class ExtensionShortcutAction implements AddressAction {
   #find: (id: string) => HTMLElement | null;
   #windowId: () => Promise<number>;
   #logger: Logger;
+  #window: Pick<PopupWindow, 'toggle'>;
 
   /**
-   * A face on the toolbar button of an extension: a click presses that button as a pointer does.
+   * A face on the toolbar button of an extension: a click opens its popup window under the face.
    *
    * @param parts In order: the extension to show; what runs its action when the toolbar button is
    * gone; how to find the native toolbar button by id; the id of this window; the logger that
-   * receives the warning of an action that could not run.
+   * receives the warning of an action that could not run; the popup window that shows the popup
+   * of the extension.
    */
-  constructor(...[extension, extensions, find, windowId, logger]: ExtensionShortcutParts) {
+  constructor(...[extension, extensions, find, windowId, logger, window]: ExtensionShortcutParts) {
     this.#extension = extension;
     this.#extensions = extensions;
     this.#find = find;
     this.#windowId = windowId;
     this.#logger = logger;
+    this.#window = window;
     this.label = extension.badgeTooltip === '' ? extension.name : extension.badgeTooltip;
     this.attributes = { 'data-extension-id': extension.id };
     const small = extensions.iconUrl(extension.id, SMALL);
@@ -53,16 +57,17 @@ export class ExtensionShortcutAction implements AddressAction {
   }
 
   /**
-   * Presses the native toolbar button; when Vivaldi has drawn it again and it is gone, runs the
-   * action of the extension, unless the action has a popup.
+   * Opens or closes the popup window while the native toolbar button is there; when Vivaldi has
+   * drawn it again and it is gone, runs the action of the extension, unless the action has a popup.
    *
+   * @param anchor The button that was clicked.
    * @returns Resolves when the action ran; never rejects.
    */
-  public async run(): Promise<void> {
+  public async run(anchor: HTMLElement): Promise<void> {
     const { id } = this.#extension;
     const native = this.#find(id);
     if (native !== null) {
-      nativeClick(native);
+      this.#window.toggle(anchor);
       return;
     }
     try {

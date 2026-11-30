@@ -74,6 +74,7 @@
   inset-block-end: auto;
   width: var(--vivarcdi-popup-width);
   margin-left: 0;
+  max-height: min(var(--popupMaxHeight, 65vh), var(--vivarcdi-popup-max-height));
 }
 
 #{$root} #{$narrow-tab-bar} #{$address-field} {
@@ -89,4 +90,81 @@
 
 #{$root} #{$narrow-tab-bar} #{$address-field} #{$address-copy} {
   display: none;
+}
+
+#{$root} #{$popup-window} {
+  --vivarcdi-popup-from: translateY(-#{$popup-slide});
+
+  transition: opacity $popup-enter ease-out, transform $popup-enter ease-out;
+
+  &[data-vivarcdi-popup-flip] {
+    --vivarcdi-popup-from: translateY(#{$popup-slide});
+  }
+
+  &[data-vivarcdi-popup-side='end'] {
+    --vivarcdi-popup-from: translateX(#{$popup-slide});
+  }
+
+  &[data-vivarcdi-popup-tall] {
+    --vivarcdi-popup-from: none;
+  }
+}
+
+#{$root} #{$popup-window}[data-vivarcdi-popup-state='entering'],
+#{$root} #{$popup-window}[data-vivarcdi-popup-state='leaving'] {
+  opacity: 0;
+  transform: var(--vivarcdi-popup-from);
+}
+
+#{$root} #{$popup-window}[data-vivarcdi-popup-state='leaving'] {
+  transition-duration: $popup-leave;
+}
+
+#{$root} #{$popup-close} {
+  position: fixed;
+  z-index: 2147483647;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: $popup-close-size;
+  height: $popup-close-size;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: $address-radius;
+  background: transparent;
+  color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-rest-tint, transparent);
+  cursor: pointer;
+  transition: opacity $popup-enter ease-out;
+  -webkit-app-region: no-drag;
+
+  &::before {
+    content: '\00d7';
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-hover-tint, transparent);
+    color: var(--colorFg, #{$ink-fallback});
+  }
+
+  &[data-vivarcdi-popup-state='entering'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+#{$root} #{$popup-extension}::before,
+#{$root} #{$popup-extension}::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$root} #{$popup-window},
+  #{$root} #{$popup-close} {
+    transition: none;
+  }
 }
