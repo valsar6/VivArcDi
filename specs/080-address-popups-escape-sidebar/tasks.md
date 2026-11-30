@@ -12,7 +12,7 @@ built is removed by T19 (their test `popup open releases...` and the rule go); T
 its keeper is struck from the spec; T7, T10 and T11 keep their text and their branches, and their live runs
 are folded into T20. T12 to T14 are taken by the lead's work branches, so the new tasks start at T15.
 
-**Amendment of 2026-11-30 (Q-15), waiting for approval.** Issue #343: the narrow bar still drew the
+**Amendment of 2026-11-30 (Q-15), approved by Tore 2026-11-30.** Issue #343: the narrow bar still drew the
 extension shortcut of 078 part C, so the site-controls button overflowed the 30 px field with the fixture
 extension loaded. T21 fixes it and T22 runs the scenario on the lab.
 
