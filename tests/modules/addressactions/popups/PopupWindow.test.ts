@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { POPUP_ATTRIBUTE, POPUP_STATE_ATTRIBUTE, PopupWindow } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import { PLACED_PROPERTY, PopupElement, PopupScene } from './fakes.js';
+import type { FakeWindow } from './fakes.js';
+
+function opened(kind: 'site' | 'extension' = 'site'): { scene: PopupScene; window: FakeWindow; node: PopupElement } {
+  const scene = new PopupScene();
+  const window = scene.window(kind);
+  window.open(scene.anchorHandle());
+  const node = scene.show();
+  return { scene, window, node };
+}
+
+test('popup window is abstract and both concrete windows extend it', () => {
+  const scene = new PopupScene();
+  assert.ok(scene.window() instanceof PopupWindow);
+  const members = ['reveal', 'find', 'createPlacer', 'dismiss'];
+  members.forEach((name) => assert.equal(Object.hasOwn(PopupWindow.prototype, name), false));
+});
+
+test('popup window places again on resize in one frame', () => {
+  const { scene, window, node } = opened();
+  const placer = window.placer;
+  scene.frames.flush();
+  assert.equal(placer?.places, 1);
+  scene.document.defaultView.fire('resize');
+  scene.resizes.fire();
+  scene.attributes.change();
+  assert.equal(scene.frames.pending, 1);
+  assert.equal(placer?.places, 1);
+  scene.frames.flush();
+  assert.equal(placer?.places, 2);
+  assert.equal(node.properties.get(PLACED_PROPERTY), '1px 2px');
+});
+
+test('popup window close leaves nothing behind', () => {
+  const { scene, window, node } = opened();
+  scene.frames.flush();
+  assert.equal(node.getAttribute(POPUP_ATTRIBUTE), 'site');
+  assert.equal(node.getAttribute(POPUP_STATE_ATTRIBUTE), 'open');
+  scene.document.defaultView.fire('resize');
+  window.close();
+  assert.equal(window.dismissed, 1);
+  assert.equal(window.placer?.releases, 1);
+  assert.deepEqual([...node.attributes.keys()], []);
+  assert.deepEqual([...node.properties.keys()], []);
+  assert.equal(scene.listeners(), 0);
+  assert.equal(scene.frames.pending, 0);
+  window.close();
+  assert.equal(window.dismissed, 1);
+});
+
+test('popup window closes on outside press, second click and a second window', () => {
+  const { scene, window, node } = opened();
+  scene.document.press(node);
+  assert.equal(window.isOpen(), true);
+  scene.document.press(scene.anchor);
+  assert.equal(window.isOpen(), true);
+  scene.document.press(new PopupElement());
+  assert.equal(window.isOpen(), false);
+
+  window.toggle(scene.anchorHandle());
+  assert.equal(window.isOpen(), true);
+  window.toggle(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+
+  const other = scene.window('extension');
+  window.open(scene.anchorHandle());
+  other.open(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+  assert.equal(other.isOpen(), true);
+});
+
+test('popup window failure logs and falls back to the native popup', () => {
+  const scene = new PopupScene();
+  const revealing = scene.window();
+  revealing.throwOnReveal = true;
+  revealing.open(scene.anchorHandle());
+  assert.equal(revealing.isOpen(), false);
+  assert.equal(revealing.dismissed, 0);
+
+  const creating = scene.window();
+  creating.throwOnCreate = true;
+  creating.open(scene.anchorHandle());
+  const node = scene.show();
+  assert.equal(creating.isOpen(), false);
+  assert.equal(node.hasAttribute(POPUP_ATTRIBUTE), false);
+
+  const placing = scene.window();
+  placing.open(scene.anchorHandle());
+  scene.show();
+  Object.assign(placing.placer ?? {}, { throwOnPlace: true });
+  scene.document.defaultView.fire('resize');
+  scene.frames.flush();
+  assert.equal(placing.isOpen(), false);
+  assert.equal(placing.dismissed, 0);
+  assert.equal(scene.logger.errors.length, 3);
+  assert.equal(scene.listeners(), 0);
+});
+
+test('popup window closes when Vivaldi removes the native popup', () => {
+  const { scene, window } = opened();
+  scene.hide();
+  assert.equal(window.isOpen(), false);
+  assert.equal(window.dismissed, 0);
+  assert.equal(scene.listeners(), 0);
+});
