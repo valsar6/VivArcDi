@@ -49,6 +49,48 @@ test('popup window places again on resize in one frame', () => {
   assert.equal(node.properties.get(PLACED_PROPERTY), '1px 2px');
 });
 
+test('popup window places again when any container scrolls', () => {
+  for (const kind of ['site', 'extension'] as const) {
+    const scene = new PopupScene();
+    const added: unknown[] = [];
+    const removed: unknown[] = [];
+    const add = scene.document.addEventListener.bind(scene.document);
+    const remove = scene.document.removeEventListener.bind(scene.document);
+    scene.document.addEventListener = (type: string, listener: (event: Event) => void, options?: unknown): void => {
+      added.push(type === 'scroll' ? options : undefined);
+      add(type, listener);
+    };
+    scene.document.removeEventListener = (type: string, listener: (event: Event) => void, options?: unknown): void => {
+      removed.push(type === 'scroll' ? options : undefined);
+      remove(type, listener);
+    };
+    const window = scene.window(kind);
+    window.open(scene.anchorHandle());
+    scene.show();
+    scene.frames.flush();
+    const placer = window.placer;
+    assert.equal(placer?.places, 1);
+    assert.deepEqual(
+      added.filter((options) => options !== undefined),
+      [{ capture: true, passive: true }],
+    );
+    assert.equal(scene.document.listeners.get('scroll')?.size, 1);
+    const scroll = [...(scene.document.listeners.get('scroll') ?? [])];
+    scroll.forEach((listener) => listener({ type: 'scroll' } as Event));
+    scroll.forEach((listener) => listener({ type: 'scroll' } as Event));
+    assert.equal(scene.frames.pending, 1);
+    scene.frames.flush();
+    assert.equal(placer?.places, 2);
+    window.close();
+    assert.equal(scene.document.listeners.get('scroll')?.size, 0);
+    assert.deepEqual(
+      removed.filter((options) => options !== undefined),
+      [{ capture: true, passive: true }],
+    );
+    assert.equal(scene.frames.pending, 0);
+  }
+});
+
 test('popup window close leaves nothing behind', () => {
   const { scene, window, node } = opened();
   scene.frames.flush();

@@ -176,9 +176,12 @@ export abstract class PopupWindow {
       this.dependencies;
     const request = (): void => this.#frame.request();
     const view = document.defaultView;
+    const scrolling = { capture: true, passive: true };
     view?.addEventListener('resize', request);
+    document.addEventListener('scroll', request, scrolling);
     engaged.stops.push(
       () => view?.removeEventListener('resize', request),
+      () => document.removeEventListener('scroll', request, scrolling),
       observeResize(engaged.node, request),
       observeResize(anchor, request),
       watchAttributes(engaged.node, request),
