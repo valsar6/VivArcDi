@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29. Amendment of 2026-11-30 (Q-15), waiting for approval |
+| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29. Amendment of 2026-11-30 (Q-15), approved by Tore 2026-11-30 |
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 
@@ -58,7 +58,7 @@ overflow of the sidebar ancestors while a popup is open, "step 2") is replaced b
 [Amendment Q-9](#amendment-q-9-the-popup-is-fixed-and-the-scroll-container-is-left-alone). The text that
 follows describes what was measured before it; where it speaks of the release, read it as superseded.
 
-**Amendment of 2026-11-30 (Q-15), waiting for approval.** The narrow bar hides the extension shortcut as
+**Amendment of 2026-11-30 (Q-15), approved by Tore 2026-11-30.** The narrow bar hides the extension shortcut as
 well as the copy link, so only the site-controls button stays. The rule of Q-7 hid the copy link only and
 078 part C added the extension shortcut afterwards, so with a usable extension the 30 px field held a
 46 px group again (issue [#343](https://github.com/valsar6/VivArcDi/issues/343)); see
@@ -273,7 +273,7 @@ design's edge-case table. Not promised: that a click on the web page closes the 
 
 ## Amendment Q-15: the narrow bar hides the extension shortcut too
 
-Amendment of 2026-11-30 (Q-15), waiting for approval. The source is issue
+Amendment of 2026-11-30 (Q-15), approved by Tore 2026-11-30. The source is issue
 [#343](https://github.com/valsar6/VivArcDi/issues/343): the live scenario `site controls button is
 reachable in the narrow bar` failed on `main` with the button 8 px outside the field.
 
