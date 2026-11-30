@@ -81,8 +81,8 @@ raw data in the scratchpad of the analysis, files `p334-*.json`):
 
 I click a button in the address field. A window appears right under it (or beside it, when the button is near
 the bottom or the edge), above the page and above the sidebar, never cut by the sidebar and never inside it.
-The sidebar and the tab list stay still. I close the window with Escape, with a click outside it, by
-clicking the button again or, if the design keeps it (D-6), with a close button of the window. Only one such window is open at a time. A popup larger than the window is
+The sidebar and the tab list stay still. I close the window with a click outside it, with its close button or by
+clicking the button again (Escape is a second iteration). Only one such window is open at a time. A popup larger than the window is
 shrunk or moved so that it stays inside the window. Arc places the popup under the button; here it is the same.
 
 ## Requirements
@@ -105,7 +105,7 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   the sidebar.
 - **FR-4.** Opening and closing SHALL NOT change the rect of the sidebar, of `.tab-strip`, the `scrollTop`
   of the tab list or the width of its scrollbar (the rule of 080, AC-5 and AC-8, kept).
-- **FR-5.** `PopupWindow` SHALL close on Escape (both windows, by our own listener, FR-11), on a pointer press outside the window and outside its
+- **FR-5.** `PopupWindow` SHALL close (v1: no Escape, see FR-11) on a pointer press outside the window and outside its
   anchor, on a second click of the anchor, when a second `PopupWindow` opens (one at a time), when the
   active tab or the window loses focus where the native popup does, and on `stop()` of the module. After
   `close()`, nothing it added SHALL remain: no element, no listener, no observer, no style, no attribute.
@@ -119,17 +119,19 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   `executeExtensionAction`) and no `PopupWindow` SHALL be shown.
 - **FR-9.** A failure to build or place a window SHALL be logged by the module and SHALL leave Vivaldi
   working: the action falls back to what 078 does today (the native popup).
-- **FR-11.** (Amendment of 2026-11-30, D-3.) BOTH windows, the site settings window and the extension window,
-  SHALL close by a click outside the window and by Escape. Escape is handled by OUR listener on the document,
-  in the capture phase, only while a window is open: it closes the window and returns the focus to the
-  element that had it before the window opened; with no window open it has no effect and the event is not
-  touched. This works for the extension popup although Vivaldi does not close it on Escape in the lab (S-3,
-  measured). Closing an extension popup on request (Escape, a second window, `stop()`) uses a synthetic
-  outside press, verified on the lab in T9.
-- **FR-12.** (Amendment of 2026-11-30, D-3.) A third way to close, a close button owned by the `PopupWindow`
-  (a sibling overlay at the corner of the wrapped popup, never injected into Vivaldi's native node, with an
-  `aria-label`, reachable by keyboard, with the same animation rule), follows the design question D-6: the
-  click outside and Escape are required, the close button is included only as D-6 says.
+- **FR-11.** (Amendment of 2026-11-30, D-3. SECOND ITERATION, NOT in v1: Tore decided on 2026-11-30 to test
+  Escape himself with a probe and to fix the other two closing ways first.) BOTH windows would close on Escape,
+  handled by OUR listener on the document, in the capture phase, only while a window is open: it closes the
+  window and returns the focus to the element that had it; with no window open it has no effect. The lab
+  measured (T2, 2026-11-30): our capture `keydown` sees the real Escape for the site and bookmark popups (Vivaldi
+  closes them) but NOT for the extension popup (the focus is in its webview, 0 events; the keys come by CDP, a
+  real keyboard was not measured) and Vivaldi does not close it. The criteria are in "Second iteration" below.
+  In v1 the two ways to close are the click outside the window (FR-5) and the close button (FR-12). Closing an
+  extension popup on request (a second window, `stop()`, the close button, the outside click) uses a synthetic
+  outside press on the tab strip, verified in T9 (see "Lab findings of T2").
+- **FR-12.** (Amendment of 2026-11-30, D-3 and D-6 = yes.) The window SHALL have a close button in v1: a control owned
+  by the `PopupWindow`, a sibling overlay at the corner of the wrapped popup, never injected into Vivaldi's
+  native node, with an `aria-label`, reachable by keyboard, with the same animation rule.
 - **FR-10.** (Tore, 2026-11-30, Q-4 = b.) The placement of the extension popup SHALL be done by a dedicated
   class `ExtensionPopupTransform` (`src/modules/addressactions/popups/`) with one responsibility and one
   feature: to place a given popup node under a given anchor rect by `translate`, to place it again when told,
@@ -198,7 +200,7 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-4 | WHERE the sidebar is on the right, THE placement SHALL align the window to the end of the anchor and keep it inside the window. | auto: `popup placement aligns to the end for a sidebar on the right` |
 | AC-5 | WHEN the anchor, the popup or the window is resized or the anchor moves, THE window SHALL be placed again, at most once per animation frame. | auto: `popup window places again on resize in one frame` |
 | AC-6 | WHEN the window is closed, THEN no element, listener, observer, style or attribute that it added SHALL remain. | auto: `popup window close leaves nothing behind` |
-| AC-7 | WHEN Escape is pressed (any window, FR-11), or the pointer is pressed outside the window and its anchor, or the anchor is clicked again, THE window SHALL close; WHEN a second window opens, THE first SHALL close. | auto: `popup window closes on escape, outside press, second click and a second window` |
+| AC-7 | WHEN the pointer is pressed outside the window and its anchor, or the anchor is clicked again, THE window SHALL close; WHEN a second window opens, THE first SHALL close. | auto: `popup window closes on outside press, second click and a second window` |
 | AC-8 | WHEN a button's action runs, THE action SHALL ask its `PopupWindow` to open with the button as anchor and SHALL NOT touch the position or the style of the popup. | auto: `address actions open their popup window with the button as anchor` |
 | AC-9 | WHERE an extension has no popup, THE shortcut SHALL run the action as in 078 and SHALL show no window. | auto: `extension shortcut without a popup shows no popup window` |
 | AC-10 | IF building or placing the window throws, THEN THE module SHALL log it and fall back to the native popup. | auto: `popup window failure logs and falls back to the native popup` |
@@ -212,14 +214,11 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-26 | WHEN the transform is released, THE `translate` it wrote SHALL be removed and the style of the node SHALL be as it was found (the properties that were there, with the same values). | auto: `extension popup transform release leaves the node style as found` |
 | AC-27 | WHEN the node is opened a second time after a release, THE transform SHALL leave nothing of the first open (no `translate` carried over). | auto: `extension popup transform second open leaves nothing from the first` |
 | AC-28 | WITHOUT a node (null, or a node that is no longer connected), THE transform SHALL do nothing and throw nothing, on place, on place again and on release. | auto: `extension popup transform without a node does nothing and throws nothing` |
-| AC-29 | WHEN Tore presses Escape with a real keyboard on the open extension popup, on macOS and on Debian, THE window SHALL close (by our listener) and the focus SHALL return; Tore reports what he sees, also whether Vivaldi closes the native popup by itself (S-3: it did not in the lab, key delivery by CDP). | manual |
-| AC-30 | WHILE a window is open, WHEN Escape is pressed, THE document listener (capture phase) SHALL close the window and return the focus to the element that had it before the window opened. | auto: `popup window closes on escape from a document listener and returns the focus` |
-| AC-31 | WHILE no window is open, THE Escape key SHALL have no effect: no listener is attached and the event is not touched. | auto: `popup window ignores escape when no window is open` |
-| AC-32 | WHEN a close is requested for the extension window (Escape, a second window, `stop()`), THE window SHALL ask Vivaldi to close its popup with a synthetic outside press on the document, and SHALL release what it added. | auto: `extension popup window closes by a synthetic outside press on request` |
-| AC-33 | WHEN a site settings window or an extension window is open, THE click outside it, and Escape, SHALL each close it, with no element of ours left in `#browser`. | live: `both popup windows close by outside click and by escape` |
-| AC-34 | WHERE the close button is included (D-6), THE button SHALL close its window, SHALL carry an `aria-label`, SHALL be reachable by keyboard, SHALL be a sibling overlay and not a child of Vivaldi's node, and SHALL be removed on close. | auto: `popup close button closes its window and is reachable by keyboard` |
+| AC-32 | WHEN a close is requested for the extension window (a second window, `stop()`, the close button, the outside click), THE window SHALL ask Vivaldi to close its popup with a synthetic outside press on the tab strip, and SHALL release what it added. | auto: `extension popup window closes by a synthetic outside press on request` |
+| AC-33 | WHEN a site settings window or an extension window is open, THE click outside it (also over the page, see the risk in "Lab findings of T2") and its close button SHALL each close it, with no element of ours left in `#browser`. | live: `both popup windows close by outside click and by the close button` |
+| AC-34 | THE close button SHALL close its window, SHALL carry an `aria-label`, SHALL be reachable by keyboard, SHALL be a sibling overlay and not a child of Vivaldi's node, and SHALL be removed on close. | auto: `popup close button closes its window and is reachable by keyboard` |
 | AC-13 | WHILE a window is open, THE rects of the sidebar and of `.tab-strip`, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `popup window keeps the sidebar still` |
-| AC-14 | WHEN a window is open and the page is clicked, or Escape is pressed (FR-11), THE window SHALL be gone, with no element of ours left in `#browser`. | live: `popup window closes and leaves #browser as it was` |
+| AC-14 | WHEN a window is open and the page is clicked, THE window SHALL be gone, with no element of ours left in `#browser`. | live: `popup window closes and leaves #browser as it was` |
 | AC-15 | WITH a popup taller or wider than the free space (the 380 by 560 extension popup in a small window), THE window SHALL stay inside the window of the browser. | live: `large extension popup stays inside the window` |
 | AC-16 | WITH the sidebar 360, 480 and 680 px wide and the address field in the tab bar (case C-3), WHEN the site-controls button is clicked, THE site settings window SHALL be visible (a regression guard: S-1 measured it visible, Tore's screenshot is unexplained): its centre is hit-testable as the popup, no ancestor has opacity 0 or display none, and it lies inside the window. | live: `site settings window is visible with a narrow bar` |
 | AC-17 | WHEN a window opens and closes (cases C-1 to C-8), THE window SHALL animate only `opacity` and `transform`, with the durations of the cases, and SHALL NOT animate when `prefers-reduced-motion: reduce` is set. | auto: `popup window animates opacity and transform only and honors reduced motion` |
@@ -227,13 +226,48 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-19 | WHILE the window of the browser is resized with a popup open, THE window SHALL stay inside it (cases C-7 and C-9). | live: `popup window follows a resized browser window` |
 | AC-20 | WHEN Tore clicks the site-controls and the extension buttons on the left, on the right and in compact, THE windows SHALL look and behave as in Arc: under the button, over the page, sidebar still, closing as expected, with the animation of the cases. | manual |
 
-## Amendment D-3: three ways to close
+## Amendment D-3: ways to close
 
-Amendment of 2026-11-30 (D-3), approved by Tore 2026-11-30. Decision of Tore: the user has several ways to close
-a popup window. Required: (1) a click outside the window, (2) the Escape key, handled by our own listener so it
-also works for the extension popup. Eventual: (3) a close button owned by the window (design question D-6).
-This changes FR-5 and the AC-7, AC-14 and AC-29 (they no longer say that Escape is not promised for the extension
-window) and adds FR-11, FR-12 and AC-30 to AC-34. No ID is renumbered.
+Amendment of 2026-11-30 (D-3 and D-6), approved by Tore 2026-11-30. Decision of Tore: the user has several ways to
+close a popup window. In v1: (1) a click outside the window and (2) a close button owned by the window (D-6 = yes,
+mandatory). Escape handled by our own listener is a second iteration. This changes FR-5, AC-7, AC-14 and the
+former AC-29 and adds FR-11, FR-12 and AC-30 to AC-34. No ID is renumbered.
+
+## Lab findings of T2
+
+Measured on the lab (Vivaldi 8.3.4191.47, 2026-11-30, stable across two opens). Not measured: compact mode, the
+sidebar on the right, private windows.
+
+- **Site popup.** `.button-popup` with `role=dialog`, a child of `.SiteInfoButton`. **Bookmark popup.** The same,
+  a child of `.BookmarkButton-Button`. They are told apart only by the parent wrapper and, for the site popup, by
+  the class `SiteInfo`.
+- **Extension popup.** `#browser > div.extension-popup`, with one child `webview.ignore-react-onclickoutside`.
+- **Arrow.** It is NOT an element: it is the pseudo-elements `div.extension-popup::before` and `::after` (border
+  triangles at `left` = `--anchorPosition`). `display: none` on both leaves the popup rect unchanged and the
+  popup still hit at its centre (a click inside after hiding it, and the look, were not tested).
+- **Closing by a synthetic outside press** (`pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click`): on
+  `#tabs-container .tab-strip` it closes the site, bookmark and extension popups and Vivaldi REMOVES the node; on
+  `#webview-container webview` it closes the bookmark and extension popups but NOT the site popup
+  (unexplained). A real click on the tab strip once left the bookmark popup open while the synthetic one closed
+  it (unexplained, not re-measured).
+- **Escape.** See FR-11: seen for site and bookmark, not for the extension popup.
+- **D-3 verified with these facts:** the outside click closing of the extension window uses the synthetic press on
+  the tab strip. **Open implementation risk (not decided, T9 measures it):** a press over the page webview does
+  not close the site popup, so the outside click of our window cannot rely on Vivaldi for that case; the window
+  must close it itself, by asking Vivaldi (the toggle: `nativeClick` of the native button) or by another measured
+  means. AC-33 includes a press over the page for this.
+
+## Second iteration (not in v1)
+
+Tore will test Escape himself with a probe and asked to fix the other two ways first. These criteria are
+kept, not deleted, and are not part of the definition of done of v1. IDs are unchanged. The Escape parts of AC-7,
+AC-14 and AC-33 were taken out of v1 and belong here.
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-29 | WHEN Tore presses Escape with a real keyboard on the open extension popup, on macOS and on Debian, THE window SHALL close (by our listener) and the focus SHALL return; Tore reports what he sees, also whether Vivaldi closes the native popup by itself (S-3: it did not in the lab, key delivery by CDP). It is Tore's own probe test. | manual |
+| AC-30 | WHILE a window is open, WHEN Escape is pressed, THE document listener (capture phase) SHALL close the window and return the focus to the element that had it before the window opened. | auto: `popup window closes on escape from a document listener and returns the focus` |
+| AC-31 | WHILE no window is open, THE Escape key SHALL have no effect: no listener is attached and the event is not touched. | auto: `popup window ignores escape when no window is open` |
 
 ## Out of scope
 
@@ -296,7 +330,7 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
   - Escape baseline (an unmodified popup opened by a real pointer click on the native Extensions button):
     Escape does NOT close extension popups in this lab (the count stays 1; the keys are delivered by CDP,
     inferred, so a real keyboard may differ); an outside click closes. Amendment of 2026-11-30: our own
-    document listener closes the window on Escape (FR-11, AC-30), so the behavior no longer depends on Vivaldi.
+    document listener would close the window on Escape (FR-11, AC-30, second iteration, not in v1).
 
 ## Open questions
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-11-30 (D-1 to D-5 answered; D-6 stays open). Spec amendment D-3 of 2026-11-30 included |
+| Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -38,7 +38,7 @@ module needs them):
 | `PopupWindows.ts` | `PopupWindows` | The mediator: at most one open window |
 | `SiteSettingsPopupWindow.ts` | `SiteSettingsPopupWindow` | The hooks for Vivaldi's site-info popup |
 | `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
-| `PopupCloseButton.ts` | `PopupCloseButton` | Only if D-6 says yes: the small close control, an overlay owned by the window |
+| `PopupCloseButton.ts` | `PopupCloseButton` | The small close control (D-6 = yes, v1), an overlay owned by the window |
 
 Changed files: `SiteControlsAction.ts`, `ExtensionShortcutAction.ts`, `AddressActionSet.ts`,
 `AddressActions.ts`, `AddressButton.ts` (passes its element to `run`), `AddressAction.ts`,
@@ -138,9 +138,8 @@ export interface Placer { place(): void; release(): void }
 The base class does the same things for every tool: claims the mediator, calls `reveal`, watches `root` for
 `find()` to return a node, then builds the placer and calls `place()`; observes the node, the anchor and the
 `document.defaultView` resize with one `FrameTask` (at most one `place()` per frame, AC-5; a `MutationObserver`
-on the node's `style` and `class` re-places after a Vivaldi rewrite); listens for Escape (a capture-phase `keydown` on the document, attached
-only while the window is open, FR-11: it closes the window and puts the focus back on the element that had
-it at `open()`; the listener is removed in `release()`, so with no window open Escape is untouched), for a pointer press outside the node and the anchor, and for the node leaving the DOM
+on the node's `style` and `class` re-places after a Vivaldi rewrite); listens for a pointer press outside the node and the anchor (v1: no Escape listener, see the
+second iteration below) and for the node leaving the DOM; it creates a `PopupCloseButton` in `open()` and removes it in `release()`
 (Vivaldi closed it: run `release`). `close()` calls `dismiss()` then `release()`; `release()` is idempotent
 and removes every listener, observer, attribute and style (AC-6, NFR-2). Any exception in `reveal`, `find`,
 `createPlacer` or `place` is caught, logged with `logger.error`, the window released, and the native popup
@@ -177,10 +176,12 @@ export class PopupWindows {
 - `createPlacer`: `new ExtensionPopupTransform({ node, anchor: () => rectOf(anchor), window: () => size })`.
   The popup stays a root-level fixed element (S-2: no re-parenting). The CSS hides its arrow while
   `data-vivarcdi-popup="extension"` is on it (v1).
-- `dismiss`: a synthetic outside press on `document.body`: `pointerdown`, `mousedown`, `mouseup`, `click` (the lab measured that an outside click closes the
-  popup; whether a synthetic one does is verified in T9, see D-3). Vivaldi does not close the extension
-  popup on Escape (S-3), so the base class listener closes it through this `dismiss` (FR-11); AC-29 stays
-  manual to confirm it with a real keyboard.
+- `dismiss`: a synthetic outside press (`pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click`) on
+  `selectors.get('tabStrip')` (`#tabs-container .tab-strip`; the lab measured that it closes the popup and
+  Vivaldi removes the node, T2; verified again in T9, see D-3). Vivaldi does not close the extension
+  popup on Escape (S-3); Escape is a second iteration (FR-11). The press goes to `#tabs-container .tab-strip`,
+  the element measured to close the site, bookmark and extension popups (T2); on the page webview it does not
+  close the site popup.
 
 ### Commands
 
@@ -221,10 +222,16 @@ The spike S-4 and `PopupHost` are cancelled (T3 and T10). If a case ever shows t
 
 | Key | Value | Note |
 |---|---|---|
-| `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfo.button-popup` | Measured class in 080; the lab confirms in T2 |
-| `bookmarkPopup` | to measure in T2 (D-5) | The part of the old `addressPopup` that is not the site popup |
-| `extensionPopup` | `div.extension-popup` | S-2, S-3 |
-| `extensionPopupArrow` | to measure in T2 (D-5) | The element that draws the arrow; hidden in v1 |
+| `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup` | Measured on the lab in T2 (`role=dialog`, class `SiteInfo`) |
+| `bookmarkPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup` | Measured in T2; told apart from the site popup by the parent wrapper |
+| `extensionPopup` | `#browser > div.extension-popup` | Measured in T2: one child `webview.ignore-react-onclickoutside` |
+| `tabStrip` | `#tabs-container .tab-strip` | Target of the synthetic outside press (T2); added if `tabsContainer` plus `.tab-strip` is not already a key |
+
+`extensionPopupArrow` is NOT a selector: the arrow is the pseudo-elements `::before` and `::after` of
+`div.extension-popup` (border triangles at `left` = `--anchorPosition`). The v1 rule hides them with
+`display: none` on both, in the stylesheet; measured: the popup rect is unchanged and its centre is still hit;
+a click inside after hiding and the look are not tested (T9 and T13 look at them). Not measured: compact
+mode, the sidebar on the right, private windows.
 
 `tests/live/selector-states.json` and `SelectorCheck.test.ts` are updated for the new keys (they list the
 state of each selector); `addressPopup` stays until step 2 removes it.
@@ -275,14 +282,14 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-4 | `popup placement aligns to the end for a sidebar on the right` | `PopupPlacement.test.ts` |
 | AC-5 | `popup window places again on resize in one frame` | `PopupWindow.test.ts` |
 | AC-6 | `popup window close leaves nothing behind` | `PopupWindow.test.ts` |
-| AC-7 | `popup window closes on escape, outside press, second click and a second window` | `PopupWindow.test.ts` |
+| AC-7 | `popup window closes on outside press, second click and a second window` | `PopupWindow.test.ts` |
 | AC-8 | `address actions open their popup window with the button as anchor` | `SiteControlsAction.test.ts` |
 | AC-9 | `extension shortcut without a popup shows no popup window` | `ExtensionShortcutAction.test.ts` |
 | AC-10 | `popup window failure logs and falls back to the native popup` | `PopupWindow.test.ts` |
-| AC-30 | `popup window closes on escape from a document listener and returns the focus` | `PopupWindow.test.ts` |
-| AC-31 | `popup window ignores escape when no window is open` | `PopupWindow.test.ts` |
+| AC-30 | Second iteration, not in v1: `popup window closes on escape from a document listener and returns the focus` | `PopupWindow.test.ts` |
+| AC-31 | Second iteration, not in v1: `popup window ignores escape when no window is open` | `PopupWindow.test.ts` |
 | AC-32 | `extension popup window closes by a synthetic outside press on request` | `ExtensionSettingsPopupWindow.test.ts` |
-| AC-34 | `popup close button closes its window and is reachable by keyboard` (only if D-6 = yes) | `PopupCloseButton.test.ts` |
+| AC-34 | `popup close button closes its window and is reachable by keyboard` | `PopupCloseButton.test.ts` |
 | AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
 | AC-22 | `extension popup window writes only translate and not left or top` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-23 | `extension popup transform places by translate and never writes left top or anchor position` | `ExtensionPopupTransform.test.ts` |
@@ -311,11 +318,11 @@ The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSi
 | AC-16 | `site settings window is visible with a narrow bar` | `site-settings-window-is-visible-with-a-narrow-bar.live.ts` |
 | AC-18 | `popup window is placed for the right, compact and bottom bars` | `popup-window-is-placed-for-the-right-compact-and-bottom-bars.live.ts` |
 | AC-19 | `popup window follows a resized browser window` | `popup-window-follows-a-resized-browser-window.live.ts` |
-| AC-33 | `both popup windows close by outside click and by escape` | `both-popup-windows-close-by-outside-click-and-by-escape.live.ts` |
+| AC-33 | `both popup windows close by outside click and by the close button` | `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts` |
 | AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts` |
 
 The scenarios of 080 for the site popup (`site info popup floats above the page` and the others) stay as
-regression and are renamed only if their subject moves. AC-14 and AC-33 press Escape on both windows (our listener, FR-11). AC-20 and AC-29 are manual.
+regression and are renamed only if their subject moves. AC-33 also presses over the page webview (risk R-3). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
 
 ## Versions and branch
 
@@ -332,8 +339,10 @@ the new classes if it lists the module's classes today.
   AC-5).
 - `translate` and the animation `transform` are independent CSS properties, but a Vivaldi style that sets
   `translate` would conflict; none was seen (S-3).
-- The synthetic outside press of `dismiss` may not close the extension popup (D-3, verified in T9); Escape, a second window and `stop()` all rely on it.
+- The synthetic outside press of `dismiss` may not close the extension popup (D-3, verified in T9); a second window, `stop()`, the close button and the outside click all rely on it, on the tab strip as measured.
 - Vivaldi's own close animation, if any, and our exit animation may overlap (D-4).
+- R-3. A press over the page webview does not close the site popup (T2, unexplained): the outside click of our window must then close the popup itself, asking Vivaldi (a `nativeClick` of the native toggle) or by another measured means. Not decided; T9 measures it before the base class chooses.
+- A real click on the tab strip once left the bookmark popup open while the synthetic one closed it (unexplained, not re-measured).
 - A new Vivaldi version renames `div.extension-popup`: the selector is versioned (NFR-4) and the window
   falls back to the native popup when `find` fails (FR-9).
 
@@ -344,19 +353,19 @@ the new classes if it lists the module's classes today.
   or move the node under `#app`.
 - [x] **D-2.** Answered (Tore, 2026-11-30): yes, no `PopupHost` and no `app` selector for now. T3 and T10 are
   cancelled.
-- [x] **D-3.** Answered (Tore, 2026-11-30): a synthetic outside press, verified on the lab in T9; and the user
-  gets several ways to close (outside click, Escape by our own listener, an eventual close button): the
-  amendment D-3 of the spec (FR-11, FR-12, AC-30 to AC-34). How the base class closes the extension popup on request (second window, `stop()`): a
-  synthetic outside press (recommended, to verify in T9 on the lab) or a second `nativeClick` of the toolbar
-  button. If neither works, the mediator only prevents opening a second window and the native popup closes
-  itself on the next real press.
+- [x] **D-3.** Answered (Tore, 2026-11-30) and verified on the lab (T2): the extension window closes by a synthetic outside press on the tab strip. The user has several ways to close: in v1 the outside click and the close button; Escape is a second iteration (amendment D-3 of the spec: FR-11 to FR-12, AC-29 to AC-34). Risk R-3 (the site popup does not close on a press over the page webview) is open for T9. Was: how the base class closes the extension popup on request.
 - [x] **D-4.** Answered (Tore, 2026-11-30): accepted. The exit animation of a node that Vivaldi removes at once: best effort, no promise beyond AC-17.
   Recommendation: accept.
-- [x] **D-5.** Answered (Tore, 2026-11-30): measure `bookmarkPopup` and `extensionPopupArrow` on the lab in T2. The arrow of the extension popup: hidden in v1 (Q-4). Recommendation: confirm the selector in
-  T2 and leave a follow-up for an arrow that follows the shortcut.
-- [ ] **D-6.** The close button (FR-12, AC-34): include it in v1 or not? Tore called it "eventual". It is
-  a `PopupCloseButton`: a `button` that the window creates as a sibling overlay (a child of the document
-  body, positioned at the top right corner of the wrapped popup by the same placement, never inside Vivaldi's
+- [x] **D-5.** Answered (Tore, 2026-11-30): measured on the lab in T2: `bookmarkPopup` as in "Selectors"; the arrow is the pseudo-elements `::before` and `::after`, hidden in v1 (Q-4); a follow-up for an arrow that follows the shortcut.
+- [x] **D-6.** Answered (Tore, 2026-11-30): YES, the close button is in v1 (FR-12, AC-34, T15 mandatory). A
+  `PopupCloseButton`: a `button` that the window creates as a sibling overlay (a child of the document body,
+  positioned at the top right corner of the wrapped popup by the same placement, never inside Vivaldi's
   node), with an `aria-label`, reachable by keyboard, using the same animation rule, removed in `release()`.
-  Cost: one small class, its test and a few lines of style (task T15). Recommendation: include it only if it
-  stays that small; the outside click and Escape already close the window. Open until Tore answers; T15 waits.
+
+## Second iteration: Escape
+
+Not built in v1. The base class would own a capture-phase `keydown` listener on the document, attached only
+while a window is open, closing it through `close()` and returning the focus to the element that had it at
+`open()` (FR-11, AC-30, AC-31). The lab measured that it sees the real Escape for the site and bookmark popups
+but not for the extension popup (focus in the webview, 0 events; CDP, a real keyboard not measured). Tore tests
+it with a probe first. No hook is added to the base class in v1.

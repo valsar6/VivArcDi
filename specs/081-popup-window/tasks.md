@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved by Tore, 2026-11-30 (design); D-6 and T15 await his answer |
+| Status | Approved by Tore, 2026-11-30 (design, D-6 = yes). Start from the HEAD of `features/popup-window` |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -19,7 +19,7 @@ T1 PopupPlacement ----+--> T4 ExtensionPopupTransform ----+
                       +--> T5 PopupWindows + PopupWindow -+--> T6 Site window ----+
 T2 selectors (lab) ---+--> T8 styles                      +--> T7 Extension window +--> T9 wiring + lab
 T3 spike S-4: NOT NEEDED           T11 live scenarios (red) before T6, T7        |
-                                                                   T10 PopupHost: NOT NEEDED; T15 PopupCloseButton (only if D-6)
+                                                                   T10 PopupHost: NOT NEEDED; T15 PopupCloseButton (v1, after T5 and T7)
 T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (lead)
 ```
 
@@ -28,7 +28,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
 - **Alone, one after the other:** T6, then T7 (both edit `AddressActionSet.ts` and the action files), then
   T9 (wiring in `AddressActions.ts`).
 - T11 is written against the helpers of `addressPopups.ts` and may run in parallel with T4 and T5.
-- T3 and T10 are cancelled (D-1, D-2). T15 exists only if Tore answers D-6 yes; it runs after T5 and T6.
+- T3 and T10 are cancelled (D-1, D-2). T15 is mandatory (D-6 = yes) and runs after T5 and T7 (the base class creates the button, the windows give it the corner), before T9.
 - T12, T13 and T14 are owned by the lead. T2, T9 (lab part) and T13 need the lab and Tore's agreement
   before `npm run live` runs.
 
@@ -40,11 +40,11 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   window`, `popup placement aligns to the end for a sidebar on the right`) with plain numbers, see them
   fail, then implement `PopupPlacement.compute` with the gap 4, the margin 8 and `maxHeight`. No DOM.
 - [ ] **T2. Selectors measured on the lab.** With Tore's agreement, in a throwaway worktree on the lab
-  (Vivaldi 8.3.4191.47) read `div.extension-popup`, the element that draws its arrow, the real site-info popup
-  (`.SiteInfo.button-popup`) and the bookmark popup. Add `siteInfoPopup`, `bookmarkPopup`, `extensionPopup`,
-  `extensionPopupArrow` to `src/selectors/8.1.json`, extend `tests/live/selector-states.json` and
-  `SelectorCheck.test.ts`; leave `addressPopup` in place (it goes in step 2 of Q-1). Both `bookmarkPopup` and
-  `extensionPopupArrow` are measured here (D-5); report the arrow element found.
+  (Vivaldi 8.3.4191.47) read `div.extension-popup`, the real site-info popup and the bookmark popup (done once on 2026-11-30, see
+  the spec, "Lab findings of T2"). Add `siteInfoPopup`, `bookmarkPopup`, `extensionPopup` and `tabStrip` to
+  `src/selectors/8.1.json`, extend `tests/live/selector-states.json` and
+  `SelectorCheck.test.ts`; leave `addressPopup` in place (it goes in step 2 of Q-1). The values are those measured on 2026-11-30 (design, "Selectors"); T2 adds them, plus `tabStrip`, and re-checks them
+  on the lab. The arrow is not an element: it is the pseudo-elements `::before` and `::after` hidden by CSS.
 - [x] **T3. Spike S-4: the real site popup under `#app`.** Not needed (D-1, D-2): Tore decided on 2026-11-30 that
   the popup stays in place; nothing is moved. Cancelled, id kept.
 - [ ] **T4. `ExtensionPopupTransform` (AC-23 to AC-28).** Needs T1. Files
@@ -55,13 +55,13 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   window 1440 to 1240, anchor unchanged, then back); `clamps inside the window`; `release leaves the node
   style as found` (also with a `translate` that was there before); `second open leaves nothing from the first`;
   `without a node does nothing and throws nothing` (null and disconnected). Then implement the class of FR-10.
-- [ ] **T5. `PopupWindows` and `PopupWindow` (AC-1, AC-5, AC-6, AC-7, AC-10).** Needs T1. Files
+- [ ] **T5. `PopupWindows` and `PopupWindow` (AC-1, AC-5, AC-6, AC-7, AC-10; no Escape listener in v1).** Needs T1. Files
   `PopupWindows.ts`, `PopupWindow.ts`, `tests/.../popups/PopupWindows.test.ts`, `PopupWindow.test.ts`, and the
-  fake concrete window in `tests/.../popups/fakes.ts`. Tests first, verbatim (AC-30 and AC-31 are added by the amendment D-3): `popup window closes on escape from a document listener and returns the focus` and `popup window ignores escape when no window is open` (capture-phase `keydown` on the document attached only while open, focus back on the element that had it, no listener when closed), `popup window is abstract and both
+  fake concrete window in `tests/.../popups/fakes.ts`. Tests first, verbatim (no Escape test in v1: AC-30 and AC-31 are the second iteration), `popup window is abstract and both
   concrete windows extend it` (the second half is finished in T6 and T7: the test lists the classes and is
   completed there), `popup window places again on resize in one frame`, `popup window close leaves nothing
-  behind` (no element, listener, observer, style or attribute), `popup window closes on escape, outside
-  press, second click and a second window` (Escape, outside press, second click, a second window), `popup window failure logs and
+  behind` (no element, listener, observer, style or attribute), `popup window closes on outside press,
+  second click and a second window`, `popup window failure logs and
   falls back to the native popup`. Implement the template method of the design, `FrameTask` for one placement
   per frame, `MutationObserver` that ignores its own write.
 - [ ] **T6. `SiteSettingsPopupWindow` and the command contract (AC-8, first half of AC-1).** Needs T2, T5, T11.
@@ -86,12 +86,12 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   with the shared `PopupWindows`, `AddressActions.ts` creates and stops it. On the lab, with Tore's
   agreement, check whether a synthetic outside press closes the extension popup (D-3) and whether the exit
   animation shows (D-4); write the result in the commit message of the task and report it. Adjust `dismiss`
-  of the extension window if needed, with its test.
+  of the extension window if needed, with its test. Measure risk R-3 of the design (the site popup does not close on a press over the page webview) and choose how the outside click closes it; report measured against inferred.
 - [x] **T10. `PopupHost`.** Not needed (D-1, D-2): no host and no `app` selector in v1. Cancelled, id kept.
 - [ ] **T11. Live scenarios, red first (AC-11 to AC-16, AC-18, AC-19, AC-21, AC-33).** Needs T2 (for the selectors).
-  The ten scenarios of the design table (the amendment adds `both popup windows close by outside click and by escape`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
+  The ten scenarios of the design table (the amendment adds `both popup windows close by outside click and by the close button`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
   `addressPopups.ts` (placements left, right, compact; narrow bar 360, 480 and 680 px; bottom bar; resized
-  window; a long list that scrolls). They fail before T6 and T7 and pass after T9. AC-14 and AC-33 press Escape on both windows.
+  window; a long list that scrolls). They fail before T6 and T7 and pass after T9. AC-33 clicks outside (on the tab strip and over the page webview, risk R-3) and presses the close button.
 - [ ] **T12. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor
   bump on `features/popup-window` in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`;
   check with `npm run release -- check --base origin/main --branch features/popup-window`; `docs/architecture.md`
@@ -99,14 +99,14 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   done.
 - [ ] **T13. Lab run.** Lead with Tore's agreement: `npm run live` in groups with a fresh Vivaldi, the ten scenarios of 081 and those of 080 as regression; record the result in this file as 080's T7 did, and name
   any failure that also happens on `main`.
-- [ ] **T14. Manual check (AC-20, AC-29).** Lead only. The Italian checklist under
+- [ ] **T14. Manual check (AC-20).** Lead only. The Italian checklist under
   `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`: AC-20, the site-controls and the extension buttons
-  with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing, with
-  the animation of the cases; AC-29, Escape with a real keyboard on the open extension popup on macOS and on
-  Debian, the window closes by our listener and the focus returns; report also whether Vivaldi closes the native popup itself. The 480 px popup is issue #346, not here.
-- [ ] **T15. `PopupCloseButton` (AC-34), only if D-6 is answered yes.** Files `PopupCloseButton.ts`,
+  with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing by a
+  click outside and by the close button, with the animation of the cases. Escape (AC-29) is Tore's own probe,
+  second iteration, not in this checklist. The 480 px popup is issue #346, not here.
+- [ ] **T15. `PopupCloseButton` (AC-34), mandatory (D-6 = yes).** Needs T5 and T7. Files `PopupCloseButton.ts`,
   `tests/modules/addressactions/popups/PopupCloseButton.test.ts` and a few lines in `address-actions.scss`. Test
   first, verbatim: `popup close button closes its window and is reachable by keyboard` (click and keyboard
   close the window, `aria-label` present, a sibling overlay and not a child of the native node, removed on
-  close). The base class creates it in `open()` and removes it in `release()`. If D-6 is answered no, this task
-  is struck out like T3 and T10.
+  close). The base class creates it in `open()` and removes it in `release()`; it sits at the top right corner
+  of the placed popup and uses the animation rule of T8.
