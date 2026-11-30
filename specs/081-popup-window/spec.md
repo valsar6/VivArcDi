@@ -35,6 +35,17 @@ raw data in the scratchpad of the analysis, files `p334-*.json`):
   depend on a layout that was not measured (the Extensions item placed inside the sidebar, hidden main
   toolbar, `render_in_dropdown`). Tore also supplied two screen recordings of popup behavior in Vivaldi; the
   author of this draft has not seen them (Q-5).
+- New evidence of 2026-11-30 (Tore's screenshots, not seen by the author of this draft; sidebar about 480 px
+  wide, address field in the tab bar, spec 080 merged): a click on the site-controls button shows NOTHING,
+  although the popup carries `data-vivarcdi-floating` and `--vivarcdi-popup-top: 90px`, `-left: 57px`,
+  `-width: 330px` set by `FloatingPopup`. With a huge sidebar the popup appears. The native Extensions
+  toolbar (uBlock, Just Read, KeePassXC, Linkwarden, Extensions, Proton VPN) lives in the MAIN address bar
+  (`.toolbar-addressbar` in `#main .mainbar`). So the fix of 080 is insufficient for a narrow bar (Q-5).
+  Tore's reading: the popup must not live inside the tab bar wrapper (`tabbar-wrapper`), because that limits
+  its positioning. HYPOTHESIS, not a fact: `container-type: inline-size` on `.toolbar-tabbar-before`
+  (`src/styles/compact-breaking-wave.scss:15-18`, and on `#tabs-container` at `:11-13`), or another
+  containing block or clip, makes `position: fixed` relative to the narrow bar. 080 measured the opposite in
+  compact mode (no containing block), so the cause must be measured by the spike S-1.
 - Each fix so far is tied to one native popup and to Vivaldi's own placement: 080 chases the site popup with
   a `MutationObserver` and offsets measured from the DOM; the extension popup would need a second, different
   chase. Both depend on Vivaldi's markup of the moment.
@@ -49,6 +60,9 @@ raw data in the scratchpad of the analysis, files `p334-*.json`):
    the GUI of this tool". The action (the command, `AddressAction.run()` today) does not know how a popup is
    placed or closed; the `PopupWindow` (the receiver) does.
 4. The command lives in the sidebar; the GUI it activates does not.
+5. Decided by Tore on 2026-11-30: the native popup is wrapped, not rebuilt (Q-2 = C). The native base is
+   maintained upstream by Vivaldi; our customization takes over the anchor, the position, the stacking and the
+   clamp, and gives the graphic effect (the animations of the cases below).
 
 ## User stories
 
@@ -80,8 +94,9 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   the window with a margin (Q-7). The placement SHALL be recomputed on the resize of the window, of the
   popup and of the anchor and when the anchor moves.
 - **FR-3.** The shown element SHALL not be a descendant of the sidebar (`#tabs-container`,
-  `.tabbar-wrapper`, `.toolbar-tabbar-before`): it SHALL be, or SHALL be shown in, a host that is a direct
-  child of `#browser`, `position: fixed`, above the sidebar (Q-3). Its size SHALL not depend on the size of
+  `.tabbar-wrapper`, `.toolbar-tabbar-before`): it SHALL be, or SHALL be shown in, a host that is a new `div`, child of `#app`,
+  `position: fixed`, above the sidebar (Q-3). A wrapped native popup that Vivaldi renders inside the tab bar
+  wrapper SHALL be moved out of it or hosted from outside it, as the spike S-1 decides. Its size SHALL not depend on the size of
   the sidebar.
 - **FR-4.** Opening and closing SHALL NOT change the rect of the sidebar, of `.tab-strip`, the `scrollTop`
   of the tab list or the width of its scrollbar (the rule of 080, AC-5 and AC-8, kept).
@@ -120,7 +135,31 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
 | Site popup | Native, inline in `.SiteInfoButton`, pinned by `FloatingPopup` (`FloatingPopup.ts:50-182`) | `SiteSettingsPopupWindow` (Q-1, Q-2) |
 | Extension popup | Native `div.extension-popup`, anchored to the toolbar Extensions button, up to 1000 px from our shortcut | `ExtensionSettingsPopupWindow` anchored to our shortcut (Q-2, Q-4) |
 | Placement | Offsets measured from the native popup at the moment it appears (`FloatingPopup.ts:128-133`) | `PopupPlacement` from the anchor rect and the window size |
+| Narrow bar (about 480 px) | Site popup carries the 080 properties and is invisible | Visible, case C-3 |
 | Close | Vivaldi's own | `PopupWindow` closes, Vivaldi's close is followed for wrapped native content (Q-8) |
+
+## Cases: placement and animation
+
+A study of the compositions the window must survive. C-1 is the optimal case; each next case changes one
+thing. All cases share these rules, unless a case says otherwise: the window is placed by `PopupPlacement`
+(Q-7: gap 4 px, margin 8 px), it enters with a fade and a short slide of 4 px towards its final position, in
+120 ms with an ease-out curve, and leaves with the reverse in 80 ms; the transform and the opacity are the
+only properties animated (no layout animation); `prefers-reduced-motion: reduce` turns the animation off. The
+numbers are proposals to confirm on the lab. The animation is ours: the wrapped native popup has its own
+(Vivaldi may show none), and the spike S-2 reports which Vivaldi animations conflict.
+
+| Case | Composition | Expected placement | Enter / exit |
+|---|---|---|---|
+| C-1 | Sidebar left, optimal width (about 360 px), desktop window | Below the button, left edge aligned to the button, fully inside the window, over the page | Fade and slide down 4 px; reverse on exit |
+| C-2 | Sidebar left, narrow (a button 30 px from the edge) | As C-1; the window is wider than the sidebar and overlays the page | As C-1 |
+| C-3 | Sidebar left, narrow bar (about 480 px, Tore's screenshots) | As C-1, and VISIBLE: not limited by the tab bar wrapper | As C-1 |
+| C-4 | Sidebar left, compact, hovered (076) | Below the button; opening does not make the bar collapse; the window stays while the pointer is on it | As C-1; no animation while the bar itself is animating |
+| C-5 | Sidebar on the right | End of the window aligned to the end of the button, inside the window | Slide from the right, 4 px |
+| C-6 | Address field in a bar at the top or at the bottom | Below the button, or above it when at the bottom (flip) | Slide away from the bar |
+| C-7 | Small browser window, popup wider than the room right of the button | Moved left until inside the margin; the anchor arrow of a native popup is moved with it | As C-1 |
+| C-8 | Popup taller than the window (380 by 560 extension popup in a window of 500) | Top at the margin, height reduced to the window minus the margins, content scrolls | Fade only, no slide |
+| C-9 | Window resized while open | Placed again, at most once per frame, without animation | none |
+| C-10 | Extension shortcut, popup anchored by Vivaldi to the toolbar Extensions button, up to 1000 px away | Under the shortcut, not under the toolbar button | As C-1 |
 
 ## Acceptance criteria
 
@@ -141,7 +180,11 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
 | AC-13 | WHILE a window is open, THE rects of the sidebar and of `.tab-strip`, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `popup window keeps the sidebar still` |
 | AC-14 | WHEN a window is open and Escape is pressed, or the page is clicked, THE window SHALL be gone, with no element of ours left in `#browser`. | live: `popup window closes and leaves #browser as it was` |
 | AC-15 | WITH a popup taller or wider than the free space (the 380 by 560 extension popup in a small window), THE window SHALL stay inside the window of the browser. | live: `large extension popup stays inside the window` |
-| AC-16 | WHEN Tore clicks the site-controls and the extension buttons on the left, on the right and in compact, THE windows SHALL look and behave as in Arc: under the button, over the page, sidebar still, closing as expected. | manual |
+| AC-16 | WITH the sidebar about 480 px wide and the address field in the tab bar (case C-3), WHEN the site-controls button is clicked, THE site settings window SHALL be visible: its centre is hit-testable as the popup, no ancestor has opacity 0 or display none, and it lies inside the window. | live: `site settings window is visible with a narrow bar` |
+| AC-17 | WHEN a window opens and closes (cases C-1 to C-8), THE window SHALL animate only `opacity` and `transform`, with the durations of the cases, and SHALL NOT animate when `prefers-reduced-motion: reduce` is set. | auto: `popup window animates opacity and transform only and honors reduced motion` |
+| AC-18 | WITH the sidebar on the right, in compact and hovered, and with the address field in a bar at the bottom, THE window SHALL be placed as the cases C-4 to C-6 say and be inside the window. | live: `popup window is placed for the right, compact and bottom bars` |
+| AC-19 | WHILE the window of the browser is resized with a popup open, THE window SHALL stay inside it (cases C-7 and C-9). | live: `popup window follows a resized browser window` |
+| AC-20 | WHEN Tore clicks the site-controls and the extension buttons on the left, on the right and in compact, THE windows SHALL look and behave as in Arc: under the button, over the page, sidebar still, closing as expected, with the animation of the cases. | manual |
 
 ## Out of scope
 
@@ -152,16 +195,32 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
 - Re-implementing in our own GUI the permissions, cookies and certificate pages of the site-info popup, unless
   Q-2 says so.
 
+## Spikes (block the design)
+
+Decided by Tore on 2026-11-30: no implementation action before these two spikes; the design (`design.md`)
+is written only when both have reported. Each is a read-only task on the lab (Vivaldi 8.3.4191.47, a
+throwaway profile, with Tore's agreement), with measures and screenshots, and nothing is committed to `src/`.
+
+- **S-1. Narrow bar.** Reproduce "the site popup is invisible with a bar of about 480 px" and the same with
+  a wide bar; list for every ancestor of the popup (up to `#app`) its `position`, `overflow`, `contain`,
+  `container-type`, `transform`, `filter`, `z-index` and `clip-path`; test the hypothesis of
+  `container-type: inline-size` on `.toolbar-tabbar-before` by turning it off in a probe; name the real cause.
+  Also measure whether a new `div` child of `#app` is visible above the sidebar and above `#browser`, and
+  whether Vivaldi removes unknown children of `#app`.
+- **S-2. Extension popup anchoring.** After `nativeClick` of the toolbar button, can `div.extension-popup` be
+  moved by writing its `left`/`top`/`--anchorPosition`, does Vivaldi reset them, and do its own enter and exit
+  animations conflict with ours (Q-4, the animations of the cases)?
+
 ## Open questions
 
-- [ ] **Q-1.** Does 081 supersede or absorb the `FloatingPopup` of 080? Recommendation: absorb, in two
+- [x] **Q-1.** Answered (Tore, 2026-11-30): yes, absorb in two steps. Does 081 supersede or absorb the `FloatingPopup` of 080? Recommendation: absorb, in two
   steps. (1) 081 builds `PopupWindow` and `PopupPlacement` and moves the site popup to
   `SiteSettingsPopupWindow`; `FloatingPopup` then serves only the native bookmark popup, which no command of
   ours opens. (2) A later spec decides the bookmark popup; if it moves too, `FloatingPopup` is deleted.
   080 stays `Approved`/`Implemented` as history and is not marked `Superseded`: its measures (the clipping
   ancestors, the scroll container, the 5 by 5 grid) are still the reference. Its tests for the site popup
   move with the code.
-- [ ] **Q-2.** Reuse or wrap the native popups, or build our own GUI? This is the big decision.
+- [x] **Q-2.** Answered (Tore, 2026-11-30): C, wrap the native popup and take over the anchor, the position and the clamp; the native base is maintained upstream and our customization gives the graphic effect. Reuse or wrap the native popups, or build our own GUI? This is the big decision.
   Options: (A) own GUI, rebuilt in our components: full control and no dependency on Vivaldi's markup, but a
   large job and the loss of everything the native site-info popup does (permissions, cookies, certificate);
   (B) re-parent the native node into our host: Vivaldi renders it with React, and moving the node breaks its
@@ -173,36 +232,46 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   content" and today that is the native element. The base stays the same if a later spec replaces the
   content with an own GUI (A or D). D needs a spike first (does the extension popup work in a `webview` we
   create, with the right partition and size?); do not decide D without it. B is not recommended.
-- [ ] **Q-3.** Where does the host live? Recommendation: a direct child of `#browser`, `position: fixed`,
-  `z-index` above the sidebar (3 in 080) and at the level of the native popups (7 measured for
-  `div.extension-popup`), with `pointer-events` only on the window. It is added when a window opens and
-  removed when it closes (NFR-2). A wrapped native popup keeps its own parent when the host is not needed.
-- [ ] **Q-4.** How does the extension popup follow our shortcut? The native popup is placed by Vivaldi
-  with inline `left`/`top` and `--anchorPosition` (the arrow) relative to the Extensions toolbar button.
-  Recommendation: after `nativeClick` of the toolbar button, wait for `div.extension-popup`, then write
-  its `left` and `top` from `PopupPlacement` and set `--anchorPosition` to the distance of the anchor's
-  centre from the popup's left; watch the inline style and write it again if Vivaldi resets it. To verify in
-  the design: whether Vivaldi rewrites `style` on its own (a spike on the lab). If it does, the fallback is D
-  of Q-2.
-- [ ] **Q-5.** The in-sidebar symptom of #334 did not reproduce. Recommendation: before the design, Tore
-  names the layout of the two recordings (where the Extensions item is, whether the main toolbar is hidden,
-  `render_in_dropdown`); the analyzer reproduces it on the lab. This spec fixes the anchoring (measured)
-  and the stacking by construction (FR-3); the in-sidebar case gets its own `live:` scenario only once
-  reproduced.
-- [ ] **Q-6.** Shape of the command. Recommendation: no new `Command` interface. `AddressAction`
+- [x] **Q-3.** Answered (Tore, 2026-11-30): the host is a new `div` that is a child of `#app`, as Tore
+  suggested; the recommendation is adjusted to it. Where does the host live? Trade-off: `#app` is above
+  `#browser`, so the host is outside every clipping ancestor measured in 080 (`#tabs-container`, `div.inner`,
+  `#main`, `#browser` with its clip) and outside the tab bar wrapper, which limits positioning; `#browser`
+  is where Vivaldi puts its own popups (`div.extension-popup`, z-index 7) and a host there keeps the same
+  stacking context, but `#browser` clips. Recommendation: `#app`, unless the spike S-1 measures a reason
+  against it (for example a stacking context of `#browser` that hides a child of `#app`, or Vivaldi
+  replacing the children of `#app`). `position: fixed`, `z-index` above the sidebar (3 in 080) and at the
+  level of the native popups (7), `pointer-events` only on the window. Added on open and removed on close
+  (NFR-2). The wrapped native popup (Q-2 = C) is moved out of the tab bar wrapper, or hosted from outside
+  it; which of the two is a result of S-1. `#app` is not in `src/selectors/` today: it is added there
+  (NFR-4) once S-1 confirms it.
+- [ ] **Q-4.** How does the extension popup follow our shortcut? Decided by Tore (2026-11-30): run a spike
+  first, with no implementation action yet; it is the task S-2 and blocks the design (see Spikes). The
+  question stays open until the spike reports. The native popup is placed by Vivaldi with inline
+  `left`/`top` and `--anchorPosition` (the arrow) relative to the Extensions toolbar button. Hypothesis to
+  test: after `nativeClick` of the toolbar button, wait for `div.extension-popup`, write its `left` and
+  `top` from `PopupPlacement` and set `--anchorPosition`; watch the inline style and write it again if
+  Vivaldi resets it. If Vivaldi rewrites `style` on its own, the fallback is D of Q-2, which Tore did not
+  choose.
+- [ ] **Q-5.** The in-sidebar symptom of #334 did not reproduce, and a new failure appeared after 080
+  merged: the site popup is invisible with a narrow bar (Problem, new evidence). Recommendation: the
+  spike S-1 reproduces both on the lab and names the real cause; before it Tore names the layout of the two
+  recordings (where the Extensions item is, whether the main toolbar is hidden, `render_in_dropdown`). This
+  spec fixes the anchoring (measured) and the stacking by construction (FR-3); each reproduced symptom gets
+  its `live:` scenario (AC-16 for the narrow bar). Stays open until S-1 reports.
+- [x] **Q-6.** Answered (Tore, 2026-11-30): the recommendation. Shape of the command. Recommendation: no new `Command` interface. `AddressAction`
   (`src/modules/addressactions/AddressAction.ts`) already is the command (`run()`); each action receives
   its `PopupWindow` and the button element it was clicked from, and calls `window.toggle(anchor)`. A small
   `PopupWindows` registry (a mediator) closes the open one when another opens (FR-5).
-- [ ] **Q-7.** Placement defaults. Recommendation: below the anchor with a gap of 4 px, aligned to its start
+- [x] **Q-7.** Answered (Tore, 2026-11-30): the recommendation. Placement defaults. Recommendation: below the anchor with a gap of 4 px, aligned to its start
   (its end for a sidebar on the right), flipped above when there is not room below and more room above, and
   clamped with a margin of 8 px to the window; maximum size is the window minus the margins, content
   scrolls inside.
-- [ ] **Q-8.** Closing a wrapped native popup. Recommendation: `PopupWindow` closes by asking Vivaldi to
+- [x] **Q-8.** Answered (Tore, 2026-11-30): the recommendation. Closing a wrapped native popup. Recommendation: `PopupWindow` closes by asking Vivaldi to
   close it the way a user does (Escape on the popup, a press outside), and follows Vivaldi's own close (the
   node disappears) to run its cleanup; it does not remove a native node itself.
-- [ ] **Q-9.** The bookmark button. Recommendation: out of scope here (no command of ours opens it); a
+- [x] **Q-9.** Answered (Tore, 2026-11-30): the recommendation. The bookmark button. Recommendation: out of scope here (no command of ours opens it); a
   `BookmarkPopupWindow` is a follow-up if Tore wants it, and 080's `FloatingPopup` stays until then.
-- [ ] **Q-10.** Names and folder. Recommendation: `src/modules/addressactions/popups/` with
+- [x] **Q-10.** Answered (Tore, 2026-11-30): the recommendation. Names and folder. Recommendation: `src/modules/addressactions/popups/` with
   `PopupWindow.ts`, `PopupPlacement.ts`, `PopupWindows.ts`, `SiteSettingsPopupWindow.ts` and
   `ExtensionSettingsPopupWindow.ts`, and the base moved to `src/shared/` only when a second module uses it.
 
