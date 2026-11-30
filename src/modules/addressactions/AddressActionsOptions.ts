@@ -12,6 +12,7 @@ export const ADDRESS_ACTIONS_OPTIONS = OptionSchema.of({
   extensionShortcut: Option.boolean(true),
   extensionId: Option.text(''),
   toastMs: Option.number(DEFAULT_TOAST_MS, { min: MIN_TOAST_MS, max: MAX_TOAST_MS }),
+  addressEdit: Option.boolean(false),
 });
 
 export type AddressActionsOptions = OptionValues<typeof ADDRESS_ACTIONS_OPTIONS>;
