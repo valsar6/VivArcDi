@@ -1,3 +1,7 @@
+import { watchSubtree } from '../../../core/dom/KeptElement.js';
+import type { SubtreeWatcher } from '../../../core/dom/KeptElement.js';
+import { FrameTask } from '../../../core/support/FrameTask.js';
+import type { FrameTiming } from '../../../core/support/FrameTask.js';
 import { DEFAULT_MARGIN, PopupPlacement } from './PopupPlacement.js';
 import type { Placement, Side } from './PopupPlacement.js';
 import type { Placer, PlacerFlags } from './PopupWindow.js';
@@ -19,6 +23,8 @@ export interface AddressFieldPanelDependencies {
   elements: () => AddressFieldElements | null;
   resting: AddressFieldResting;
   side: () => Side;
+  timing?: FrameTiming;
+  watchAttributes?: SubtreeWatcher;
 }
 
 export const MIN_PANEL_WIDTH = 240;
@@ -32,12 +38,19 @@ interface Placed {
   width: number;
 }
 
+interface Original {
+  value: string;
+  priority: string;
+}
+
 export class AddressFieldPanel implements Placer {
   #dependencies: AddressFieldPanelDependencies;
   #elements: AddressFieldElements;
   #offset: { left: number; top: number };
   #size: { width: number; height: number };
-  #written = new WeakMap<HTMLElement, Map<string, string>>();
+  #originals = new WeakMap<HTMLElement, Map<string, Original>>();
+  #frame: FrameTask;
+  #unwatch: (() => void) | null;
 
   /**
    * Takes the native address field out of flow and places it over the resting pill.
@@ -54,17 +67,23 @@ export class AddressFieldPanel implements Placer {
     this.#elements = elements;
     this.#offset = { left: field.left - toolbar.left, top: field.top - toolbar.top };
     this.#size = { width: field.width, height: field.height };
+    this.#frame = new FrameTask(() => this.place(), dependencies.timing);
+    this.#unwatch = (dependencies.watchAttributes ?? watchSubtree(['style']))(elements.toolbar, () => this.#frame.request());
   }
 
   public place(): void {
     const placed = this.#placed();
     this.#writeField(placed);
     this.#writeInput();
+    this.#write(this.#elements.toolbar, 'min-height', `${this.#dependencies.resting.toolbarHeight}px`, true);
   }
 
   public release(): void {
-    [this.#elements.field, this.#elements.input].forEach((element) => this.#clear(element));
-    this.#written = new WeakMap();
+    this.#unwatch?.();
+    this.#unwatch = null;
+    this.#frame.cancel();
+    [this.#elements.field, this.#elements.input, this.#elements.toolbar].forEach((element) => this.#restore(element));
+    this.#originals = new WeakMap();
   }
 
   public flags(): PlacerFlags {
@@ -110,20 +129,29 @@ export class AddressFieldPanel implements Placer {
   }
 
   #write(element: HTMLElement, name: string, value: string, important = false): void {
-    const written = this.#written.get(element) ?? new Map<string, string>();
-    this.#written.set(element, written);
-    if (written.get(name) === value) {
+    const priority = important ? 'important' : '';
+    if (element.style.getPropertyValue(name) === value && element.style.getPropertyPriority(name) === priority) {
       return;
     }
-    element.style.setProperty(name, value, important ? 'important' : '');
-    written.set(name, value);
+    const originals = this.#originals.get(element) ?? new Map<string, Original>();
+    this.#originals.set(element, originals);
+    if (!originals.has(name)) {
+      originals.set(name, { value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) });
+    }
+    element.style.setProperty(name, value, priority);
   }
 
-  #clear(element: HTMLElement): void {
-    const written = this.#written.get(element);
-    if (written === undefined) {
+  #restore(element: HTMLElement): void {
+    const originals = this.#originals.get(element);
+    if (originals === undefined) {
       return;
     }
-    [...written.keys()].forEach((name) => element.style.removeProperty(name));
+    originals.forEach((original, name) => {
+      if (original.value === '') {
+        element.style.removeProperty(name);
+      } else {
+        element.style.setProperty(name, original.value, original.priority);
+      }
+    });
   }
 }

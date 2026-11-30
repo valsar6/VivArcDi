@@ -7,23 +7,31 @@ import {
 } from '../../../../src/modules/addressactions/popups/AddressFieldPanel.js';
 import type { AddressFieldPanelDependencies } from '../../../../src/modules/addressactions/popups/AddressFieldPanel.js';
 import type { Side } from '../../../../src/modules/addressactions/popups/PopupPlacement.js';
+import { FakeFrames, FakeWatch } from '../fakes.js';
 import { PopupElement } from './fakes.js';
 
 class FieldElement extends PopupElement {
   public writes: Array<[string, string, string]> = [];
+  public priorities = new Map<string, string>();
   public override style = {
     setProperty: (name: string, value: string, priority = ''): Map<string, string> => {
       this.writes.push([name, value, priority]);
+      this.priorities.set(name, priority);
       return this.properties.set(name, value);
     },
-    removeProperty: (name: string): boolean => this.properties.delete(name),
+    removeProperty: (name: string): boolean => {
+      this.priorities.delete(name);
+      return this.properties.delete(name);
+    },
+    getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
+    getPropertyPriority: (name: string): string => this.priorities.get(name) ?? '',
   };
 }
 
 interface Built {
   field: FieldElement;
   input: FieldElement;
-  toolbar: PopupElement;
+  toolbar: FieldElement;
   dependencies: AddressFieldPanelDependencies;
 }
 
@@ -35,7 +43,7 @@ function built({
 }: { restingWidth?: number; clientWidth?: number; clientHeight?: number; side?: Side } = {}): Built {
   const field = new FieldElement('div');
   const input = new FieldElement('input');
-  const toolbar = new PopupElement('div');
+  const toolbar = new FieldElement('div');
   toolbar.rect = { top: 54, right: 284, bottom: 170, left: 47 };
   const dependencies: AddressFieldPanelDependencies = {
     document: { documentElement: { clientWidth, clientHeight } } as unknown as Document,
@@ -50,6 +58,8 @@ function built({
       toolbarHeight: 116,
     },
     side: () => side,
+    timing: { schedule: (): number => 0, cancel: (): void => undefined },
+    watchAttributes: () => (): void => undefined,
   };
   return { field, input, toolbar, dependencies };
 }
@@ -100,4 +110,31 @@ test('address edit popup aligns to the end for a sidebar on the right', () => {
   edge.toolbar.rect = { top: 54, right: 60, bottom: 170, left: 8 };
   new AddressFieldPanel(edge.dependencies).place();
   assert.equal(edge.field.properties.get('left'), '8px');
+});
+
+test('address edit popup freezes the toolbar height and restores it', () => {
+  const { field, input, toolbar, dependencies } = built();
+  const frames = new FakeFrames();
+  const watch = new FakeWatch();
+  field.style.setProperty('top', '1px', 'important');
+  input.style.setProperty('width', '50px');
+  const panel = new AddressFieldPanel({ ...dependencies, timing: frames.timing, watchAttributes: watch.watch });
+  panel.place();
+  assert.equal(toolbar.properties.get('min-height'), '116px');
+  assert.equal(toolbar.priorities.get('min-height'), 'important');
+  toolbar.style.setProperty('min-height', '90px', 'important');
+  watch.change();
+  assert.equal(frames.pending, 1);
+  assert.equal(toolbar.properties.get('min-height'), '90px');
+  frames.flush();
+  assert.equal(toolbar.properties.get('min-height'), '116px');
+  panel.release();
+  assert.equal(field.properties.get('top'), '1px');
+  assert.equal(field.priorities.get('top'), 'important');
+  assert.equal(field.properties.has('position'), false);
+  assert.equal(input.properties.get('width'), '50px');
+  assert.equal(input.priorities.get('width'), '');
+  assert.equal(toolbar.properties.has('min-height'), false);
+  assert.equal(watch.active, 0);
+  assert.equal(frames.pending, 0);
 });
