@@ -1,3 +1,4 @@
+import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
@@ -102,7 +103,7 @@ export async function openWindow(driver: Driver, kind: Kind): Promise<void> {
     return;
   }
   if (kind === 'extension') {
-    await pause(SETTLE_MS);
+    await pause(POPUP_WAIT_MS + SETTLE_MS);
     await driver.click(anchor);
     if (await appears(driver, popupCss(driver, kind))) {
       return;
