@@ -69,6 +69,16 @@ test('clickInTab presses the centre of the element inside the tab', async () => 
   assert.equal(tab.socket.closed, true);
 });
 
+test('hover moves the mouse onto the centre of the element and presses nothing', async () => {
+  const fake = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+  const driver = new Driver(fake.cdp, {});
+
+  await driver.hover('.bar');
+
+  const mouse = fake.socket.sent.filter(({ method }) => method === 'Input.dispatchMouseEvent').map(({ params }) => [params['type'], params['x'], params['y']]);
+  assert.deepEqual(mouse, [['mouseMoved', 10, 20]]);
+});
+
 test('the tab lookup picks the page that ends in the address and says what it saw otherwise', async () => {
   const targets = [
     { type: 'page', url: 'chrome-extension://id/window.html', webSocketDebuggerUrl: 'ws://window' },

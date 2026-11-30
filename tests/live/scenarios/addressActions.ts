@@ -29,7 +29,12 @@ export async function activeUrl(driver: Driver): Promise<string> {
   return driver.evaluate<string>(ACTIVE_URL);
 }
 
-async function navigate(driver: Driver, url: string): Promise<void> {
+/**
+ * @param driver The lab driver.
+ * @param url The address to load in the active tab.
+ * @throws {Error} When the tab does not reach it in time.
+ */
+export async function navigate(driver: Driver, url: string): Promise<void> {
   await driver.evaluate(`(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     await chrome.tabs.update(tab.id, { url: ${JSON.stringify(url)} });

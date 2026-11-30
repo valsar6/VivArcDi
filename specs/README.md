@@ -87,6 +87,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [077 Archive button as an icon](077-archive-icon/spec.md) | 3 | Approved |
 | [078 Address field actions](078-url-pill-actions/spec.md) | 3 | Approved |
 | [079 Application icon](079-app-icon/spec.md) | 3 | Draft |
+| [080 Address field popups float above the sidebar](080-address-popups-escape-sidebar/spec.md) | 3 | Approved |
 
 ## Layout
 

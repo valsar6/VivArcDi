@@ -56,8 +56,37 @@
   flex: none;
   width: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   margin: 0;
   padding: 0;
-  opacity: 0;
+  visibility: hidden;
+}
+
+#{$root} #{$address-site-info} .button-popup {
+  visibility: visible;
+}
+
+#{$root} #{$address-popup}#{$floating-popup} {
+  position: fixed;
+  top: var(--vivarcdi-popup-top);
+  left: var(--vivarcdi-popup-left);
+  right: auto;
+  inset-block-end: auto;
+  width: var(--vivarcdi-popup-width);
+  margin-left: 0;
+}
+
+#{$root} #{$narrow-tab-bar} #{$address-field} {
+  position: relative;
+}
+
+#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-group} {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  margin: auto;
+}
+
+#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-copy} {
+  display: none;
 }
