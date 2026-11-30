@@ -69,6 +69,10 @@ Every trigger and size is an option in `config.json`.
 - **FR-7.** One Peek at a time: opening another replaces it. Switching tab closes the Peek.
 - **FR-8.** Options in `config.json`: `shiftClick` (true), `pinnedCrossSite` (true), `anyCrossSite`
   (false), `widthPercent` (80), `heightPercent` (90).
+- **FR-9.** (Change request, 2026-11-30.) The panel buttons color on hover: Open as tab turns green
+  `#bfe0c8` (the `vivarcdi-green` palette of [028](../028-arc-sidebar-look/spec.md)), Create split view
+  turns baby blue `#b8dbe8` (the Ice palette of 028). On those two colors the glyph turns dark
+  `#0f2129`, the ink of the palettes, to stay readable. Close keeps its red hover.
 
 ### Non-functional
 
@@ -99,6 +103,8 @@ Every trigger and size is an option in `config.json`.
 | AC-13 | THE site comparison SHALL keep two-label public suffixes such as `co.uk` apart. | auto: `site comparison keeps two-label public suffixes apart` |
 | AC-14 | WHEN a second Peek opens, THE module SHALL replace the first. | auto: `peek controller replaces an open peek` |
 | AC-15 | WHEN the module stops, THE module SHALL remove the panel and its listeners. | auto: `peek module cleans up on stop` |
+| AC-16 | WHEN the pointer hovers Open as tab, THE button SHALL turn green `#bfe0c8` with a dark glyph. | manual |
+| AC-17 | WHEN the pointer hovers Create split view, THE button SHALL turn baby blue `#b8dbe8` with a dark glyph. | manual |
 
 ## Out of scope
 
