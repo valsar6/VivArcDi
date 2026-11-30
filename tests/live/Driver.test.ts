@@ -16,10 +16,39 @@ test('press sends the code Comma for a comma', async () => {
 
   await new Driver(cdp, {}).press(',', ['Meta', 'Alt']);
 
-  assert.deepEqual(keyEvents(socket).map(({ type, key, code, modifiers }) => [type, key, code, modifiers]), [
-    ['keyDown', ',', 'Comma', 5],
-    ['keyUp', ',', 'Comma', 5],
+  const fields = ({ type, key, code, modifiers, windowsVirtualKeyCode, nativeVirtualKeyCode, text, unmodifiedText }: Record<string, unknown>): unknown[] =>
+    [type, key, code, modifiers, windowsVirtualKeyCode, nativeVirtualKeyCode, text, unmodifiedText];
+  assert.deepEqual(keyEvents(socket).map(fields), [
+    ['keyDown', ',', 'Comma', 5, 188, 188, ',', ','],
+    ['keyUp', ',', 'Comma', 5, 188, 188, undefined, undefined],
   ]);
+});
+
+test('press sends the virtual key code and the text a real key has', async () => {
+  const { cdp, socket } = fakeCdp();
+  const driver = new Driver(cdp, {});
+
+  await driver.press('Enter');
+  await driver.press(' ');
+  await driver.press('Escape');
+  await driver.press('k', ['Meta', 'Shift']);
+  await driver.press('1');
+
+  const down = keyEvents(socket)
+    .filter(({ type }) => type !== 'keyUp')
+    .map(({ type, key, code, modifiers, windowsVirtualKeyCode, nativeVirtualKeyCode, text }) =>
+      [type, key, code, modifiers, windowsVirtualKeyCode, nativeVirtualKeyCode, text]);
+  assert.deepEqual(down, [
+    ['keyDown', 'Enter', 'Enter', 0, 13, 13, '\r'],
+    ['keyDown', ' ', 'Space', 0, 32, 32, ' '],
+    ['rawKeyDown', 'Escape', 'Escape', 0, 27, 27, undefined],
+    ['keyDown', 'k', 'KeyK', 12, 75, 75, 'k'],
+    ['keyDown', '1', 'Digit1', 0, 49, 49, '1'],
+  ]);
+});
+
+test('press refuses a named key it has no definition for', async () => {
+  await assert.rejects(new Driver(fakeCdp().cdp, {}).press('F5'), /F5/);
 });
 
 test('press sends the code of other punctuation and keeps letters as KeyX', async () => {
