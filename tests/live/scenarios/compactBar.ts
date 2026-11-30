@@ -12,6 +12,8 @@ export const MAX_BUTTON = 36;
 const ROW_TOLERANCE = 2;
 const SETTLE_MS = 600;
 const PREF_WAIT_MS = 5000;
+const SETTLE_STEP_MS = 40;
+const SETTLE_LIMIT_MS = 2000;
 const EDGE_OFFSET = 2;
 const FOOTER = `[${ARCHIVE_FOOTER_ATTRIBUTE}]`;
 
@@ -119,6 +121,28 @@ const LAYOUT = (driver: Driver): string => `(() => {
   };
 })()`;
 
+const SETTLED = (driver: Driver): string => `(() => {
+  const row = [document.querySelector(${JSON.stringify(driver.selector('toolbarAfter'))}), document.querySelector(${JSON.stringify(FOOTER)})].filter((element) => element !== null);
+  const moving = document.getAnimations().some((animation) =>
+    animation.constructor.name === 'CSSTransition' &&
+    animation.playState === 'running' &&
+    animation.effect !== null &&
+    animation.effect.target !== null &&
+    row.some((element) => element.contains(animation.effect.target)));
+  if (moving) return 'moving';
+  const box = (css) => {
+    const element = document.querySelector(css);
+    if (!element) return 'absent';
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x, y, width, height].map((value) => Math.round(value * 10) / 10).join(',');
+  };
+  return [
+    box(${JSON.stringify(`${FOOTER} button`)}),
+    box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('workspaceMenuButton')}`)}),
+    box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('newTabButton')} button`)}),
+  ].join(' ');
+})()`;
+
 const LABELS = (driver: Driver): string => `(() => {
   const read = (css) => {
     const element = document.querySelector(css);
@@ -168,10 +192,25 @@ export class CompactBar {
     }
   }
 
+  private async settle(): Promise<void> {
+    const deadline = Date.now() + SETTLE_LIMIT_MS;
+    let previous: string | null = null;
+    while (Date.now() < deadline) {
+      const state = await this.#driver.evaluate<string>(SETTLED(this.#driver));
+      if (state !== 'moving' && state === previous) {
+        return;
+      }
+      previous = state;
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_STEP_MS));
+    }
+    await this.#driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  }
+
   /**
-   * @returns The boxes of the three buttons, the after-toolbar and the tab bar.
+   * @returns The boxes of the three buttons, the after-toolbar and the tab bar, once the row is at rest.
    */
   public async layout(): Promise<Layout> {
+    await this.settle();
     return this.#driver.evaluate<Layout>(LAYOUT(this.#driver));
   }
 
