@@ -30,6 +30,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
 - T11 is written against the helpers of `addressPopups.ts` and may run in parallel with T4 and T5.
 - T3 and T10 are cancelled (D-1, D-2). T15 is mandatory (D-6 = yes) and runs after T5 and T7 (the base class creates the button, the windows give it the corner), before T9.
 - T16 runs alone after T9 (AC-9 and AC-35 amended on 2026-11-30).
+- T17 and T18 run in parallel (own worktree, same base, disjoint files); T19 runs alone after T17. T12 and T13 follow them, T13 re-runs the corrected and extended scenarios.
 - T12, T13 and T14 are owned by the lead. T2, T9 (lab part) and T13 need the lab and Tore's agreement
   before `npm run live` runs.
 
@@ -121,3 +122,22 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   getter (extension: `This extension has no popup`; site: `null`), the optional `notices` and `wait`
   dependencies, and `context.notices` passed from `AddressActions`; the notice is `show(text, 'neutral')`.
   Runs alone, after T9 (it edits `PopupWindow.ts` and `AddressActionSet.ts`).
+- [ ] **T17. Close button in `#browser` (AC-38, AC-39).** Needs T15. Files `PopupCloseButton.ts`,
+  `PopupWindow.ts` (passes `#browser` as the parent), `address-actions.scss`, `tests/styles/AddressActions.test.ts`,
+  the tests of `PopupCloseButton` and the scenario `popup-window-keeps-the-sidebar-still.live.ts`. Test first,
+  verbatim: `popup close button style rule matches where the button is inserted` (the rule
+  `#browser[data-vivarcdi-active] [data-vivarcdi-popup-close]` matches the parent used, with `position: fixed`).
+  Then the parent, and the scenario extended with the width of `#app` and of the webview before and while open
+  (AC-39, red first on the body parent). Runs alone, before T19 (both edit `PopupWindow.ts`).
+- [ ] **T18. Release on a detached node and the corrected scenario (AC-28, AC-40, AC-21).** Needs T4. Files
+  `ExtensionPopupTransform.ts`, its test and `tests/live/scenarios/extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts`.
+  Test first, verbatim: `extension popup transform releases a detached node and reopens clean`; the AC-28 test
+  `extension popup transform without a node does nothing and throws nothing` keeps its name and covers null and
+  `place` on a detached node. Then `release()` without the `isConnected` guard. The scenario: resize to 900 by 780,
+  `transform` compared with the value at the start, a check that the reopen starts clean. Parallel with T17
+  (disjoint files).
+- [ ] **T19. Follow a scroll of any container (AC-41, AC-42).** Needs T5 and T17 (same `PopupWindow.ts`). Files
+  `PopupWindow.ts`, `PopupWindow.test.ts` and `tests/live/scenarios/popup-follows-its-button-while-the-list-scrolls.live.ts`.
+  Test first, verbatim: `popup window places again when any container scrolls` (a `scroll` event gives one new
+  placement per frame; capture and passive; gone after close). Then the listener in `open()` and its removal in
+  `release()`. The scenario changes `spec: '080'` to `spec: '081'`. Runs alone, after T17.

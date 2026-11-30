@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included |
+| Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -40,6 +40,8 @@ module needs them):
 | `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
 | `PopupCloseButton.ts` | `PopupCloseButton` | The small close control (D-6 = yes, v1), an overlay owned by the window |
 | `PopupMarks.ts` | `markPlacement` (function) | Writes the flags of a placement on the popup node, for the animation rule |
+
+Changed in T17 to T19: `PopupCloseButton.ts` and `PopupWindow.ts` (parent `#browser`, scroll listener), `ExtensionPopupTransform.ts` (release on a detached node), `address-actions.scss` and the three live scenarios named in the table below.
 
 Changed in T16: `PopupWindow.ts` (timer), `ExtensionSettingsPopupWindow.ts` (`missingNotice`), `AddressActionSet.ts` (passes `context.notices`).
 
@@ -90,8 +92,8 @@ export interface TransformDependencies {
 
 export class ExtensionPopupTransform {
   constructor(dependencies: TransformDependencies);
-  public place(): void;     // measure, compute, write `translate` only
-  public release(): void;   // restore `translate` as it was found
+  public place(): void;     // measure, compute, write `translate` only; nothing on a null or detached node
+  public release(): void;   // restore `translate` as it was found, also on a detached node
 }
 ```
 
@@ -105,7 +107,8 @@ Rules:
 - At construction it records the `translate` the node had (`style.getPropertyValue('translate')`);
   `release()` puts that back, or removes the property, so the style is as found (AC-26) and a second open
   carries nothing over (AC-27).
-- With a `null` or disconnected node `place()` and `release()` do nothing and throw nothing (AC-28).
+- With a `null` node `place()` and `release()` do nothing and throw nothing; `place()` does nothing on a node that is no longer connected (AC-28).
+- `release()` does NOT check `isConnected`: it writes on a detached node too, because Vivaldi detaches the node before `close()` releases the translate and reuses the same node on the next open; a node left with our `translate` would reopen with a stale offset (AC-40). The only guard is the null node.
 - No selectors, no observers, no timers: those belong to `ExtensionSettingsPopupWindow`.
 
 ### PopupWindow (abstract, template method)
@@ -172,6 +175,12 @@ Attributes while engaged, all on the popup node and all removed in `release()` (
 replaces the default `watchSubtree(['class', 'style'])` that re-places the window after a Vivaldi rewrite
 (`watch` is the one that finds the node). The site placer reports `flags()`; the extension placer does not.
 
+#### Follow a scroll of any container (T19, AC-41)
+
+`open()` adds one listener `scroll` on `document`, in the capture phase (`scroll` does not bubble) and passive,
+that asks the same `FrameTask` as the resize to place again; `release()` removes it with the same options (AC-6,
+NFR-2). It is in the base class, so both windows follow; the close button is moved by the same `place()`.
+
 #### Timeout when no popup appears (T16, AC-9, AC-35)
 
 The base class starts a timer in `open()` right after `reveal()`, only when `missingNotice` is not `null`, and
@@ -191,7 +200,7 @@ export const POPUP_CLOSE_ATTRIBUTE = 'data-vivarcdi-popup-close';
 export interface CornerRect { top: number; right: number }
 
 export class PopupCloseButton {
-  constructor(document: Document, close: () => void, stateAttribute: string);
+  constructor(parent: Element, close: () => void, stateAttribute: string);   // parent: `#browser`
   public place(rect: CornerRect): void;   // top right corner of the placed popup, inset 4 px, button 24 px
   public settle(): void;                  // state attribute to 'open'
   public remove(): void;                  // listener and element
@@ -199,7 +208,7 @@ export class PopupCloseButton {
 ```
 
 The constructor appends a `button` (`type=button`, `aria-label="Close"`, `data-vivarcdi-popup-close`) to
-`document.body`, with the state `entering` in the shared attribute `data-vivarcdi-popup-state`; a click, which
+`#browser` (the module root, as the toast; the implementer finds it as the toast does; it is NOT the body: the rule of the stylesheet is scoped to `#browser[data-vivarcdi-active]` and does not match a child of the body, and the unstyled button took 14 px of the flex row of the body), with the state `entering` in the shared attribute `data-vivarcdi-popup-state`; a click, which
 the keyboard also raises on a `button`, calls `close`. It is created by the base class in `open()` and removed in
 `release()`. `PopupMarks.ts` holds `markPlacement` and the three constants `POPUP_FLIP_ATTRIBUTE`,
 `POPUP_SIDE_ATTRIBUTE` and `POPUP_TALL_ATTRIBUTE`, re-exported by `PopupWindow.ts`.
@@ -301,7 +310,7 @@ state of each selector); `addressPopup` stays until step 2 removes it.
 $popup-enter: 120ms;
 $popup-leave: 80ms;
 $popup-slide: 4px;
-$popup-close: '[data-vivarcdi-popup-close]';   // T15: the close button, a child of the body
+$popup-close: '[data-vivarcdi-popup-close]';   // T15: the close button, a child of #browser (T17)
 $popup-close-size: 24px;                      // T15: its width and height
 
 [data-vivarcdi-popup] {
@@ -353,6 +362,9 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-36 | `popup window ignores the synthetic presses of its own native click` | `PopupWindow.test.ts` (an untrusted `pointerdown` does not close; measured on the lab in T9) |
 | AC-37 | `site popup window caps its height to the room below the button` | `SiteSettingsPopupWindow.test.ts` (the property, the flip, the 120 px floor) and `tests/styles/AddressActions.test.ts` (the `min()` rule) |
 | AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
+| AC-38 | `popup close button style rule matches where the button is inserted` | `tests/styles/AddressActions.test.ts` (the selector of the rule against the parent that `PopupCloseButton` uses, and `position: fixed`) |
+| AC-40 | `extension popup transform releases a detached node and reopens clean` | `ExtensionPopupTransform.test.ts` (a node with `isConnected` false: release removes our translate; the same node placed again starts clean) |
+| AC-41 | `popup window places again when any container scrolls` | `PopupWindow.test.ts` (a `scroll` event on the fake document, capture and passive, causes one new placement per frame, and the listener is gone after close) |
 | AC-35 | `popup window closes and notifies when no popup appears within 5 seconds` | `PopupWindow.test.ts` (with a fake `wait` and a fake notice board; a case that the timer is cleared when the popup appears in time) |
 | AC-22 | `extension popup window writes only translate and not left or top` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-23 | `extension popup transform places by translate and never writes left top or anchor position` | `ExtensionPopupTransform.test.ts` |
@@ -360,7 +372,7 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-25 | `extension popup transform clamps inside the window` | `ExtensionPopupTransform.test.ts` |
 | AC-26 | `extension popup transform release leaves the node style as found` | `ExtensionPopupTransform.test.ts` |
 | AC-27 | `extension popup transform second open leaves nothing from the first` | `ExtensionPopupTransform.test.ts` |
-| AC-28 | `extension popup transform without a node does nothing and throws nothing` | `ExtensionPopupTransform.test.ts` |
+| AC-28 | `extension popup transform without a node does nothing and throws nothing` | `ExtensionPopupTransform.test.ts` (null node, and `place` on a detached node) |
 
 AC-24 uses the numbers of the spike: a node with a Vivaldi `left` of 1134 that becomes 934, the anchor at the
 same rect, and the expectation that `node rect + translate` equals the target within 1 px both times.
@@ -382,7 +394,9 @@ The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSi
 | AC-18 | `popup window is placed for the right, compact and bottom bars` | `popup-window-is-placed-for-the-right-compact-and-bottom-bars.live.ts` |
 | AC-19 | `popup window follows a resized browser window` | `popup-window-follows-a-resized-browser-window.live.ts` |
 | AC-33 | `both popup windows close by outside click and by the close button` | `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts` |
-| AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts` |
+| AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts`; corrected: resize to 900 by 780 (at 900 by 640 the clamp of AC-25 raises the popup), `transform` compared with its value at the start (Vivaldi sets it inline to `unset`), and the reopen starts clean (T18) |
+| AC-39 | `popup window keeps the sidebar still` | the scenario of AC-13, extended with the width of `#app` and of the page webview before and while open (T17) |
+| AC-42 | `popup follows its button while the list scrolls` | `popup-follows-its-button-while-the-list-scrolls.live.ts`; `spec: '081'` instead of `'080'` (T19) |
 
 The scenarios of 080 for the site popup (`site info popup floats above the page` and the others) stay as
 regression and are renamed only if their subject moves. AC-33 also presses over the page webview (risk R-3). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
@@ -420,8 +434,8 @@ the new classes if it lists the module's classes today.
 - [x] **D-4.** Answered (Tore, 2026-11-30): accepted. The exit animation of a node that Vivaldi removes at once: best effort, no promise beyond AC-17.
   Recommendation: accept.
 - [x] **D-5.** Answered (Tore, 2026-11-30): measured on the lab in T2: `bookmarkPopup` as in "Selectors"; the arrow is the pseudo-elements `::before` and `::after`, hidden in v1 (Q-4); a follow-up for an arrow that follows the shortcut.
-- [x] **D-6.** Answered (Tore, 2026-11-30): YES, the close button is in v1 (FR-12, AC-34, T15 mandatory). A
-  `PopupCloseButton`: a `button` that the window creates as a sibling overlay (a child of the document body,
+- [x] **D-6.** Answered (Tore, 2026-11-30): YES, the close button is in v1 (FR-12, AC-34, T15 mandatory). Amended 2026-11-30 (lab defects, AC-38, AC-39, T17): the parent is `#browser`, not the body. A
+  `PopupCloseButton`: a `button` that the window creates as a sibling overlay (a child of `#browser`, the module root as the toast,
   positioned at the top right corner of the wrapped popup by the same placement, never inside Vivaldi's
   node), with an `aria-label`, reachable by keyboard, using the same animation rule, removed in `release()`.
 
