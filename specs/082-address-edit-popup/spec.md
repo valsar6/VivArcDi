@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
-| Extends | [081](../081-popup-window/spec.md) (depends on it: uses the `PopupWindow` base, `PopupPlacement` and `PopupWindows` once 081 is `Approved`; 081 is a Draft on branch `docs/popup-window` and is not on `origin/main` yet). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
+| Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered as recorded below). Amendment of 2026-11-30 (the measured fixed native field replaces the transform wrapper and the hidden pill; AC-2, AC-6, AC-8, AC-10, AC-15, AC-16 and AC-17 corrected; AC-23 and AC-24 added), approved by Tore 2026-11-30 |
+| Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -19,8 +19,11 @@ suggestions below. Tore decided on 2026-11-30 that this is a third implementatio
 field widens inside the sidebar and, in a narrow bar, overflows and pushes the buttons; the panel replaces that
 with a window that floats above the sidebar, and the sidebar does not move.
 
-The spec is a Draft: the behavior of the keyboard and of the suggestions is not visible in the reference, and
-the choice between wrapping Vivaldi's native field and building our own is open (Q-1, Q-2).
+The mechanism is measured (amendment of 2026-11-30, below): the native field itself becomes the panel. It is
+taken out of flow with `position: fixed`, kept over its own resting rect and at least 240 px wide, and the
+height of its toolbar is frozen so the column does not move. Vivaldi's field keeps the focus, the whole-URL
+selection, the typing, its omnibox dropdown, the arrows and Enter (lab, Vivaldi 8.3.4191.47, `origin/main`
+35ae350d).
 
 ## The problem
 
@@ -50,11 +53,11 @@ Measured on the lab (Vivaldi 8.3.4191.47, address field in the tab bar):
 
 | Aspect | Today |
 |---|---|
-| Field at rest | `div.UrlBar-AddressField` with CSS `min-width: 100%` of the bar |
-| Field on `focus-within` | 348 px wide: it widens INSIDE the sidebar |
+| Field at rest | `div.UrlBar-AddressField[data-name=AddressField]` with CSS `min-width: 100%` of the bar |
+| Field on `focus-within` | 348 px wide: it widens INSIDE the sidebar; in a 243 px bar it is clipped by the sidebar and pushes our 078 group from x 228..274 to x 345..391, outside the column (x 41..284): this is the bug Tore reported |
 | Bar narrower than about 360 px | The field overflows and shifts the buttons to the right |
 | Suggestions | `.OmniDropdown` (with `ul.OmniDropdown-Collection`), `position: absolute`, inside the address field, so inside `#tabs-container`, not at the root; clipped by the sidebar in a narrow bar (S-2) |
-| Buttons of 078 | Drawn in the right container of the field; they move with it |
+| Buttons of 078 | Drawn in the right container of the field (`src/styles/address-actions.scss:80-97`); they move with it |
 
 The shifting of the buttons is also the cause of the click failure of issue
 [#334](https://github.com/valsar6/VivArcDi/issues/334) (the click never reaches our button, because the field takes
@@ -66,13 +69,16 @@ removes the cause for the editing state; it does not replace that fix for the re
 
 1. The address field in edit state is an `AddressEditPopupWindow`, a concrete class of the `PopupWindow` of
    [081](../081-popup-window/spec.md), next to `SiteSettingsPopupWindow` and `ExtensionSettingsPopupWindow`. It
-   uses the placement, the animation rule, the one-at-a-time rule and the host (a new `div`, child of `#app`) of 081.
-2. 081 decided to wrap the native popup (decision C of its Q-2) and to take over anchor, position and clamp. The
-   recommendation here is the same for the suggestions (Q-1); for the field itself it is open (Q-2).
+   uses the placement, the animation rule, the one-at-a-time rule and the close rules of 081. The panel is the
+   native field taken out of flow with `position: fixed`, exactly as the site popup of 081 stays in place with
+   `position: fixed` (081/D-1): no host element, no re-parenting of the native field.
+2. 081 decided to wrap the native popup (decision C of its Q-2). Here the native omnibox dropdown is wrapped the
+   same way (Q-1); the field itself is kept and made the panel (Q-2).
 3. The anchor is the resting pill; the panel is placed over it, not under it (Q-6): this is the one difference
    from the popups of 081, which open under a button.
-4. Behavior of the sidebar is the rule of 080 and 081: the rect of the sidebar and of `.tab-strip`, the
-   `scrollTop` of the tab list and the width of its scrollbar do not change while the panel is open.
+4. Behavior of the sidebar is the rule of 080 and 081: the rect of the sidebar, of `.tab-strip` and of
+   `.toolbar-tabbar-before` (or `.toolbar-tabbar-after`), the `scrollTop` of the tab list and the width of its
+   scrollbar do not change while the panel is open.
 
 ## User stories
 
@@ -85,11 +91,12 @@ removes the cause for the editing state; it does not replace that fix for the re
 
 ## Expected behavior
 
-I click the address pill. The pill disappears and a panel opens over its place, with the favicon, the URL fully
-selected and an info icon. Under the top row there is the list of suggestions, the first highlighted. The panel
-is at least as wide as the pill and, in a narrow sidebar, wider than it, over the page. The tab list below does
-not move. I type, choose, and the panel closes; or I click outside, and it closes and the pill is back as it
-was, with no jump.
+I click the address pill. The pill becomes a panel in its place: the native field is lifted out of the bar over
+the same spot, at least as wide as the pill and, in a narrow sidebar, wider than it, over the page. The URL is
+fully selected and our info icon sits at the right of the top row. Vivaldi's suggestion list opens below when
+there is something to suggest. The tab list below does not move. I type and press Enter, or I choose a
+suggestion, and the page opens and the panel closes; or I press Escape, and it closes and the focus goes to the
+page; or I click outside, and it closes and the pill is back as it was, with no jump.
 
 ## Requirements
 
@@ -97,106 +104,130 @@ was, with no jump.
 
 - **FR-1.** `AddressEditPopupWindow` SHALL extend `PopupWindow` (081/FR-1) and SHALL implement every hook of it:
   content, disposal and self-closing.
-- **FR-2.** WHEN the resting pill is activated (click, or the focus shortcut of Vivaldi that focuses the address
-  field), the pill SHALL be hidden without changing its box in the layout and the panel SHALL open anchored to the
-  pill, over it: top-left of the panel on the top-left of the pill, aligned to the start of the sidebar (to the
-  end when the sidebar is on the right).
+- **FR-2.** WHEN the resting pill is activated (a pointer press on the field, or the focus shortcut of Vivaldi
+  that focuses the address field), THE native field SHALL be taken out of flow and become the panel: it SHALL be
+  `position: fixed`, placed over its own resting rect, aligned to the start of the sidebar (to the end when the
+  sidebar is on the right), and the height of the toolbar that holds it SHALL be frozen so that the layout does
+  not move.
 - **FR-3.** The panel SHALL be at least as wide as the pill and SHALL grow beyond the sidebar when the sidebar is
-  narrower than the minimum width of the panel (Q-6). The proposal is: width = the larger of the pill width and
-  a minimum of 240 px, inside the window with the margin of 081/Q-7.
-- **FR-4.** The panel SHALL NOT be a descendant of the sidebar: it lives in the host of 081 (a `div`, child of
-  `#app`). WHERE the native field or the native dropdown are moved or wrapped, the design says how, from the spike
-  of Q-2.
-- **FR-5.** The top row SHALL show the favicon of the active tab, the URL and an info icon. The URL SHALL be fully
-  selected when the panel opens (Q-4).
-- **FR-6.** Under the top row the panel SHALL show a list of suggestions with the first item highlighted (Q-1).
+  narrower than the minimum width of the panel (Q-6): width = the larger of the pill width and a minimum of
+  240 px, inside the window with the margin of 081/Q-7 (8 px).
+- **FR-4.** The panel SHALL NOT be clipped or moved by the sidebar. It SHALL stay where Vivaldi renders the field:
+  no re-parenting of the native field (081/D-1) and no host element. Its own DOM ascendants SHALL NOT be
+  restyled; only the field, its input and its toolbar receive the inline styles that FR-2, FR-13 and FR-14
+  describe.
+- **FR-5.** The top row SHALL be the native field itself (Vivaldi's favicon and URL), with our info icon at its
+  right. The URL SHALL be fully selected when the panel opens (Q-4). WHEN the site settings popup window of 081
+  exists (option `siteControls` on), the info icon SHALL open it with the field as anchor (Q-8); by the
+  one-at-a-time rule that closes the panel.
+- **FR-6.** Under the top row the panel SHALL show Vivaldi's native suggestion list (Q-1), kept inside the fixed
+  field: the list SHALL NOT be clipped by the sidebar. The first item is Vivaldi's own highlight; the panel does
+  not build, rank or replace suggestions.
 - **FR-7.** The panel SHALL close, per 081/FR-5, on a pointer press outside it, on Escape, when another
-  `PopupWindow` opens, and on `stop()` of the module; and it SHALL close when a suggestion is chosen or the
-  address is submitted. On close the pill SHALL come back with no jump: same rect, same text, no flash.
-- **FR-8.** The keyboard SHALL behave as Q-3 says (Enter, arrows, Escape) and focus SHALL return to where it
-  came from on Escape.
-- **FR-9.** Opening and closing SHALL NOT change the rect of the sidebar, of `.tab-strip`, the `scrollTop` of the
-  tab list or the width of its scrollbar (the rule of 080 and 081/FR-4).
-- **FR-10.** The hover icons of the resting pill (extension, link, reader: the buttons of 078) SHALL behave as Q-5
-  says, and SHALL NOT be shown shifted, duplicated or clickable under the panel while it is open (Q-7).
-- **FR-11.** A failure to build or place the panel SHALL be logged and SHALL leave Vivaldi working: the field
-  falls back to Vivaldi's own editing (081/FR-9).
-- **FR-12.** The behavior SHALL be a module option (default on) so that a user can turn it off and get Vivaldi's
-  field as it is; the option lives with the address options of 078 unless the design finds a better home.
+  `PopupWindow` opens, and on `stop()` of the module; and it SHALL close when a suggestion is chosen, when the
+  address is submitted, and on Tab (Q-3). On close the pill SHALL come back with no jump: the same rect, the same
+  text, no flash, the inline styles of the field, of its input and of its toolbar as they were found.
+- **FR-8.** The keyboard SHALL behave as Q-3 says: Enter opens the highlighted suggestion, or the typed text if
+  none is highlighted; Up and Down move the highlight; Escape closes the panel and returns the focus to the page
+  (the active tab), not to the pill; Tab closes it. Enter and the arrows are Vivaldi's own behaviors and SHALL
+  NOT be prevented; Escape and Tab are ours.
+- **FR-9.** Opening and closing SHALL NOT change the rect of the sidebar, of `.tab-strip` or of the toolbar that
+  holds the field, the `scrollTop` of the tab list or the width of its scrollbar (the rule of 080 and 081/FR-4).
+- **FR-10.** WHILE the panel is open, the hover icons of the resting pill (extension, link, reader: the buttons of
+  078) SHALL be hidden without changing their box and SHALL NOT be clickable; after close they SHALL be where
+  they were (Q-5, Q-7). This spec does not add or move them; the `reader` icon is not built by 078 and stays out
+  of scope.
+- **FR-11.** A failure to build or place the panel SHALL be logged and SHALL leave Vivaldi working: the native
+  field falls back to its own editing, with no style left on it (081/FR-9).
+- **FR-12.** The behavior SHALL be a module option (`addressEdit`), OFF by default for the first release (Q-9); it
+  is turned on after Tore has checked AC-22. WHERE the option is off, nothing of this spec SHALL be added to the
+  field.
+- **FR-13.** WHILE the panel is open, IF Vivaldi rewrites the frozen `min-height` of the toolbar, THE component
+  SHALL write it again, driven by a `MutationObserver` and at most once per frame, never by polling.
+- **FR-14.** WHEN the panel closes or the module stops, THE `style` attribute of the field, of its input and of
+  its toolbar SHALL be as it was found: every property the panel wrote SHALL be restored with its former value
+  and priority, and the ones that were absent SHALL be removed.
 
 ### Non-functional
 
-- **NFR-1.** Classes follow [CONTRIBUTING.md](../../CONTRIBUTING.md#principles): the suggestions source and the
-  focus handling are separate classes, injected, testable with fakes; placement is `PopupPlacement` of 081 with no
-  DOM access.
-- **NFR-2.** The panel SHALL cost nothing while closed: no observer, no listener, no element (081/NFR-2). The
-  resting pill is not touched while it is not in use.
+- **NFR-1.** Classes follow [CONTRIBUTING.md](../../CONTRIBUTING.md#principles): the activation, the field layout
+  with the toolbar freeze and the info icon are separate classes, injected, testable with fakes; placement is
+  `PopupPlacement` of 081 with no DOM access.
+- **NFR-2.** The panel SHALL cost nothing while closed: no element, no observer, no listener of the window
+  (081/NFR-2). The module keeps one activation trigger: a `pointerdown` and a `focusin` listener on the document,
+  which only look at the address field.
 - **NFR-3.** Code SHALL be written test-first: each `auto:` test is seen to fail first; each `live:` scenario is
   written before the feature.
-- **NFR-4.** Vivaldi markup (the field, the dropdown, the pill wrapper) SHALL be read through
-  `context.selectors`, versioned in `src/selectors/`.
+- **NFR-4.** Vivaldi markup (the field, its input, its toolbar, the dropdown, the native controls inside it) SHALL
+  be read through `context.selectors`, versioned in `src/selectors/`.
 - **NFR-5.** The panel SHALL write nothing to storage and SHALL NOT keep the typed text. It SHALL work in private
-  windows too; no suggestion built by us SHALL include history in a private window (Q-1).
-- **NFR-6.** Animation follows the rule common to the cases of 081: a fade and a short slide, `opacity` and
-  `transform` only, `prefers-reduced-motion` turns it off.
+  windows too; Vivaldi's suggestions in a private window are Vivaldi's own (Q-1).
+- **NFR-6.** Animation follows the rule of 081: `opacity` and `transform` only, 120 ms in and 80 ms out,
+  `prefers-reduced-motion` turns it off. The address panel enters with a fade only (no slide); the exit is the
+  same frame as the return of the pill (E-9).
 
 ## Today and after
 
 | | Today | After |
 |---|---|---|
-| Edit state | The native field widens in place (348 px on `focus-within`) | `AddressEditPopupWindow`, over the pill, in the host of 081 |
-| Narrow bar (under about 360 px) | The field overflows, the buttons shift | The sidebar stays still; the panel overhangs the page |
+| Edit state | The native field widens in place (348 px on `focus-within`) | `AddressEditPopupWindow`: the native field with `position: fixed`, over the pill (`AddressFieldPanel`) |
+| Narrow bar (under about 360 px) | The field overflows, the buttons shift (`src/styles/address-actions.scss:80-97`) | The toolbar height is frozen; the panel overhangs the page; the column stays still |
 | Selection | Vivaldi selects on focus (native behavior) | The URL is fully selected on open (Q-4) |
-| Suggestions | Vivaldi's dropdown under the field | The same dropdown wrapped, or a list of ours (Q-1) |
-| Placement | CSS in the layout of the bar | `PopupPlacement` of 081, anchor = the pill, over it (Q-6) |
-| Hover icons | The buttons of 078 in the field | Behavior of Q-5 and Q-7 |
-| Close | Blur of the field | Press outside, Escape, choice, another popup; the pill returns with no jump |
+| Suggestions | Vivaldi's dropdown clipped by the sidebar | The same native dropdown, inside the fixed field, unclipped (Q-1) |
+| Placement | CSS in the layout of the bar | `PopupPlacement` of 081 with `align: 'over'`, anchor = the pill (Q-6) |
+| Hover icons | The buttons of 078 in the field | Hidden without moving while the panel is open, back at close (Q-7) |
+| Info icon | – | Our button in the top row, opens the `SiteSettingsPopupWindow` of 081 (Q-8) |
+| Close | Blur of the field | Press outside, Escape, Tab, choice, submit, another popup; the pill returns with no jump |
+| Option | – | `addressEdit`, off by default (`src/config.json:85-92`, `AddressActionsOptions.ts:9-15`) |
 
 ## Cases: placement and animation
 
 The cases of [081](../081-popup-window/spec.md#cases-placement-and-animation) and their common rule apply
-(fade and slide of 4 px, 120 ms in, 80 ms out, `opacity` and `transform` only, reduced motion off), with one
-difference: the anchor is the pill and the panel is placed OVER it, from its top-left, not below it. Gap 0, margin
-8 px. The numbers are proposals to confirm on the lab and against the frames.
+(fade and slide of 4 px, 120 ms in, 80 ms out, `opacity` and `transform` only, reduced motion off), with two
+differences: the anchor is the pill and the panel is placed OVER it, from its top-left (E-1), and the address
+panel enters with a fade only (no slide). Gap 0, margin 8 px. The numbers are confirmed by the measurement of
+the amendment.
 
 | Case | Composition | Expected placement | Enter / exit |
 |---|---|---|---|
-| E-1 | Sidebar left, optimal width (about 360 px) | Top-left of the panel on the top-left of the pill, width of the pill, list below, over the tab list | Fade; the pill is hidden at once, the panel grows from the pill (no slide) |
-| E-2 | Sidebar left, narrow (about 190 px, the width of Arc's frame) | Panel at 240 px: wider than the sidebar, over the page; the sidebar does not move | As E-1 |
-| E-3 | Sidebar left, very narrow (under 160 px) | As E-2; the panel keeps the 240 px minimum, inside the window | As E-1 |
-| E-4 | Sidebar on the right | End of the panel on the end of the pill; it overhangs the page to the left | As E-1, from the right |
-| E-5 | Compact sidebar, hovered (076) | Over the pill; opening does not make the bar collapse; the bar stays while the panel is open | No animation while the bar itself animates |
-| E-6 | Address field at the bottom of the bar | Over the pill; the list flips ABOVE the top row when there is no room below | Slide away from the bar |
+| E-1 | Sidebar left, optimal width (about 360 px) | The field fixed over the pill's top-left, width = the pill width, Vivaldi's list below, over the tab list | Fade; no slide |
+| E-2 | Sidebar left, narrow (about 190 px, the width of Arc's frame) | Panel at 240 px: wider than the sidebar, over the page; the column, the toolbar and the strip do not move | Fade; no slide |
+| E-3 | Sidebar left, very narrow (under 160 px) | As E-2; the panel keeps the 240 px minimum, inside the window | Fade; no slide |
+| E-4 | Sidebar on the right | End of the panel on the end of the pill; it overhangs the page to the left | Fade; no slide |
+| E-5 | Compact sidebar, hovered (076) | Over the pill; opening does not make the bar collapse; the bar stays while the panel is open | Fade; no slide while the bar itself animates |
+| E-6 | Address field at the bottom of the bar | Over the pill, clamped inside the window; Vivaldi's list opens BELOW the top row and is capped to the room left in the window and scrolls (it is native and cannot flip above) | Fade; no slide |
 | E-7 | List taller than the window | The list is capped to the window minus the margins and scrolls | Fade only |
-| E-8 | Window resized while open | Placed again, at most once per frame, no animation | none |
-| E-9 | Close | The panel leaves and the pill returns in the same frame, same rect, no jump | Reverse, 80 ms |
+| E-8 | Window resized while open | Placed again, at most once per frame, no animation; the panel stays inside the window | none |
+| E-9 | Close | The panel leaves and the pill returns in the same frame, same rect, no jump | none (best effort) |
 
 ## Acceptance criteria
 
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | THE class `AddressEditPopupWindow` SHALL extend `PopupWindow` and implement every hook of it. | auto: `address edit popup window extends popup window and implements every hook` |
-| AC-2 | WHEN the pill is activated, THE pill SHALL be hidden without changing its box and the panel SHALL open over it, aligned to its start. | auto: `address edit popup opens over the pill and hides it without moving the layout` |
-| AC-3 | THE panel width SHALL be the larger of the pill width and the minimum, and the panel SHALL stay inside the window with the margin. | auto: `address edit popup width is the larger of the pill and the minimum` |
-| AC-4 | WHERE the sidebar is on the right, THE panel SHALL align to the end of the pill. | auto: `address edit popup aligns to the end for a sidebar on the right` |
-| AC-5 | WHEN the panel opens, THE whole URL of the active tab SHALL be selected in the top row. | auto: `address edit popup selects the whole url on open` |
-| AC-6 | THE top row SHALL show the favicon, the URL and an info icon, and the list SHALL highlight its first item. | auto: `address edit popup shows the top row and highlights the first suggestion` |
+| AC-2 | WHEN the pill is pressed, or the focus shortcut of Vivaldi focuses the address field, THE native field SHALL be taken out of flow and placed over its resting rect, aligned to its start (its end for a sidebar on the right), and the layout SHALL NOT move. | auto: `address edit popup opens over the pill without moving the layout` (in `AddressEditTrigger.test.ts` for the activation and in `AddressFieldPanel.test.ts` for the placement) |
+| AC-3 | THE panel width SHALL be the larger of the pill width and the minimum of 240 px, capped to the window minus twice the margin. | auto: `address edit popup width is the larger of the pill and the minimum` |
+| AC-4 | WHERE the sidebar is on the right, THE panel SHALL align to the end of the pill and stay inside the window. | auto: `address edit popup aligns to the end for a sidebar on the right` |
+| AC-5 | WHEN the panel opens, THE whole URL of the active tab SHALL be selected in the native input. | auto: `address edit popup selects the whole url on open` |
+| AC-6 | THE top row SHALL be the native field with Vivaldi's favicon and the URL, plus our info icon, which SHALL open the site settings popup window of 081 anchored to the field; the suggestion list SHALL be Vivaldi's own, its first item highlighted by Vivaldi. | auto: `address edit popup shows the top row and highlights the first suggestion` (the info icon and the top row; the first-item highlight is proven by AC-24) |
 | AC-7 | WHEN a press happens outside the panel, or Escape is pressed, or a second window opens, THE panel SHALL close and the pill SHALL return. | auto: `address edit popup closes on outside press, escape and a second window` |
-| AC-8 | WHEN a suggestion is chosen or the address is submitted, THE panel SHALL close and the typed or chosen address SHALL be handed to Vivaldi to open. | auto: `address edit popup hands the chosen address to vivaldi and closes` |
-| AC-9 | WHEN the panel is closed, THEN no element, listener, observer, style or attribute that it added SHALL remain, and the pill SHALL have its rect and attributes from before. | auto: `address edit popup close leaves nothing behind` |
-| AC-10 | WHEN a key is pressed in the panel, THE panel SHALL follow the keyboard of Q-3 (Enter, arrows, Escape) and Escape SHALL return the focus. | auto: `address edit popup keyboard enter arrows and escape` |
-| AC-11 | WHILE the panel is open, THE hover icons of the pill SHALL NOT be shown or clickable under it, and the buttons of 078 SHALL be where they were after close. | auto: `address edit popup hides the pill buttons while open and restores them` |
-| AC-12 | IF building or placing the panel throws, THEN THE module SHALL log it and fall back to Vivaldi's own field. | auto: `address edit popup failure logs and falls back to the native field` |
-| AC-13 | WHERE the option is off, THE field SHALL be Vivaldi's own and nothing of ours SHALL be added. | auto: `address edit popup option off leaves the native field` |
-| AC-14 | WHEN the open panel is animated, THE animation SHALL use only `opacity` and `transform`, and SHALL NOT run with `prefers-reduced-motion: reduce`. | auto: `address edit popup animates opacity and transform only and honors reduced motion` |
-| AC-15 | WHEN the pill is clicked on a lab Vivaldi, THE panel SHALL be visible, inside the window, not a descendant of the sidebar, hit-testable on a 5 by 5 grid, and its top-left SHALL be within 4 px of the pill's top-left. | live: `address edit popup opens over the pill outside the sidebar` |
-| AC-16 | WITH the bar at 190, 243 and 360 px, WHEN the pill is clicked, THE rects of the sidebar and of the buttons of 078 SHALL equal those before, and the panel SHALL be wider than the sidebar at 190 px. | live: `address edit popup keeps a narrow sidebar still` |
-| AC-17 | WHILE the panel is open, THE rects of the sidebar and of `.tab-strip`, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `address edit popup keeps the sidebar still` |
-| AC-18 | WHEN the panel is closed by a press outside or by Escape, THE pill SHALL return with the same rect as before and no element of ours SHALL remain in `#app`. | live: `address edit popup closes and the pill returns without a jump` |
+| AC-8 | WHEN the address is submitted with Enter, or a suggestion is chosen, THE panel SHALL close and Vivaldi SHALL open the address in the active tab; the key and the click SHALL NOT be prevented. | auto: `address edit popup hands the chosen address to vivaldi and closes` |
+| AC-9 | WHEN the panel is closed, THEN no element (the info icon included), listener, observer, style or attribute that it added SHALL remain, and the field, its input and its toolbar SHALL have their `style` attributes from before. | auto: `address edit popup close leaves nothing behind` |
+| AC-10 | WHEN a key is pressed in the panel, THE panel SHALL follow the keyboard of Q-3: Enter and the arrows SHALL NOT be prevented, Escape SHALL close it and return the focus to the page, and Tab SHALL close it. | auto: `address edit popup keyboard enter arrows and escape` |
+| AC-11 | WHILE the panel is open, THE hover icons of the pill SHALL be hidden without changing their box and SHALL NOT be clickable, and after close the group of 078 SHALL have its rect from before. | auto: `address edit popup hides the pill buttons while open and restores them` |
+| AC-12 | IF building or placing the panel throws, THEN THE module SHALL log it and fall back to Vivaldi's own field, with no style left on it. | auto: `address edit popup failure logs and falls back to the native field` |
+| AC-13 | WHERE the option `addressEdit` is off (the default), THE field SHALL be Vivaldi's own and nothing of ours SHALL be added. | auto: `address edit popup option off leaves the native field` |
+| AC-14 | WHEN the panel opens and closes, THE animation SHALL use only `opacity` and `transform`, and SHALL NOT run with `prefers-reduced-motion: reduce`. | auto: `address edit popup animates opacity and transform only and honors reduced motion` |
+| AC-15 | WHEN the pill is clicked on a lab Vivaldi, THE panel SHALL be visible, `position: fixed`, inside the window, unclipped (all points of a 5 by 5 grid inside it hit it or its descendants), and its top-left SHALL be within 4 px of the pill's resting top-left. | live: `address edit popup opens over the pill outside the sidebar` |
+| AC-16 | WITH the bar at 190, 243 and 360 px, WHEN the pill is clicked, THE rects of the sidebar and of the column SHALL equal those before, the panel SHALL be wider than the sidebar at 190 px, and after close the rect of the 078 group SHALL equal the one before. | live: `address edit popup keeps a narrow sidebar still` |
+| AC-17 | WHILE the panel is open, THE rects of the sidebar, of `.tab-strip` and of the toolbar that holds the field, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `address edit popup keeps the sidebar still` |
+| AC-18 | WHEN the panel is closed by a press outside or by Escape, THE field SHALL return with the same rect, nothing of ours SHALL remain in `#app` or `#browser`, Vivaldi's list SHALL be gone, and after Escape the focus SHALL be on the page. | live: `address edit popup closes and the pill returns without a jump` |
 | AC-19 | WHEN an address is typed and submitted in the panel, THE active tab SHALL navigate to it. | live: `address edit popup submits an address and the tab navigates` |
 | AC-20 | WITH the sidebar on the right, in compact and hovered, and with the field at the bottom, THE panel SHALL be placed as the cases E-4 to E-6 say and be inside the window. | live: `address edit popup is placed for the right, compact and bottom bars` |
-| AC-21 | WHILE the window of the browser is resized with the panel open, THE panel SHALL stay inside it. | live: `address edit popup follows a resized browser window` |
+| AC-21 | WHILE the window of the browser is resized with the panel open, THE panel SHALL stay inside it and Vivaldi's list SHALL be capped to the room left. | live: `address edit popup follows a resized browser window` |
 | AC-22 | WHEN Tore clicks the address in a narrow sidebar, on the left, on the right and in compact, THE panel SHALL look and behave as in Arc: pill gone, the URL selected, the list below, the sidebar still, no jump on close. | manual |
+| AC-23 | WHEN the panel opens, THE component SHALL freeze the toolbar height with an inline `min-height` measured before, SHALL write it again when Vivaldi rewrites it at most once per frame, and on close or stop SHALL restore the `style` of the field, its input and the toolbar exactly as found. | auto: `address edit popup freezes the toolbar height and restores it` |
+| AC-24 | WHEN the address is typed, Vivaldi's list SHALL open inside the fixed panel, unclipped and capped to the window; Down SHALL move the highlight (`aria-activedescendant`), the first item SHALL be highlighted, Escape SHALL close the panel and the list and give the focus to the page, and Enter SHALL navigate the active tab. | live: `address edit popup keeps the native dropdown unclipped and driven by the keyboard` |
 
 ## Out of scope
 
@@ -205,87 +236,131 @@ difference: the anchor is the pill and the panel is placed OVER it, from its top
 - The popups of the site settings and of the extension: [081](../081-popup-window/spec.md).
 - The address field of the MAIN toolbar (`.toolbar-mainbar.toolbar-addressbar`) and the command bar: only the field
   in the tab bar is handled here.
-- Ranking, search engines, search suggestions from a network and any change to the content that Vivaldi's
-  omnibox offers, unless Q-1 chooses a list of our own.
+- A list of suggestions of our own, ranking, search engines and search suggestions from a network (Q-1 chooses
+  Vivaldi's native omnibox). A flip of Vivaldi's list above the top row: the list is native and opens below (E-6).
 - A new keyboard shortcut. Right-to-left layouts.
 - The animation of the hover icons of the resting pill (078).
+- The bookmarks popup of the native button inside the field while the panel is open: it stays with 080 and 081.
 
-## Spikes (block the design)
+## Spikes
 
-- **S-1. Native field into the panel.** On the lab, move the native `input.UrlBar-UrlField` node, or place the
-  field over the pill with a `transform` and no change of its box, and measure: does Vivaldi keep its focus,
-  selection, typing, `Enter`, suggestion dropdown and `Escape`; does it keep working after a window resize, a
-  sidebar side change and a second open. This extends spike S-3 (the transform wrapper) of
-  [081](../081-popup-window/spec.md) to the address field; if S-3 of 081 fails for the extension popup, the result
-  does not carry over and this spike runs on its own.
-- **S-2. Suggestions dropdown. Measured (lab Vivaldi 8.3.4191.47, origin/main 06a1f423, address field in the
-  left tab bar, 'vivaldi' typed).**
-  - `.OmniDropdown` is `position: absolute`, `z-index: auto`, inside the address field (parent `div.observer` in
-    `.UrlBar-AddressField`, which is its `offsetParent`): in `#tabs-container`, NOT at the root. Rect at a 360 px
-    bar: x 47, y 134, 348 by 371, visible, opacity 1.
-  - Clip ancestors: `#tabs-container` (overflow hidden or auto, z-index 3), `.inner`, `#main`, `#browser`
-    (overflow clip) and `body`; `.toolbar-tabbar-before` has `container-type: inline-size`.
-  - At a 243 px bar (column right edge x 284) the dropdown is x 37 to 385: the part right of x 284 is clipped
-    (the point at 95% of its width is not hit). Our buttons of 078 sit above the dropdown row (x 335 to 381, y 138
-    to 160) and the dropdown overlays the field row from y 134; no effect of our buttons was shown.
-  - Unexplained: a second typing at 360 px returned no dropdown (null); only the first run has data.
-  - Consequence: the native dropdown is clipped by the sidebar in a narrow bar, so wrapping it (decision C of 081)
-    needs it taken out of the clipping. The candidate is the pattern of 080: `position: fixed` by a rule scoped
-    to the panel, coordinates from custom properties, released on close; `fixed` escapes `overflow: clip`. A
-    `transform` alone does NOT escape an overflow clip.
-  - Not measured, still open: keyboard navigation of the dropdown inside a wrapped panel, selection by arrows,
-    behavior with a real keyboard, and the dropdown after the fixed rule (its width, its position on resize, the
-    second-typing case).
-- **S-3. The pill hidden.** Measure that hiding the pill with `visibility` or `opacity` keeps its box, does not
-  blur anything and returns with no jump.
+- **S-1. Native field into the panel. Measured (Vivaldi 8.3.4191.47, macOS, window 1440x825, `origin/main`
+  35ae350d, payload 0.78.4, throwaway profile; the field in `.toolbar-tabbar-before`, lists
+  `['WorkspaceButton','TabButton','FlexibleSpacer','AddressField','Spacer']` before and `['NewTab']` after; bar
+  dragged to 190, 243 and 360 px; sidebar left).** The fixed field keeps focus, typing, the whole-URL selection,
+  the native dropdown, ArrowDown, Escape and Enter; a `transform` wrapper does NOT unclip the dropdown; a
+  placeholder `div` in the field's slot does NOT reserve the space (Vivaldi leaves unknown toolbar children at
+  0x0); freezing the toolbar `min-height` keeps the column, strip and bar still. The details are in the
+  [amendment](#amendment-of-2026-11-30-the-measured-fixed-native-field).
+- **S-2. Suggestions dropdown. Measured** in the first lab run and again in S-1: `.OmniDropdown` is
+  `position: absolute` inside the field, clipped by the sidebar in a narrow bar; with the field fixed it is
+  240 px wide, its 232-wide list is hit at 3 of 3 points, ArrowDown moves `aria-activedescendant` from
+  `omni_option_0` to 1 and 2, Escape closes it and Enter navigates. Unexplained from the first run: a second
+  typing at 360 px returned no dropdown (null); only the first run had data. The run of the amendment typed
+  again after the field was fixed and got the list; the anomaly is not closed.
+- **S-3. The pill hidden.** Measured: `visibility: hidden` and `opacity: 0` on the field keep its box exactly
+  (231x30 at rest, 348x30 focused) and keep the focus in the input. Moot for the field itself (it becomes the
+  panel), recorded for a separate-panel fallback; the rule is used for the 078 group (FR-10).
 
 ## Open questions
 
-- [ ] **Q-1.** Suggestions: wrap Vivaldi's native suggestions (omnibox) dropdown, or a list of our own?
-  Recommendation: wrap the native dropdown (take over anchor, position, width and clamp), consistent with decision
-  C of 081 (the native base is maintained upstream, our customization gives the graphic effect). A list of our own
-  (open tabs and recents) is a later spec; if S-2 shows the dropdown cannot be wrapped, come back to Tore. Note
-  that the frames do not tell whether Arc offers searches, so we do not copy a list we have not seen. S-2
-  measured that the native dropdown is clipped by the sidebar in a narrow bar: wrapping it needs the `fixed` rule
-  of 080 scoped to the panel; a `transform` is not enough. The wrap is feasible by that measure, not yet proven
-  with the keyboard.
-- [ ] **Q-2.** Field: move the native input into the panel, or a field of ours that hands the text to Vivaldi?
-  Moving the native node is the risky part (Vivaldi renders it with React; 081/Q-2 option B was not recommended
-  for the same reason). Recommendation: do not move it; keep the native input where it is, placed over the pill
-  with a `transform` and a changed width, and draw the panel around it (top row, list). If S-1 shows that fails,
-  use a field of ours that sets the text on the native input and forwards Enter. Decide after S-1.
-- [ ] **Q-3.** Keyboard and focus. Recommendation: Enter opens the highlighted suggestion, or the typed text if
-  none is highlighted; Up and Down move the highlight; Escape closes the panel and returns the focus to the page
-  (the active tab), not to the pill; Tab closes it. These are Vivaldi's own behaviors where the native field is
-  kept (Q-2), and none of them is visible in the recording.
-- [ ] **Q-4.** Selection of the whole URL on open. Recommendation: yes, always, also when the panel is opened by the
-  focus shortcut of Vivaldi, as the frames show.
-- [ ] **Q-5.** Hover icons of the resting pill (extension, link, reader). Recommendation: they belong to the
-  resting pill (078) and are drawn there on hover as today; this spec does not add or move them. The `reader` icon
-  is not built by 078: say so and keep it out of scope.
-- [ ] **Q-6.** Placement and animation cases, and the minimum width. Recommendation: reuse the cases of 081 and
-  its common animation rule, with the anchor = the pill and the panel placed over it (cases E-1 to E-9), minimum
-  width 240 px as in the frame (confirm on the lab, since the frame is one sample). Compact (076): the bar stays
-  expanded while the panel is open. Sidebar on the right: end alignment.
-- [ ] **Q-7.** The buttons of 078 while the panel is open. Recommendation: the panel covers the pill and its
-  buttons; they are not drawn above it and are not clickable through it; they return at close at the same place
-  (AC-11). A button of the top row of the panel (the info icon) opens the site settings popup of 081 as a second
-  `PopupWindow` (which closes the panel, by the one-at-a-time rule) unless Tore prefers it to do nothing.
-- [ ] **Q-8.** Does the info icon do anything in the panel? In Arc it is on the right of the top row; its action
-  is not visible in the frames. Recommendation: same as the site-controls button (081), see Q-7.
-- [ ] **Q-9.** Default and option: on by default, or off until the lab and the manual check pass?
-  Recommendation: off by default for the first release (FR-12), on once Tore has checked AC-22.
+- [x] **Q-1.** **Answered (Tore, 2026-11-30):** wrap Vivaldi's native omnibox dropdown; do not build a list of
+  our own. A list of our own (open tabs and recents) is a later spec.
+- [x] **Q-2.** **Answered (Tore, 2026-11-30):** keep Vivaldi's native field as the top row and take it out of flow
+  with `position: fixed`; reject the `transform` wrapper (it does not unclip the dropdown, S-1) and do not
+  re-parent the node. The panel is not a separate box around a hidden pill.
+- [x] **Q-3.** **Answered (Tore, 2026-11-30):** the recommendation. Enter opens the highlighted suggestion, or the
+  typed text if none is highlighted; Up and Down move the highlight; Escape closes the panel and returns the
+  focus to the page (the active tab), not to the pill; Tab closes.
+- [x] **Q-4.** **Answered (Tore, 2026-11-30):** the whole URL is selected on open, always, also when the panel is
+  opened by the focus shortcut of Vivaldi.
+- [x] **Q-5.** **Answered (Tore, 2026-11-30):** the recommendation. The hover icons belong to the resting pill
+  (078); this spec does not add or move them, and the `reader` icon stays out of scope.
+- [x] **Q-6.** **Answered (Tore, 2026-11-30):** the recommendation: the cases of 081 with the anchor = the pill,
+  the panel over it, minimum width 240 px, margin 8 px, right sidebar end-aligned, compact bar kept expanded.
+- [x] **Q-7.** **Answered (Tore, 2026-11-30):** the 078 buttons are hidden while the panel is open and return at
+  close; they are not drawn shifted over the panel and are not clickable through it.
+- [x] **Q-8.** **Answered (Tore, 2026-11-30):** the info icon opens the `SiteSettingsPopupWindow` of 081, which
+  closes the panel by the one-at-a-time rule.
+- [x] **Q-9.** **Answered (Tore, 2026-11-30):** the option is OFF by default for the first release; it is turned on
+  after Tore has checked AC-22.
 
-## Notes from the spikes of 081
+## Amendment of 2026-11-30: the measured fixed native field
 
-The host of the panel follows the decision of 081. From the spikes of 081: a host under `#app` and under
-`#browser` behave identically (measured tie), and Escape does not close extension popups in the lab (CDP,
-inferred). Neither changes this spec.
+Amendment of 2026-11-30, approved by Tore 2026-11-30 with the answers of Q-1 to Q-9. It replaces the draft
+mechanism (hide the pill, wrap the field with a `transform`, draw the panel around it) with the one measured on
+the lab, corrects the criteria that named the draft mechanism, and adds AC-23 and AC-24. No ID is renumbered.
+
+### What changes
+
+| | Draft | Approved (measured) |
+|---|---|---|
+| The field | Kept in place over the pill with a `transform` and a changed width (Q-2) | Taken out of flow with `position: fixed`; the field itself is the panel |
+| The pill | Hidden with its box kept (FR-2, S-3) | It IS the panel: the resting pill and the panel are the same element |
+| The panel | A box of ours in the host of 081 (a `div` under `#app`) | No host, no re-parenting: 081/D-1; the field's own box, placed fixed |
+| The toolbar | Not touched | Its height frozen with an inline `min-height`, reapplied on a Vivaldi rewrite (FR-13) |
+| Width | Larger of the pill and 240 px (FR-3) | Same, forced on the field and its input with `!important` |
+| The list | Native, wrapped | Native, inside the fixed field (unchanged) |
+| The option | On by default (FR-12) | Off by default until AC-22 (Q-9, FR-12) |
+| Criteria | AC-2 (pill hidden), AC-6, AC-8, AC-10, AC-15, AC-16, AC-17 | Corrected as in the table above; AC-23 and AC-24 added |
+
+### Measured on the lab
+
+Vivaldi 8.3.4191.47, macOS, window 1440x825, `origin/main` 35ae350d, payload 0.78.4, a throwaway profile,
+read-only probes. Setup: the address field moved to `.toolbar-tabbar-before`, the lists as in S-1, the bar
+dragged to 190, 243 and 360 px, the sidebar on the left.
+
+- **Rest at 243 px.** Column x 41..284 (243 wide); the field `[data-name="AddressField"]` x 47 y 134, 231 by 30;
+  its input 176 by 28; `.toolbar-tabbar-before` y 54, 116 high; the strip x 47 y 254, 231 by 45; our 078 group
+  x 228 y 138, 46 by 22.
+- **Native focus, the bug.** The field widens to 348 (x 47..395) and our group jumps to x 345..391, outside the
+  243 column; the column and the strip do not move; the field is clipped by the sidebar.
+- **Native dropdown at 243 px after typing "vivaldi".** `.OmniDropdown` is `position: absolute` inside the field,
+  rect x 37 y 134, 348 by 371; the list `.OmniDropdown-Collection` x 41 y 168, 340 by 239, 12 items; at 3 points
+  across the list `elementFromPoint` hits the dropdown 0 of 3 times (body, span and WEBVIEW are hit): it is
+  clipped.
+- **Fixed native field.** On `[data-name="AddressField"]`: `position: fixed`, `top: 20px`, `left: 20px`,
+  `overflow: visible`, `background: white`, `z-index: 99999`, and `width: 240px !important`,
+  `min-width: 0 !important`, `max-width: none !important`; on the input `width: 100% !important`,
+  `min-width: 0 !important`. Results: the focus stays in the native input, the whole URL is selected on a click,
+  typing works, `.OmniDropdown` is 240 wide with a 232-wide list and 3 of 3 hit-testable points, ArrowDown moves
+  `aria-activedescendant` `omni_option_0` to 1 and 2, Escape closes the dropdown, Enter navigates the active tab
+  to the typed URL (`https://example.com/`). The native field, its selection, typing, dropdown, keyboard and
+  Enter all survive the fixed placement.
+- **The toolbar collapse, and the placeholder that failed.** The fixed field alone collapses
+  `.toolbar-tabbar-before` from 116 to 83 and moves the strip from y 254 to y 221 (by 33): the sidebar moves.
+  Inserting a placeholder `div` in the field's slot did NOT reserve the space: Vivaldi leaves unknown toolbar
+  children at 0x0.
+- **Freezing the toolbar works.** An inline `min-height: <measured>px !important` on `.toolbar-tabbar-before`
+  written at open keeps the column, strip, bar and toolbar rects identical at 190, 243 and 360 px while the field
+  is fixed and while the native dropdown is open (strip y 254, toolbar 116 high), including focus, typing,
+  ArrowDown and Escape. Removing the inline styles on close restores everything. The 078 group moves with the
+  field inside the panel (x 210 y 24 in the 240 px panel) and returns at close.
+- **The transform wrapper is rejected.** `transform: translate(...)` on the field keeps focus, typing, ArrowDown
+  and Escape, but the native dropdown stays clipped by the sidebar (2 of 3 list points hit other elements). A
+  transform alone cannot unclip the dropdown.
+
+### Rejected options
+
+| Option | Why it is not used |
+|---|---|
+| A `transform` on the field whose box does not change (the draft of Q-2) | The dropdown stays clipped by the sidebar (2 of 3 points); measured |
+| A placeholder element in the field's slot | Vivaldi leaves unknown toolbar children at 0x0; measured |
+| Re-parenting the native field into a host under `#app` | Vivaldi renders it with React; 081/Q-2 option B is not recommended, and 081/D-1 chose in place with `position: fixed` |
+| Hiding the resting pill and drawing a separate panel | Redundant once the field itself is the panel; the panel would have to duplicate the native input, selection and dropdown |
+| A list of suggestions of our own | Q-1: the native omnibox is wrapped |
+
+### Not measured: covered by live and manual checks, not claimed
+
+The right sidebar, compact mode, a window resize while the panel is open, an outside click on the page closing
+Vivaldi's dropdown, private windows, a real keyboard (the lab delivered the keys by CDP), whether Vivaldi rewrites
+the toolbar `min-height` during a long open, and the animation. AC-16, AC-17, AC-20, AC-21 and AC-24 cover them on
+the lab; AC-22 is Tore's own check.
 
 ## References
 
-- [081 PopupWindow](../081-popup-window/spec.md): the base, `PopupPlacement`, `PopupWindows`, the cases and the
-  spikes S-1 to S-3.
+- [081 PopupWindow](../081-popup-window/spec.md): the base, `PopupPlacement`, `PopupWindows`, the cases and
+  D-1 (in place with `position: fixed`).
 - [078 Address field actions](../078-url-pill-actions/spec.md): the buttons of the pill; amendment Q-7 (branch
   `docs/078-narrow-click`) for the narrow-bar click.
 - [080 Address field popups float above the sidebar](../080-address-popups-escape-sidebar/spec.md): the rule that
@@ -293,3 +368,4 @@ inferred). Neither changes this spec.
 - [074 Toolbar waves](../074-toolbar-waves/spec.md), [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md).
 - Issue [#334](https://github.com/valsar6/VivArcDi/issues/334).
 - Tore's screen recording of Arc, 2026-11-30, viewed by Claude as 12 frames (2 per second).
+- Lab measures of the amendment: Vivaldi 8.3.4191.47, `origin/main` 35ae350d, 2026-11-30.
