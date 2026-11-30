@@ -85,7 +85,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   honors reduced motion`. Then the tokens (120 ms, 80 ms, 4 px), the state rules, the flip and right-bar
   variants of the slide (C-5, C-6, C-8), the arrow rule of the extension popup, and the reduced-motion media
   query.
-- [ ] **T9. Wiring and the lab check of D-3.** Needs T6, T7, T8. `AddressActionSet.ts` builds the two windows
+- [x] **T9. Wiring and the lab check of D-3.** Needs T6, T7, T8. `AddressActionSet.ts` builds the two windows
   with the shared `PopupWindows`, `AddressActions.ts` creates and stops it. On the lab, with Tore's
   agreement, check whether a synthetic outside press closes the extension popup (D-3) and whether the exit
   animation shows (D-4); write the result in the commit message of the task and report it. Adjust `dismiss`
@@ -96,13 +96,21 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   The ten scenarios of the design table (AC-11 is `site settings window opens under its button and clear of the tab strip`, renamed on 2026-11-30) (the amendment adds `both popup windows close by outside click and by the close button`, AC-33) in `tests/live/scenarios/`, `spec: '081'`, names verbatim, reusing
   `addressPopups.ts` (placements left, right, compact; narrow bar 360, 480 and 680 px; bottom bar; resized
   window; a long list that scrolls). They fail before T6 and T7 and pass after T9. AC-33 clicks outside (on the tab strip and over the page webview, risk R-3) and presses the close button.
-- [ ] **T12. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor
+- [x] **T12. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor
   bump on `features/popup-window` in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`;
   check with `npm run release -- check --base origin/main --branch features/popup-window`; `docs/architecture.md`
   only if it lists the module's classes; Status of the spec to `Implemented` and the README row when T14 is
   done.
 - [ ] **T13. Lab run.** Lead with Tore's agreement: `npm run live` in groups with a fresh Vivaldi, the ten scenarios of 081 and those of 080 as regression; record the result in this file as 080's T7 did, and name
   any failure that also happens on `main`.
+  Partial (not ticked). Vivaldi 8.3.4191.47, lab runs of 2026-11-30, `--only` groups, fixture extension.
+  On eae98320 and 3aa174ef the popup-window, extension-follow, sidebar-still (right), scroll-follow and
+  resize scenarios passed. Still red: the two page-click scenarios (the lab's CDP click on the page sends no
+  `blur` while the extension popup is open; real Vivaldi to be measured by Tore), the bottom placement of
+  `popup window is placed for the right, compact and bottom bars` (the `siteInfoPopup` selector misses the
+  popup with the bar at the bottom), and the two failures that also happen on `main`: #343 and the
+  755/754 px rounding. e4c7a1d7 (waits for the 5 s give-up and the permanent `narrow` bottom bar) was not re-run.
+  The full battery was not run locally, by Tore's choice: the pipeline and the PR check it.
 - [ ] **T14. Manual check (AC-20).** Lead only. The Italian checklist under
   `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`: AC-20, the site-controls and the extension buttons
   with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing by a
@@ -114,7 +122,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   close the window, `aria-label` present, a sibling overlay and not a child of the native node, removed on
   close). The base class creates it in `open()` and removes it in `release()`; it sits at the top right corner
   of the placed popup and uses the animation rule of T8.
-- [ ] **T16. Timeout and notice for an extension without a popup (AC-9, AC-35).** Needs T5, T7 and T9 (the
+- [x] **T16. Timeout and notice for an extension without a popup (AC-9, AC-35).** Needs T5, T7 and T9 (the
   wiring that gives the windows their dependencies). Files `PopupWindow.ts`, `ExtensionSettingsPopupWindow.ts`,
   `AddressActionSet.ts` and their tests. Test first, verbatim: `popup window closes and notifies when no popup
   appears within 5 seconds` in `PopupWindow.test.ts` (fake `wait`, fake notice board; also the case where the
@@ -123,26 +131,26 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   getter (extension: `This extension has no popup`; site: `null`), the optional `notices` and `wait`
   dependencies, and `context.notices` passed from `AddressActions`; the notice is `show(text, 'neutral')`.
   Runs alone, after T9 (it edits `PopupWindow.ts` and `AddressActionSet.ts`).
-- [ ] **T17. Close button in `#browser` (AC-38, AC-39).** Needs T15. Files `PopupCloseButton.ts`,
+- [x] **T17. Close button in `#browser` (AC-38, AC-39).** Needs T15. Files `PopupCloseButton.ts`,
   `PopupWindow.ts` (passes `#browser` as the parent), `address-actions.scss`, `tests/styles/AddressActions.test.ts`,
   the tests of `PopupCloseButton` and the scenario `popup-window-keeps-the-sidebar-still.live.ts`. Test first,
   verbatim: `popup close button style rule matches where the button is inserted` (the rule
   `#browser[data-vivarcdi-active] [data-vivarcdi-popup-close]` matches the parent used, with `position: fixed`).
   Then the parent, and the scenario extended with the width of `#app` and of the webview before and while open
   (AC-39, red first on the body parent). Runs alone, before T19 (both edit `PopupWindow.ts`).
-- [ ] **T18. Release on a detached node and the corrected scenario (AC-28, AC-40, AC-21).** Needs T4. Files
+- [x] **T18. Release on a detached node and the corrected scenario (AC-28, AC-40, AC-21).** Needs T4. Files
   `ExtensionPopupTransform.ts`, its test and `tests/live/scenarios/extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts`.
   Test first, verbatim: `extension popup transform releases a detached node and reopens clean`; the AC-28 test
   `extension popup transform without a node does nothing and throws nothing` keeps its name and covers null and
   `place` on a detached node. Then `release()` without the `isConnected` guard. The scenario: resize to 900 by 780,
   `transform` compared with the value at the start, a check that the reopen starts clean. Parallel with T17
   (disjoint files).
-- [ ] **T19. Follow a scroll of any container (AC-41, AC-42).** Needs T5 and T17 (same `PopupWindow.ts`). Files
+- [x] **T19. Follow a scroll of any container (AC-41, AC-42).** Needs T5 and T17 (same `PopupWindow.ts`). Files
   `PopupWindow.ts`, `PopupWindow.test.ts` and `tests/live/scenarios/popup-follows-its-button-while-the-list-scrolls.live.ts`.
   Test first, verbatim: `popup window places again when any container scrolls` (a `scroll` event gives one new
   placement per frame; capture and passive; gone after close). Then the listener in `open()` and its removal in
   `release()`. The scenario changes `spec: '080'` to `spec: '081'`. Runs alone, after T17.
-- [ ] **T20. Close when the page takes the focus (AC-43, AC-44, AC-45; FR-13).** Needs T19 (same `PopupWindow.ts`;
+- [x] **T20. Close when the page takes the focus (AC-43, AC-44, AC-45; FR-13).** Needs T19 (same `PopupWindow.ts`;
   T19 is on the branch, start from its commit). Files `PopupWindow.ts` and `PopupWindow.test.ts`; the two scenarios
   of AC-33 and AC-14 are not renamed and change only if the lab shows the page click does not close (they already
   click the page with `Driver.click`, CDP `Input.dispatchMouseEvent`). Test first, verbatim: `popup window closes
