@@ -102,3 +102,30 @@ test('address buttons are labelled and keyboard reachable', () => {
   assert.deepEqual(actions.map((candidate) => (candidate as { runs?: number }).runs), [1, 1]);
   bar.stop();
 });
+
+test('address buttons do not take focus on a mouse press', () => {
+  const { bar, box } = started();
+  const buttons = buttonsOf(box());
+  assert.equal(buttons.length, 2);
+  buttons.forEach((button) => {
+    let prevented = 0;
+    button.dispatch('mousedown', { cancelable: true, preventDefault: (): void => void (prevented += 1) });
+    assert.equal(prevented, 1);
+  });
+  bar.stop();
+});
+
+test('address buttons still run their action after a mouse press and from the keyboard', () => {
+  const { bar, box, actions } = started();
+  const runs = (): unknown[] => actions.map((candidate) => (candidate as { runs?: number }).runs);
+  const [first, second] = buttonsOf(box());
+  assert.ok(first);
+  assert.ok(second);
+  first.dispatch('mousedown', { cancelable: true });
+  first.dispatch('mouseup');
+  first.dispatch('click');
+  assert.deepEqual(runs(), [1, 0]);
+  second.dispatch('click');
+  assert.deepEqual(runs(), [1, 1]);
+  bar.stop();
+});
