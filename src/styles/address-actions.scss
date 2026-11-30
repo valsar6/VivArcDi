@@ -92,6 +92,10 @@
   display: none;
 }
 
+#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-extension} {
+  display: none;
+}
+
 #{$root} #{$popup-window} {
   --vivarcdi-popup-from: translateY(-#{$popup-slide});
 

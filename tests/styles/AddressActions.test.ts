@@ -10,6 +10,7 @@ const NATIVE_ICON = '.SiteInfoButton';
 const NARROW = '#tabs-tabbar-container.narrow';
 const EXTENSION_POPUP = '[data-vivarcdi-popup=extension]';
 const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
+const EXTENSION_SHORTCUT = '[data-vivarcdi-address-action=extensionShortcut]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
@@ -40,7 +41,10 @@ test('address actions collapse the native icon and keep its popup visible', () =
   assert.ok(popup, 'the popup has a rule');
   assert.match(popup.body, /visibility: visible/);
   rules()
-    .filter(({ selector }) => !selector.endsWith(COPY_LINK) && !selector.includes(EXTENSION_POPUP))
+    .filter(
+      ({ selector }) =>
+        !selector.endsWith(COPY_LINK) && !selector.endsWith(EXTENSION_SHORTCUT) && !selector.includes(EXTENSION_POPUP),
+    )
     .forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
 });
 
@@ -89,6 +93,9 @@ test('narrow address field shows only the site controls button inside the field'
   const copy = narrow.find(({ selector }) => selector.endsWith(COPY_LINK));
   assert.ok(copy, 'the copy-link button has a narrow rule');
   assert.match(copy.body, /display: none/);
+  const extension = narrow.find(({ selector }) => selector.endsWith(EXTENSION_SHORTCUT));
+  assert.ok(extension, 'the extension-shortcut button has a narrow rule');
+  assert.match(extension.body, /display: none/);
   assert.equal(narrow.some(({ selector }) => selector.includes('siteControls')), false);
   const group = narrow.find(({ selector }) => selector.endsWith('[data-vivarcdi-address-actions]'));
   assert.ok(group, 'the button group has a narrow rule');

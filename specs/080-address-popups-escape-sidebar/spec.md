@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29 |
+| Approved | Tore, 2026-11-29 (all four recommendations, with the notes of Q-1 to Q-4). Amended 2026-11-29: Q-7 (two compact-mode defects fixed here). Amendment of 2026-11-29 (Q-9), approved by Tore 2026-11-29. Amendment of 2026-11-30 (Q-15), waiting for approval |
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 
@@ -57,6 +57,12 @@ visible` on both axes, which stops it being a scroll container while the popup i
 overflow of the sidebar ancestors while a popup is open, "step 2") is replaced by a small script, see
 [Amendment Q-9](#amendment-q-9-the-popup-is-fixed-and-the-scroll-container-is-left-alone). The text that
 follows describes what was measured before it; where it speaks of the release, read it as superseded.
+
+**Amendment of 2026-11-30 (Q-15), waiting for approval.** The narrow bar hides the extension shortcut as
+well as the copy link, so only the site-controls button stays. The rule of Q-7 hid the copy link only and
+078 part C added the extension shortcut afterwards, so with a usable extension the 30 px field held a
+46 px group again (issue [#343](https://github.com/valsar6/VivArcDi/issues/343)); see
+[Amendment Q-15](#amendment-q-15-the-narrow-bar-hides-the-extension-shortcut-too).
 
 Two defects found by the compact-mode check (T7) are fixed inside this spec (Q-7): "we do not release a
 broken element".
@@ -119,8 +125,9 @@ popup open nothing changes: the tab list keeps its scrolling. In a horizontal ba
   extensions or of downloads.
 - **FR-7.** WHILE the tab bar is narrow (`$narrow-tab-bar`, left, right or compact), THE address field
   SHALL show only the site-controls button, centred in the field box, and SHALL NOT show the copy-link
-  button. The rules are scoped by the `$narrow-tab-bar` token in `src/styles/address-actions.scss`. Copy
-  link is lost in narrow bars: a trade-off decided by Tore (Q-7).
+  button or the extension-shortcut button. The rules are scoped by the `$narrow-tab-bar` token in
+  `src/styles/address-actions.scss`. Copy link and the extension shortcut are lost in narrow bars: a
+  trade-off decided by Tore (Q-7, Q-15).
 - **FR-8.** WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, through one rule in
   `src/styles/column-scroll.scss` that beats Vivaldi's `overflow: clip`. The rule no longer carries
   `:not(:has(popup))` (Q-9): there is no release for it to yield to.
@@ -164,7 +171,7 @@ popup open nothing changes: the tab list keeps its scrolling. In a horizontal ba
 | AC-8 | WHEN a popup opens and WHEN it closes, THE `scrollTop` of the tab list and the scrollbar width of `#tabs-container` SHALL be those before it opened (a regression check: opening a popup never moves the scroll), on the left, on the right and in compact. | live: `tab list keeps its scroll after a popup closes` |
 | AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. In compact, hovering the bar and clicking the site-controls button SHALL open the popup, and the tab list SHALL scroll. WITH a popup open, a click on the web page SHALL close it as Vivaldi does today; this is not promised (see Q-9, unverified) and the checklist records what Tore sees. | manual |
 | AC-10 | `Removed by Q-9`: there is no release, so no scroll keeper is built or planned. | none |
-| AC-11 | WHILE the tab bar is narrow, THE address field SHALL show only the site-controls button, inside the field box and reachable by a real click, and SHALL NOT show the copy-link button. | auto: `narrow address field shows only the site controls button inside the field`; auto: `address actions narrow rules start from the narrow tab bar`; live: `site controls button is reachable in the narrow bar` (in compact: `elementFromPoint` at its centre is the button, its rect lies inside the field rect, the copy-link button has no box) |
+| AC-11 | WHILE the tab bar is narrow, THE address field SHALL show only the site-controls button, inside the field box and reachable by a real click, and SHALL NOT show the copy-link button or the extension-shortcut button. | auto: `narrow address field shows only the site controls button inside the field`; auto: `address actions narrow rules start from the narrow tab bar`; live: `site controls button is reachable in the narrow bar` (in compact: `elementFromPoint` at its centre is the button, its rect lies inside the field rect, neither the copy-link nor the extension-shortcut button has a box) |
 | AC-12 | WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, with a popup open or not, through one rule that does not mention the popup. | auto: `column scroll beats the hover expand clip with no popup open`; auto: `column scroll hover rule does not mention the popup`; live: `tab list scrolls in the compact bar` (runs `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact too) |
 | AC-13 | WHILE a popup is open, THE `FloatingPopup` component SHALL set it to `position: fixed` with `top`, `left` and `width` equal to its native rect, and SHALL clear its `margin-left`. | auto: `floating popup pins the popup with the coordinates of its native rect` |
 | AC-14 | THE component SHALL set `scrollLeft` of the column to 0 before it measures, and SHALL measure the offset between popup and wrapper once, never from a popup it already moved. | auto: `floating popup measures the offset once with the column at scrollLeft zero` |
@@ -263,6 +270,52 @@ by `AddressActions`. WHILE an address popup is open (new selector key `addressPo
 `position: fixed` with `top`, `left` and `width` (custom properties on the popup, read by one SCSS rule) from
 the native rect, and keeps it aligned with its button wrapper. Design risks and their answers are in the
 design's edge-case table. Not promised: that a click on the web page closes the popup (unverified, AC-9).
+
+## Amendment Q-15: the narrow bar hides the extension shortcut too
+
+Amendment of 2026-11-30 (Q-15), waiting for approval. The source is issue
+[#343](https://github.com/valsar6/VivArcDi/issues/343): the live scenario `site controls button is
+reachable in the narrow bar` failed on `main` with the button 8 px outside the field.
+
+### What changes
+
+| | Before | After (Q-15) |
+|---|---|---|
+| Buttons in the narrow bar | copy link hidden, extension shortcut visible | copy link and extension shortcut hidden |
+| AC-11 first auto check | proves the copy-link rule | proves the copy-link rule and the extension-shortcut rule |
+| AC-11 live check | the copy-link button has no box | neither the copy-link nor the extension-shortcut button has a box |
+
+FR-7 and AC-11 already said "only the site-controls button". 078 part C added the extension shortcut
+after the rule of Q-7 and nothing hid it in the narrow bar. This amendment names it, so the rule and its
+checks cannot drift again.
+
+### Measured on the lab
+
+Vivaldi 8.3.4191.47, VivArcDi 0.78.3 (`main` 3613451), 2026-11-30, fixture extension loaded, window
+1920x1048. A temporary read-only scenario measured the bar, the field and the wrappers:
+
+| State | Bar class | Bar width | Field | Group contents | Buttons |
+|---|---|---|---|---|---|
+| left, start | `left wide horizontal-pinned-tabs` | 360 | 348 | 70 | extension x321, copy x345, site x369 |
+| left, 243 px | `left horizontal-pinned-tabs` | 243 | 231 | 70 | extension x204, copy x228, site x252 |
+| left, 330 px | `left horizontal-pinned-tabs` | 330 | 318 | 70 | extension x291, copy x315, site x339 |
+| compact | `left tabs-hover-expand tabs-hover-collapsed narrow horizontal-pinned-tabs` | 42 | 30 | 46 | extension x39..61, copy `display: none`, site x63..85 |
+
+In the compact `.narrow` bar the group held the extension shortcut and the site-controls button, 22 px
+each with the 2 px gap, so it was 46 px inside the 30 px field. Centred, it overflowed 8 px on each side:
+the site-controls button at x 63..85 against the field x 47..77, the message of issue #343. Without a
+usable extension the group holds only the site-controls button (x 51..73, inside the field), which is why
+the T20 run of spec 080 was green.
+
+The 243 px and 330 px bars of 078 AC-24 do not carry the `narrow` class, so the rule of Q-15 does not
+change `address buttons open their popup with a narrow bar`.
+
+### The mechanism
+
+One more rule in `src/styles/address-actions.scss`, scoped by `$narrow-tab-bar` and starting from
+`#{$root}`: the extension shortcut (`$address-extension`) gets `display: none`, as the copy link already
+does. It is our own element, so the 078 ban on `display: none` (native button) does not apply. The style
+test of AC-11 checks both rules, and the live scenario checks both boxes.
 
 ## Design options
 

@@ -221,7 +221,7 @@ A popup that follows its button out of the column stays in the window (Q-14).
   nothing in the default state.
 - Logging: none in the normal path. A missing wrapper or container is silent (FR-11).
 
-## Step 4: the narrow bar shows only the site-controls button (FR-7, AC-11; Q-7)
+## Step 4: the narrow bar shows only the site-controls button (FR-7, AC-11; Q-7, Q-15)
 
 Cascade evidence (Vivaldi 8.3.4191.47, common.css): `.tabs-left #tabs-tabbar-container.narrow
 .toolbar-tabbar-before .UrlBar-AddressField { min-width: 30px; flex: 0 0 30px }` with `overflow: hidden`.
@@ -242,6 +242,15 @@ Fix F1, in `src/styles/address-actions.scss`, all rules scoped by `$narrow-tab-b
 
 Copy link is lost in narrow bars: trade-off decided by Tore (Q-7). The rules are inside the same compile
 as the rest of the file, so `address actions rules all start from the root` still holds.
+
+Q-15 (issue #343) adds the second button to the same fix: 078 part C draws the extension shortcut after
+Q-7, so with a usable extension the narrow group held extension 22 px + gap 2 px + site controls 22 px =
+46 px and overflowed the 30 px field again. Measured on 0.78.3 (`main` 3613451, Vivaldi 8.3.4191.47,
+fixture extension): compact bar 42 px, field x 47..77, extension x 39..61, site controls x 63..85. The
+extension shortcut (`$address-extension`, a new token) gets `display: none` under `$narrow-tab-bar`, as
+the copy link does, leaving the site-controls button at x 51..73 inside the field. The 243 px and 330 px
+bars of 078 AC-24 do not carry the `narrow` class (measured: `left horizontal-pinned-tabs`), so they keep
+all three buttons.
 
 AC-4 now holds in compact by a real click on our button. The helper `openSiteInfo` loses the fallback that
 sent the pointer sequence to the native button when our button was not hit: it was a symptom of this
@@ -407,8 +416,8 @@ What each asserts:
   `left` and `width` reading `var(--vivarcdi-popup-top)`, `-left` and `-width`; no other rule mentions the
   floating attribute; `address actions rules all start from the root` still holds.
 - **AC-11, first test.** In the compiled `address-actions.scss`, a rule whose selector contains
-  `#tabs-tabbar-container.narrow` hides the copy-link button (`display: none`) and positions the group
-  inside the field (centred); no narrow rule hides the site-controls button.
+  `#tabs-tabbar-container.narrow` hides the copy-link button and the extension shortcut (`display: none`)
+  and positions the group inside the field (centred); no narrow rule hides the site-controls button.
 - **AC-11, second test.** Every rule whose selector mentions `.narrow` starts with the root and contains
   `$narrow-tab-bar` as written (`#tabs-tabbar-container.narrow`).
 - **AC-12, first test.** A fixture string holds Vivaldi's selector `#browser #tabs-tabbar-container.left.tabs-hover-expand > #tabs-container:not(:has(:is(.button-popup,.menu,.OmniDropdown,.UrlBar-AddressField:focus-within,.UrlBar-SearchField:focus-within)))`;
