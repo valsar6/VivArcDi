@@ -19,6 +19,7 @@ pill press, or focus shortcut
        -> AddressEditPopupWindow.open(field)            PopupWindow template of 081
             windows.claim(this)                         one window at a time (081)
             reveal(field):
+              capture the resting field rect, toolbar rect and toolbar height BEFORE focus
               input.focus(); input.select()             AC-5
               AddressEditInfoButton in the field        AC-6, Q-8
               keydown and click listeners               AC-8, AC-10
@@ -59,9 +60,16 @@ export interface AddressFieldElements {
   toolbar: HTMLElement;        // .toolbar-tabbar-before or .toolbar-tabbar-after
 }
 
+export interface AddressFieldResting {
+  field: { left: number; top: number; width: number; height: number };
+  toolbar: { left: number; top: number };
+  toolbarHeight: number;
+}
+
 export interface AddressFieldPanelDependencies {
   document: Document;
   elements: () => AddressFieldElements | null;   // measured once, at construction
+  resting: AddressFieldResting;                  // captured by the window before focus (measured)
   side: () => Side;                              // 'end' when the sidebar is on the right (081)
   timing?: FrameTiming;
   watchAttributes?: SubtreeWatcher;              // on the toolbar; default watchSubtree(['style'])
@@ -82,14 +90,16 @@ Rules:
 
 - The constructor reads `elements()`. A `null` result, or a missing field, input or toolbar, throws before anything
   is written: the window logs and falls back to the native field (AC-12).
-- It records, before any write, the resting rect of the field, its offset from the toolbar
-  (`dx = fieldRect.left - toolbarRect.left`, `dy = fieldRect.top - toolbarRect.top`) and the height of the
-  toolbar. The anchor of every later placement is the **live toolbar rect plus that offset**: the toolbar stays
-  in flow (its height frozen), so the pill rect follows the sidebar when the window is resized or the bar moves
-  (E-8), without reading the field, which is fixed (S-1).
+- It takes the resting geometry from `dependencies.resting`, which the window captures **before** it focuses the
+  input: focus widens the native field synchronously (measured: 231 → 348 px in the same task), so a rect read
+  after `input.focus()` would be the widened one. It records the field's offset from the toolbar
+  (`dx = resting.field.left - resting.toolbar.left`, `dy = resting.field.top - resting.toolbar.top`) and the
+  resting toolbar height. The anchor of every later placement is the **live toolbar rect plus that offset**: the
+  toolbar stays in flow (its height frozen), so the pill rect follows the sidebar when the window is resized or
+  the bar moves (E-8), without reading the field, which is fixed (S-1).
 - `place()` asks `PopupPlacement.compute` with `align: 'over'` (below), `anchor` = that rect, `size` = the resting
   field size, `window` = `document.documentElement.clientWidth/clientHeight`, `side`, `margin: 8`, and the width
-  `Math.min(Math.max(anchorWidth, MIN_PANEL_WIDTH), clientWidth - 2 * margin)`.
+  `Math.min(Math.max(resting.field.width, MIN_PANEL_WIDTH), clientWidth - 2 * margin)`.
 - It writes on the field, with `setProperty(name, value, 'important')` where the measurement needed it:
   `position: fixed`, `top`, `left`, `width` (!important), `min-width: 0` (!important), `max-width: none`
   (!important), `overflow: visible`, `z-index: 99999`, and `PANEL_ROOM_PROPERTY` = `clientHeight - top - 8` px
@@ -191,15 +201,18 @@ export class AddressEditPopupWindow extends PopupWindow {
   AC-14).
 - `closeControl` is `false`: the window creates no `PopupCloseButton` (081/FR-12 is about the popups of the
   buttons; Arc's panel closes by press, Escape, Tab, choice and submit).
-- `reveal(anchor)`: reads the input; when it is missing it throws (failure fallback, AC-12). It focuses the input
-  and selects the whole URL (`input.focus(); input.select()`), records `anchor` as the field, creates the
-  `AddressEditInfoButton` with `open = () => parts.site?.open(anchor)`, and adds the two own listeners of the
-  window: a capture `keydown` on the document and a `click` on the field. Focus is given before the field is
-  fixed, but `#sync()` and the placement run in the same task, so nothing is painted widened (S-1).
+- `reveal(anchor)`: reads the input; when it is missing it throws (failure fallback, AC-12). **Before focusing**,
+  it captures the resting geometry (the field rect, the toolbar rect and the toolbar height) as
+  `AddressFieldResting`, because focus widens the field synchronously. Then it focuses the input and selects the
+  whole URL (`input.focus(); input.select()`), records `anchor` as the field, creates the `AddressEditInfoButton`
+  with `open = () => parts.site?.open(anchor)`, and adds the two own listeners of the window: a capture `keydown`
+  on the document and a `click` on the field. `#sync()` and the placement run in the same task, so nothing is
+  painted widened (S-1).
 - `find()`: `parts.field()`, when it is connected; otherwise `null` (nothing to engage, the native field is
   Vivaldi's).
 - `createPlacer(node)`: `new AddressFieldPanel({ document, elements: () => ... node, input, toolbar(node) ...,
-  side, timing, watchAttributes })`. The parts are read once; the placer validates them (AC-12).
+  resting, side, timing, watchAttributes })`, where `resting` is the geometry captured in `reveal()`. The parts
+  are read once; the placer validates them (AC-12).
 - `dismiss()`: `if (document.activeElement === input) input.blur();` so the resting field does not stay in
   `focus-within` and widened (FR-7). No synthetic native press: there is no native popup to dismiss.
 - `releaseContent()`: removes the keydown and click listeners (only while open) and stops the info button. It runs
