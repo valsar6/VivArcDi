@@ -3,7 +3,7 @@ class AddressButton {
   #element;
   #action;
   /**
-   * One `button` of the group: labelled, reachable by keyboard, running its action on a click.
+   * One `button` of the group: labelled, reachable by keyboard, running its action on a click and never taking focus from a mouse press.
    *
    * @param document The document of Vivaldi's browser window.
    * @param action What the button says, shows and does.
@@ -17,6 +17,7 @@ class AddressButton {
     this.#element.setAttribute(ACTION_ATTRIBUTE, action.id);
     Object.entries(action.attributes ?? {}).forEach(([name, value]) => this.#element.setAttribute(name, value));
     this.#element.innerHTML = action.icon;
+    this.#element.addEventListener("mousedown", (event) => event.preventDefault());
     this.#element.addEventListener("click", () => void action.run());
   }
   /**
