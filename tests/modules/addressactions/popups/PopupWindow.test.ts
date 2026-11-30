@@ -10,8 +10,8 @@ import {
 } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
 import { ExtensionSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/ExtensionSettingsPopupWindow.js';
 import { SiteSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteSettingsPopupWindow.js';
-import { PLACED_PROPERTY, PopupElement, PopupScene } from './fakes.js';
-import type { FakeWindow } from './fakes.js';
+import { ManualTimers } from '../../copyurl/fakes.js';
+import { FakeWindow, PLACED_PROPERTY, PopupElement, PopupScene } from './fakes.js';
 
 function opened(kind: 'site' | 'extension' = 'site'): { scene: PopupScene; window: FakeWindow; node: PopupElement } {
   const scene = new PopupScene();
@@ -215,4 +215,65 @@ test('popup window marks a popup taller than the window', () => {
   assert.equal(node.hasAttribute(POPUP_TALL_ATTRIBUTE), true);
   window.close();
   assert.equal(node.hasAttribute(POPUP_TALL_ATTRIBUTE), false);
+});
+
+function focusable(kind: 'site' | 'extension'): { scene: PopupScene; window: FakeWindow; node: PopupElement; timers: ManualTimers } {
+  const scene = new PopupScene();
+  const timers = new ManualTimers();
+  const window = new FakeWindow({ ...scene.dependencies(), timers }, scene, kind);
+  window.open(scene.anchorHandle());
+  const node = scene.show();
+  return { scene, window, node, timers };
+}
+
+function focus(scene: PopupScene, element: PopupElement | null): void {
+  Object.assign(scene.document, { activeElement: element });
+}
+
+test('popup window closes when the page takes the focus', () => {
+  for (const kind of ['site', 'extension'] as const) {
+    const { scene, window, timers } = focusable(kind);
+    assert.equal(scene.document.defaultView.count('blur'), 1);
+    focus(scene, new PopupElement('WEBVIEW'));
+    scene.document.defaultView.fire('blur');
+    assert.equal(window.isOpen(), true);
+    assert.deepEqual([...timers.pending.values()].map((timer) => timer.delayMs), [0]);
+    timers.fire();
+    assert.equal(window.isOpen(), false);
+    assert.equal(window.dismissed, 1);
+    assert.equal(scene.document.defaultView.count('blur'), 0);
+    assert.equal(timers.pending.size, 0);
+    assert.equal(scene.listeners(), 0);
+
+    const early = focusable(kind);
+    focus(early.scene, new PopupElement('WEBVIEW'));
+    early.scene.document.defaultView.fire('blur');
+    early.window.close();
+    assert.equal(early.timers.pending.size, 0);
+    assert.equal(early.scene.document.defaultView.count('blur'), 0);
+    early.scene.document.defaultView.fire('blur');
+    assert.equal(early.timers.pending.size, 0);
+    assert.equal(early.window.dismissed, 1);
+  }
+});
+
+test('popup window stays open on a blur that does not give the focus to the page', () => {
+  for (const kind of ['site', 'extension'] as const) {
+    const { scene, window, node, timers } = focusable(kind);
+    const inner = new PopupElement('WEBVIEW');
+    node.append(inner);
+    const anchored = new PopupElement('WEBVIEW');
+    scene.anchor.append(anchored);
+    const targets = [node, inner, anchored, scene.anchor, new PopupElement('BUTTON'), new PopupElement('BODY'), null];
+    targets.forEach((target) => {
+      focus(scene, target);
+      scene.document.defaultView.fire('blur');
+      timers.fire();
+      assert.equal(window.isOpen(), true);
+    });
+    assert.equal(window.dismissed, 0);
+    assert.equal(timers.pending.size, 0);
+    window.close();
+    assert.equal(scene.document.defaultView.count('blur'), 0);
+  }
 });

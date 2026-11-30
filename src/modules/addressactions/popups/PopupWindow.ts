@@ -3,6 +3,7 @@ import { FrameTask } from '../../../core/support/FrameTask.js';
 import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
 import { PopupCloseButton } from './PopupCloseButton.js';
 import { PopupGiveUp } from './PopupGiveUp.js';
+import { PopupPageFocus } from './PopupPageFocus.js';
 import { observeWithResizeObserver } from './PopupWindowParts.js';
 import type { Engaged, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 
@@ -106,9 +107,16 @@ export abstract class PopupWindow {
     windows.claim(this);
     this.#anchor = anchor;
     this.#closeButton = new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE);
+    const pageFocus = new PopupPageFocus(
+      document,
+      (element) => this.#owns(element),
+      () => this.#guard(() => this.close()),
+      this.dependencies.timers,
+    );
     document.addEventListener('pointerdown', this.#onPress, true);
     this.#stops.push(
       () => document.removeEventListener('pointerdown', this.#onPress, true),
+      pageFocus.start(),
       watch(root, () => this.#guard(() => this.#sync())),
     );
     if (this.missingNotice !== null) {
@@ -198,6 +206,10 @@ export abstract class PopupWindow {
       this.close();
     }
   };
+
+  #owns(element: Element): boolean {
+    return this.#anchor?.contains(element) === true || this.#engaged?.node.contains(element) === true;
+  }
 
   #guard(run: () => void): void {
     try {
