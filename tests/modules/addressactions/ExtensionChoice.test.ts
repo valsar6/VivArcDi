@@ -22,10 +22,10 @@ test('extension shortcut shows the first visible extension', async () => {
   const { ExtensionShortcutAction } = await loadSource<ExtensionShortcutSource>('modules/addressactions/ExtensionShortcutAction');
   const extensions = new FakeExtensions(list);
   const logger = new Logger('test', new SilentSink());
-  const shown = new ExtensionShortcutAction(first, extensions, () => null, async () => 1, logger);
+  const shown = new ExtensionShortcutAction(first, extensions, () => null, async () => 1, logger, { toggle: (): void => undefined });
   assert.equal(shown.label, 'First tip');
   assert.ok(shown.icon.includes('chrome://extension-icon/first/16/0'));
   assert.ok(shown.icon.includes('chrome://extension-icon/first/32/0'));
-  const plain = new ExtensionShortcutAction(second, extensions, () => null, async () => 1, logger);
+  const plain = new ExtensionShortcutAction(second, extensions, () => null, async () => 1, logger, { toggle: (): void => undefined });
   assert.equal(plain.label, 'Extension second');
 });

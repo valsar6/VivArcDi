@@ -146,6 +146,7 @@ export interface ExtensionShortcutSource {
     find: (id: string) => HTMLElement | null,
     windowId: () => Promise<number>,
     logger: Logger,
+    window: { toggle(anchor: HTMLElement): void },
   ) => AddressAction;
 }
 

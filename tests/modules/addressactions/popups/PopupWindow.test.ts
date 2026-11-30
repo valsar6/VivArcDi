@@ -8,6 +8,7 @@ import {
   POPUP_TALL_ATTRIBUTE,
   PopupWindow,
 } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
+import { ExtensionSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/ExtensionSettingsPopupWindow.js';
 import { SiteSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteSettingsPopupWindow.js';
 import { PLACED_PROPERTY, PopupElement, PopupScene } from './fakes.js';
 import type { FakeWindow } from './fakes.js';
@@ -23,11 +24,14 @@ function opened(kind: 'site' | 'extension' = 'site'): { scene: PopupScene; windo
 test('popup window is abstract and both concrete windows extend it', () => {
   const scene = new PopupScene();
   assert.ok(scene.window() instanceof PopupWindow);
-  assert.ok(Object.create(SiteSettingsPopupWindow.prototype) instanceof PopupWindow);
+  const concrete = [SiteSettingsPopupWindow, ExtensionSettingsPopupWindow];
   const members = ['reveal', 'find', 'createPlacer', 'dismiss'];
   members.forEach((name) => assert.equal(Object.hasOwn(PopupWindow.prototype, name), false));
-  members.forEach((name) => assert.equal(typeof Reflect.get(SiteSettingsPopupWindow.prototype, name), 'function'));
-  assert.equal(typeof Object.getOwnPropertyDescriptor(SiteSettingsPopupWindow.prototype, 'kind')?.get, 'function');
+  concrete.forEach((type) => {
+    assert.ok(Object.create(type.prototype) instanceof PopupWindow);
+    members.forEach((name) => assert.equal(typeof Reflect.get(type.prototype, name), 'function'));
+    assert.equal(typeof Object.getOwnPropertyDescriptor(type.prototype, 'kind')?.get, 'function');
+  });
 });
 
 test('popup window places again on resize in one frame', () => {
