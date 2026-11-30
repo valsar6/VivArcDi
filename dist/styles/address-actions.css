@@ -48,8 +48,37 @@
   flex: none;
   width: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   margin: 0;
   padding: 0;
-  opacity: 0;
+  visibility: hidden;
+}
+
+#browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton .button-popup {
+  visibility: visible;
+}
+
+#browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup[data-vivarcdi-floating] {
+  position: fixed;
+  top: var(--vivarcdi-popup-top);
+  left: var(--vivarcdi-popup-left);
+  right: auto;
+  inset-block-end: auto;
+  width: var(--vivarcdi-popup-width);
+  margin-left: 0;
+}
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow .UrlBar-AddressField {
+  position: relative;
+}
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow .UrlBar-AddressField [data-vivarcdi-address-actions] {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  margin: auto;
+}
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow .UrlBar-AddressField [data-vivarcdi-address-action=copyLink] {
+  display: none;
 }

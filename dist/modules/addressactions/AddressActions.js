@@ -6,11 +6,13 @@ import { AddressActionSet } from "./AddressActionSet.js";
 import { AddressActionBar } from "./AddressActionBar.js";
 import { ADDRESS_ACTIONS_OPTIONS } from "./AddressActionsOptions.js";
 import { AddressState } from "./AddressState.js";
+import { FloatingPopup } from "./FloatingPopup.js";
 class AddressActions extends Module {
   static id = "address-actions";
   static privateWindows = "allowed";
   static options = ADDRESS_ACTIONS_OPTIONS;
   #bar = null;
+  #floating = null;
   #state = null;
   #toast = null;
   #task = null;
@@ -49,6 +51,13 @@ class AddressActions extends Module {
     this.#unwatchTabs = this.#followTabs(tabs, set);
     this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
     bar.start();
+    this.#floating = new FloatingPopup({
+      document,
+      root,
+      popup: selectors.get("addressPopup"),
+      container: () => document.querySelector(selectors.get("tabsContainer"))
+    });
+    this.#floating.start();
     await this.#state.start();
   }
   /**
@@ -59,6 +68,7 @@ class AddressActions extends Module {
     this.#unwatchTabs?.();
     this.#task?.cancel();
     this.#state?.stop();
+    this.#floating?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
     this.#unwatch = null;
@@ -66,6 +76,7 @@ class AddressActions extends Module {
     this.#task = null;
     this.#state = null;
     this.#bar = null;
+    this.#floating = null;
     this.#toast = null;
   }
   #followTabs(tabs, set) {

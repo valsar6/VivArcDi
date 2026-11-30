@@ -27,3 +27,7 @@
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll][data-vivarcdi-scrolling]::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--vivarcdi-ink) 35%, transparent);
 }
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.tabs-hover-expand:is(.left, .right) > #tabs-container[data-vivarcdi-column-scroll][data-vivarcdi-column-scroll] {
+  overflow: hidden auto;
+}
