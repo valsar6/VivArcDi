@@ -30,7 +30,6 @@ export const POSITION_PREF = 'vivaldi.tabs.bar.position';
 
 const CLOSE_BUTTON = 'button[data-vivarcdi-popup-close]';
 const OURS = '[data-vivarcdi-popup], [data-vivarcdi-popup-state], [data-vivarcdi-popup-close]';
-const SIDEBAR = '#tabs-container, .tabbar-wrapper, .toolbar-tabbar-before';
 const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
 const FRAME_MS = 50;
@@ -289,12 +288,15 @@ export async function windowProblems(driver: Driver, kind: Kind, how: How): Prom
 /**
  * @param driver The lab driver.
  * @param css Selector of the popup.
- * @returns The sidebar element that contains the popup, or null when it is outside the sidebar.
+ * @returns A description of the overlap when any point of the popup lies inside the tab strip, null when it is clear.
  */
-export async function sidebarAncestor(driver: Driver, css: string): Promise<string | null> {
+export async function tabStripOverlap(driver: Driver, css: string): Promise<string | null> {
   return driver.evaluate<string | null>(`(() => {
-    const ancestor = document.querySelector(${JSON.stringify(css)})?.closest(${JSON.stringify(SIDEBAR)});
-    return ancestor ? ancestor.tagName.toLowerCase() + '.' + ancestor.className : null;
+    const popup = document.querySelector(${JSON.stringify(css)})?.getBoundingClientRect();
+    const strip = document.querySelector(${JSON.stringify(driver.selector('tabStrip'))})?.getBoundingClientRect();
+    if (!popup || !strip) return null;
+    const clear = popup.right <= strip.left || popup.left >= strip.right || popup.bottom <= strip.top || popup.top >= strip.bottom;
+    return clear ? null : 'popup [' + [popup.left, popup.top, popup.right, popup.bottom].join(',') + '] strip [' + [strip.left, strip.top, strip.right, strip.bottom].join(',') + ']';
   })()`);
 }
 
