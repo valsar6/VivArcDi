@@ -5,11 +5,13 @@ import { closePopup, hoverNarrowBar, inPlacement, openSiteInfo } from './address
 
 const BUTTON = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
 const COPY = `${TAB_BAR_FIELD} ${GROUP} ${COPY_BUTTON}`;
+const EXTENSION = `${TAB_BAR_FIELD} ${GROUP} [data-vivarcdi-address-action="extensionShortcut"]`;
 
 interface Reading {
   hit: boolean;
   inside: boolean;
   copyBox: boolean;
+  extensionBox: boolean;
   button: string;
   field: string;
 }
@@ -20,14 +22,17 @@ async function read(driver: Driver): Promise<Reading> {
     const button = document.querySelector(${JSON.stringify(BUTTON)});
     const field = document.querySelector(${JSON.stringify(TAB_BAR_FIELD)});
     const copy = document.querySelector(${JSON.stringify(COPY)});
+    const extension = document.querySelector(${JSON.stringify(EXTENSION)});
     const b = rect(button);
     const f = rect(field);
     const hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
     const copyBox = copy ? copy.getClientRects().length > 0 : false;
+    const extensionBox = extension ? extension.getClientRects().length > 0 : false;
     return {
       hit: hit !== null && hit.closest(${JSON.stringify(SITE_BUTTON)}) === button,
       inside: b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom,
       copyBox,
+      extensionBox,
       button: JSON.stringify(b),
       field: JSON.stringify(f),
     };
@@ -41,7 +46,13 @@ function problem(reading: Reading, when: string, narrow = true): string | null {
   if (!reading.inside) {
     return `${when}: the button ${reading.button} lies outside the field ${reading.field}`;
   }
-  return narrow && reading.copyBox ? `${when}: the copy link button still has a box` : null;
+  if (!narrow) {
+    return null;
+  }
+  if (reading.copyBox) {
+    return `${when}: the copy link button still has a box`;
+  }
+  return reading.extensionBox ? `${when}: the extension shortcut button still has a box` : null;
 }
 
 const scenario: Scenario = {

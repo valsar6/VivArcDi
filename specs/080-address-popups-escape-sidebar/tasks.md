@@ -12,6 +12,10 @@ built is removed by T19 (their test `popup open releases...` and the rule go); T
 its keeper is struck from the spec; T7, T10 and T11 keep their text and their branches, and their live runs
 are folded into T20. T12 to T14 are taken by the lead's work branches, so the new tasks start at T15.
 
+**Amendment of 2026-11-30 (Q-15), waiting for approval.** Issue #343: the narrow bar still drew the
+extension shortcut of 078 part C, so the site-controls button overflowed the 30 px field with the fixture
+extension loaded. T21 fixes it and T22 runs the scenario on the lab.
+
 Two branches, both `fix/` with a patch version change in `package.json`, `package-lock.json` and
 `installer/vivarcdi/__init__.py`: `fix/site-info-popup` for T1 alone, so it can be released first (Q-3),
 and `fix/address-popups` for T2 to T8 from the commit that has T1 merged. Tore asked for test-first work
@@ -127,6 +131,14 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   pass in every run where they ran, compact bar included. The other scenarios of the suite give 6 fail and 1
   not measured; the failures also happen on `main` (issues 337, 338, 339 and 340), so none comes from this branch. The click on the
   web page with a popup open stays a manual note of T9.
+- [x] **T21. The extension shortcut is hidden in the narrow bar (FR-7, AC-11, Q-15).** First the red
+  assertion in `narrow address field shows only the site controls button inside the field` (no narrow rule
+  hides the extension shortcut), then `$address-extension` in `src/styles/_tokens.scss` and the rule in
+  `src/styles/address-actions.scss` next to the copy-link one, then the extension box in the live scenario
+  `site controls button is reachable in the narrow bar`. Done when `make check` passes.
+- [x] **T22. Lab run, with Tore's agreement.** `npm run live -- --extension
+  tests/live/fixtures/extension --only "site controls button is reachable in the narrow bar"`: the scenario
+  is green in compact. Done on 2026-11-30 (Vivaldi 8.3.4191.47, VivArcDi 0.78.4).
 - [ ] **T8. Docs and version.** Owned by the lead; now only a re-read of the version on main right before the merge (T10 and T11 add no bump of their own): patch version bump on both branches, checked with
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
   `fix/address-popups`; `docs/architecture.md` only if it lists the classes of the address actions module (then add `FloatingPopup`); Status of the spec to
