@@ -53,7 +53,7 @@ Measured on the lab (Vivaldi 8.3.4191.47, address field in the tab bar):
 | Field at rest | `div.UrlBar-AddressField` with CSS `min-width: 100%` of the bar |
 | Field on `focus-within` | 348 px wide: it widens INSIDE the sidebar |
 | Bar narrower than about 360 px | The field overflows and shifts the buttons to the right |
-| Suggestions | Vivaldi's own dropdown, under the field, as a child of the page layout of the browser; it is not tied to our code |
+| Suggestions | `.OmniDropdown` (with `ul.OmniDropdown-Collection`), `position: absolute`, inside the address field, so inside `#tabs-container`, not at the root; clipped by the sidebar in a narrow bar (S-2) |
 | Buttons of 078 | Drawn in the right container of the field; they move with it |
 
 The shifting of the buttons is also the cause of the click failure of issue
@@ -218,9 +218,24 @@ difference: the anchor is the pill and the panel is placed OVER it, from its top
   sidebar side change and a second open. This extends spike S-3 (the transform wrapper) of
   [081](../081-popup-window/spec.md) to the address field; if S-3 of 081 fails for the extension popup, the result
   does not carry over and this spike runs on its own.
-- **S-2. Suggestions dropdown.** Measure where Vivaldi renders the dropdown, whether its width and position follow
-  the field, whether it can be wrapped (decision C of 081) and what it shows for a click with the whole URL
-  selected.
+- **S-2. Suggestions dropdown. Measured (lab Vivaldi 8.3.4191.47, origin/main 06a1f423, address field in the
+  left tab bar, 'vivaldi' typed).**
+  - `.OmniDropdown` is `position: absolute`, `z-index: auto`, inside the address field (parent `div.observer` in
+    `.UrlBar-AddressField`, which is its `offsetParent`): in `#tabs-container`, NOT at the root. Rect at a 360 px
+    bar: x 47, y 134, 348 by 371, visible, opacity 1.
+  - Clip ancestors: `#tabs-container` (overflow hidden or auto, z-index 3), `.inner`, `#main`, `#browser`
+    (overflow clip) and `body`; `.toolbar-tabbar-before` has `container-type: inline-size`.
+  - At a 243 px bar (column right edge x 284) the dropdown is x 37 to 385: the part right of x 284 is clipped
+    (the point at 95% of its width is not hit). Our buttons of 078 sit above the dropdown row (x 335 to 381, y 138
+    to 160) and the dropdown overlays the field row from y 134; no effect of our buttons was shown.
+  - Unexplained: a second typing at 360 px returned no dropdown (null); only the first run has data.
+  - Consequence: the native dropdown is clipped by the sidebar in a narrow bar, so wrapping it (decision C of 081)
+    needs it taken out of the clipping. The candidate is the pattern of 080: `position: fixed` by a rule scoped
+    to the panel, coordinates from custom properties, released on close; `fixed` escapes `overflow: clip`. A
+    `transform` alone does NOT escape an overflow clip.
+  - Not measured, still open: keyboard navigation of the dropdown inside a wrapped panel, selection by arrows,
+    behavior with a real keyboard, and the dropdown after the fixed rule (its width, its position on resize, the
+    second-typing case).
 - **S-3. The pill hidden.** Measure that hiding the pill with `visibility` or `opacity` keeps its box, does not
   blur anything and returns with no jump.
 
@@ -230,7 +245,10 @@ difference: the anchor is the pill and the panel is placed OVER it, from its top
   Recommendation: wrap the native dropdown (take over anchor, position, width and clamp), consistent with decision
   C of 081 (the native base is maintained upstream, our customization gives the graphic effect). A list of our own
   (open tabs and recents) is a later spec; if S-2 shows the dropdown cannot be wrapped, come back to Tore. Note
-  that the frames do not tell whether Arc offers searches, so we do not copy a list we have not seen.
+  that the frames do not tell whether Arc offers searches, so we do not copy a list we have not seen. S-2
+  measured that the native dropdown is clipped by the sidebar in a narrow bar: wrapping it needs the `fixed` rule
+  of 080 scoped to the panel; a `transform` is not enough. The wrap is feasible by that measure, not yet proven
+  with the keyboard.
 - [ ] **Q-2.** Field: move the native input into the panel, or a field of ours that hands the text to Vivaldi?
   Moving the native node is the risky part (Vivaldi renders it with React; 081/Q-2 option B was not recommended
   for the same reason). Recommendation: do not move it; keep the native input where it is, placed over the pill
@@ -257,6 +275,12 @@ difference: the anchor is the pill and the panel is placed OVER it, from its top
   is not visible in the frames. Recommendation: same as the site-controls button (081), see Q-7.
 - [ ] **Q-9.** Default and option: on by default, or off until the lab and the manual check pass?
   Recommendation: off by default for the first release (FR-12), on once Tore has checked AC-22.
+
+## Notes from the spikes of 081
+
+The host of the panel follows the decision of 081. From the spikes of 081: a host under `#app` and under
+`#browser` behave identically (measured tie), and Escape does not close extension popups in the lab (CDP,
+inferred). Neither changes this spec.
 
 ## References
 
