@@ -1,0 +1,360 @@
+# 081 PopupWindow: design
+
+| | |
+|---|---|
+| Status | Awaiting Tore's approval of the design |
+| Approved | – |
+| Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
+
+Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
+not reopened here: wrap the native popup (Q-2 = C), host a new `div` under `#app` (Q-3), the transform
+wrapper for the extension popup (Q-4 = b, FR-10), absorb `FloatingPopup` in two steps (Q-1). The open design
+questions are in [the last section](#open-design-questions).
+
+## Approach
+
+```text
+AddressButton click
+  -> AddressAction.run()                      the command, unchanged contract (FR-7)
+       -> popupWindow.toggle(anchor)          anchor = the button element that was clicked
+            PopupWindow (abstract, template method)
+              open():  PopupWindows.claim(this)        one window at a time
+                       reveal(anchor)                  hook: ask Vivaldi to show its popup (NativeClick)
+                       watch for find()                hook: the native node appears
+                       placer = createPlacer(node)     hook: how this popup is placed
+                       placer.place(); observers re-place; attribute + animation
+              close(): dismiss()                       hook: ask Vivaldi to close it
+                       release()                       placer.release(), observers, attribute, listeners
+```
+
+New files, all in `src/modules/addressactions/popups/` (Q-10; moved to `src/shared/` only when a second
+module needs them):
+
+| File | Class | One responsibility |
+|---|---|---|
+| `PopupPlacement.ts` | `PopupPlacement` | Pure numbers: from an anchor rect, a size, a window size and the side, where the window goes |
+| `ExtensionPopupTransform.ts` | `ExtensionPopupTransform` | Place a given node under a given anchor by `translate`, again when told, release (FR-10) |
+| `PopupWindow.ts` | `PopupWindow` (abstract) | The lifecycle: open, close, toggle, observers, close rules, animation state, failure fallback |
+| `PopupWindows.ts` | `PopupWindows` | The mediator: at most one open window |
+| `SiteSettingsPopupWindow.ts` | `SiteSettingsPopupWindow` | The hooks for Vivaldi's site-info popup |
+| `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
+| `PopupHost.ts` | `PopupHost` | Creates and removes the `div` child of `#app` (only if D-1 chooses re-parenting, see below) |
+
+Changed files: `SiteControlsAction.ts`, `ExtensionShortcutAction.ts`, `AddressActionSet.ts`,
+`AddressActions.ts`, `AddressButton.ts` (passes its element to `run`), `AddressAction.ts`,
+`FloatingPopup.ts` (step 1: the bookmark popup only), `src/selectors/8.1.json`,
+`src/styles/address-actions.scss`, `src/styles/_tokens.scss`.
+
+## Classes
+
+### PopupPlacement (pure)
+
+```ts
+export interface Rect { left: number; top: number; right: number; bottom: number }
+export interface Size { width: number; height: number }
+export type Side = 'start' | 'end';
+
+export interface PlacementInput {
+  anchor: Rect;
+  size: Size;         // natural size of the popup
+  window: Size;       // inner size of the browser window
+  side: Side;         // 'end' when the sidebar is on the right
+  gap?: number;       // default 4 (Q-7)
+  margin?: number;    // default 8 (Q-7)
+}
+
+export interface Placement { left: number; top: number; maxHeight: number; flipped: boolean }
+
+export class PopupPlacement {
+  public static compute(input: PlacementInput): Placement;
+}
+```
+
+Rules (Q-7): below the anchor with the gap; flipped above when there is not room below and more room above;
+aligned to the start of the anchor (its end for `'end'`); clamped with the margin to the window;
+`maxHeight` is the window minus twice the margin, and the content scrolls inside (case C-8). No DOM access.
+
+### ExtensionPopupTransform (FR-10)
+
+```ts
+export interface TransformDependencies {
+  node: HTMLElement | null;        // the popup node, given: no query inside
+  anchor: () => Rect;              // where the shortcut is now
+  window: () => Size;
+  placement?: typeof PopupPlacement;
+}
+
+export class ExtensionPopupTransform {
+  constructor(dependencies: TransformDependencies);
+  public place(): void;     // measure, compute, write `translate` only
+  public release(): void;   // restore `translate` as it was found
+}
+```
+
+Rules:
+
+- It reads the node's rect, subtracts its own current offset to get Vivaldi's natural rect, asks
+  `PopupPlacement.compute` for the target and writes `translate: <dx>px <dy>px` only. It never writes `left`,
+  `top`, `--anchorPosition` or `transform` (the animation owns `transform`, so the two never fight).
+- `place()` is called again by the owner after every Vivaldi rewrite: the offset is relative to Vivaldi's
+  anchor (S-3), so it re-measures every time (AC-24: left 1134 to 934 lands within 1 px).
+- At construction it records the `translate` the node had (`style.getPropertyValue('translate')`);
+  `release()` puts that back, or removes the property, so the style is as found (AC-26) and a second open
+  carries nothing over (AC-27).
+- With a `null` or disconnected node `place()` and `release()` do nothing and throw nothing (AC-28).
+- No selectors, no observers, no timers: those belong to `ExtensionSettingsPopupWindow`.
+
+### PopupWindow (abstract, template method)
+
+```ts
+export interface PopupWindowDependencies {
+  document: Document;
+  root: Node;                      // where to watch for the native popup
+  windows: PopupWindows;
+  logger: Logger;
+  side: () => Side;
+  watch?: SubtreeWatcher;
+  observeResize?: (target: Element, run: () => void) => () => void;
+  timing?: FrameTiming;
+}
+
+export abstract class PopupWindow {
+  constructor(dependencies: PopupWindowDependencies);
+  public toggle(anchor: HTMLElement): void;
+  public open(anchor: HTMLElement): void;
+  public close(): void;
+  public isOpen(): boolean;
+  public stop(): void;                              // close and forget (module stop)
+
+  protected abstract reveal(anchor: HTMLElement): void;               // press the native button
+  protected abstract find(): HTMLElement | null;                      // the native node, once shown
+  protected abstract createPlacer(node: HTMLElement, anchor: HTMLElement): Placer;
+  protected abstract dismiss(): void;                                 // ask Vivaldi to close it
+  protected readonly closesOnEscape: boolean;                         // true for site, false for extension
+}
+
+export interface Placer { place(): void; release(): void }
+```
+
+The base class does the same things for every tool: claims the mediator, calls `reveal`, watches `root` for
+`find()` to return a node, then builds the placer and calls `place()`; observes the node, the anchor and the
+`document.defaultView` resize with one `FrameTask` (at most one `place()` per frame, AC-5; a `MutationObserver`
+on the node's `style` and `class` re-places after a Vivaldi rewrite); listens for Escape (only if
+`closesOnEscape`), for a pointer press outside the node and the anchor, and for the node leaving the DOM
+(Vivaldi closed it: run `release`). `close()` calls `dismiss()` then `release()`; `release()` is idempotent
+and removes every listener, observer, attribute and style (AC-6, NFR-2). Any exception in `reveal`, `find`,
+`createPlacer` or `place` is caught, logged with `logger.error`, the window released, and the native popup
+left as Vivaldi shows it (FR-9, AC-10): `reveal` was already the 078 behavior.
+
+Attribute while engaged: `data-vivarcdi-popup="<site|extension>"` on the node; the animation state is
+`data-vivarcdi-popup-state="entering|open|leaving"`.
+
+### PopupWindows (mediator)
+
+```ts
+export class PopupWindows {
+  public claim(window: PopupWindow): void;   // closes the other open window first
+  public free(window: PopupWindow): void;
+}
+```
+
+### SiteSettingsPopupWindow
+
+- `reveal`: `nativeClick` of the native site-info button (found with `selectors.get('siteInfoButton')`).
+- `find`: `root.querySelector(selectors.get('siteInfoPopup'))`.
+- `createPlacer`: v1, in place (D-1 recommendation): the popup keeps its parent and is placed by the
+  `--vivarcdi-popup-top/-left/-width` properties and the `data-vivarcdi-floating` attribute of 080, but the
+  numbers come from `PopupPlacement` and the anchor rect, not from offsets measured at the moment of
+  opening. The existing rule `#{$root} #{$address-popup}#{$floating-popup}` is reused.
+- `dismiss`: `nativeClick` of the native button again (Vivaldi toggles it).
+- `closesOnEscape`: true.
+
+### ExtensionSettingsPopupWindow
+
+- `reveal`: `nativeClick` of the native toolbar button of the chosen extension (the 078 `find(id)`); when it
+  is gone, the 078 fallback (`executeExtensionAction`) stays in `ExtensionShortcutAction` (AC-9: no popup,
+  no window).
+- `find`: `root.querySelector(selectors.get('extensionPopup'))` (`div.extension-popup`).
+- `createPlacer`: `new ExtensionPopupTransform({ node, anchor: () => rectOf(anchor), window: () => size })`.
+  The popup stays a root-level fixed element (S-2: no re-parenting). The CSS hides its arrow while
+  `data-vivarcdi-popup="extension"` is on it (v1).
+- `dismiss`: a synthetic outside press on `document.body` (the lab measured that an outside click closes the
+  popup; whether a synthetic one does is verified in T9, see D-3).
+- `closesOnEscape`: false (S-3: Escape does not close it in the lab; AC-29 is manual).
+
+### Commands
+
+`AddressAction.run()` becomes `run(anchor: HTMLElement): Promise<void> | void`. `AddressButton` calls
+`action.run(this.#element)`. `SiteControlsAction(find, window)` calls `window.toggle(anchor)`;
+`ExtensionShortcutAction` does when the extension has a popup (it finds the native button first as 078
+does) and keeps the 078 fallback otherwise. AC-8 and AC-9 are tested on these two classes with a fake
+`PopupWindow`. A `PopupWindow` constructed in `AddressActionSet` receives the shared `PopupWindows` mediator
+created in `AddressActions.start()` and stopped in `AddressActions.stop()`.
+
+## Host element and the real site popup
+
+The spec (Q-3) puts the host of a window in a new `div`, child of `#app`. The extension popup needs no host
+(S-2: it is a root-level fixed element with no clipping ancestor), so its window works in place. The
+**real site popup** is a React child of `.SiteInfoButton`, inside the tab bar. Tore asks the design to
+evaluate moving that node under `#app` ("maybe in main"). This is not decided here.
+
+| Host | Clips? | What was measured | Verdict |
+|---|---|---|---|
+| In place (`.SiteInfoButton`, as 080) with `position: fixed` | Escapes the clipping of `#tabs-container`, `div.inner`, `#main`, `#browser` as long as no ancestor has `transform`, `contain`, `filter` or `container-type` that makes a containing block | 080 measured the site popup fixed and hit 25 of 25; S-1 at 360, 480 and 680 px: visible, fixed rect equals the CSS values | Works today; keeps React's ownership of the node |
+| `#app` (child of `body`; its only child is `#browser`) | No | S-1/B: a test host (fixed, z 99999) was visible above sidebar and page, unclipped, with pointer and focus, and survived resize, toolbar rebuild, sidebar move and tab changes | Measured tie with `#browser` for a host of our own element |
+| `#browser` | Clips (`clip`, 080) for non-fixed content; a fixed child is fine | Same S-1/B result as `#app` | Tie; Vivaldi puts `div.extension-popup` here |
+| `#main` | Clips (`overflow: hidden`, 080) | Not measured as a host | Not recommended: its overflow and the mainbar toolbar are inside |
+
+What the spikes did not measure, for the REAL site popup: that React keeps working when its node is moved
+out of `.SiteInfoButton` (events, updates, its own close and the toggle of the native button), that the
+popup's CSS (it relies on the parent chain for sizes and variables) holds under `#app`, and that Vivaldi's
+close (outside press) and ours agree. Moving a React node is Q-2 option B, which the spec did not
+recommend.
+
+Recommendation (Tore decides, D-1): v1 keeps the site popup in place and fixed, placed by `PopupPlacement`;
+it already meets AC-11 to AC-13 without moving the node. Run the spike S-4 (T3) to measure the real
+re-parent under `#app` and `#browser` on the lab; only if S-4 shows a measured gain (a case in which in-place
+fails, for example the unexplained 480 px case of #346) is `PopupHost` built (T10, conditional). Until then
+the `div` of Q-3 exists only for a window that needs an own element, and none does in v1: this design
+does not add dead code for it.
+
+## FloatingPopup absorbed in two steps (Q-1)
+
+1. **Step 1, this spec.** `SiteSettingsPopupWindow` replaces `FloatingPopup` for the site-info popup. The
+   selector `addressPopup` is split into `siteInfoPopup` and `bookmarkPopup`; `FloatingPopup` is given
+   `bookmarkPopup`, so it serves only the native bookmark popup, which no command of ours opens. Its tests
+   for the site popup move to `tests/modules/addressactions/popups/`; its behaviors (clamp, scroll reset) are
+   those of `PopupPlacement` and the base class. The CSS rule `#{$floating-popup}` is shared.
+2. **Step 2, a later spec.** A `BookmarkPopupWindow` replaces the last use and `FloatingPopup.ts` is deleted.
+
+## Selectors (`src/selectors/8.1.json`, NFR-4)
+
+| Key | Value | Note |
+|---|---|---|
+| `app` | `#app` | S-1/B: `body > #app > #browser`. Added only if D-1 builds `PopupHost` |
+| `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfo.button-popup` | Measured class in 080; the lab confirms in T2 |
+| `bookmarkPopup` | to measure in T2 | The part of the old `addressPopup` that is not the site popup |
+| `extensionPopup` | `div.extension-popup` | S-2, S-3 |
+| `extensionPopupArrow` | to measure in T2 | The element that draws the arrow; hidden in v1 |
+
+`tests/live/selector-states.json` and `SelectorCheck.test.ts` are updated for the new keys (they list the
+state of each selector); `addressPopup` stays until step 2 removes it.
+
+## Styles
+
+`src/styles/address-actions.scss` (tokens in `_tokens.scss`):
+
+```scss
+$popup-enter: 120ms;
+$popup-leave: 80ms;
+$popup-slide: 4px;
+
+[data-vivarcdi-popup] {
+  transition: opacity $popup-enter ease-out, transform $popup-enter ease-out;
+}
+[data-vivarcdi-popup-state='entering'] { opacity: 0; transform: translateY(-$popup-slide); }
+[data-vivarcdi-popup-state='leaving']  { opacity: 0; transform: translateY(-$popup-slide); transition-duration: $popup-leave; }
+@media (prefers-reduced-motion: reduce) { [data-vivarcdi-popup] { transition: none; } }
+[data-vivarcdi-popup='extension'] <the arrow selector> { display: none; }
+```
+
+Only `opacity` and `transform` are animated (AC-17). The slide follows the case: `translateY` up for a flip
+and for the bottom bar (C-6), `translateX` for the right sidebar (C-5), none for C-8 (a class from the
+placement result: `data-vivarcdi-popup-flip`). Placement uses `translate` (extension) and the 080 custom
+properties (site), never `transform`. The exit animation is best effort: Vivaldi may remove its node at
+once, in which case there is nothing to animate (D-4).
+
+## Module option and config
+
+No new option, no change to `src/config.json`: the windows are part of the `address-actions` module and
+are on while the buttons are on. A failure falls back to the native popup (FR-9), so no switch is needed.
+
+## Tests
+
+Layout: `tests/modules/addressactions/popups/` with `PopupPlacement.test.ts`,
+`ExtensionPopupTransform.test.ts`, `PopupWindow.test.ts` (with a minimal concrete subclass in `fakes.ts`),
+`PopupWindows.test.ts`, `SiteSettingsPopupWindow.test.ts`, `ExtensionSettingsPopupWindow.test.ts`; the
+existing `SiteControlsAction.test.ts`, `ExtensionShortcutAction.test.ts` and `AddressActions.test.ts` are
+extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes follow
+`tests/modules/addressactions/fakes.ts` (`FakeElement`, `FakeTabs`, a fake `Logger`).
+
+| AC | Test (verbatim) | File |
+|---|---|---|
+| AC-1 | `popup window is abstract and both concrete windows extend it` | `PopupWindow.test.ts` |
+| AC-2 | `popup placement puts the window below the anchor` | `PopupPlacement.test.ts` |
+| AC-3 | `popup placement flips above and clamps in the window` | `PopupPlacement.test.ts` |
+| AC-4 | `popup placement aligns to the end for a sidebar on the right` | `PopupPlacement.test.ts` |
+| AC-5 | `popup window places again on resize in one frame` | `PopupWindow.test.ts` |
+| AC-6 | `popup window close leaves nothing behind` | `PopupWindow.test.ts` |
+| AC-7 | `popup window closes on escape, outside press, second click and a second window` | `PopupWindow.test.ts` |
+| AC-8 | `address actions open their popup window with the button as anchor` | `SiteControlsAction.test.ts` |
+| AC-9 | `extension shortcut without a popup shows no popup window` | `ExtensionShortcutAction.test.ts` |
+| AC-10 | `popup window failure logs and falls back to the native popup` | `PopupWindow.test.ts` |
+| AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
+| AC-22 | `extension popup window writes only translate and not left or top` | `ExtensionSettingsPopupWindow.test.ts` |
+| AC-23 | `extension popup transform places by translate and never writes left top or anchor position` | `ExtensionPopupTransform.test.ts` |
+| AC-24 | `extension popup transform places again after a Vivaldi rewrite within 1 px` | `ExtensionPopupTransform.test.ts` |
+| AC-25 | `extension popup transform clamps inside the window` | `ExtensionPopupTransform.test.ts` |
+| AC-26 | `extension popup transform release leaves the node style as found` | `ExtensionPopupTransform.test.ts` |
+| AC-27 | `extension popup transform second open leaves nothing from the first` | `ExtensionPopupTransform.test.ts` |
+| AC-28 | `extension popup transform without a node does nothing and throws nothing` | `ExtensionPopupTransform.test.ts` |
+
+AC-24 uses the numbers of the spike: a node with a Vivaldi `left` of 1134 that becomes 934, the anchor at the
+same rect, and the expectation that `node rect + translate` equals the target within 1 px both times.
+AC-8 is asserted for the site action in `SiteControlsAction.test.ts` and for the extension action in
+`ExtensionShortcutAction.test.ts` under the same name (the name is the check; the two files each carry it).
+
+### Live scenarios (`tests/live/scenarios/`, `spec: '081'`)
+
+The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSiteInfo`) are reused.
+
+| AC | Scenario name (verbatim) | File |
+|---|---|---|
+| AC-11 | `site settings window opens under its button outside the sidebar` | `site-settings-window-opens-under-its-button-outside-the-sidebar.live.ts` |
+| AC-12 | `extension popup opens under its shortcut` | `extension-popup-opens-under-its-shortcut.live.ts` |
+| AC-13 | `popup window keeps the sidebar still` | `popup-window-keeps-the-sidebar-still.live.ts` |
+| AC-14 | `popup window closes and leaves #browser as it was` | `popup-window-closes-and-leaves-browser-as-it-was.live.ts` |
+| AC-15 | `large extension popup stays inside the window` | `large-extension-popup-stays-inside-the-window.live.ts` |
+| AC-16 | `site settings window is visible with a narrow bar` | `site-settings-window-is-visible-with-a-narrow-bar.live.ts` |
+| AC-18 | `popup window is placed for the right, compact and bottom bars` | `popup-window-is-placed-for-the-right-compact-and-bottom-bars.live.ts` |
+| AC-19 | `popup window follows a resized browser window` | `popup-window-follows-a-resized-browser-window.live.ts` |
+| AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts` |
+
+The scenarios of 080 for the site popup (`site info popup floats above the page` and the others) stay as
+regression and are renamed only if their subject moves. AC-14 does not press Escape for the extension
+window (S-3). AC-20 and AC-29 are manual.
+
+## Versions and branch
+
+A new feature: branch `features/popup-window`, minor bump (`0.77.2` to `0.78.0` at the time of writing;
+the lead reads the version on `main` right before, CONTRIBUTING "Versions are read late") in `package.json`,
+`package-lock.json` and `installer/vivarcdi/__init__.py`, checked with
+`npm run release -- check --base origin/main --branch features/popup-window`. `docs/architecture.md` lists
+the new classes if it lists the module's classes today.
+
+## Risks
+
+- A `MutationObserver` on the node's `style` that re-places can loop if our write changes `style`. `translate`
+  is written only when its value changes, and the observer ignores our own property (checked in the test of
+  AC-5).
+- `translate` and the animation `transform` are independent CSS properties, but a Vivaldi style that sets
+  `translate` would conflict; none was seen (S-3).
+- The synthetic outside press of `dismiss` may not close the extension popup (D-3).
+- Vivaldi's own close animation, if any, and our exit animation may overlap (D-4).
+- A new Vivaldi version renames `div.extension-popup`: the selector is versioned (NFR-4) and the window
+  falls back to the native popup when `find` fails (FR-9).
+
+## Open design questions
+
+- [ ] **D-1.** Site popup: keep it in place (recommended), or move the real node under `#app`? The decision
+  needs the measure of S-4 (T3). Tore decides after it.
+- [ ] **D-2.** `PopupHost` and the selector `app`: built only if D-1 chooses re-parenting. Recommendation: do
+  not build them in v1.
+- [ ] **D-3.** How the base class closes the extension popup on request (second window, `stop()`): a
+  synthetic outside press (recommended, to verify in T9 on the lab) or a second `nativeClick` of the toolbar
+  button. If neither works, the mediator only prevents opening a second window and the native popup closes
+  itself on the next real press.
+- [ ] **D-4.** The exit animation of a node that Vivaldi removes at once: best effort, no promise beyond AC-17.
+  Recommendation: accept.
+- [ ] **D-5.** The arrow of the extension popup: hidden in v1 (Q-4). Recommendation: confirm the selector in
+  T2 and leave a follow-up for an arrow that follows the shortcut.
