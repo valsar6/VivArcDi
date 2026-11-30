@@ -31,6 +31,7 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
 - T3 and T10 are cancelled (D-1, D-2). T15 is mandatory (D-6 = yes) and runs after T5 and T7 (the base class creates the button, the windows give it the corner), before T9.
 - T16 runs alone after T9 (AC-9 and AC-35 amended on 2026-11-30).
 - T17 and T18 run in parallel (own worktree, same base, disjoint files); T19 runs alone after T17. T12 and T13 follow them, T13 re-runs the corrected and extended scenarios.
+- T20 runs alone after T19 (same `PopupWindow.ts`; T19 is already on the branch). T12 and T13 follow it; T13 re-runs `both popup windows close by outside click and by the close button` and `popup window closes and leaves #browser as it was` with a real click on the page.
 - T12, T13 and T14 are owned by the lead. T2, T9 (lab part) and T13 need the lab and Tore's agreement
   before `npm run live` runs.
 
@@ -141,3 +142,14 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   Test first, verbatim: `popup window places again when any container scrolls` (a `scroll` event gives one new
   placement per frame; capture and passive; gone after close). Then the listener in `open()` and its removal in
   `release()`. The scenario changes `spec: '080'` to `spec: '081'`. Runs alone, after T17.
+- [ ] **T20. Close when the page takes the focus (AC-43, AC-44, AC-45; FR-13).** Needs T19 (same `PopupWindow.ts`;
+  T19 is on the branch, start from its commit). Files `PopupWindow.ts` and `PopupWindow.test.ts`; the two scenarios
+  of AC-33 and AC-14 are not renamed and change only if the lab shows the page click does not close (they already
+  click the page with `Driver.click`, CDP `Input.dispatchMouseEvent`). Test first, verbatim: `popup window closes
+  when the page takes the focus` and `popup window stays open on a blur that does not give the focus to the page`
+  (a `blur` on the fake window; `activeElement` a `WEBVIEW` outside the node closes after the deferred check; a
+  `WEBVIEW` inside the node, the close button, the anchor or no webview keeps it open; the listener and the
+  deferred handle are gone after close; none while closed). Then the `blur` listener on `document.defaultView`,
+  the deferred check with the `wait` dependency, `close()` as the only way out, and its stop in `release()`;
+  no `FrameTask`. Report, measured against inferred, whether one deferred task is enough on the lab. Runs alone,
+  after T19.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30 |
+| Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3: close when the page takes the focus, T20), decided by Tore 2026-11-30 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -40,6 +40,8 @@ module needs them):
 | `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
 | `PopupCloseButton.ts` | `PopupCloseButton` | The small close control (D-6 = yes, v1), an overlay owned by the window |
 | `PopupMarks.ts` | `markPlacement` (function) | Writes the flags of a placement on the popup node, for the animation rule |
+
+Changed in T20: `PopupWindow.ts` (the `blur` listener), `PopupWindow.test.ts`.
 
 Changed in T17 to T19: `PopupCloseButton.ts` and `PopupWindow.ts` (parent `#browser`, scroll listener), `ExtensionPopupTransform.ts` (release on a detached node), `address-actions.scss` and the three live scenarios named in the table below.
 
@@ -153,7 +155,7 @@ export const POPUP_WAIT_MS = 5000;   // T16: how long the window waits for the p
 The base class does the same things for every tool: claims the mediator, calls `reveal`, watches `root` for
 `find()` to return a node, then builds the placer and calls `place()`; observes the node, the anchor and the
 `document.defaultView` resize with one `FrameTask` (at most one `place()` per frame, AC-5; a `MutationObserver`
-on the node's `style` and `class` re-places after a Vivaldi rewrite); listens for a pointer press outside the node and the anchor (v1: no Escape listener, see the
+on the node's `style` and `class` re-places after a Vivaldi rewrite); listens for a pointer press outside the node and the anchor and for the page taking the focus (`blur`, T20; v1: no Escape listener, see the
 second iteration below) and for the node leaving the DOM; it creates a `PopupCloseButton` in `open()` and removes it in `release()`
 (Vivaldi closed it: run `release`). `close()` calls `dismiss()` then `release()`; `release()` is idempotent
 and removes every listener, observer, attribute and style (AC-6, NFR-2). Any exception in `reveal`, `find`,
@@ -180,6 +182,38 @@ replaces the default `watchSubtree(['class', 'style'])` that re-places the windo
 `open()` adds one listener `scroll` on `document`, in the capture phase (`scroll` does not bubble) and passive,
 that asks the same `FrameTask` as the resize to place again; `release()` removes it with the same options (AC-6,
 NFR-2). It is in the base class, so both windows follow; the close button is moved by the same `place()`.
+
+#### Close when the page takes the focus (T20, FR-13, AC-43, AC-44)
+
+Measured on the lab: a press on the page webview sends no `pointerdown` to `window.html`; the window gets `blur`
+and the focus goes to the WEBVIEW, so `#onPress` cannot see it. `open()` adds a listener `blur` on
+`document.defaultView` (the same `view` that carries `resize`), not capturing, and `release()` removes it
+(`stops`); with no window open there is none (AC-43, AC-6, NFR-2). `FrameTask` is not used: this is not a
+placement and one check per blur is enough.
+
+```ts
+readonly #onBlur = (): void => { /* defer one task, then #pageHasFocus() */ };
+#pageHasFocus(): boolean;   // activeElement.tagName === 'WEBVIEW' and not inside the popup node or the anchor
+```
+
+Rules:
+
+- The check runs after the blur, not in it: at `blur` time `document.activeElement` may not yet be the webview. It
+  is deferred one task with the replaceable `wait` dependency (`wait.set(check, 0)`, the `PopupWait` of T16, so the
+  test controls it); the handle is cleared in `release()` (a stop), so a close in between leaves nothing.
+- `#pageHasFocus()` is true only when `document.activeElement` has `tagName` `WEBVIEW` and neither the popup
+  node (`engaged.node.contains`) nor the anchor contains it: the webview of the extension popup lives inside the
+  popup node and takes the focus when it opens, and it must not close the window (AC-44).
+- When true it calls `close()`: the same path as the outside press, the close button and the timeout
+  (`dismiss()` then `release()`), so all the stops run. When false nothing happens (focus on the popup, on the
+  close button, on the anchor, or the window lost the focus to another application: `activeElement` is then
+  not a `WEBVIEW`, or the check finds the focus unchanged).
+- The listener does not look at `isTrusted`: a synthetic click of `nativeClick` neither blurs the window nor
+  focuses a webview (AC-36 stays as it is); the real focus change is the signal.
+- The `blur` of the window that is caused by Vivaldi moving the focus into the popup it just opened (extension
+  popup webview) is the case of the second rule above; the test uses a webview inside the node.
+- Log: nothing new in v1 (`logger.debug` is not needed); a failure in the check goes through `#guard` as the other
+  listeners do.
 
 #### Timeout when no popup appears (T16, AC-9, AC-35)
 
@@ -360,6 +394,8 @@ extended; `tests/styles/AddressActions.test.ts` for the animation rule. Fakes fo
 | AC-32 | `extension popup window closes by a synthetic outside press on request` | `ExtensionSettingsPopupWindow.test.ts` |
 | AC-34 | `popup close button closes its window and is reachable by keyboard` | `PopupCloseButton.test.ts` |
 | AC-36 | `popup window ignores the synthetic presses of its own native click` | `PopupWindow.test.ts` (an untrusted `pointerdown` does not close; measured on the lab in T9) |
+| AC-43 | `popup window closes when the page takes the focus` | `PopupWindow.test.ts` (a `blur` on the fake window, then `activeElement` a `WEBVIEW` outside the node: closed after the deferred check, the listener gone after close; no `blur` listener while closed) |
+| AC-44 | `popup window stays open on a blur that does not give the focus to the page` | `PopupWindow.test.ts` (blur with the focus on the popup node, a `WEBVIEW` inside it, the close button, the anchor, or no webview at all: still open) |
 | AC-37 | `site popup window caps its height to the room below the button` | `SiteSettingsPopupWindow.test.ts` (the property, the flip, the 120 px floor) and `tests/styles/AddressActions.test.ts` (the `min()` rule) |
 | AC-17 | `popup window animates opacity and transform only and honors reduced motion` | `tests/styles/AddressActions.test.ts` |
 | AC-38 | `popup close button style rule matches where the button is inserted` | `tests/styles/AddressActions.test.ts` (the selector of the rule against the parent that `PopupCloseButton` uses, and `position: fixed`) |
@@ -395,11 +431,12 @@ The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSi
 | AC-19 | `popup window follows a resized browser window` | `popup-window-follows-a-resized-browser-window.live.ts` |
 | AC-33 | `both popup windows close by outside click and by the close button` | `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts` |
 | AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts`; corrected: resize to 900 by 780 (at 900 by 640 the clamp of AC-25 raises the popup), `transform` compared with its value at the start (Vivaldi sets it inline to `unset`), and the reopen starts clean (T18) |
+| AC-45 | `both popup windows close by outside click and by the close button` | the scenario of AC-33 (case `a click over the page`, `clickOutside(driver, 'page')`: `Driver.click` by CDP `Input.dispatchMouseEvent` at the centre of `#webview-container`); `popup window closes and leaves #browser as it was` (AC-14) clicks the page the same way |
 | AC-39 | `popup window keeps the sidebar still` | the scenario of AC-13, extended with the width of `#app` and of the page webview before and while open (T17) |
 | AC-42 | `popup follows its button while the list scrolls` | `popup-follows-its-button-while-the-list-scrolls.live.ts`; `spec: '081'` instead of `'080'` (T19) |
 
 The scenarios of 080 for the site popup (`site info popup floats above the page` and the others) stay as
-regression and are renamed only if their subject moves. AC-33 also presses over the page webview (risk R-3). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
+regression and are renamed only if their subject moves. AC-33 and AC-14 also click over the page webview with a real CDP click (risk R-3, closed by FR-13 and T20). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
 
 ## Versions and branch
 
@@ -418,7 +455,7 @@ the new classes if it lists the module's classes today.
   `translate` would conflict; none was seen (S-3).
 - The synthetic outside press of `dismiss` may not close the extension popup (D-3, verified in T9); a second window, `stop()`, the close button and the outside click all rely on it, on the tab strip as measured.
 - Vivaldi's own close animation, if any, and our exit animation may overlap (D-4).
-- R-3. A press over the page webview does not close the site popup (T2, unexplained): the outside click of our window must then close the popup itself, asking Vivaldi (a `nativeClick` of the native toggle) or by another measured means. Not decided; T9 measures it before the base class chooses.
+- R-3. Closed on 2026-11-30 (Tore): a press over the page webview does not close the site popup and sends no `pointerdown`; the window listens for `blur` and, when the focus goes to a page `WEBVIEW`, closes itself (T20, FR-13). Residual risk: the timing between `blur` and `activeElement` (one deferred task, measured by the implementer in the lab) and the extension popup webview, which is inside the node and excluded.
 - A real click on the tab strip once left the bookmark popup open while the synthetic one closed it (unexplained, not re-measured).
 - A new Vivaldi version renames `div.extension-popup`: the selector is versioned (NFR-4) and the window
   falls back to the native popup when `find` fails (FR-9).
@@ -430,7 +467,7 @@ the new classes if it lists the module's classes today.
   or move the node under `#app`.
 - [x] **D-2.** Answered (Tore, 2026-11-30): yes, no `PopupHost` and no `app` selector for now. T3 and T10 are
   cancelled.
-- [x] **D-3.** Answered (Tore, 2026-11-30) and verified on the lab (T2): the extension window closes by a synthetic outside press on the tab strip. The user has several ways to close: in v1 the outside click and the close button; Escape is a second iteration (amendment D-3 of the spec: FR-11 to FR-12, AC-29 to AC-34). Risk R-3 (the site popup does not close on a press over the page webview) is open for T9. Was: how the base class closes the extension popup on request.
+- [x] **D-3.** Answered (Tore, 2026-11-30) and verified on the lab (T2): the extension window closes by a synthetic outside press on the tab strip. The user has several ways to close: in v1 the outside click and the close button; Escape is a second iteration (amendment D-3 of the spec: FR-11 to FR-12, AC-29 to AC-34). Risk R-3 (the site popup does not close on a press over the page webview) was closed by FR-13 and T20 on 2026-11-30. Was: how the base class closes the extension popup on request.
 - [x] **D-4.** Answered (Tore, 2026-11-30): accepted. The exit animation of a node that Vivaldi removes at once: best effort, no promise beyond AC-17.
   Recommendation: accept.
 - [x] **D-5.** Answered (Tore, 2026-11-30): measured on the lab in T2: `bookmarkPopup` as in "Selectors"; the arrow is the pseudo-elements `::before` and `::after`, hidden in v1 (Q-4); a follow-up for an arrow that follows the shortcut.
