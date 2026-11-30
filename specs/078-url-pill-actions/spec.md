@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
-| Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **pending Tore's approval**, not part of the approved scope until he answers. See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
+| Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **approved by Tore, 2026-11-30** (Q-7 yes, option A; Q-8 option 1, the keyboard is not covered). See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -169,8 +169,7 @@ AC-15 to AC-17 and AC-19 to AC-21 belong to part C. AC-18 is the one manual chec
 
 ## Amendment Q-7: the buttons take a mouse press without focus
 
-Amendment of 2026-11-30 (Q-7 and Q-8), **pending Tore's approval**. Nothing below is built until he answers; AC-22 to
-AC-25 and T20 to T23 are proposals. The source is issue #334: with a real pointer, our buttons do nothing in a narrow
+Amendment of 2026-11-30 (Q-7 and Q-8), **approved by Tore, 2026-11-30**. The source is issue #334: with a real pointer, our buttons do nothing in a narrow
 bar.
 
 ### The problem, as measured
@@ -232,15 +231,20 @@ Recommendation: A. It is the smallest change, it is measured, and it keeps the c
 
 ### Open questions of this amendment
 
-- [ ] **Q-7.** Approve the amendment and option A? Recommendation: yes, as measured above.
-- [ ] **Q-8.** The keyboard path: Tab to a button still gives it focus, so the field still widens to 348 px and the
+- [x] **Q-7.** Approve the amendment and option A? Recommendation: yes, as measured above.
+  **Answered (Tore, 2026-11-30):** yes, the amendment and option A (`preventDefault` on `mousedown`).
+- [x] **Q-8.** The keyboard path: Tab to a button still gives it focus, so the field still widens to 348 px and the
   buttons slide, and an Enter on a focused button did not open the popup even at 360 px (not verified: the key
   delivery of the lab, or a real defect). Recommendation: accept it as a known limit of this amendment, say so in the
   PR, and open a follow-up issue that measures Enter and Space with real key events and, if it is a defect, fixes it
   in its own change. Alternative: widen the amendment to the keyboard now (more work, more unknowns).
+  **Answered (Tore, 2026-11-30):** option 1, as recommended: the keyboard path is a known limit, a separate follow-up
+  issue measures Enter and Space with real key events, and this amendment does NOT cover the keyboard.
 
 ## Out of scope
 
+- The keyboard path in a narrow bar (Tab focus widening the field, Enter and Space on a focused button): a separate
+  follow-up issue measures it with real key events (Q-8); [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus) does not cover it.
 - A settings page entry for the options: it belongs to [075](../075-settings-page/spec.md).
 - A QR code button (Q-4, to be looked at in another area), the PWA install button and the "show hidden extensions" toggles.
 - Changing the Vivaldi popup of site info, or building a popup of VivArcDi's own.

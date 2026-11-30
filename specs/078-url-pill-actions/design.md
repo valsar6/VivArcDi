@@ -327,10 +327,10 @@ live scenarios:
   `toolbar-tabbar-before`) and load `file:///`; `site controls opens the site info popup` looks for
   `div.SiteInfo.button-popup`, a child of the `SiteInfoButton` wrapper.
 
-## Amendment Q-7: mousedown without focus (proposal, pending Tore's approval)
+## Amendment Q-7: mousedown without focus (approved by Tore, 2026-11-30)
 
-Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). Nothing here is built
-until Tore approves it.
+Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). Approved by Tore on
+2026-11-30; the keyboard path is out of it (Q-8).
 
 - **Code.** `AddressButton` (`src/modules/addressactions/AddressButton.ts`) adds, next to its `click` listener, a
   `mousedown` listener that calls `event.preventDefault()`. It does not call `stopPropagation`, and `click` and the

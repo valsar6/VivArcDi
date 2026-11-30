@@ -118,10 +118,10 @@ lead and cover part C as well.
   `vivaldi.address_bar.show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
   page, so the QR button is for a spec of its own (Q-4).
 
-## Amendment Q-7: click in a narrow bar (proposal, pending Tore's approval)
+## Amendment Q-7: click in a narrow bar (approved by Tore, 2026-11-30)
 
-Amendment of 2026-11-30 (issue #334). These tasks are proposals: none starts before Tore approves
-[Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). Branch `fix/address-narrow-click`, patch
+Amendment of 2026-11-30 (issue #334). Tore approved
+[Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus) on 2026-11-30; the tasks are approved, none is done. The keyboard is not covered (Q-8). Branch `fix/address-narrow-click`, patch
 version change. T20 and T21 run in parallel (own worktrees, same base commit, disjoint files); T22 needs T20; T23 is
 the lead with Tore.
 
