@@ -8,12 +8,16 @@ import { ScenarioCatalog } from '../../scripts/live/scenarios/ScenarioCatalog.js
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_CHECK = /live: `([^`]+)`/g;
+const DRAFT_STATUS = /^\| Status \| Draft \|/m;
 
 function liveChecks(): Map<string, string> {
   const specs = join(ROOT, 'specs');
   const checks = new Map<string, string>();
   for (const folder of readdirSync(specs).filter((name) => /^\d{3}-/.test(name))) {
     const text = readFileSync(join(specs, folder, 'spec.md'), 'utf8');
+    if (DRAFT_STATUS.test(text)) {
+      continue;
+    }
     for (const [, name] of text.matchAll(LIVE_CHECK)) {
       checks.set(name ?? '', folder.slice(0, 3));
     }
