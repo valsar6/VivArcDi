@@ -117,3 +117,27 @@ lead and cover part C as well.
 - [ ] **T19. Note for another spec.** Not built here: one line in the PR description that
   `vivaldi.address_bar.show_qr_generator` true shows `div.button-toolbar.create-qr-code` on an `http`
   page, so the QR button is for a spec of its own (Q-4).
+
+## Amendment Q-7: click in a narrow bar (approved by Tore, 2026-11-30)
+
+Amendment of 2026-11-30 (issue #334). Tore approved
+[Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-without-focus) on 2026-11-30; the tasks are approved, none is done. The keyboard is not covered (Q-8). Branch `fix/address-narrow-click`, patch
+version change. T20 and T21 run in parallel (own worktrees, same base commit, disjoint files); T22 needs T20; T23 is
+the lead with Tore.
+
+- [x] **T20. Unit tests (red), then the fix.** Test-first: `address buttons do not take focus on a mouse press` and
+  `address buttons still run their action after a mouse press and from the keyboard` in
+  `tests/modules/addressactions/AddressActionBar.test.ts`, then the `mousedown` listener of `AddressButton`. Done
+  when both pass and `make check` is green.
+- [x] **T21. Live scenario (red).** `address buttons open their popup with a narrow bar` as in the design, at 243 and
+  330 px, site controls and extension shortcut. It fails before T20. Done when `make check` passes.
+- [x] **T22. Run the scenario.** With Tore's agreement, `npm run live -- --extension tests/live/fixtures/extension
+  --only 078` on a lab profile: the scenario turns green, or the design returns to its Risks.
+  Done 2026-11-30 (Vivaldi 8.3.4191.47): red on 7bd20bc3 at 243 and 330 px for site controls and the extension
+  shortcut (mouseup and click land elsewhere because the field widens between mousedown and mouseup), green on
+  ddbf129d. Not caused by this change: 080 `site controls button is reachable in the narrow bar` fails the same way on
+  `main` 99dd1d7e (compact, button 63..85 outside the field 47..77).
+- [ ] **T23. Docs, version, manual check.** Lead only. Version bump (read `origin/main` right before) and
+  `make check`. Italian checklist for AC-25 under `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: con la
+  barra laterale stretta (circa 243 px) cliccare con il mouse i controlli del sito e il collegamento
+  all'estensione, vedere che i popup si aprano; provare anche con Tab e Invio e dire se il campo si allarga (Q-8).
