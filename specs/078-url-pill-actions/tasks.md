@@ -125,14 +125,18 @@ Amendment of 2026-11-30 (issue #334). Tore approved
 version change. T20 and T21 run in parallel (own worktrees, same base commit, disjoint files); T22 needs T20; T23 is
 the lead with Tore.
 
-- [ ] **T20. Unit tests (red), then the fix.** Test-first: `address buttons do not take focus on a mouse press` and
+- [x] **T20. Unit tests (red), then the fix.** Test-first: `address buttons do not take focus on a mouse press` and
   `address buttons still run their action after a mouse press and from the keyboard` in
   `tests/modules/addressactions/AddressActionBar.test.ts`, then the `mousedown` listener of `AddressButton`. Done
   when both pass and `make check` is green.
-- [ ] **T21. Live scenario (red).** `address buttons open their popup with a narrow bar` as in the design, at 243 and
+- [x] **T21. Live scenario (red).** `address buttons open their popup with a narrow bar` as in the design, at 243 and
   330 px, site controls and extension shortcut. It fails before T20. Done when `make check` passes.
-- [ ] **T22. Run the scenario.** With Tore's agreement, `npm run live -- --extension tests/live/fixtures/extension
+- [x] **T22. Run the scenario.** With Tore's agreement, `npm run live -- --extension tests/live/fixtures/extension
   --only 078` on a lab profile: the scenario turns green, or the design returns to its Risks.
+  Done 2026-11-30 (Vivaldi 8.3.4191.47): red on 7bd20bc3 at 243 and 330 px for site controls and the extension
+  shortcut (mouseup and click land elsewhere because the field widens between mousedown and mouseup), green on
+  ddbf129d. Not caused by this change: 080 `site controls button is reachable in the narrow bar` fails the same way on
+  `main` 99dd1d7e (compact, button 63..85 outside the field 47..77).
 - [ ] **T23. Docs, version, manual check.** Lead only. Version bump (read `origin/main` right before) and
   `make check`. Italian checklist for AC-25 under `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: con la
   barra laterale stretta (circa 243 px) cliccare con il mouse i controlli del sito e il collegamento
