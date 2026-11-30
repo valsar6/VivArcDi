@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346 |
 | Extends | [078](../078-url-pill-actions/spec.md) (the buttons and their actions). Relates to [080](../080-address-popups-escape-sidebar/spec.md) (`FloatingPopup`, see Q-1), [074](../074-toolbar-waves/spec.md) and [076](../076-compact-breaking-wave/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -218,13 +218,14 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 - Popups of the main toolbar, of the panel and of the page; a `PopupWindow` for them is a later spec.
 - A generic settings GUI for extensions (options pages), and any change to Vivaldi's own extension system.
 - Right-to-left layouts, as in 080.
+- The invisible site popup at 480 px that did not reproduce (Q-5): issue [#346](https://github.com/valsar6/VivArcDi/issues/346), a second iteration after 081.
 - Re-implementing in our own GUI the permissions, cookies and certificate pages of the site-info popup, unless
   Q-2 says so.
 
 ## Spikes (block the design)
 
 Decided by Tore on 2026-11-30: no implementation action before the spikes; the design (`design.md`)
-is written only when they have reported (S-1, S-2 and S-3 are measured; Q-4 awaits Tore). Each is a read-only task on the lab (Vivaldi 8.3.4191.47, a
+is written only when they have reported (S-1, S-2 and S-3 are measured; Tore decided on 2026-11-30 that they are enough). Each is a read-only task on the lab (Vivaldi 8.3.4191.47, a
 throwaway profile, with Tore's agreement), with measures and screenshots, and nothing is committed to `src/`.
 
 - **S-1. Narrow bar. Measured (2026-11-30).** On the lab the site popup is visible and 25 of 25 grid points
@@ -313,11 +314,11 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
   `MutationObserver` that re-measure and re-place on every Vivaldi rewrite and on a sidebar move, a release
   on close, and the arrow hidden by a CSS rule in v1 (no write to Vivaldi's properties). If both fail, D of
   Q-2, which Tore did not choose. Open until Tore decides.
-- [ ] **Q-5.** Proposed to move out of this spec (Tore to agree; kept unchecked until then). The in-sidebar symptom of #334 did not reproduce. Tore's screenshot of the site popup
+- [x] **Q-5.** Answered (Tore, 2026-11-30): moved out of this spec to issue [#346](https://github.com/valsar6/VivArcDi/issues/346), for a second iteration after 081; the probe is at `~/Desktop/sonde-vivarci/081-popup-window/tore-probe-hit.js`. The in-sidebar symptom of #334 did not reproduce. Tore's screenshot of the site popup
   invisible with a 480 px bar did not reproduce either (S-1) and is unexplained; the 243 px click failure
   is a different cause, in spec 078. Recommendation: run the probe `tore-probe-hit.js` on Tore's machine
   and, before the design, Tore names the layout of the two recordings (where the Extensions item is, whether
-  the main toolbar is hidden, `render_in_dropdown`). Open for the 480 px case only; AC-16 is its guard. Recommendation for Tore: the case does not concern the design of
+  the main toolbar is hidden, `render_in_dropdown`). The 480 px case is now #346; AC-16 stays here as its regression guard. Recommendation for Tore: the case does not concern the design of
   `PopupWindow`; move it to a separate issue (with the probe `tore-probe-hit.js`) so that it no longer blocks
   approval, and keep AC-16 as the regression guard of C-3.
 - [x] **Q-6.** Answered (Tore, 2026-11-30): the recommendation. Shape of the command. Recommendation: no new `Command` interface. `AddressAction`
