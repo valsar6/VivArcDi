@@ -35,13 +35,13 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
 
 ## Tasks
 
-- [ ] **T1. Selectors, option and config.** Files `src/selectors/8.1.json` (`tabAddressField`, `tabAddressInput`,
+- [x] **T1. Selectors, option and config.** Files `src/selectors/8.1.json` (`tabAddressField`, `tabAddressInput`,
   `addressToolbar`, `omniDropdown`, `addressNativeControls`, values in the design),
   `tests/live/selector-states.json` (the five entries), `AddressActionsOptions.ts` (`addressEdit:
   Option.boolean(false)`, Q-9) and `src/config.json:85-92` (`"addressEdit": false`). No `auto:` test of its own:
   it is proven by `shipped config fits every module schema` (`ShippedConfig.test.ts`) and by the selector check
   (`SelectorCheck.test.ts`), which must be green and list the new keys. Runs in parallel with T2 and T4.
-- [ ] **T2. `PopupPlacement` over mode and `AddressFieldPanel` placement (AC-2 placement, AC-3, AC-4).** Files
+- [x] **T2. `PopupPlacement` over mode and `AddressFieldPanel` placement (AC-2 placement, AC-3, AC-4).** Files
   `PopupPlacement.ts` (the `align: 'over'` input, default `'below'` unchanged), `AddressFieldPanel.ts` (the
   constructor's validation and capture, `place()` of the width and the side, the room property), its test, and
   `PopupPlacement.test.ts` for the unchanged `'below'` behavior (the three tests of 081 stay green). Test first,
@@ -49,19 +49,19 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   pill's); `address edit popup width is the larger of the pill and the minimum` (231 → 240, 348 → 348, capped to
   the window); `address edit popup aligns to the end for a sidebar on the right`. The anchor of every placement
   is the live toolbar rect plus the captured offset (design). Runs in parallel with T1 and T4; T3 follows it.
-- [ ] **T3. The toolbar freeze and the exact restore (AC-23).** Files `AddressFieldPanel.ts` and its test. Needs
+- [x] **T3. The toolbar freeze and the exact restore (AC-23).** Files `AddressFieldPanel.ts` and its test. Needs
   T2 (same files). Test first, verbatim: `address edit popup freezes the toolbar height and restores it` (the
   measured `min-height` written at open; a Vivaldi rewrite re-applied through one frame and not by a timer; on
   release each written property of the field, the input and the toolbar comes back with its value and priority,
   and a property that was absent is removed). Then the constructor's capture, the write with `!important` where
   measured, the `MutationObserver` on the toolbar through one `FrameTask`, and `release()` that cancels the frame
   and disconnects the observer before restoring. Runs alone, after T2.
-- [ ] **T4. `AddressEditTrigger` (AC-2 activation).** Files `AddressEditTrigger.ts` and its test. Needs T1 only
+- [x] **T4. `AddressEditTrigger` (AC-2 activation).** Files `AddressEditTrigger.ts` and its test. Needs T1 only
   for the selector values (tests use literals). Test first, verbatim: `address edit popup opens over the pill without moving the layout` (a trusted press on the field opens with the field as anchor; a press on our 078
   group, our info icon, `SiteInfoButton` or `BookmarkButton` opens nothing; the `focusin` of the focus shortcut
   opens; nothing while `isOpen()`; `stop()` removes both listeners and leaves none). Then the two document
   listeners, the ignored-press mark cleared on the next task through `Timers`. Runs in parallel with T1 and T2.
-- [ ] **T5. `AddressEditPopupWindow`, `AddressEditInfoButton` and the base hooks (AC-1, AC-5, AC-6, AC-7, AC-8,
+- [x] **T5. `AddressEditPopupWindow`, `AddressEditInfoButton` and the base hooks (AC-1, AC-5, AC-6, AC-7, AC-8,
   AC-9, AC-10, AC-12).** Files `AddressEditPopupWindow.ts`, `AddressEditInfoButton.ts`,
   `src/modules/addressactions/popups/PopupWindow.ts` (the `address` kind, `closeControl`, `releaseContent`),
   `PopupWindowParts.ts` (`PopupKind`), the three popup tests and the fakes they need. Needs T2, T3 and T4. Test
@@ -77,7 +77,7 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   button's lifecycle in `reveal`/`releaseContent`, `dismiss()` that blurs the input, and the base class's two
   protected members with their defaults (081's two windows unchanged). Runs alone, after T3; T6 and T8 may run in
   parallel.
-- [ ] **T6. Styles (AC-11, AC-14).** Files `src/styles/address-actions.scss`, `src/styles/_tokens.scss`,
+- [x] **T6. Styles (AC-11, AC-14).** Files `src/styles/address-actions.scss`, `src/styles/_tokens.scss`,
   `tests/styles/AddressActions.test.ts`. Needs T1 (no code of T5 for the selectors: the tokens are names). Test
   first, verbatim: `address edit popup hides the pill buttons while open and restores them` (the rule of the
   address kind hides the 078 group with `visibility: hidden`, not `display: none`);
@@ -86,14 +86,14 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   `transform`; reduced motion off). Then the panel look (background, border, radius, shadow from the tokens; a
   new `$paper-fallback` in `_tokens.scss` for the light background), the info icon's place, the dropdown cap
   with `--vivarcdi-address-panel-room`, and the fade-only rule. Runs in parallel with T5 (disjoint files).
-- [ ] **T7. Wiring, the module option and the off switch (AC-13).** Files `AddressActionSet.ts` (builds the
+- [x] **T7. Wiring, the module option and the off switch (AC-13).** Files `AddressActionSet.ts` (builds the
   window and the trigger when `addressEdit` is on, with the parts of the field, input, toolbar, page and the same
   `SiteSettingsPopupWindow`; its new `start()` starts the trigger, `stop()` stops the trigger and both windows),
   `AddressActions.ts` (the early return at lines 43-45 also tests
   `addressEdit`), `AddressActions.test.ts`. Needs T5 and T1. Test first, verbatim: `address edit popup option off leaves the native field` (option `false`, the default: no trigger listener on the document, no window, no info
   icon, the field untouched; with only `addressEdit` on the module still starts; `stop()` removes what it added).
   Then the wiring; the option stays `false` in `src/config.json`. Runs alone, after T5.
-- [ ] **T8. Live scenarios, red first (AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21, AC-24).** Files
+- [x] **T8. Live scenarios, red first (AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21, AC-24).** Files
   `tests/live/scenarios/addressEdit.ts` (the helper of the design) and the eight scenarios of the design,
   `spec: '082'`:
   `address edit popup opens over the pill outside the sidebar`,
@@ -109,7 +109,7 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   in a `finally`; they run with `--only 082` and do not carry the extension fixture (the panel needs no
   extension; the row-group check of AC-16 uses the site controls button only). May run in parallel with T5 and
   T6. Tore's agreement before `npm run live`.
-- [ ] **T9. Lab run.** Lead with Tore's agreement: `npm run live --only 082` on a fresh lab Vivaldi, then the
+- [x] **T9. Lab run.** Lead with Tore's agreement: `npm run live --only 082` on a fresh lab Vivaldi, then the
   scenarios of 078, 080 and 081 as regression. Record in this file what passed, on which commit, and every
   failure with its class (product, scenario, lab). The panel is observed with the option on by a temporary
   `src/config.json` in the lab worktree only, or by turning the option on in the lab profile; the shipped config
@@ -127,3 +127,41 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   settings, the close ways (outside press, Escape to the page, Tab, a choice, Enter) with no jump on close; and
   the focus shortcut. When Tore has checked it, the option is turned on with a one-line change (`addressEdit:
   true`) in a small fix branch, not in this one.
+
+## Lab run of 2026-12-01 (T9)
+
+Vivaldi 8.3.4191.47, macOS, a throwaway profile, `npm run live -- --only 082` with `addressEdit: true` in the lab
+worktree only (the shipped config stays `false`). The final run passes all eight scenarios, exit code 0:
+
+| Scenario | Result |
+|---|---|
+| address edit popup closes and the pill returns without a jump | pass |
+| address edit popup follows a resized browser window | pass |
+| address edit popup is placed for the right, compact and bottom bars | pass |
+| address edit popup keeps a narrow sidebar still | pass |
+| address edit popup keeps the native dropdown unclipped and driven by the keyboard | pass |
+| address edit popup keeps the sidebar still | pass |
+| address edit popup opens over the pill outside the sidebar | pass |
+| address edit popup submits an address and the tab navigates | pass |
+
+What the runs found, and its class:
+- **Lab (tooling).** The runner used to launch Vivaldi with the throttling of occluded and background windows on and
+  without bringing it to the front. An unfocused window froze the panel's fade at `opacity: 0` (state `entering`),
+  delayed the compact width and made `Runtime.evaluate` time out intermittently ("got no answer"). `LiveOptions`
+  now passes `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding`,
+  `--disable-background-timer-throttling` and `--lang=en-US`, and `LiveRun` sends `Page.bringToFront` (commit
+  2b62a487). The two early runs with "got no answer" are classified lab and did not reproduce afterwards.
+- **Product.** Closing on the Enter `keydown`, even in a microtask, blurred the input before Vivaldi acted: the tab
+  stayed on `file:///` and AC-19 failed. The window leaves the `keydown` untouched and closes on the captured
+  `keyup` in a microtask (commit 72bc06f4); the submit and keyboard scenarios then navigate.
+- **Scenarios** (commit 491d96c5): wait for the panel state `open` instead of a fixed 300 ms; grid the
+  `.OmniDropdown-Collection` (the `.OmniDropdown` starts on the field row); read the highlight from the listbox's
+  `aria-activedescendant`; in the narrow and compact checks wait for the 078 group, not the site-controls button
+  that is absent on `file:///`; require the right overhang only when the panel is wider than the pill (at 360 px it
+  is not); open the bottom case by focusing the field, which is not clickable at its centre there; wait until the
+  field reads the typed address before Enter.
+
+Not run: the regression scenarios of 078, 080 and 081 (targeted run only, the user's rule); CI runs the rest.
+Measured here and left open by the design: the dropdown cap in a 900x400 and a 760x560 window holds; Escape leaves
+no dropdown and gives the page the focus; the right sidebar, compact and the resize behave; the focus shortcut is
+proven only programmatically, not through its key binding.
