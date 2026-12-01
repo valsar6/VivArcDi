@@ -168,6 +168,10 @@ export class Toolbars {
   }
 }
 
+function withoutShape(name: string): string {
+  return name.replace(/@(row|alone)$/, '');
+}
+
 /**
  * Chooses a wave through the service, checks the lists, the body marker and what the tab bar shows with the
  * payload's styles, then goes back to Still water and puts the original lists back.
@@ -175,9 +179,14 @@ export class Toolbars {
  * @param driver The lab driver.
  * @param wave The wave id.
  * @param lists The wave's lists.
- * @param expected The visible buttons expected in each toolbar.
+ * @param expected The visible buttons expected in each toolbar; `shape: false` compares names and order only.
  */
-export async function expectShown(driver: Driver, wave: string, lists: ToolbarLists, expected: ShownToolbars): Promise<void> {
+export async function expectShown(
+  driver: Driver,
+  wave: string,
+  lists: ToolbarLists,
+  expected: ShownToolbars & { shape?: boolean },
+): Promise<void> {
   const toolbars = new Toolbars(driver);
   await toolbars.ready();
   const original = await toolbars.read();
@@ -193,7 +202,11 @@ export async function expectShown(driver: Driver, wave: string, lists: ToolbarLi
       throw new Error(`the body marker is ${JSON.stringify(marker)}, not ${JSON.stringify(wave)}`);
     }
     const shown = await toolbars.shown();
-    if (JSON.stringify(shown) !== JSON.stringify(expected)) {
+    const { shape = true, ...names } = expected;
+    const compared = shape
+      ? shown
+      : { before: shown.before.map(withoutShape), after: shown.after.map(withoutShape) };
+    if (JSON.stringify(compared) !== JSON.stringify(names)) {
       throw new Error(`expected ${JSON.stringify(expected)}, the tab bar shows ${JSON.stringify(shown)}`);
     }
   } finally {
