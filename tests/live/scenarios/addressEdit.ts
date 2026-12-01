@@ -28,6 +28,16 @@ export interface PanelPlace {
  * @returns The resting rect of the pill, taken before the click, because focus moves the field.
  * @throws {Error} When the panel does not open.
  */
+async function settlePanel(driver: Driver): Promise<void> {
+  await driver
+    .waitFor(
+      `(() => { const el = document.querySelector(${JSON.stringify(PANEL)}); return el !== null && el.getAttribute('data-vivarcdi-popup-state') === 'open'; })()`,
+      OPEN_WAIT_MS,
+    )
+    .catch(() => undefined);
+  await pause(ANIMATION_MS);
+}
+
 export async function openPanel(driver: Driver): Promise<Rect> {
   await hoverNarrowBar(driver);
   const pill = await rectOf(driver, TAB_BAR_FIELD);
@@ -37,7 +47,27 @@ export async function openPanel(driver: Driver): Promise<Rect> {
   } catch {
     throw new Error(`the address edit panel did not open after a click on the address field (${PANEL})`);
   }
-  await pause(ANIMATION_MS);
+  await settlePanel(driver);
+  return pill;
+}
+
+/**
+ * Opens the panel by focusing the address field, for a placement where the field cannot be clicked (the bottom
+ * bar): the activation is Vivaldi's own focus, the same path as its focus shortcut.
+ *
+ * @param driver The lab driver.
+ * @returns The resting rect of the pill.
+ * @throws {Error} When the panel does not open.
+ */
+export async function openPanelByFocus(driver: Driver): Promise<Rect> {
+  const pill = await rectOf(driver, TAB_BAR_FIELD);
+  await driver.evaluate(`document.querySelector(${JSON.stringify(TAB_BAR_INPUT)})?.focus()`);
+  try {
+    await driver.waitForElement(PANEL);
+  } catch {
+    throw new Error(`the address edit panel did not open on the focused address field (${PANEL})`);
+  }
+  await settlePanel(driver);
   return pill;
 }
 
@@ -162,20 +192,22 @@ export async function pageHasFocus(driver: Driver): Promise<boolean> {
   })()`);
 }
 
-function highlightExpression(): string {
+function highlightExpression(driver: Driver): string {
   return `(() => {
     const input = document.querySelector(${JSON.stringify(TAB_BAR_INPUT)});
     const field = document.querySelector(${JSON.stringify(TAB_BAR_FIELD)});
-    return (input && input.getAttribute('aria-activedescendant')) || (field && field.getAttribute('aria-activedescendant')) || null;
+    const list = document.querySelector(${JSON.stringify(driver.selector('omniDropdown'))});
+    const owner = list?.querySelector('[aria-activedescendant]') ?? (list?.hasAttribute('aria-activedescendant') ? list : null);
+    return (owner && owner.getAttribute('aria-activedescendant')) || (input && input.getAttribute('aria-activedescendant')) || (field && field.getAttribute('aria-activedescendant')) || null;
   })()`;
 }
 
 /**
  * @param driver The lab driver.
- * @returns The `aria-activedescendant` of the address input, or of the field, or null.
+ * @returns The `aria-activedescendant` of the suggestion list, of the address input, or of the field, or null.
  */
 export async function highlight(driver: Driver): Promise<string | null> {
-  return driver.evaluate<string | null>(highlightExpression());
+  return driver.evaluate<string | null>(highlightExpression(driver));
 }
 
 /**
@@ -186,7 +218,7 @@ export async function highlight(driver: Driver): Promise<string | null> {
  */
 export async function waitForHighlight(driver: Driver): Promise<void> {
   try {
-    await driver.waitFor(highlightExpression(), OPEN_WAIT_MS);
+    await driver.waitFor(highlightExpression(driver), OPEN_WAIT_MS);
   } catch {
     throw new Error("Vivaldi's suggestion list highlighted no item");
   }

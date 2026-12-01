@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { GROUP, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
+import { GROUP, TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
 import { barWidth, dragBarTo } from './compactBar.js';
 import { closePanel, openPanel, panelPlace, rectProblems } from './addressEdit.js';
 import { movedRects, rectOf, sidebarRects } from './addressPopups.js';
@@ -38,7 +38,11 @@ const scenario: Scenario = {
   spec: '082',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      await waitForButtons(driver, 'the group of address actions is not drawn');
+      try {
+        await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
+      } catch {
+        throw new Error('the group of address actions is not drawn');
+      }
       const original = await barWidth(driver);
       try {
         for (const width of WIDTHS) {

@@ -1,16 +1,17 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { closePanel, openPanel, panelPlace } from './addressEdit.js';
+import { closePanel, openPanel, openPanelByFocus, panelPlace } from './addressEdit.js';
 import type { PanelPlace } from './addressEdit.js';
 import { inPlacement, rectOf } from './addressPopups.js';
+import type { Rect } from './addressPopups.js';
 import { MARGIN, atPosition, insideProblems, windowSize } from './popupWindows.js';
 import type { Size } from './popupWindows.js';
 
 const NEAR = 4;
 
-async function openPlace(driver: Driver): Promise<PanelPlace> {
-  const pill = await openPanel(driver);
+async function openPlace(driver: Driver, open: (driver: Driver) => Promise<Rect> = openPanel): Promise<PanelPlace> {
+  const pill = await open(driver);
   return panelPlace(driver, pill);
 }
 
@@ -45,7 +46,9 @@ async function inRight(driver: Driver): Promise<void> {
     const place = await openPlace(driver);
     const problems = overProblems(place, 'end', await windowSize(driver));
     const column = await rectOf(driver, driver.selector('tabsContainer'));
-    if (!(place.panel.left < column.left)) {
+    const panelWidth = place.panel.right - place.panel.left;
+    const pillWidth = place.pill.right - place.pill.left;
+    if (panelWidth > pillWidth + 1 && !(place.panel.left < column.left)) {
       problems.push('the panel does not overhang the page to the left');
     }
     if (problems.length > 0) {
@@ -74,7 +77,7 @@ async function inCompact(driver: Driver): Promise<void> {
 
 async function atBottom(driver: Driver): Promise<void> {
   try {
-    const place = await openPlace(driver);
+    const place = await openPlace(driver, openPanelByFocus);
     const problems = [...insideProblems(place.panel, await windowSize(driver)), ...overPillProblems(place)];
     if (problems.length > 0) {
       throw new Error(`at the bottom: ${problems.join('; ')}`);

@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { activeUrl, withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
 import { closePanel, gridHits, highlight, openPanel, pageHasFocus, typeText, waitForDropdown, waitForHighlight, waitPanelGone } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import { MARGIN, readBounds, windowSize, writeBounds } from './popupWindows.js';
@@ -8,6 +8,7 @@ import { MARGIN, readBounds, windowSize, writeBounds } from './popupWindows.js';
 const SUGGESTION = 'vivaldi';
 const SUBMIT = 'example.com';
 const TARGET = 'https://example.com';
+const INPUT = `${TAB_BAR_FIELD} input.UrlBar-UrlField`;
 const SHORT = { width: 900, height: 400, state: 'normal' };
 const BOTTOM_TOLERANCE = 2;
 const KEY_SETTLE_MS = 150;
@@ -17,7 +18,7 @@ const POLL_MS = 100;
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function gridProblems(driver: Driver): Promise<string[]> {
-  const grid = await gridHits(driver, driver.selector('omniDropdown'));
+  const grid = await gridHits(driver, `${driver.selector('omniDropdown')} .OmniDropdown-Collection`);
   return grid.total === 0 || grid.hits !== grid.total
     ? [`only ${grid.hits} of ${grid.total} points of the suggestion list hit it: it is clipped`]
     : [];
@@ -40,7 +41,7 @@ async function highlightProblems(driver: Driver): Promise<string[]> {
 
 async function cappedProblems(driver: Driver): Promise<string[]> {
   const size = await windowSize(driver);
-  const list = await rectOf(driver, driver.selector('omniDropdown'));
+  const list = await rectOf(driver, `${driver.selector('omniDropdown')} .OmniDropdown-Collection`);
   return list.bottom > size.height - MARGIN + BOTTOM_TOLERANCE
     ? [`the list bottom ${Math.round(list.bottom)} is past ${Math.round(size.height - MARGIN)} in a ${size.width}x${size.height} window`]
     : [];
@@ -82,7 +83,14 @@ async function keyboardPart(driver: Driver): Promise<void> {
 
 async function enterPart(driver: Driver): Promise<void> {
   await openPanel(driver);
+  await driver.evaluate(`document.querySelector(${JSON.stringify(INPUT)})?.select()`);
   await typeText(driver, SUBMIT);
+  try {
+    await driver.waitFor(`document.querySelector(${JSON.stringify(INPUT)})?.value === ${JSON.stringify(SUBMIT)}`, 3000);
+  } catch {
+    const value = await driver.evaluate<string>(`document.querySelector(${JSON.stringify(INPUT)})?.value ?? ''`);
+    throw new Error(`the address field reads ${JSON.stringify(value)} instead of ${JSON.stringify(SUBMIT)}`);
+  }
   await driver.press('Enter');
   const deadline = Date.now() + NAVIGATE_WAIT_MS;
   while (!(await activeUrl(driver)).startsWith(TARGET)) {

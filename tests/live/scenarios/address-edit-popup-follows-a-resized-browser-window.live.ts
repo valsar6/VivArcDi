@@ -18,7 +18,7 @@ async function problemsAt(driver: Driver): Promise<string[]> {
   const size = await windowSize(driver);
   const problems = [...insideProblems(await rectOf(driver, PANEL), size)];
   const dropdown = await driver.evaluate<Rect | null>(`(() => {
-    const list = document.querySelector(${JSON.stringify(driver.selector('omniDropdown'))});
+    const list = document.querySelector(${JSON.stringify(`${driver.selector('omniDropdown')} .OmniDropdown-Collection`)});
     if (!list) return null;
     const { left, top, right, bottom } = list.getBoundingClientRect();
     return { left, top, right, bottom };

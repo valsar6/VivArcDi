@@ -1,10 +1,11 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { activeUrl, withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
 import { closePanel, openPanel, typeText } from './addressEdit.js';
 
 const ADDRESS = 'example.com';
 const TARGET = 'https://example.com';
+const INPUT = `${TAB_BAR_FIELD} input.UrlBar-UrlField`;
 const NAVIGATE_WAIT_MS = 15_000;
 const POLL_MS = 100;
 
@@ -27,7 +28,9 @@ const scenario: Scenario = {
     await withAddressInTabBar(driver, async () => {
       try {
         await openPanel(driver);
+        await driver.evaluate(`document.querySelector(${JSON.stringify(INPUT)})?.select()`);
         await typeText(driver, ADDRESS);
+        await driver.waitFor(`document.querySelector(${JSON.stringify(INPUT)})?.value === ${JSON.stringify(ADDRESS)}`, 3000);
         await driver.press('Enter');
         await waitForAddress(driver);
       } finally {
