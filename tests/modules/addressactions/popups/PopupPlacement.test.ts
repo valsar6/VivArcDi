@@ -39,3 +39,34 @@ test('popup placement aligns to the end for a sidebar on the right', () => {
   });
   assert.equal(edge.left, 8);
 });
+
+test('popup placement below is the default and stays under the anchor', () => {
+  const anchor = { left: 20, top: 40, right: 60, bottom: 70 };
+  const explicit = PopupPlacement.compute({ anchor, size, window, side: 'start', align: 'below' });
+  const defaulted = PopupPlacement.compute({ anchor, size, window, side: 'start' });
+  assert.deepEqual(explicit, defaulted);
+});
+
+test('popup placement over starts on the anchor top and never flips', () => {
+  const anchor = { left: 20, top: 40, right: 60, bottom: 70 };
+  const over = PopupPlacement.compute({ anchor, size, window, side: 'start', align: 'over' });
+  assert.deepEqual(over, { left: 20, top: 40, maxHeight: 784, flipped: false });
+  const low = { left: 20, top: 700, right: 60, bottom: 730 };
+  const clamped = PopupPlacement.compute({ anchor: low, size, window, side: 'start', align: 'over' });
+  assert.equal(clamped.flipped, false);
+  assert.equal(clamped.top, 592);
+});
+
+test('popup placement over aligns to the end for a sidebar on the right', () => {
+  const anchor = { left: 900, top: 40, right: 940, bottom: 70 };
+  const over = PopupPlacement.compute({ anchor, size, window, side: 'end', align: 'over' });
+  assert.equal(over.left, 640);
+  const edge = PopupPlacement.compute({
+    anchor: { left: 0, top: 40, right: 40, bottom: 70 },
+    size,
+    window,
+    side: 'end',
+    align: 'over',
+  });
+  assert.equal(edge.left, 8);
+});

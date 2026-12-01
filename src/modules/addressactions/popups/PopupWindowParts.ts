@@ -6,7 +6,7 @@ import type { Timers } from '../../../core/support/Timers.js';
 import type { Side } from './PopupPlacement.js';
 import type { PopupWindows } from './PopupWindows.js';
 
-export type PopupKind = 'site' | 'extension';
+export type PopupKind = 'site' | 'extension' | 'address';
 
 export interface PlacerFlags {
   flipped: boolean;

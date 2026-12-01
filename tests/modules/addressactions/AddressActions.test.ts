@@ -57,16 +57,33 @@ const selectors = new SelectorCatalog(
     bookmarkPopup: POPUP_SELECTOR,
     siteInfoPopup: '#site-popup',
     tabsContainer: '#tabs-container',
+    tabAddressField: '.tab-address-field',
+    tabAddressInput: '.tab-address-input',
+    addressToolbar: '.tab-address-toolbar',
+    omniDropdown: '.omni-dropdown',
+    tabWebview: '.tab-webview',
+    addressNativeControls: '.address-native-control',
+    sidebarEnd: '#sidebar-end',
   },
   'test',
 );
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const URL = 'https://active.example/';
 
+class TriggerField extends AddressElement {
+  public asked = 0;
+
+  public contains(_target: unknown): boolean {
+    this.asked += 1;
+    return false;
+  }
+}
+
 interface Setup {
   context: ModuleContext<AddressActionsOptions>;
   box: AddressElement;
   native: AddressElement;
+  field: TriggerField;
   tabs: AddressTabs;
   clipboard: FakeClipboard;
   sink: SilentSink;
@@ -76,8 +93,10 @@ interface Setup {
 function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true): Setup {
   const box = new AddressElement('div');
   const native = new AddressElement('button');
+  const field = new TriggerField('div');
   const clipboard = new FakeClipboard();
   const elements: Record<string, AddressElement> = { '#browser': new AddressElement('div'), '#address-box': box };
+  elements[selectors.get('tabAddressField')] = field;
   if (withNative) {
     elements['#site-info'] = native;
   }
@@ -95,7 +114,7 @@ function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true):
     tabs,
     storage,
   } as unknown as ModuleContext<AddressActionsOptions>;
-  return { context, box, native, tabs, clipboard, sink, touched };
+  return { context, box, native, field, tabs, clipboard, sink, touched };
 }
 
 async function started(options: Partial<AddressActionsOptions> = {}, withNative = true): Promise<Setup & { module: AddressActions }> {
@@ -250,4 +269,41 @@ test('address actions start and stop the floating popup', async () => {
     assert.equal(RecordingObserver.instances.length, 0);
     off.module.stop();
   });
+});
+
+function listenersOn(context: ModuleContext<AddressActionsOptions>, type: string): number {
+  return (context.document as unknown as CopyDocument).root.listeners.get(type)?.size ?? 0;
+}
+
+test('address edit popup option off leaves the native field', async () => {
+  const off = await started();
+  assert.equal(listenersOn(off.context, 'pointerdown'), 0);
+  assert.equal(listenersOn(off.context, 'focusin'), 0);
+  assert.equal(off.field.attributes.size, 0);
+  assert.equal(off.field.properties.size, 0);
+  assert.equal(off.field.asked, 0);
+  assert.deepEqual(idsOf(off.box), ['copyLink', 'siteControls']);
+  off.module.stop();
+  assert.equal(listenersOn(off.context, 'focusin'), 0);
+
+  const on = await started({ copyLink: false, siteControls: false, extensionShortcut: false, addressEdit: true });
+  assert.equal(listenersOn(on.context, 'pointerdown'), 1);
+  assert.equal(listenersOn(on.context, 'focusin'), 1);
+  assert.equal(on.field.attributes.size, 0);
+  assert.equal(on.field.properties.size, 0);
+  assert.deepEqual(idsOf(on.box), []);
+  const copy = on.context.document as unknown as CopyDocument;
+  const outside = new AddressElement('span');
+  copy.root.dispatch('pointerdown', { isTrusted: true, target: outside });
+  copy.root.dispatch('focusin', { target: outside });
+  assert.equal(on.field.asked, 2);
+  assert.equal(on.field.attributes.size, 0);
+  assert.equal(on.field.properties.size, 0);
+  on.module.stop();
+  assert.equal(listenersOn(on.context, 'pointerdown'), 0);
+  assert.equal(listenersOn(on.context, 'focusin'), 0);
+  copy.root.dispatch('pointerdown', { isTrusted: true, target: outside });
+  copy.root.dispatch('focusin', { target: outside });
+  assert.equal(on.field.asked, 2);
+  assert.equal(on.field.attributes.size, 0);
 });

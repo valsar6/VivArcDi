@@ -96,6 +96,35 @@
   display: none;
 }
 
+#{$root} #{$address-panel} {
+  background: var(--colorBg, #{$paper-fallback});
+  border: 1px solid var(--colorBorder, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 12%, transparent));
+  border-radius: $address-panel-radius;
+  box-shadow: $address-panel-shadow;
+  overflow: visible;
+}
+
+#{$root} #{$address-panel} #{$address-group} {
+  visibility: hidden;
+}
+
+#{$root} #{$address-panel} #{$address-panel-info} {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: $address-button-size;
+  height: $address-button-size;
+}
+
+#{$root} #{$address-panel} #{$address-panel-dropdown} {
+  max-height: var(--vivarcdi-address-panel-room);
+}
+
+#{$root} #{$address-panel} #{$address-panel-dropdown} .OmniDropdown-Collection {
+  max-height: calc(var(--vivarcdi-address-panel-room) - #{$address-button-size} - 8px);
+  overflow-y: auto;
+}
+
 #{$root} #{$popup-window} {
   --vivarcdi-popup-from: translateY(-#{$popup-slide});
 
@@ -110,6 +139,10 @@
   }
 
   &[data-vivarcdi-popup-tall] {
+    --vivarcdi-popup-from: none;
+  }
+
+  &[data-vivarcdi-popup='address'] {
     --vivarcdi-popup-from: none;
   }
 }

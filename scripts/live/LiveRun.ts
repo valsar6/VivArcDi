@@ -113,6 +113,7 @@ export class LiveRun {
     this.#cleanup.add(() => cdp.close());
     const console = new ConsoleLog(cdp);
     await cdp.send('Runtime.enable');
+    await cdp.send('Page.bringToFront').catch(() => undefined);
     await new PayloadInjector(cdp).inject(payload.url);
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;

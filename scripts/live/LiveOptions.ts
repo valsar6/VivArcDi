@@ -45,15 +45,24 @@ export class LiveOptions {
   }
 
   /**
-   * The extra flags of the lab Vivaldi: `--no-sandbox` when asked, and one `--load-extension` with the
-   * directories joined by a comma, as Chromium expects.
+   * The flags of the lab Vivaldi: the throttling of occluded and background windows is off, as in the manual
+   * lab, so the interface keeps animating and answering while the window is not focused; then `--no-sandbox`
+   * when asked, and one `--load-extension` with the directories joined by a comma, as Chromium expects.
    *
    * @param options The parsed options.
    * @param noSandbox Whether this launch runs without the sandbox, on top of the options.
-   * @returns The flags, empty when there is nothing to add.
+   * @returns The flags.
    */
   public static launchFlags(options: Options, noSandbox: boolean): string[] {
-    const flags = noSandbox ? ['--no-sandbox'] : [];
+    const flags = [
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-background-timer-throttling',
+      '--lang=en-US',
+    ];
+    if (noSandbox) {
+      flags.push('--no-sandbox');
+    }
     return options.extensions.length === 0 ? flags : [...flags, `--load-extension=${options.extensions.join(',')}`];
   }
 

@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AddressEditTrigger } from '../../../../src/modules/addressactions/popups/AddressEditTrigger.js';
+import type { AddressEditTriggerDependencies } from '../../../../src/modules/addressactions/popups/AddressEditTrigger.js';
+import { ManualTimers } from '../../copyurl/fakes.js';
+import { FakeDocument, PopupElement } from './fakes.js';
+
+const IGNORE =
+  ':is(.SiteInfoButton, .BookmarkButton, [data-vivarcdi-address-actions], [data-vivarcdi-address-edit-info])';
+
+class PressTarget extends PopupElement {
+  public readonly ignored: boolean;
+
+  constructor(tagName: string, ignored = false) {
+    super(tagName);
+    this.ignored = ignored;
+  }
+
+  public closest(selector: string): PressTarget | null {
+    if (selector !== IGNORE) {
+      return null;
+    }
+    if (this.ignored) {
+      return this;
+    }
+    const parent = this.parent;
+    return parent instanceof PressTarget ? parent.closest(selector) : null;
+  }
+}
+
+interface Setup {
+  document: FakeDocument;
+  field: PressTarget;
+  input: PressTarget;
+  group: PressTarget;
+  info: PressTarget;
+  siteInfo: PressTarget;
+  bookmark: PressTarget;
+  timers: ManualTimers;
+  opened: HTMLElement[];
+  state: { open: boolean };
+  capture: unknown[];
+  captureRemoved: unknown[];
+  trigger: AddressEditTrigger;
+}
+
+function setup(): Setup {
+  const document = new FakeDocument();
+  const field = new PressTarget('div');
+  const input = new PressTarget('input');
+  const group = new PressTarget('div', true);
+  const info = new PressTarget('button', true);
+  const siteInfo = new PressTarget('button', true);
+  const bookmark = new PressTarget('button', true);
+  field.append(input, group, info, siteInfo, bookmark);
+
+  const capture: unknown[] = [];
+  const captureRemoved: unknown[] = [];
+  const add = document.addEventListener.bind(document);
+  const remove = document.removeEventListener.bind(document);
+  document.addEventListener = (type: string, listener: (event: Event) => void, options?: unknown): void => {
+    if (type === 'pointerdown') {
+      capture.push(options);
+    }
+    add(type, listener);
+  };
+  document.removeEventListener = (type: string, listener: (event: Event) => void, options?: unknown): void => {
+    if (type === 'pointerdown') {
+      captureRemoved.push(options);
+    }
+    remove(type, listener);
+  };
+
+  const timers = new ManualTimers();
+  const opened: HTMLElement[] = [];
+  const state = { open: false };
+  const dependencies: AddressEditTriggerDependencies = {
+    document: document as unknown as Document,
+    field: () => field as unknown as HTMLElement,
+    isOpen: () => state.open,
+    open: (anchor: HTMLElement): void => {
+      opened.push(anchor);
+      state.open = true;
+    },
+    ignore: () => IGNORE,
+    timers,
+  };
+  const trigger = new AddressEditTrigger(dependencies);
+  return { document, field, input, group, info, siteInfo, bookmark, timers, opened, state, capture, captureRemoved, trigger };
+}
+
+function press(document: FakeDocument, target: unknown, trusted = true): void {
+  document.press(target, trusted);
+}
+
+function focus(document: FakeDocument, target: unknown): void {
+  [...(document.listeners.get('focusin') ?? [])].forEach((listener) => listener({ target } as unknown as Event));
+}
+
+test('address edit popup opens over the pill without moving the layout', () => {
+  const scene = setup();
+  scene.trigger.start();
+  const fieldElement = scene.field as unknown as HTMLElement;
+
+  assert.deepEqual(scene.capture, [true]);
+
+  press(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+  assert.equal(scene.state.open, true);
+
+  scene.opened.length = 0;
+  scene.state.open = false;
+
+  for (const target of [scene.group, scene.info, scene.siteInfo, scene.bookmark]) {
+    press(scene.document, target);
+  }
+  assert.deepEqual(scene.opened, []);
+
+  focus(scene.document, scene.siteInfo);
+  assert.deepEqual(scene.opened, []);
+
+  scene.timers.fire();
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+  assert.equal(scene.state.open, true);
+
+  scene.opened.length = 0;
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, []);
+
+  scene.state.open = false;
+  press(scene.document, scene.input, false);
+  assert.deepEqual(scene.opened, []);
+
+  scene.trigger.stop();
+  assert.equal(scene.document.listeners.get('pointerdown')?.size ?? 0, 0);
+  assert.equal(scene.document.listeners.get('focusin')?.size ?? 0, 0);
+  assert.equal(scene.document.count(), 0);
+  assert.deepEqual(scene.captureRemoved, [true]);
+
+  press(scene.document, scene.input);
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, []);
+});

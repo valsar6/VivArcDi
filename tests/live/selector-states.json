@@ -33,6 +33,13 @@
   "trashButton": "toolbar-trash",
   "addressFieldBox": "address-in-tab-bar",
   "siteInfoButton": "address-in-tab-bar",
+  "tabAddressField": "address-in-tab-bar",
+  "tabAddressInput": "address-in-tab-bar",
+  "addressToolbar": "address-in-tab-bar",
+  "addressNativeControls": "address-in-tab-bar",
+  "omniDropdown": {
+    "notChecked": "the dropdown exists only while the field is focused"
+  },
   "addressPopup": {
     "notChecked": "a popup exists only while open"
   },
