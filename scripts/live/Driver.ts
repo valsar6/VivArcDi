@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
+import { quoteForJavaScriptSource } from './JavaScriptSource.js';
 
 export interface Point {
   x: number;
@@ -12,26 +13,6 @@ const MODIFIER_BITS: Record<Modifier, number> = { Alt: 1, Control: 2, Meta: 4, S
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const DRAG_STEPS = 8;
-
-const UNSAFE_JS_SOURCE_CHARS: Record<string, string> = {
-  '<': '\\u003C',
-  '>': '\\u003E',
-  '/': '\\u002F',
-  '\\': '\\\\',
-  '\b': '\\b',
-  '\f': '\\f',
-  '\n': '\\n',
-  '\r': '\\r',
-  '\t': '\\t',
-  '\0': '\\0',
-  '\u2028': '\\u2028',
-  '\u2029': '\\u2029',
-};
-
-const escapeForJavaScriptSource = (value: string): string =>
-  value.replace(/[<>\/\\\b\f\n\r\t\0\u2028\u2029]/g, (char) => UNSAFE_JS_SOURCE_CHARS[char] ?? char);
-
-export const quoteForJavaScriptSource = (value: string): string => escapeForJavaScriptSource(JSON.stringify(value));
 
 interface KeyDefinition {
   code: string;

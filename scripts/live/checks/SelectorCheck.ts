@@ -6,7 +6,7 @@ import type { CheckResult } from '../Report.js';
 import type { Check, Session } from '../Session.js';
 import { DEFAULT_STATE, SELECTOR_STATES } from './SelectorStates.js';
 import type { SelectorState, StateMap } from './SelectorStates.js';
-import { quoteForJavaScriptSource } from '../Driver.js';
+import { quoteForJavaScriptSource } from '../JavaScriptSource.js';
 
 const PRESENCE_WAIT_MS = 2_000;
 

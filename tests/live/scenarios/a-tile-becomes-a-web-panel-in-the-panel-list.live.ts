@@ -1,5 +1,5 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { quoteForJavaScriptSource } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import { SETTLE_MS } from './column.js';
 
 const ADDRESS = 'https://example.com/';

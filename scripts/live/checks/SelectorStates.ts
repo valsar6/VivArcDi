@@ -1,5 +1,5 @@
 import type { Driver } from '../Driver.js';
-import { quoteForJavaScriptSource } from '../Driver.js';
+import { quoteForJavaScriptSource } from '../JavaScriptSource.js';
 
 export interface SelectorState {
   enter(driver: Driver): Promise<void>;
