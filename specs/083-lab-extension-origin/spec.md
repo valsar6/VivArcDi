@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-01 |
 | Related | [046 Live verification](../046-live-verification/spec.md) (the harness this spec extends); [075 VivArcDi Settings](../075-settings-page/spec.md) (the page whose two live scenarios it unblocks); [issue #338](https://github.com/valsar6/VivArcDi/issues/338) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
