@@ -89,7 +89,7 @@
       "extensionShortcut": true,
       "extensionId": "",
       "toastMs": 2000,
-      "addressEdit": false
+      "addressEdit": true
     },
     "call-pip": {
       "enabled": true,

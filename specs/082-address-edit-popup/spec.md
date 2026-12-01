@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered as recorded below). Amendment of 2026-11-30 (the measured fixed native field replaces the transform wrapper and the hidden pill; AC-2, AC-6, AC-8, AC-10, AC-15, AC-16 and AC-17 corrected; AC-23 and AC-24 added), approved by Tore 2026-11-30 |
@@ -139,9 +139,9 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
   of scope.
 - **FR-11.** A failure to build or place the panel SHALL be logged and SHALL leave Vivaldi working: the native
   field falls back to its own editing, with no style left on it (081/FR-9).
-- **FR-12.** The behavior SHALL be a module option (`addressEdit`), OFF by default for the first release (Q-9); it
-  is turned on after Tore has checked AC-22. WHERE the option is off, nothing of this spec SHALL be added to the
-  field.
+- **FR-12.** The behavior SHALL be a module option (`addressEdit`), OFF for the first release (Q-9) and turned on
+  in the shipped config once Tore has checked AC-22: on by default since 0.79.1. WHERE the option is off, nothing
+  of this spec SHALL be added to the field.
 - **FR-13.** WHILE the panel is open, IF Vivaldi rewrites the frozen `min-height` of the toolbar, THE component
   SHALL write it again, driven by a `MutationObserver` and at most once per frame, never by polling.
 - **FR-14.** WHEN the panel closes or the module stops, THE `style` attribute of the field, of its input and of
@@ -178,7 +178,7 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
 | Hover icons | The buttons of 078 in the field | Hidden without moving while the panel is open, back at close (Q-7) |
 | Info icon | – | Our button in the top row, opens the `SiteSettingsPopupWindow` of 081 (Q-8) |
 | Close | Blur of the field | Press outside, Escape, Tab, choice, submit, another popup; the pill returns with no jump |
-| Option | – | `addressEdit`, off by default (`src/config.json:85-92`, `AddressActionsOptions.ts:9-15`) |
+| Option | – | `addressEdit`, on by default since 0.79.1 (`src/config.json`, `AddressActionsOptions.ts`) |
 
 ## Cases: placement and animation
 
@@ -216,7 +216,7 @@ the amendment.
 | AC-10 | WHEN a key is pressed in the panel, THE panel SHALL follow the keyboard of Q-3: Enter and the arrows SHALL NOT be prevented, Escape SHALL close it and return the focus to the page, and Tab SHALL close it. | auto: `address edit popup keyboard enter arrows and escape` |
 | AC-11 | WHILE the panel is open, THE hover icons of the pill SHALL be hidden without changing their box and SHALL NOT be clickable, and after close the group of 078 SHALL have its rect from before. | auto: `address edit popup hides the pill buttons while open and restores them` |
 | AC-12 | IF building or placing the panel throws, THEN THE module SHALL log it and fall back to Vivaldi's own field, with no style left on it. | auto: `address edit popup failure logs and falls back to the native field` |
-| AC-13 | WHERE the option `addressEdit` is off (the default), THE field SHALL be Vivaldi's own and nothing of ours SHALL be added. | auto: `address edit popup option off leaves the native field` |
+| AC-13 | WHERE the option `addressEdit` is off, THE field SHALL be Vivaldi's own and nothing of ours SHALL be added. | auto: `address edit popup option off leaves the native field` |
 | AC-14 | WHEN the panel opens and closes, THE animation SHALL use only `opacity` and `transform`, and SHALL NOT run with `prefers-reduced-motion: reduce`. | auto: `address edit popup animates opacity and transform only and honors reduced motion` |
 | AC-15 | WHEN the pill is clicked on a lab Vivaldi, THE panel SHALL be visible, `position: fixed`, inside the window, unclipped (all points of a 5 by 5 grid inside it hit it or its descendants), and its top-left SHALL be within 4 px of the pill's resting top-left. | live: `address edit popup opens over the pill outside the sidebar` |
 | AC-16 | WITH the bar at 190, 243 and 360 px, WHEN the pill is clicked, THE rects of the sidebar and of the column SHALL equal those before, the panel SHALL be wider than the sidebar at 190 px, and after close the rect of the 078 group SHALL equal the one before. | live: `address edit popup keeps a narrow sidebar still` |
