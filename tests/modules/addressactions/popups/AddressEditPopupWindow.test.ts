@@ -88,6 +88,11 @@ function pressKey(scene: PopupScene, key: string): { prevented: number } {
   return state;
 }
 
+function releaseKey(scene: PopupScene, key: string): void {
+  const event = { key } as unknown as Event;
+  [...(scene.document.listeners.get('keyup') ?? [])].forEach((listener) => listener(event));
+}
+
 const hasInfo = (field: PanelElement): boolean =>
   field.children.some((child) => child.hasAttribute(ADDRESS_EDIT_INFO_ATTRIBUTE));
 
@@ -148,11 +153,14 @@ test('address edit popup closes on outside press, escape and a second window', (
   other.close();
 });
 
-test('address edit popup hands the chosen address to vivaldi and closes', () => {
+test('address edit popup hands the chosen address to vivaldi and closes', async () => {
   const { scene, window, field, open } = built();
   open();
   const enter = pressKey(scene, 'Enter');
   assert.equal(enter.prevented, 0);
+  assert.equal(window.isOpen(), true);
+  releaseKey(scene, 'Enter');
+  await Promise.resolve();
   assert.equal(window.isOpen(), false);
   open();
   let prevented = 0;
@@ -194,7 +202,7 @@ test('address edit popup close leaves nothing behind', () => {
   assert.equal(hasInfo(field), false);
 });
 
-test('address edit popup keyboard enter arrows and escape', () => {
+test('address edit popup keyboard enter arrows and escape', async () => {
   const { scene, window, page, open } = built();
   open();
   for (const key of ['ArrowDown', 'ArrowUp']) {
@@ -204,6 +212,9 @@ test('address edit popup keyboard enter arrows and escape', () => {
   }
   const enter = pressKey(scene, 'Enter');
   assert.equal(enter.prevented, 0);
+  assert.equal(window.isOpen(), true);
+  releaseKey(scene, 'Enter');
+  await Promise.resolve();
   assert.equal(window.isOpen(), false);
   open();
   const escape = pressKey(scene, 'Escape');

@@ -55,6 +55,7 @@ export class AddressEditPopupWindow extends PopupWindow {
     input.select();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);
+    this.dependencies.document.addEventListener('keyup', this.#onKeyup, true);
     anchor.addEventListener('click', this.#onClick);
   }
 
@@ -93,6 +94,7 @@ export class AddressEditPopupWindow extends PopupWindow {
 
   protected override releaseContent(): void {
     this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
+    this.dependencies.document.removeEventListener('keyup', this.#onKeyup, true);
     this.#field?.removeEventListener('click', this.#onClick);
     this.#info?.stop();
     this.#info = null;
@@ -127,8 +129,14 @@ export class AddressEditPopupWindow extends PopupWindow {
       this.#parts.page()?.focus();
       return;
     }
-    if (key === 'Tab' || key === 'Enter') {
+    if (key === 'Tab') {
       this.close();
+    }
+  };
+
+  readonly #onKeyup = (event: Event): void => {
+    if ((event as KeyboardEvent).key === 'Enter') {
+      queueMicrotask(() => this.close());
     }
   };
 

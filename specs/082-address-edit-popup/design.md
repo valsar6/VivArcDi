@@ -222,8 +222,11 @@ export class AddressEditPopupWindow extends PopupWindow {
   - `Escape`: `preventDefault()`, `this.close()`, then `parts.page()?.focus()`: the panel closes, `dismiss()` blurs
     the input, Vivaldi's dropdown goes with the blur, and the focus is the page's, not the pill's (Q-3).
   - `Tab`: `this.close()` and nothing else: the default action still runs (Q-3); the focus leaves the field.
-  - `Enter`: `this.close()` and nothing else: the key is not prevented, so Vivaldi navigates to the highlighted
-    suggestion or the typed text (Q-3, AC-8).
+  - `Enter`: the `keydown` is left untouched, so Vivaldi handles the enter first and navigates to the highlighted
+    suggestion or the typed text; the separate capture `keyup` listener closes the panel in a microtask after the
+    release (Q-3, AC-8). Measured on the lab on 2026-12-01: closing on `keydown`, even in a microtask, blurred the
+    input before Vivaldi acted and the tab stayed on `file:///`, failing AC-19; with the close on `keyup` the tab
+    reaches the address.
   - Every other key (the arrows included) is untouched: the native highlight moves (AC-10, AC-24).
 - `click` on the field while open: when the target is inside the native dropdown (`selectors.get('omniDropdown')`,
   passed as a string in the parts or checked by the window through a dependency), it calls `this.close()` without
