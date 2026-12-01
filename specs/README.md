@@ -90,6 +90,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [080 Address field popups float above the sidebar](080-address-popups-escape-sidebar/spec.md) | 3 | Approved |
 | [081 PopupWindow: popups of the address field live outside the sidebar](081-popup-window/spec.md) | 3 | Approved |
 | [082 Address edit popup](082-address-edit-popup/spec.md) | 3 | Implemented |
+| [083 The lab serves the extension origin](083-lab-extension-origin/spec.md) | Tooling | Draft |
 
 ## Layout
 
