@@ -177,15 +177,15 @@ export class Driver {
   }
 
   /**
-   * Waits until an expression is truthy.
+   * Waits until an expression is truthy, awaiting it first when it is a promise.
    *
-   * @param expression JavaScript source evaluated repeatedly.
+   * @param expression JavaScript source evaluated repeatedly; a promise is awaited before its value is tested.
    * @param waitMs How long to wait.
    * @throws {Error} When the expression stays falsy.
    */
   public async waitFor(expression: string, waitMs = WAIT_MS): Promise<void> {
     const deadline = Date.now() + waitMs;
-    while (!(await this.evaluate<boolean>(`Boolean(${expression})`))) {
+    while (!(await this.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
       if (Date.now() > deadline) {
         throw new Error(`Timed out waiting for ${expression}`);
       }
