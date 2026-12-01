@@ -8,7 +8,8 @@ const ADDRESS_ACTIONS_OPTIONS = OptionSchema.of({
   siteControls: Option.boolean(true),
   extensionShortcut: Option.boolean(true),
   extensionId: Option.text(""),
-  toastMs: Option.number(DEFAULT_TOAST_MS, { min: MIN_TOAST_MS, max: MAX_TOAST_MS })
+  toastMs: Option.number(DEFAULT_TOAST_MS, { min: MIN_TOAST_MS, max: MAX_TOAST_MS }),
+  addressEdit: Option.boolean(false)
 });
 export {
   ADDRESS_ACTIONS_OPTIONS

@@ -8,6 +8,7 @@ import { observeWithResizeObserver } from "./PopupWindowParts.js";
 const POPUP_ATTRIBUTE = "data-vivarcdi-popup";
 const POPUP_STATE_ATTRIBUTE = "data-vivarcdi-popup-state";
 const FLAG_ATTRIBUTES = [POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE];
+const CLOSE_CONTROL_DEFAULT = true;
 class PopupWindow {
   /**
    * A popup that Vivaldi shows, placed under its button. Subclasses say how to reveal, find, place and dismiss
@@ -54,9 +55,7 @@ class PopupWindow {
    * @param anchor The button that was clicked.
    */
   open(anchor) {
-    if (this.isOpen()) {
-      return;
-    }
+    if (this.isOpen()) return;
     this.#guard(() => this.#begin(anchor));
   }
   /**
@@ -77,12 +76,17 @@ class PopupWindow {
   stop() {
     this.close();
   }
+  get closeControl() {
+    return CLOSE_CONTROL_DEFAULT;
+  }
+  releaseContent() {
+  }
   missingNotice = null;
   #begin(anchor) {
     const { windows, document, root, watch = watchSubtree() } = this.dependencies;
     windows.claim(this);
     this.#anchor = anchor;
-    this.#closeButton = new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE);
+    this.#closeButton = this.closeControl ? new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE) : null;
     const pageFocus = new PopupPageFocus(
       document,
       (element) => this.#owns(element),
@@ -95,24 +99,18 @@ class PopupWindow {
       pageFocus.start(),
       watch(root, () => this.#guard(() => this.#sync()))
     );
-    if (this.missingNotice !== null) {
-      this.#giveUp.start();
-    }
+    if (this.missingNotice !== null) this.#giveUp.start();
     this.reveal(anchor);
     this.#sync();
   }
   #expire() {
     const text = this.missingNotice;
     this.close();
-    if (text !== null) {
-      this.dependencies.notices?.show(text, "neutral");
-    }
+    if (text !== null) this.dependencies.notices?.show(text, "neutral");
   }
   #sync() {
     const anchor = this.#anchor;
-    if (anchor === null) {
-      return;
-    }
+    if (anchor === null) return;
     if (this.#engaged === null) {
       this.#engageFound(anchor);
     } else if (!this.#engaged.node.isConnected) {
@@ -121,9 +119,7 @@ class PopupWindow {
   }
   #engageFound(anchor) {
     const node = this.find();
-    if (node === null) {
-      return;
-    }
+    if (node === null) return;
     this.#giveUp.cancel();
     const placer = this.createPlacer(node, anchor);
     const engaged = { node, placer, stops: [] };
@@ -185,9 +181,7 @@ class PopupWindow {
     }
   }
   #release() {
-    if (this.#anchor === null) {
-      return;
-    }
+    if (this.#anchor === null) return;
     const engaged = this.#engaged;
     this.#anchor = null;
     this.#engaged = null;
@@ -197,6 +191,11 @@ class PopupWindow {
     this.#closeButton?.remove();
     this.#closeButton = null;
     this.#stops.splice(0).forEach((stop) => stop());
+    try {
+      this.releaseContent();
+    } catch (error) {
+      this.dependencies.logger.error("the popup window could not release its content", error);
+    }
     if (engaged !== null) {
       this.#undo(engaged);
     }

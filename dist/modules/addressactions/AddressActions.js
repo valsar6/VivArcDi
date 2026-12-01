@@ -33,7 +33,7 @@ class AddressActions extends Module {
       logger.warn("chrome.tabs is missing: the address buttons are off");
       return;
     }
-    if (!options.copyLink && !options.siteControls && !options.extensionShortcut) {
+    if (!options.copyLink && !options.siteControls && !options.extensionShortcut && !options.addressEdit) {
       return;
     }
     const root = document.querySelector(selectors.get("browser")) ?? document.body;
@@ -54,6 +54,7 @@ class AddressActions extends Module {
     this.#unwatchTabs = this.#followTabs(tabs, set);
     this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
     bar.start();
+    set.start();
     this.#floating = new FloatingPopup({
       document,
       root,
