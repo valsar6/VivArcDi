@@ -144,15 +144,15 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-6 | THE payload of `window.html` SHALL keep loading from the http server on `127.0.0.1` and SHALL NOT be served by the interception | auto: `keeps the window payload on the http server` |
 | AC-7 | WHEN the interception runs, THE harness SHALL add and change no file of the lab copy | auto: `leaves the lab copy untouched` |
 | AC-8 | IF the interception cannot be enabled, THEN THE harness SHALL log one line, report the checks that need the page as failed with that reason and run the others | auto: `reports a settings page the lab cannot serve` |
-| AC-9 | WHEN the user uses the entry point, THE window SHALL open the page "VivArcDi Settings" | live: `opens the VivArcDi Settings page` |
-| AC-10 | WHEN the user chooses a card of the Tab bar section, THE window SHALL store the choice and set `data-vivarcdi-wave` on the window's body to the chosen id (the card Swell, `swell`, in the lab) without a restart | live: `applies a wave layout from the settings page` |
-| AC-11 | THE two settings scenarios SHALL keep the names and `spec: '075'` of the criteria they prove | auto: `the settings scenarios keep the name and spec of 075` |
-| AC-12 | WHEN Tore runs `npm run live` with the full catalog on macOS and on Debian, every scenario, the two settings ones included, SHALL pass and his own Vivaldi windows, tabs and profile SHALL stay unchanged | manual |
+| AC-9 | THE two settings scenarios of 075 SHALL keep their names and `spec: '075'` | auto: `the settings scenarios keep the name and spec of 075` |
+| AC-10 | WHEN Tore runs `npm run live` with the full catalog on macOS and on Debian, every scenario, the two settings ones included, SHALL pass and his own Vivaldi windows, tabs and profile SHALL stay unchanged | manual |
 
-AC-9 and AC-10 are [075/AC-1](../075-settings-page/spec.md) and [075/AC-9](../075-settings-page/spec.md):
-same scenario names, same `spec: '075'`, the files of 075 unchanged. AC-12 is the full run of the
-catalog, so it covers "every existing scenario keeps passing" and the two settings scenarios on both
-platforms in one step.
+The end-to-end proof of the page stays [075/AC-1](../075-settings-page/spec.md) and
+[075/AC-9](../075-settings-page/spec.md), with their scenario names and `spec: '075'`, unchanged.
+This spec declares no `live:` criterion of its own on purpose: `tests/live/LiveChecks.test.ts`
+attributes each scenario to the spec of its criterion, so a second `live:` row with the same name
+would move the two scenarios to 083 and fail. AC-10 is the full run of the catalog, so it covers
+"every existing scenario keeps passing" and the two settings scenarios on both platforms in one step.
 
 ## Out of scope
 
