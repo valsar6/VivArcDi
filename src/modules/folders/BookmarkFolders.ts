@@ -4,6 +4,7 @@ import { BOOKMARK_FOLDERS_OPTIONS } from './BookmarkFoldersOptions.js';
 import type { BookmarkFoldersOptions } from './BookmarkFoldersOptions.js';
 import { FolderSection } from './FolderSection.js';
 import { WorkspaceRoots } from './tree/WorkspaceRoots.js';
+import { registerReactProbe } from '../../shared/spaces/ReactProbe.js';
 
 export class BookmarkFolders extends Module<BookmarkFoldersOptions> {
   public static override id = 'bookmark-folders';
@@ -27,6 +28,7 @@ export class BookmarkFolders extends Module<BookmarkFoldersOptions> {
       logger.warn('chrome.bookmarks or chrome.tabs is missing: the bookmark folders are off');
       return;
     }
+    registerReactProbe(context);
     this.#section = new FolderSection(context, {
       roots: new WorkspaceRoots(options),
       maxDepth: options.maxDepth,

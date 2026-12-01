@@ -130,6 +130,32 @@ test('summary level follows the problems', () => {
   assert.equal(undefinedRun.sink.lines[0]?.[2], 'selector "missing" is not defined in catalog 8.1');
 });
 
+test('BootReport warns once for a failed probe and counts it', () => {
+  const { sink, report } = setup();
+  report.useBuild(BUILD);
+  report.useCatalog(catalogOf('8.1'));
+  report.record('a', 'started');
+  report.useShape([{ name: 'react-fiber', expects: 'a React fiber' }]);
+  report.summarize('active');
+  assert.deepEqual(sink.lines[0], ['warn', '[test:boot]', 'Vivaldi UI shape: a React fiber']);
+  const summary = sink.lines[sink.lines.length - 1];
+  assert.equal(summary?.[0], 'warn');
+  assert.match(String(summary?.[2]), /shape warnings: 1$/);
+});
+
+test('BootReport logs nothing for a passing probe', () => {
+  const { sink, report } = setup();
+  report.useBuild(BUILD);
+  report.useCatalog(catalogOf('8.1'));
+  report.useShape([]);
+  const line = report.summarize('active');
+  assert.deepEqual(
+    sink.lines.map(([level]) => level),
+    ['info'],
+  );
+  assert.equal(line.includes('shape warnings'), false);
+});
+
 test('boot notice needs two failures and the activation mark', () => {
   const attempt = (
     ids: Array<[string, ModuleOutcome]>,
