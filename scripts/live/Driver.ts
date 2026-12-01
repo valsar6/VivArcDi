@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
+import { quoteForJavaScriptSource } from './JavaScriptSource.js';
 
 export interface Point {
   x: number;
@@ -154,7 +155,7 @@ export class Driver {
     try {
       const point = await Driver.#evaluateOn<Point | null>(
         tab,
-        `(() => { const box = document.querySelector(${JSON.stringify(css)})?.getBoundingClientRect();
+        `(() => { const box = document.querySelector(${quoteForJavaScriptSource(css)})?.getBoundingClientRect();
           return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`,
       );
       if (point === null) {
@@ -173,19 +174,19 @@ export class Driver {
    * @returns Whether window.html has a matching element.
    */
   public async exists(css: string): Promise<boolean> {
-    return this.evaluate<boolean>(`document.querySelector(${JSON.stringify(css)}) !== null`);
+    return this.evaluate<boolean>(`document.querySelector(${quoteForJavaScriptSource(css)}) !== null`);
   }
 
   /**
-   * Waits until an expression is truthy.
+   * Waits until an expression is truthy, awaiting it first when it is a promise.
    *
-   * @param expression JavaScript source evaluated repeatedly.
+   * @param expression JavaScript source evaluated repeatedly; a promise is awaited before its value is tested.
    * @param waitMs How long to wait.
    * @throws {Error} When the expression stays falsy.
    */
   public async waitFor(expression: string, waitMs = WAIT_MS): Promise<void> {
     const deadline = Date.now() + waitMs;
-    while (!(await this.evaluate<boolean>(`Boolean(${expression})`))) {
+    while (!(await this.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
       if (Date.now() > deadline) {
         throw new Error(`Timed out waiting for ${expression}`);
       }
@@ -197,7 +198,7 @@ export class Driver {
    * @param css CSS selector of an element that must appear.
    */
   public async waitForElement(css: string): Promise<void> {
-    await this.waitFor(`document.querySelector(${JSON.stringify(css)})`);
+    await this.waitFor(`document.querySelector(${quoteForJavaScriptSource(css)})`);
   }
 
   /**
@@ -208,8 +209,8 @@ export class Driver {
    */
   public async centre(css: string, text = ''): Promise<Point> {
     const point = await this.evaluate<Point | null>(
-      `(() => { const box = [...document.querySelectorAll(${JSON.stringify(css)})]
-        .find((element) => element.textContent.includes(${JSON.stringify(text)}))?.getBoundingClientRect();
+      `(() => { const box = [...document.querySelectorAll(${quoteForJavaScriptSource(css)})]
+        .find((element) => element.textContent.includes(${quoteForJavaScriptSource(text)}))?.getBoundingClientRect();
         return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`,
     );
     if (point === null) {

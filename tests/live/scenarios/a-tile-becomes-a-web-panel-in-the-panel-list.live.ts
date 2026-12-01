@@ -1,11 +1,12 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import { SETTLE_MS } from './column.js';
 
 const ADDRESS = 'https://example.com/';
 const WAIT_MS = 10_000;
 
 const press = (selector: string): string => `(() => {
-  const element = document.querySelector(${JSON.stringify(selector)});
+  const element = document.querySelector(${quoteForJavaScriptSource(selector)});
   const { x, y, width, height } = element.getBoundingClientRect();
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
@@ -19,18 +20,18 @@ const scenario: Scenario = {
   run: async (driver) => {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     const buttons = driver.selector('webPanelButton');
-    const count = `document.querySelectorAll(${JSON.stringify(buttons)}).length`;
+    const count = `document.querySelectorAll(${quoteForJavaScriptSource(buttons)}).length`;
     const before = await driver.evaluate<number>(count);
     await driver.evaluate(press(driver.selector('panelAddButton')));
     await driver.waitForElement(driver.selector('panelAddressField'));
     await driver.evaluate(`(() => {
-      const field = document.querySelector(${JSON.stringify(driver.selector('panelAddressField'))});
-      Reflect.set(Object.getPrototypeOf(field), 'value', ${JSON.stringify(ADDRESS)}, field);
+      const field = document.querySelector(${quoteForJavaScriptSource(driver.selector('panelAddressField'))});
+      Reflect.set(Object.getPrototypeOf(field), 'value', ${quoteForJavaScriptSource(ADDRESS)}, field);
       field.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
     await driver.evaluate(press(driver.selector('panelAddSubmit')));
     await driver.waitFor(`${count} === ${before + 1}`, WAIT_MS);
-    const listed = await driver.evaluate<boolean>(`new Promise((resolve) => vivaldi.prefs.get('vivaldi.panels.web.elements', (result) => resolve(result.value.some((panel) => panel.url === ${JSON.stringify(ADDRESS)}))))`);
+    const listed = await driver.evaluate<boolean>(`new Promise((resolve) => vivaldi.prefs.get('vivaldi.panels.web.elements', (result) => resolve(result.value.some((panel) => panel.url === ${quoteForJavaScriptSource(ADDRESS)}))))`);
     if (!listed) {
       throw new Error(`the panel of ${ADDRESS} is in the bar but not in vivaldi.panels.web.elements`);
     }

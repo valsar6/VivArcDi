@@ -62,9 +62,7 @@ const scenario: Scenario = {
       const page = JSON.stringify(`about:blank#058-${count - 1}`);
       await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => (tab.url || tab.pendingUrl) === ${page})`);
     } finally {
-      for (const id of ids) {
-        await driver.evaluate(`chrome.tabs.remove(${id})`);
-      }
+      await driver.evaluate(`chrome.tabs.remove(${JSON.stringify(ids)}).catch(() => undefined)`);
     }
   },
 };

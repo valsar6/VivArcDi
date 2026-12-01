@@ -63,6 +63,35 @@ test('press sends the code of other punctuation and keeps letters as KeyX', asyn
   assert.deepEqual(codes, ['Period', 'Semicolon', 'Slash', 'BracketLeft', 'BracketRight', 'KeyT', 'Enter']);
 });
 
+test('waitFor evaluates again until the expression is truthy', async () => {
+  let evaluations = 0;
+  const { cdp, socket } = fakeCdp((method) => {
+    if (method !== 'Runtime.evaluate') {
+      return {};
+    }
+    evaluations += 1;
+    return { result: { value: evaluations > 1 } };
+  });
+
+  await new Driver(cdp, {}).waitFor('document.readyState === "complete"', 1_000);
+
+  assert.equal(socket.sent.filter(({ method }) => method === 'Runtime.evaluate').length, 2);
+});
+
+test('waitFor sends an expression that awaits a promise before it is tested', async () => {
+  const sent: string[] = [];
+  const { cdp } = fakeCdp((method, params) => {
+    if (method === 'Runtime.evaluate') {
+      sent.push(String(params['expression']));
+    }
+    return { result: { value: true } };
+  });
+
+  await new Driver(cdp, {}).waitFor('chrome.tabs.get(7).then((tab) => tab.discarded)');
+
+  assert.deepEqual(sent, ['(async () => Boolean(await (chrome.tabs.get(7).then((tab) => tab.discarded))))()']);
+});
+
 test('evaluateInTab runs the expression in the tab and not in the window', async () => {
   const window = fakeCdp();
   const tab = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: 7 } } : {}));
