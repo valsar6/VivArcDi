@@ -11,9 +11,17 @@ const POLL_MS = 100;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+const onTarget = (url: string): boolean => {
+  try {
+    return new URL(url).origin === TARGET;
+  } catch {
+    return false;
+  }
+};
+
 async function waitForAddress(driver: Driver): Promise<void> {
   const deadline = Date.now() + NAVIGATE_WAIT_MS;
-  while (!(await activeUrl(driver)).startsWith(TARGET)) {
+  while (!onTarget(await activeUrl(driver))) {
     if (Date.now() > deadline) {
       throw new Error(`the active tab did not reach ${TARGET}; it is ${await activeUrl(driver)}`);
     }

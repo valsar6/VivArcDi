@@ -8,6 +8,7 @@ export const PANEL = '[data-vivarcdi-popup="address"]';
 export const INFO = '[data-vivarcdi-address-edit-info]';
 
 const TAB_BAR_INPUT = `${TAB_BAR_FIELD} input.UrlBar-UrlField`;
+const OPEN_PANEL = '[data-vivarcdi-popup="address"][data-vivarcdi-popup-state="open"]';
 const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
 const ANIMATION_MS = 300;
@@ -29,12 +30,7 @@ export interface PanelPlace {
  * @throws {Error} When the panel does not open.
  */
 async function settlePanel(driver: Driver): Promise<void> {
-  await driver
-    .waitFor(
-      `(() => { const el = document.querySelector(${JSON.stringify(PANEL)}); return el !== null && el.getAttribute('data-vivarcdi-popup-state') === 'open'; })()`,
-      OPEN_WAIT_MS,
-    )
-    .catch(() => undefined);
+  await driver.waitForElement(OPEN_PANEL).catch(() => undefined);
   await pause(ANIMATION_MS);
 }
 
