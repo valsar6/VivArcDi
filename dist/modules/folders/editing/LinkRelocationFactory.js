@@ -21,7 +21,7 @@ class LinkRelocationFactory {
    * @returns The relocation; null when the document has no window to drive the menu from.
    */
   static create({ context, sources }) {
-    const { document, selectors, tabs, bookmarkWriter, logger } = context;
+    const { document, selectors, shape, tabs, bookmarkWriter, logger } = context;
     const view = document.defaultView;
     if (view === null) {
       return null;
@@ -29,7 +29,7 @@ class LinkRelocationFactory {
     const parent = () => document.querySelector(selectors.get("browser")) ?? document.body;
     const gestures = new ElementGestures(view);
     const poll = new Poll();
-    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals()) });
+    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)) });
     const parts = { menu, quiet: new QuietMoment(document), names: sources.names, poll, logger };
     return new LinkRelocation({
       writer: bookmarkWriter,

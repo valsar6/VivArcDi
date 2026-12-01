@@ -16,6 +16,7 @@ class BootReport {
   #started = [];
   #failed = [];
   #invalid = [];
+  #shapes = [];
   /**
    * Collects what one start reached and reports it at the end. It holds no DOM, timer or storage.
    *
@@ -57,6 +58,14 @@ class BootReport {
     this.#skipped = { config, window };
   }
   /**
+   * Keeps the probes of Vivaldi's interface that failed, to log them with the summary.
+   *
+   * @param findings The probes that failed during this start.
+   */
+  useShape(findings) {
+    this.#shapes = findings;
+  }
+  /**
    * @param id The module id.
    * @param outcome What became of the module.
    */
@@ -69,7 +78,8 @@ class BootReport {
     lists[outcome].push(id);
   }
   /**
-   * Logs one warning per undefined selector, then the summary line. Call it once per start.
+   * Logs one warning per undefined selector and per failed shape probe, then the summary line. Call
+   * it once per start.
    *
    * @param outcome How the start ended.
    * @returns The summary line, which holds versions, module ids and counts, no address or title.
@@ -77,6 +87,9 @@ class BootReport {
   summarize(outcome) {
     for (const name of this.#catalog?.undefinedNames ?? []) {
       this.#logger.warn(`selector "${name}" is not defined in catalog ${this.#catalog?.version}`);
+    }
+    for (const finding of this.#shapes) {
+      this.#logger.warn(`Vivaldi UI shape: ${finding.expects}`);
     }
     const line = this.#line(outcome);
     this.#logger[this.#level(outcome)](line);
@@ -107,14 +120,17 @@ class BootReport {
     if (outcome === "failed" || outcome === "active" && this.#severe) {
       return "error";
     }
-    const problems = this.#failed.length + this.#invalid.length + this.#undefinedCount;
+    const problems = this.#failed.length + this.#invalid.length + this.#undefinedCount + this.#shapes.length;
     return outcome === "inactive" || problems > 0 ? "warn" : "info";
   }
   #line(outcome) {
     const result = outcome === "failed" ? `failed at ${this.#stage}` : outcome;
     const ids = this.#failed.length > 0 ? `: ${this.#failed.join(", ")}` : "";
     const { config, window } = this.#skipped;
-    return `self-check: ${result}, ${this.#started.length} of ${this.#tried} modules started, ${this.#failed.length} failed${ids} (${this.#versions()}); off: ${config} in config, ${window} for this window, ${this.#invalid.length} by options; undefined selectors: ${this.#undefinedCount}`;
+    return `self-check: ${result}, ${this.#started.length} of ${this.#tried} modules started, ${this.#failed.length} failed${ids} (${this.#versions()}); off: ${config} in config, ${window} for this window, ${this.#invalid.length} by options; undefined selectors: ${this.#undefinedCount}${this.#shapeSuffix}`;
+  }
+  get #shapeSuffix() {
+    return this.#shapes.length > 0 ? `; shape warnings: ${this.#shapes.length}` : "";
   }
   #versions() {
     const vivarcdi = this.#build?.vivarcdiVersion ?? UNKNOWN;

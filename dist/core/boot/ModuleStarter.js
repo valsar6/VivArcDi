@@ -59,7 +59,7 @@ class ModuleStarter {
    * @returns How the module ended: started, failed, or off by invalid options.
    */
   async start(entry, start) {
-    const { settings, selectors, build, storage, notices, activeWorkspace } = start;
+    const { settings, selectors, build, storage, notices, activeWorkspace, shape } = start;
     const options = settings.optionsOf(entry.id);
     const logger = this.#logger.child(entry.id);
     if (options === null) {
@@ -76,7 +76,8 @@ class ModuleStarter {
         modules: settings.all,
         storage,
         notices,
-        activeWorkspace
+        activeWorkspace,
+        shape
       });
       return "started";
     } catch (error) {
