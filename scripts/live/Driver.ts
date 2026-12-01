@@ -13,6 +13,26 @@ const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const DRAG_STEPS = 8;
 
+const UNSAFE_JS_SOURCE_CHARS: Record<string, string> = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\\': '\\\\',
+  '\b': '\\b',
+  '\f': '\\f',
+  '\n': '\\n',
+  '\r': '\\r',
+  '\t': '\\t',
+  '\0': '\\0',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+const escapeForJavaScriptSource = (value: string): string =>
+  value.replace(/[<>\/\\\b\f\n\r\t\0\u2028\u2029]/g, (char) => UNSAFE_JS_SOURCE_CHARS[char] ?? char);
+
+export const quoteForJavaScriptSource = (value: string): string => escapeForJavaScriptSource(JSON.stringify(value));
+
 interface KeyDefinition {
   code: string;
   virtualKeyCode: number;
@@ -154,7 +174,7 @@ export class Driver {
     try {
       const point = await Driver.#evaluateOn<Point | null>(
         tab,
-        `(() => { const box = document.querySelector(${JSON.stringify(css)})?.getBoundingClientRect();
+        `(() => { const box = document.querySelector(${quoteForJavaScriptSource(css)})?.getBoundingClientRect();
           return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`,
       );
       if (point === null) {
@@ -173,7 +193,7 @@ export class Driver {
    * @returns Whether window.html has a matching element.
    */
   public async exists(css: string): Promise<boolean> {
-    return this.evaluate<boolean>(`document.querySelector(${JSON.stringify(css)}) !== null`);
+    return this.evaluate<boolean>(`document.querySelector(${quoteForJavaScriptSource(css)}) !== null`);
   }
 
   /**
@@ -197,7 +217,7 @@ export class Driver {
    * @param css CSS selector of an element that must appear.
    */
   public async waitForElement(css: string): Promise<void> {
-    await this.waitFor(`document.querySelector(${JSON.stringify(css)})`);
+    await this.waitFor(`document.querySelector(${quoteForJavaScriptSource(css)})`);
   }
 
   /**
@@ -208,8 +228,8 @@ export class Driver {
    */
   public async centre(css: string, text = ''): Promise<Point> {
     const point = await this.evaluate<Point | null>(
-      `(() => { const box = [...document.querySelectorAll(${JSON.stringify(css)})]
-        .find((element) => element.textContent.includes(${JSON.stringify(text)}))?.getBoundingClientRect();
+      `(() => { const box = [...document.querySelectorAll(${quoteForJavaScriptSource(css)})]
+        .find((element) => element.textContent.includes(${quoteForJavaScriptSource(text)}))?.getBoundingClientRect();
         return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`,
     );
     if (point === null) {

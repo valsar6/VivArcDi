@@ -1,4 +1,5 @@
 import type { Driver } from '../Driver.js';
+import { quoteForJavaScriptSource } from '../Driver.js';
 
 export interface SelectorState {
   enter(driver: Driver): Promise<void>;
@@ -28,7 +29,7 @@ async function openWorkspacePopup(driver: Driver): Promise<void> {
 }
 
 async function closeWorkspacePopup(driver: Driver): Promise<void> {
-  const absent = `!document.querySelector(${JSON.stringify(driver.selector('workspacePopup'))})`;
+  const absent = `!document.querySelector(${quoteForJavaScriptSource(driver.selector('workspacePopup'))})`;
   await driver.press('Escape');
   const closed = await driver.waitFor(absent, CLOSE_WAIT_MS).then(() => true, () => false);
   if (!closed) {
