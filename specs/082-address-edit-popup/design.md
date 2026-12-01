@@ -260,8 +260,9 @@ Small, internal, no change of the behavior of the two windows of 081:
 ### Wiring (FR-12, AC-13)
 
 - `AddressActionsOptions.ts:9-15`: `addressEdit: Option.boolean(false)` (Q-9).
-- `src/config.json:85-92`: `"addressEdit": false`, so a shipped install keeps Vivaldi's own field until the option
-  is turned on; `tests/core/boot/options/ShippedConfig.test.ts` checks the key against the schema.
+- `src/config.json`: `"addressEdit": false` until the manual check, then `true` in 0.79.1 (T11); the code default
+  stays `false`, so a config without the key keeps Vivaldi's own field;
+  `tests/core/boot/options/ShippedConfig.test.ts` checks the key against the schema.
 - `AddressActions.start()` (`src/modules/addressactions/AddressActions.ts:37-72`): the early return at lines 43-45
   also tests `addressEdit`, so the module still starts when only the panel is on. When the option is on,
   `AddressActionSet` builds an `AddressEditPopupWindow` with the parts of the field, the input, the toolbar, the
@@ -361,7 +362,7 @@ $address-panel-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #{$ink-fallb
 
 `addressEdit` (boolean, default `false`) in `AddressActionsOptions.ts` and `src/config.json`. OFF for the first
 release (Q-9): after the merge the panel does nothing until Tore has checked AC-22, then a one-line change turns
-it on. No new module, no new style file, no storage.
+it on; since 0.79.1 the shipped config has `true`. No new module, no new style file, no storage.
 
 ## Tests
 

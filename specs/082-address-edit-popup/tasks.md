@@ -115,18 +115,25 @@ T4 AddressEditTrigger -------------+                             +--> T7 wiring 
   `src/config.json` in the lab worktree only, or by turning the option on in the lab profile; the shipped config
   keeps `false`. Re-measure the points the design leaves open: the dropdown cap in a short window, the Escape
   after which no dropdown remains, the focus shortcut, the compact expand, the right sidebar and the resize.
-- [ ] **T10. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor bump
+- [x] **T10. Docs and version.** Owned by the lead. Read the version on `main` right before the merge; minor bump
   on `features/address-edit-popup` in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`;
   check with `npm run release -- check --base origin/main --branch features/address-edit-popup`;
   `docs/architecture.md:110` gains the address panel; the spec's Status to `Implemented` and the README row when
-  T11 is done. The option stays `false` in the shipped config.
-- [ ] **T11. Manual check (AC-22).** Lead only, after T9 and T10. The Italian checklist under
+  T11 is done. The option stays `false` in the shipped config until T11.
+- [x] **T11. Manual check (AC-22).** Lead only, after T9 and T10. The Italian checklist under
   `~/Desktop/sonde-vivarci/082-address-edit-popup/verifica.md`: AC-22, with the option on, Tore clicks the address
   in a narrow sidebar (about 190 and 243 px), on the left, on the right and in compact: the panel over the pill,
   the URL selected, Vivaldi's list below and unclipped, the sidebar still, the info icon opening the site
   settings, the close ways (outside press, Escape to the page, Tab, a choice, Enter) with no jump on close; and
   the focus shortcut. When Tore has checked it, the option is turned on with a one-line change (`addressEdit:
-  true`) in a small fix branch, not in this one.
+  true`) in a small fix branch, not in this one. Tore reports AC-22 passed on 2026-12-01; the option is turned
+  on in `fix/enable-address-edit-popup` (0.79.1).
+
+## Manual check and activation of 2026-12-01 (T11)
+
+Tore checked AC-22 on the installed 0.79.0 with `addressEdit: true` and reports it passed. The activation PR
+turns the option on in `src/config.json` (the only change to behavior), sets the spec to `Implemented`, and
+bumps the version to 0.79.1 on `fix/enable-address-edit-popup`.
 
 ## Lab run of 2026-12-01 (T9)
 
