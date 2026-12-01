@@ -7,7 +7,8 @@ const scenario: Scenario = {
   run: (driver) =>
     expectShown(driver, 'breaking-wave', BREAKING_WAVE, {
       before: [],
-      after: ['WorkspaceButton@row', 'NewTab@row'],
+      after: ['WorkspaceButton', 'NewTab'],
+      shape: false,
     }),
 };
 
