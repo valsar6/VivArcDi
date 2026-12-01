@@ -19,8 +19,9 @@ const selectors = (): string[] =>
     .filter((selector) => !selector.startsWith('@'));
 
 const tokenValue = (name: string): string => {
-  const found = new RegExp(`^\\${name}:\\s*(.+);$`, 'm').exec(style('_tokens.scss'));
-  assert.ok(found, `${name} is defined in _tokens.scss`);
+  const pattern = new RegExp(`^\\${name}:\\s*(.+);$`, 'm');
+  const found = pattern.exec(style('_tokens.scss')) ?? pattern.exec(style('_vivaldi.scss'));
+  assert.ok(found, `${name} is defined in a token file`);
   return (found[1] ?? '').replace(/^'(.*)'$/, '$1');
 };
 

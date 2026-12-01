@@ -1,5 +1,6 @@
 import type { Logger } from '../support/Logger.js';
 import type { Notices } from '../dom/Notices.js';
+import type { ShapeFinding } from './ShapeGuards.js';
 import type { BuildInfo } from './types.js';
 
 /** The step of the start that was reached last. */
@@ -49,6 +50,7 @@ export class BootReport {
   #started: string[] = [];
   #failed: string[] = [];
   #invalid: string[] = [];
+  #shapes: readonly ShapeFinding[] = [];
 
   /**
    * Collects what one start reached and reports it at the end. It holds no DOM, timer or storage.
@@ -96,6 +98,15 @@ export class BootReport {
   }
 
   /**
+   * Keeps the probes of Vivaldi's interface that failed, to log them with the summary.
+   *
+   * @param findings The probes that failed during this start.
+   */
+  public useShape(findings: readonly ShapeFinding[]): void {
+    this.#shapes = findings;
+  }
+
+  /**
    * @param id The module id.
    * @param outcome What became of the module.
    */
@@ -109,7 +120,8 @@ export class BootReport {
   }
 
   /**
-   * Logs one warning per undefined selector, then the summary line. Call it once per start.
+   * Logs one warning per undefined selector and per failed shape probe, then the summary line. Call
+   * it once per start.
    *
    * @param outcome How the start ended.
    * @returns The summary line, which holds versions, module ids and counts, no address or title.
@@ -117,6 +129,9 @@ export class BootReport {
   public summarize(outcome: BootOutcome): string {
     for (const name of this.#catalog?.undefinedNames ?? []) {
       this.#logger.warn(`selector "${name}" is not defined in catalog ${this.#catalog?.version}`);
+    }
+    for (const finding of this.#shapes) {
+      this.#logger.warn(`Vivaldi UI shape: ${finding.expects}`);
     }
     const line = this.#line(outcome);
     this.#logger[this.#level(outcome)](line);
@@ -152,7 +167,7 @@ export class BootReport {
     if (outcome === 'failed' || (outcome === 'active' && this.#severe)) {
       return 'error';
     }
-    const problems = this.#failed.length + this.#invalid.length + this.#undefinedCount;
+    const problems = this.#failed.length + this.#invalid.length + this.#undefinedCount + this.#shapes.length;
     return outcome === 'inactive' || problems > 0 ? 'warn' : 'info';
   }
 
@@ -164,8 +179,12 @@ export class BootReport {
       `self-check: ${result}, ${this.#started.length} of ${this.#tried} modules started, ` +
       `${this.#failed.length} failed${ids} (${this.#versions()}); ` +
       `off: ${config} in config, ${window} for this window, ${this.#invalid.length} by options; ` +
-      `undefined selectors: ${this.#undefinedCount}`
+      `undefined selectors: ${this.#undefinedCount}${this.#shapeSuffix}`
     );
+  }
+
+  get #shapeSuffix(): string {
+    return this.#shapes.length > 0 ? `; shape warnings: ${this.#shapes.length}` : '';
   }
 
   #versions(): string {

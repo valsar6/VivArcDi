@@ -47,9 +47,11 @@ test('compact header chevron follows the collapsed state', () => {
 
 test('compact tab bar uses tokens', () => {
   const tokens = read('_tokens.scss');
+  const vivaldi = read('_vivaldi.scss');
   const source = read('compact-tab-bar.scss');
   for (const [name, value] of TOKENS) {
-    assert.ok(tokens.includes(`${name}: ${value};`), `${name} is defined as ${value}`);
+    const file = name === '$narrow-tab-bar' ? vivaldi : tokens;
+    assert.ok(file.includes(`${name}: ${value};`), `${name} is defined as ${value}`);
     assert.ok(source.includes(name), `${name} is used`);
   }
   const users: Array<[string, string]> = [['$chevron-glyph', source]];
