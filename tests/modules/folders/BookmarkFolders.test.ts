@@ -54,6 +54,7 @@ function setup(
     storage: new MemoryStorage(),
     notices: silentNotices(),
     activeWorkspace: new ActiveWorkspace(tabs, silentLogger()),
+    shape: { add: () => undefined, report: () => undefined },
   } as unknown as ModuleContext<BookmarkFoldersOptions>;
   return { dom, module: new BookmarkFolders(), context };
 }

@@ -10,6 +10,7 @@ import type { ModuleOverrides } from '../../src/core/boot/ModuleOverrides.js';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { VivArcDi } from '../../src/core/boot/VivArcDi.js';
 import { ActivationMarker } from '../../src/modules/ActivationMarker.js';
+import { registerReactProbe } from '../../src/shared/spaces/ReactProbe.js';
 import type { SaveOutcome, SavingStorage, StorageMode } from '../../src/core/browser/SavingStorage.js';
 import { FakeDocument, FakeElement, FakeLoader, SilentSink } from './fakes.js';
 
@@ -131,7 +132,7 @@ export function createApp({
   const { browser, document } = documentOf(hasBrowser);
   const sink = new SilentSink();
   const loader = new FakeLoader(payloadFiles(vivaldiVersion, modules, missing));
-  const registry = new ModuleRegistry().register(marker).register(Broken).register(AlsoBroken).register(Hidden).register(Private).register(Configured).register(Follower).register(Asker);
+  const registry = new ModuleRegistry().register(marker).register(Broken).register(AlsoBroken).register(Hidden).register(Private).register(Configured).register(Follower).register(Asker).register(ReactUser).register(ProbeRecorder);
   const app = new VivArcDi({
     loader,
     registry,
@@ -155,6 +156,27 @@ export class Asker extends Module {
         continue;
       }
     }
+  }
+}
+
+export class ReactUser extends Module {
+  public static override id = 'react-user';
+
+  public override start(context: ModuleContext): void {
+    registerReactProbe(context);
+  }
+}
+
+export const events: string[] = [];
+
+export class ProbeRecorder extends Module {
+  public static override id = 'probe-recorder';
+
+  public override start(context: ModuleContext): void {
+    events.push('start');
+    const probe = { name: 'recorded', expects: 'a recorded probe', holds: (): boolean => (events.push('probe'), true) };
+    context.shape.add(probe);
+    context.shape.add(probe);
   }
 }
 

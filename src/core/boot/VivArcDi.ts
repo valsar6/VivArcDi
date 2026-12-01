@@ -228,6 +228,8 @@ export class VivArcDi {
     const context = { settings, selectors, build, ...services, activeWorkspace: this.#activeWorkspace };
     this.#started.push(...(await this.#starter.startAll(modules, context, report)));
 
+    report.useShape(services.shape.run());
+
     this.#logger.info(
       `${build.vivarcdiVersion} active on Vivaldi ${build.vivaldiVersion}`,
       `(selectors ${selectors.version}, modules: ${this.startedModules.join(', ') || 'none'})`,

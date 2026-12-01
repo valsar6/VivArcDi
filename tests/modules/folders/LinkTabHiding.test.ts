@@ -63,6 +63,7 @@ function running(tabs: RacingFolderTabs): Running {
     storage: new MemoryStorage(),
     notices: silentNotices(),
     activeWorkspace: new ActiveWorkspace(tabs, silentLogger()),
+    shape: { add: () => undefined, report: () => undefined },
   } as unknown as ModuleContext<BookmarkFoldersOptions>;
   const module = new BookmarkFolders();
   const stamps = new ActivityStamps(tabs, () => 42, silentLogger());
