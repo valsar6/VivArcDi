@@ -116,7 +116,7 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
   and T18.
 - [ ] **T20. Extensions, spacer and Cavallone scenarios (red).** Update the two scenarios already
   written, keeping their names: `the breaking wave puts every button below the strip` (no `TabsTrash`;
-  `WorkspaceButton` and `NewTab` rows, as AC-17 now says) and
+  `WorkspaceButton` and `NewTab` in that order, as AC-17 now says; the row shape belongs to 076) and
   `a wave shows back forward and reload above the address field` (the written list has a
   `FlexibleSpacer` before `Back`, and the group sits at the right of its row: red until measured true).
   `a wave keeps the address field of the tab bar` also asserts `Extensions` is not in the written lists
