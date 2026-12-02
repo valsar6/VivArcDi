@@ -18,8 +18,8 @@ while spec 085 is Approved and one of its `live:` names has no scenario. T2 foll
 touches the module, the options, the selector catalog and `src/config.json`. T3 and T4 follow T2 in
 parallel, each in its own worktree from the commit that has T2, because they own disjoint files: T3
 the picker, the bridge preview, the protocol texts and the page's section; T4 the stylesheet, the
-tokens and the `styles` list of `src/config.json`. T5 follows T3 and T4, alone. T6 is the lead's and
-closes the work. The version bump and the `Implemented` status are the orchestrator's, not a task.
+tokens and the `styles` list of `src/config.json`. T5 follows T3 and T4, alone. T7 fixes the panel bar anchor the lab measured, alone. T6 is the
+lead's and closes the work. The version bump and the `Implemented` status are the orchestrator's, not a task.
 
 - [x] **T1. Live scenarios, red.** Write `tests/live/scenarios/settingsButton.ts` plus four scenario
   files, each `spec: '085'` and the name exactly as its criterion:
@@ -119,12 +119,24 @@ closes the work. The version bump and the `Implemented` status are the orchestra
   private window. No new `manual` criterion. Owns those two files. Depends on T3 and T4; runs alone.
   Done when `make check` is green (the docs change nothing else) and the pull request carries the
   paragraph added.
-- [ ] **T6. Live verification and Italian manual checklist (lead), last.** With Tore's agreement, run
-  `npm run live -- 085` on the lab and record PASS/FAIL per scenario, classifying each failure as
-  product, scenario or lab; a product failure opens a fix task, and AC-22 records "the lab did not
-  rebuild the panel bar" when that is what happens. Then write
+- [ ] **T7. Fix the panel bar anchor and the 40 px fit (product failure from T6).** Red first by
+  updating `tests/modules/settingspage/SettingsButton.test.ts` so the fixture builds
+  `#panels > #switch > .toolbar-panel` and the catalog uses
+  `panelBar: '#panels #switch .toolbar-panel'`; the existing test names stay. Then:
+  `src/selectors/8.1.json` `"panelBar"` becomes `"#panels #switch .toolbar-panel"`;
+  `src/styles/settings-button.scss` fits the row in the toolbar's 40 px (main button 26 px wide, caret
+  12 px, gap 2 px, height 30 px); `tests/live/scenarios/settingsButton.ts` asserts the container is the
+  last child of that toolbar, not of `#panels`. Owns those files and the existing tests. Depends on
+  T5. Targeted: the settingspage tests, `npx tsc --noEmit`, `npx eslint`, `npx stylelint`,
+  `npm run build`; then `npm run live -- --only 085` with Tore's agreement, where AC-19 and AC-21 must
+  pass and AC-20 records the lab's settings-page title limitation.
+- [ ] **T6. Live verification and Italian manual checklist (lead), last.** After T7, with Tore's agreement, run
+  `npm run live -- --only 085` on the lab and record PASS/FAIL per scenario, classifying each failure as
+  product, scenario or lab; a product failure opens a fix task (T7 was the first), AC-20 records the
+  lab's settings-page title limitation (the tab loads as its URL, as in 075 today), and AC-22 records
+  "the lab did not rebuild the panel bar" when that is what happens. Then write
   `~/Desktop/sonde-vivarci/085-settings-button/verifica-pulsante-panel-bar.md` in Italian from AC-23:
-  su macOS e Debian, nei temi chiaro e scuro, il pulsante in fondo alla panel bar con l'icona dell'onda
+  su macOS e Debian, nei temi chiaro e scuro, il pulsante in fondo alla striscia della panel bar con l'icona dell'onda
   corrente; il caret che compare al passaggio del puntatore e con il focus da tastiera; il popover a
   destra del pulsante, dentro la finestra, con Specchio d'acqua, Increspatura, Flutto e Cavallone
   leggibili con le anteprime e la spunta sull'onda corrente; la voce "Open VivArcDi Settings…" in

@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Decision | Tore, 2026-12-02: proposal A, "current wave" |
 | Approved | Tore, 2026-12-02 (in chat) |
+| Amended | Tore, 2026-12-02 (in chat, after the lab): the button hangs in the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), not directly in `#panels`, and fits its 40 px; AC-19 reads the toolbar |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -54,7 +55,7 @@ the four waves for a one-click choice.
 
 ### After
 
-**The button.** One button at the bottom of the panel bar (`#panels`), in a container marked
+**The button.** One button at the end of the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), in a container marked
 `data-vivarcdi-settings-button`. It shows the icon of the current wave (`still-water`, `ripple`,
 `swell`, `breaking-wave` from the service's `waves`), drawn with the wave icons of
 [074](../074-toolbar-waves/spec.md) (`src/modules/toolbarwaves/WaveIcons.ts:6-11`); with no current
@@ -225,7 +226,7 @@ by a test; the structure and the colors are covered by AC-7, AC-14 and AC-15. AC
 counterpart of AC-2. AC-19 to AC-21 need the waves service, which the lab has when the toolbar lists
 are writable.
 
-The checklist Tore runs on macOS and Debian for AC-23: the button sits at the bottom of the panel bar
+The checklist Tore runs on macOS and Debian for AC-23: the button sits at the end of the panel bar's icon toolbar
 and looks like its other buttons; the caret appears on hover and is reachable with the keyboard; the
 popover opens beside the button, inside the window, with the four Italian names and previews legible
 in the light and in the dark theme; the check marks the current wave.

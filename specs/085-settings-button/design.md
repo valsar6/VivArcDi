@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-02 (in chat) |
+| Amended | Tore, 2026-12-02 (in chat, after the lab): the anchor is the panel bar's icon toolbar (`#panels #switch .toolbar-panel`, 40 px) and the row is 26 + 2 + 12 px; AC-19 reads the toolbar |
 | Covers | The whole spec: FR-1 to FR-15 and AC-1 to AC-23, with the four answers Q-1 to Q-4 and the decisions listed below. Implementation may start |
 
 VivArcDi Settings gets a visible entry point in Vivaldi's panel bar without a new module, without a
@@ -20,7 +21,7 @@ second collaborator, `WavePicker`, created by `SettingsButton`; it draws the fou
 confirmation and the footer entry, and calls the published waves service.
 
 ```text
-#panels ── KeptElement ──> [data-vivarcdi-settings-button]
+#panels #switch .toolbar-panel ── KeptElement ──> [data-vivarcdi-settings-button]
                               ├── button[data-vivarcdi-settings-open]  ── click/Enter/Space ──> SettingsOpener ──> chrome.tabs.create
                               └── button[data-vivarcdi-settings-caret] ── click ──> WavePicker
                                                                                       │
@@ -226,7 +227,9 @@ existing reader. `CONFIRM_ATTRIBUTE` stays in the section: it is the page's DOM 
 
 ### Selector and styles
 
-- `src/selectors/8.1.json` gains `"panelBar": "#panels"`, next to the panel selectors. The `8.1`
+- `src/selectors/8.1.json` gains `"panelBar": "#panels #switch .toolbar-panel"`, the icon toolbar
+  measured on the lab (2026-12-02, 8.3.4191.52): `#panels` is a flex row and its `#switch` column
+  holds that toolbar, so a child of `#panels` lands in a second column over the tab bar. The `8.1`
   catalog stands in for 8.3 through `SelectorCatalog.bestMatch`
   (`src/core/dom/SelectorCatalog.ts:48-53`). `_vivaldi.scss` already holds `$panels`, and the
   `VivaldiNames` mapping of `panels` still matches `panelAddButton`; no mapping change is needed.
@@ -235,10 +238,11 @@ existing reader. `CONFIRM_ATTRIBUTE` stays in the section: it is the page's DOM 
   fallback (`--colorFg`, `--colorFgFaded`, `--colorBgIntense`, `--colorBorder`,
   `--colorHighlightBg`), so light and dark follow Vivaldi. New tokens in `_tokens.scss`:
   `$settings-button-size: 30px`,
-  `$settings-button-gap: 2px`, `$settings-button-caret-width: 14px`, `$settings-button-popover-width:
-  240px`, `$settings-button-gap-window: 8px`, `$settings-button-layer: 95`.
-- The container is a full-width row at the end of `#panels`; the main button is a 30 px square with a
-  16 px glyph; the caret is a 14 px-wide strip, `opacity: 0`, shown on `:hover`, `:focus-visible` and
+  `$settings-button-main-width: 26px`, `$settings-button-gap: 2px`,
+  `$settings-button-caret-width: 12px`, `$settings-button-popover-width: 240px`, `$settings-button-gap-window: 8px`, `$settings-button-layer: 95`.
+- The container is a full-width row at the end of the icon toolbar; the main button is 26 px wide and
+  30 px high with a 16 px glyph, the caret a 12 px-wide strip and the gap 2 px, so the row fits the
+  toolbar's 40 px; `opacity: 0`, shown on `:hover`, `:focus-visible` and
   `:focus-within` of the container, with a visible focus ring. The popover is `position: fixed`,
   `width: $settings-button-popover-width`, a rounded card with a hairline and a shadow, rows as
   buttons with a hover tint, the check in `--colorHighlightBg`, the footer separated by a hairline.
@@ -311,8 +315,8 @@ criterion's name and `spec: '085'`. Each is written and seen red before the code
 | AC-22 | live: `the settings button survives a panel bar rebuild` | `tests/live/scenarios/the-settings-button-survives-a-panel-bar-rebuild.live.ts` |
 | AC-23 | manual | the Italian checklist of T6 |
 
-**Fakes.** `SettingsButton.test.ts` builds a `DomDocument` (`tests/core/dom.ts`) with a `#panels`
-node attached to its parent, a `SelectorCatalog({ panelBar: '#panels', browser: '#browser' }, 'test')`,
+**Fakes.** `SettingsButton.test.ts` builds a `DomDocument` (`tests/core/dom.ts`) with a `#panels > #switch > .toolbar-panel`
+node attached to its parent, a `SelectorCatalog({ panelBar: '#panels #switch .toolbar-panel', browser: '#browser' }, 'test')`,
 a fake opener recording `open`, a `Logger` over `SilentSink`, and a wave host as a function returning a
 fake service. A fake `SubtreeWatcher` keeps the callback, so the test replaces the `#panels` node and
 calls it; a `FrameTiming` runs the task synchronously. `WavePicker.test.ts` passes a `DomNode` as the
@@ -330,9 +334,10 @@ fails with that sentence and AC-2 stays the proof.
 
 ## Risks
 
-- **The button may not sit at the bottom.** `KeptElement` appends it as the last child; whether
-  `#panels` pushes the last child down without a spacer is unmeasured. AC-19 reads the position; if
-  the bar needs a spacer or a margin, it is a style-only change and the design is amended.
+- **The button may not sit at the bottom.** The lab of 2026-12-02 showed `#panels` is a flex row and
+  the button hangs in the `#switch .toolbar-panel` column; whether that toolbar pushes its last child
+  down without a spacer is still unmeasured. AC-19 reads the position; a spacer or margin is a
+  style-only change.
 - **A rebuild may not happen on a layout change in the lab.** AC-22 fails with a clear sentence if
   the `#panels` node is the same; the spec already accepts that AC-2 remains the proof.
 - **The popover may be clipped or off-window** for an unusual panel bar position or a narrow window.
