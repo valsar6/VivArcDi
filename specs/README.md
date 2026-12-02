@@ -91,6 +91,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [081 PopupWindow: popups of the address field live outside the sidebar](081-popup-window/spec.md) | 3 | Approved |
 | [082 Address edit popup](082-address-edit-popup/spec.md) | 3 | Implemented |
 | [083 The lab serves the extension origin](083-lab-extension-origin/spec.md) | Tooling | Approved |
+| [084 Updates keep the hook registered](084-update-keeps-the-hook/spec.md) | 0 | Draft |
 
 ## Layout
 
