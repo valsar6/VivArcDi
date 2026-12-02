@@ -17,6 +17,34 @@ To change the shortcut, edit the `shortcut` option of `settings-page` in `config
 `Mod+Alt+,`, where `Mod` is Cmd on macOS and Ctrl elsewhere. A value that is not valid is ignored and
 the default is used.
 
+A button at the end of the panel bar's icon toolbar opens the same page with a click; it shows the
+icon of the current toolbar wave. See [The button in the panel bar](#the-button-in-the-panel-bar).
+
+## The button in the panel bar
+
+At the end of the icon toolbar of Vivaldi's panel bar, a VivArcDi button shows the icon of the
+current toolbar wave.
+Click it, or press Enter or Space while it has focus, to open VivArcDi Settings. It opens the same
+page as the shortcut and shows the same notice when the page cannot be opened.
+
+A small caret at the edge of the button opens the list of the four toolbar waves: Specchio d'acqua
+(Still water), Increspatura (Ripple), Flutto (Swell) and Cavallone (Breaking wave). Each row has the
+wave icon, the name and a small preview; a check marks the current wave, and **Open VivArcDi
+Settings…** at the bottom opens the page. Choose a row to apply that wave at once. When your toolbar
+buttons were changed by hand and match no wave, VivArcDi asks first with the same text as the
+settings page and the **Replace my buttons** button, and keeps a copy. A choice closes the list,
+returns the focus to the button and updates its icon. The arrow keys move between the rows, Enter
+chooses, and Escape or a click outside closes the list; a click outside does not open the page.
+
+The caret appears when the pointer is over the button and when the button or the caret has the
+keyboard focus. It is always in the tab order, so the list is not mouse-only.
+
+The `button` option of `settings-page` in `config.json` is `true` by default. Set it to `false` to
+draw no button; the shortcut keeps working.
+
+With the `toolbar-waves` module off, or in a private window where VivArcDi does not run it, the
+button shows one neutral wave mark and no caret. A click still opens the page, and no notice appears.
+
 ## Sections
 
 - **Tab bar**: the workspace icon option and the four toolbar waves, as cards. See

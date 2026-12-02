@@ -1,0 +1,303 @@
+@use 'tokens' as *;
+
+$container: '[data-vivarcdi-settings-button]';
+$open: '[data-vivarcdi-settings-open]';
+$caret: '[data-vivarcdi-settings-caret]';
+$reason: '[data-vivarcdi-settings-reason]';
+$popover: '[data-vivarcdi-wave-popover]';
+$group: '[role="radiogroup"]';
+$row: '[data-vivarcdi-wave-row]';
+$row-icon: '[data-vivarcdi-wave-row-icon]';
+$name: '[data-vivarcdi-wave-name]';
+$preview: '[data-vivarcdi-wave-preview]';
+$preview-row: '[data-vivarcdi-preview-row]';
+$preview-item: '[data-vivarcdi-preview-item]';
+$preview-page: '[data-vivarcdi-preview-page]';
+$check: '[data-vivarcdi-wave-check]';
+$status: '[data-vivarcdi-wave-status]';
+$confirm: '[data-vivarcdi-wave-confirm]';
+$footer: '[data-vivarcdi-wave-open-settings]';
+$glyph-size: 16px;
+$button-radius: 6px;
+$popover-radius: 10px;
+$popover-padding: 4px;
+$popover-row-height: 34px;
+$popover-row-gap: 2px;
+$popover-row-radius: 6px;
+$popover-inline: 8px;
+$popover-check-size: 14px;
+$popover-icon-size: 16px;
+$popover-preview-width: 44px;
+$popover-preview-height: 24px;
+$popover-status-size: 12px;
+$popover-confirm-height: 28px;
+$popover-rest-tint: 70%;
+$popover-hover-tint: 14%;
+$popover-soft-tint: 10%;
+$popover-line-tint: 18%;
+$popover-mark-tint: 40%;
+$popover-shadow-tint: 30%;
+$caret-duration: 120ms;
+$ring-width: 2px;
+$hairline: 1px;
+$clipped: 1px;
+$preview-gap: 1px;
+$preview-line: 2px;
+$preview-mark: 2px;
+$preview-radius: 1px;
+
+#{$panels} #{$container} {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: $settings-button-gap;
+  box-sizing: border-box;
+  width: 100%;
+  padding: $settings-button-gap 0;
+}
+
+#{$panels} #{$container} #{$reason} {
+  position: absolute;
+  width: $clipped;
+  height: $clipped;
+  padding: 0;
+  margin: -$clipped;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#{$panels} #{$container} #{$open},
+#{$panels} #{$container} #{$caret} {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  height: $settings-button-size;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: $button-radius;
+  background: transparent;
+  color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-rest-tint, transparent);
+  cursor: pointer;
+
+  svg {
+    width: $glyph-size;
+    height: $glyph-size;
+    pointer-events: none;
+  }
+}
+
+#{$panels} #{$container} #{$open} {
+  width: $settings-button-main-width;
+}
+
+#{$panels} #{$container} #{$caret} {
+  width: $settings-button-caret-width;
+  opacity: 0;
+  transition: opacity $caret-duration ease-out;
+}
+
+#{$panels} #{$container} #{$open}:hover,
+#{$panels} #{$container} #{$caret}:hover {
+  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-hover-tint, transparent);
+  color: var(--colorFg, #{$ink-fallback});
+}
+
+#{$panels} #{$container} #{$open}:focus-visible,
+#{$panels} #{$container} #{$caret}:focus-visible {
+  color: var(--colorFg, #{$ink-fallback});
+  outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+  outline-offset: -$ring-width;
+}
+
+#{$panels} #{$container}:hover #{$caret},
+#{$panels} #{$container}:focus-visible #{$caret},
+#{$panels} #{$container}:focus-within #{$caret} {
+  opacity: 1;
+}
+
+#{$popover} {
+  position: fixed;
+  z-index: $settings-button-layer;
+  display: flex;
+  flex-direction: column;
+  gap: $popover-row-gap;
+  box-sizing: border-box;
+  width: $settings-button-popover-width;
+  max-height: calc(100vh - #{$settings-button-gap-window * 2});
+  padding: $popover-padding;
+  overflow-y: auto;
+  border: $hairline solid color-mix(in srgb, var(--colorBorder, #{$ink-fallback}) 60%, transparent);
+  border-radius: $popover-radius;
+  background: var(--colorBgIntense, #{$surface-fallback});
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-shadow-tint, transparent);
+  color: var(--colorFg, #{$ink-fallback});
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+}
+
+#{$popover} #{$group} {
+  display: flex;
+  flex-direction: column;
+  gap: $popover-row-gap;
+}
+
+#{$popover} #{$row} {
+  display: flex;
+  align-items: center;
+  gap: $popover-inline;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: $popover-row-height;
+  padding: 0 $popover-inline;
+  border: 0;
+  border-radius: $popover-row-radius;
+  background: transparent;
+  color: var(--colorFg, #{$ink-fallback});
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+  }
+
+  &:focus-visible {
+    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline-offset: -$ring-width;
+  }
+}
+
+#{$popover} #{$row-icon} {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: currentcolor;
+}
+
+#{$popover} #{$row-icon} svg {
+  width: $popover-icon-size;
+  height: $popover-icon-size;
+}
+
+#{$popover} #{$name} {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#{$popover} #{$preview} {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: $preview-gap;
+  box-sizing: border-box;
+  width: $popover-preview-width;
+  height: $popover-preview-height;
+  padding: $settings-button-gap;
+  overflow: hidden;
+  border-radius: $popover-row-radius;
+  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+}
+
+#{$popover} #{$preview} #{$preview-row} {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $preview-gap;
+  height: $preview-line;
+  border-radius: $preview-radius;
+  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-line-tint, transparent);
+}
+
+#{$popover} #{$preview} #{$preview-row}[data-width='fit'] {
+  align-self: flex-start;
+  background: transparent;
+}
+
+#{$popover} #{$preview} #{$preview-row}[data-vivarcdi-preview-row='spacer'] {
+  background: transparent;
+}
+
+#{$popover} #{$preview} #{$preview-item} {
+  width: $preview-mark;
+  height: $preview-mark;
+  border-radius: $preview-radius;
+  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-mark-tint, transparent);
+}
+
+#{$popover} #{$preview} #{$preview-page} {
+  flex: 1;
+  border-radius: $preview-radius;
+  background: var(--colorBgIntense, #{$surface-fallback});
+}
+
+#{$popover} #{$check} {
+  flex: none;
+  color: var(--colorHighlightBg, #{$accent-fallback});
+}
+
+#{$popover} #{$check} svg {
+  width: $popover-check-size;
+  height: $popover-check-size;
+}
+
+#{$popover} #{$status} {
+  margin: $popover-row-gap 0 0;
+  padding: 0 $popover-inline;
+  color: var(--colorFgFaded, #{$ink-fallback});
+  font-size: $popover-status-size;
+}
+
+#{$popover} #{$status}:empty {
+  display: none;
+}
+
+#{$popover} #{$confirm} {
+  align-self: flex-start;
+  min-height: $popover-confirm-height;
+  margin-top: $popover-row-gap;
+  padding: 0 $popover-inline;
+  border: 0;
+  border-radius: $popover-row-radius;
+  background: var(--colorHighlightBg, #{$accent-fallback});
+  color: var(--colorBgIntense, #{$surface-fallback});
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline-offset: $ring-width;
+  }
+}
+
+#{$popover} #{$footer} {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: $popover-row-height;
+  margin-top: $popover-row-gap;
+  padding: 0 $popover-inline;
+  border: 0;
+  border-top: $hairline solid color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-line-tint, transparent);
+  border-radius: 0 0 $popover-row-radius $popover-row-radius;
+  background: transparent;
+  color: var(--colorFg, #{$ink-fallback});
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+  }
+
+  &:focus-visible {
+    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline-offset: -$ring-width;
+  }
+}
