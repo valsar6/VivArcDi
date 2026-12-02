@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 0 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-02 |
 | Related | [issue #367](https://github.com/valsar6/VivArcDi/issues/367); [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md); [017 Package managers](../017-package-managers/spec.md); [046 Live verification](../046-live-verification/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -61,16 +61,18 @@ installed on macOS, every update path leaves it registered and loaded once VivAr
   The repair needs no Terminal, no `sudo` and no action from the user.
 - **A DMG drag-install** replaces the app bundle but leaves the plist; the repaired or loaded agent
   keeps pointing at the app executable, and the app repairs it if the path changed.
-- **`brew upgrade --cask`**: the cask change and the launch-time repair together cover this path; Q-1
-  chooses whether the upgrade itself keeps the agent or the next app start restores it.
+- **`brew upgrade --cask`**: the cask no longer removes the agent. Its `uninstall` block is gone and
+  `zap` owns the removal, so a cask upgrade leaves the agent loaded; the next app start repairs it
+  when its executable or its plist changed.
 - **`installer status`** names the real launchd state: `active` when launchd has loaded the label,
-  a distinct state when the plist exists but launchd does not know it, and `not installed` when the
-  plist is missing. It reads the label with the user's own launchd domain, never as root.
+  `present but not loaded` when the plist exists but launchd does not know it, and `not installed`
+  when the plist is missing. All three are a report and exit with code 0. It reads the label with the
+  user's own launchd domain, never as root.
 - **A failed repair** in the app is written to the log and said in the window, with the Show log
   button of 016, so the user is not left believing the hook is active.
 
-The repair applies to the installs the app may manage (Q-2): at least the app-managed installs, and
-the command-line installs if Tore accepts the recommendation.
+The repair applies to every VivArcDi install on the user's account (Q-2), including a
+`python3 installer install` that left no `managed-by` marker.
 
 Two facts bound the fix. macOS leaves a plain LaunchAgent plist in place when an app bundle is
 replaced, so the removal of issue #367 is Homebrew's and not the system's. And an upgrade runs the
@@ -92,12 +94,14 @@ fixed version: the launch-time repair is what covers the first hop from 0.79.x.
 - **FR-4.** IF `launchctl bootstrap` fails, THEN THE installer SHALL report the failure and SHALL NOT
   report the hook as registered.
 - **FR-5.** WHEN `installer status` runs on macOS, IT SHALL report whether launchd loaded the label
-  (e.g. with `launchctl print gui/<uid>/<label>`), not only whether the plist exists; on Debian the
-  existing report of the dpkg trigger stays.
-- **FR-6.** THE cask SHALL keep 017/AC-2 true: `brew uninstall --cask vivarcdi` still removes the
-  agent. Q-1 decides whether the agent is removed by `uninstall` or by `zap` on an upgrade.
-- **FR-7.** THE repair SHALL cover every install that the `managed-by` marker leaves to the app; Q-2
-  decides whether a command-line install also gets it.
+  (with `launchctl print gui/<uid>/<label>`), not only whether the plist exists, and SHALL exit with
+  code 0 for a plist that launchd does not know; on Debian the existing report of the dpkg trigger
+  stays.
+- **FR-6.** THE cask SHALL keep the launchd agent out of its `uninstall` block, so `brew upgrade` and
+  `brew uninstall` leave it registered; `brew uninstall --zap` or the app's Uninstall removes it
+  (017/AC-2 as amended on 2026-12-02).
+- **FR-7.** THE repair SHALL cover every VivArcDi install on the user's account, including a
+  `python3 installer install` that left no `managed-by` marker.
 - **FR-8.** `uninstall` SHALL keep removing the agent and the plist; this spec changes nothing about
   a normal removal.
 
@@ -127,18 +131,17 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-4 | WHEN `installer install` registers the agent, THE installer SHALL confirm that launchd loaded it | auto: `test_install_registers_the_agent_with_launchd` |
 | AC-5 | IF `launchctl bootstrap` fails, THEN THE installer SHALL report an error and SHALL NOT report the hook as registered | auto: `test_install_reports_a_failed_agent_registration` |
 | AC-6 | WHEN launchd has loaded the agent, `installer status` SHALL report the update hook as active | auto: `test_status_reports_an_agent_launchd_loaded` |
-| AC-7 | WHEN the plist exists but launchd does not know the label, `installer status` SHALL report the hook as present but not loaded, not as active | auto: `test_status_reports_an_agent_launchd_does_not_know` |
+| AC-7 | WHEN the plist exists but launchd does not know the label, `installer status` SHALL report the hook as present but not loaded, not as active, and SHALL exit with code 0 | auto: `test_status_reports_an_agent_launchd_does_not_know` |
 | AC-8 | WHEN the plist is missing, `installer status` SHALL report the update hook as not installed | auto: `test_status_reports_no_agent` |
 | AC-9 | IF the app cannot register the agent at launch, THEN THE window SHALL say so and the details SHALL go to the log | auto: `test_the_window_reports_a_failed_agent_registration` |
 | AC-10 | WHEN the app opens over a command-line install whose agent is missing, THE app SHALL register it again | auto: `test_opening_the_window_repairs_a_command_line_install` |
-| AC-11 | THE cask SHALL keep the agent in its `uninstall` block, so `brew uninstall` still removes it as 017/AC-2 requires | auto: `test_cask_uninstall_removes_agent_and_keeps_backups` |
+| AC-11 | THE cask SHALL keep the launchd agent out of its `uninstall` block and in its `zap` block, so `brew upgrade` and `brew uninstall` leave the agent registered and only `brew uninstall --zap` removes it | auto: `test_cask_keeps_the_agent_across_upgrades` |
 | AC-12 | WHEN Tore runs `brew upgrade --cask vivarcdi` and then opens VivArcDi, launchd SHALL list the agent and `installer status` SHALL report it active | manual |
 
-AC-6 to AC-8 are the three states of `installer status`; Q-3 decides whether the middle one also
-changes the exit code, so no criterion asserts the exit code. AC-10 applies if Q-2 accepts the
-recommendation. AC-11 assumes Q-1 keeps the agent in `uninstall` and reuses the test of 017/AC-2:
-this spec keeps that criterion true rather than adding a second test with the same behavior. The
-Vivaldi reapply that follows a restored hook is proved by 016/AC-17 on Tore's Mac, not repeated here.
+AC-6 to AC-8 are the three states of `installer status`; all three exit 0 (Q-3). AC-10 holds for
+every install on the user's account (Q-2). AC-11 replaces the cask contract of 017/AC-2, amended on
+2026-12-02; 017's test is renamed accordingly, and AC-11 is the test of this spec. The Vivaldi
+reapply that follows a restored hook is proved by 016/AC-17 on Tore's Mac, not repeated here.
 
 ## Out of scope
 
@@ -153,22 +156,21 @@ Vivaldi reapply that follows a restored hook is proved by 016/AC-17 on Tore's Ma
 
 ## Open questions
 
-- [ ] **Q-1. Which cask stanza removes the agent.** Keep `launchctl:` and `delete:` in `uninstall`
-  (as today) or move them to `zap`. `uninstall` keeps 017/AC-2 true (`brew uninstall` leaves nothing
-  behind) but removes the agent on every `brew upgrade`, so the next app start must restore it. `zap`
-  makes the upgrade itself preserve the agent, but `brew uninstall` then leaves it dangling unless
-  the user clicked Uninstall in the app first, which 017 Q3 already asks for; that needs an explicit
-  amendment of 017/AC-2 and its runbook. *Recommendation:* keep `uninstall` and rely on the
-  launch-time repair (FR-2), unless Tore prefers amending 017/AC-2 to move the agent to `zap`.
-- [ ] **Q-2. Which installs the app repairs.** Only installs whose `managed-by` marker says the app
-  manages VivArcDi, or also an install made by `python3 installer install` (no marker, a staged copy
-  and possibly its own plist). *Recommendation:* repair every install present on the user's account,
-  because the app is already allowed to change Vivaldi for that user; the command-line install gets
-  the same safety net.
-- [ ] **Q-3. What `status` does with a plist launchd does not know.** Report it as a distinct state
-  with exit code 0, or fail the command with a non-zero exit code. *Recommendation:* report it as a
-  distinct state with exit code 0: `status` is a report, and a hook that a package or a user may be
-  repairing is not an error in itself.
+Answered by Tore on 2026-12-02.
+
+- [x] **Q-1. Which cask stanza removes the agent.** Answered (Tore, 2026-12-02): move `launchctl:`
+  and `delete:` from `uninstall` to `zap`. The upgrade never removes the agent and `brew uninstall`
+  no longer removes it either; `brew uninstall --zap` or the app's Uninstall removes it. This amends
+  017/AC-2 and 017/FR-3 (see [017](../017-package-managers/spec.md), amendment of 2026-12-02). The
+  caveats say so. The launch-time repair of FR-2 covers the first hop from a cask that still has the
+  old `uninstall` block.
+- [x] **Q-2. Which installs the app repairs.** Answered (Tore, 2026-12-02): every install on the
+  user's account, including a `python3 installer install` with no `managed-by` marker. The app is
+  already allowed to change Vivaldi for that user, so the command-line install gets the same safety
+  net.
+- [x] **Q-3. What `status` does with a plist launchd does not know.** Answered (Tore, 2026-12-02):
+  report it as a distinct state, `present but not loaded`, with exit code 0. `status` is a report,
+  and a hook that a package or a user may be repairing is not an error in itself.
 
 ## References
 
@@ -176,7 +178,7 @@ Vivaldi reapply that follows a restored hook is proved by 016/AC-17 on Tore's Ma
 - [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md): the app, the agent, the DMG
   and the Debian trigger (FR-7, FR-9, AC-10, AC-17).
 - [017 Package managers](../017-package-managers/spec.md): the cask and its `uninstall`/`zap`
-  stanzas (AC-2, Q3).
+  stanzas (AC-2 and FR-3 as amended on 2026-12-02, Q3).
 - [046 Live verification](../046-live-verification/spec.md): why this behavior has no `live:` check.
 - [006 Versioning and releases](../006-versioning-and-releases/spec.md): fix branch and patch version.
 - Code: `packaging/homebrew/templates/vivarcdi.rb`, `packaging/homebrew/cask.py`,

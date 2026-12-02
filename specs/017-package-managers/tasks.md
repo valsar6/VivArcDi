@@ -11,6 +11,10 @@ and is done when its check passes. Branch `features/package-managers`, next free
 T1 to T6 can land in one pull request; T7 and T8 need Tore's one-time setup and are checked on a
 real release.
 
+**Amendment of 2026-12-02 (spec 084).** The cask keeps the launchd agent on `brew uninstall` and
+`brew upgrade`; `zap` removes it. T1's cask has no `uninstall launchctl:`, and the test of AC-2 is
+renamed `test_cask_zap_removes_agent_and_keeps_backups`.
+
 - [x] **T1.** Add `packaging/homebrew/` with `CaskRenderer`, `ChecksumReader` and the cask template,
   with the three caveats and the launchd label read from the installer constants. Satisfies FR-1,
   FR-2, FR-3. Done when `test_cask_points_to_the_release_dmg_with_its_checksum`,
