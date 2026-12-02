@@ -161,8 +161,8 @@ brew install --cask valsar6/vivarcdi/vivarcdi
 
 | Task | Command |
 |---|---|
-| Update | `brew upgrade --cask vivarcdi` |
-| Uninstall | `brew uninstall --cask vivarcdi` |
+| Update | `brew upgrade --cask vivarcdi`; the background agent survives the upgrade |
+| Uninstall | Click **Uninstall** in VivArcDi, then `brew uninstall --cask vivarcdi`; `--zap` also removes the background agent and the logs |
 
 Homebrew installs the same `VivArcDi.app` as the `.dmg`, so the first launch needs the same two steps:
 **Open Anyway** in System Settings > Privacy & Security, then App Management for VivArcDi. They are
@@ -184,7 +184,9 @@ keeps your backups. You can delete the cloned folder afterwards.
 ### Uninstall
 
 - **macOS:** click **Uninstall** in the VivArcDi window, restart Vivaldi, then delete VivArcDi from
-  Applications, or run `brew uninstall --cask vivarcdi` if you installed it with Homebrew.
+  Applications, or run `brew uninstall --cask vivarcdi` if you installed it with Homebrew. The app's
+  Uninstall removes the background agent; if you skip it, `brew uninstall --cask --zap vivarcdi`
+  removes the agent and the logs too.
 - **Debian:** remove VivArcDi in your software center, or run `sudo apt remove vivarcdi`.
   `sudo apt purge vivarcdi` also deletes the backups in `/var/lib/vivarcdi` and the apt repository entry.
 
@@ -237,7 +239,8 @@ package instead, or uninstall it first.
 4. Open Vivaldi.
 
 Check it with `python3 installer status`: it should list your Vivaldi as `patched, up to date` with
-the VivArcDi version, the staged copy with the same version, and the update hook as `active`.
+the VivArcDi version, the staged copy with the same version, and the update hook as `active` (or
+`present but not loaded` when launchd has not loaded it, for example after an update).
 
 ### Update and uninstall
 

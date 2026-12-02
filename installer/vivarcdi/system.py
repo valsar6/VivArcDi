@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import subprocess
 from dataclasses import dataclass
 
@@ -19,13 +21,16 @@ class CommandResult:
 class CommandRunner:
     """Runs external commands. Tests replace it with a fake."""
 
-    def run(self, args: list[str]) -> CommandResult:
+    def run(self, args: list[str], timeout: float | None = None) -> CommandResult:
         """Run a command without a shell and capture its output.
 
         A missing executable is reported as return code 127, like a shell does.
+        A timeout is reported as return code 124, like the timeout(1) command.
         """
         try:
-            completed = subprocess.run(args, capture_output=True, text=True, check=False)
+            completed = subprocess.run(args, capture_output=True, text=True, check=False, timeout=timeout)
         except FileNotFoundError as error:
             return CommandResult(127, "", str(error))
+        except subprocess.TimeoutExpired:
+            return CommandResult(124, "", f"timed out after {timeout} s")
         return CommandResult(completed.returncode, completed.stdout, completed.stderr)

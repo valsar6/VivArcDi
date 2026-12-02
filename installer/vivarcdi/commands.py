@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Callable, Optional, Protocol
 
 from .handoff import ReapplyHandoff
-from .errors import PermissionDeniedError
+from .errors import HookRegistrationError, PermissionDeniedError
 from .hooks import UpdateHook
 from .legacy_token import LegacyTokenFiles
 from .notifier import ReapplyOutcome, SilentOutcome
@@ -101,7 +101,11 @@ class InstallCommand(Command):
         for installation in found:
             context.installations.apply(installation)
             report.info(f"Patched {installation.label}")
-        context.hook.install(context.reapply_command)
+        try:
+            context.hook.install(context.reapply_command)
+        except HookRegistrationError as error:
+            report.error(str(error))
+            return 1
         context.ownership.claim()
         report.info(f"Registered {context.hook.describe()}")
         self._offer_theme(context)
@@ -222,10 +226,14 @@ class StatusCommand(Command):
         for installation in found:
             report.info(f"{installation.label}: {self._describe(context, installation)}")
         self._report_stage(context, installed_version(context, found))
-        hook_status = "active" if context.hook.is_installed() else "not installed"
-        report.info(f"Update hook: {hook_status}")
+        report.info(f"Update hook: {self._hook_status(context.hook)}")
         return 0
 
+    @staticmethod
+    def _hook_status(hook: UpdateHook) -> str:
+        if not hook.is_installed():
+            return "not installed"
+        return "active" if hook.is_loaded() else "present but not loaded"
 
     @staticmethod
     def _describe(context: InstallerContext, installation) -> str:
