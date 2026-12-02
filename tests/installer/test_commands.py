@@ -1,16 +1,18 @@
 import io
 import json
+import os
 import tempfile
 import shutil
 import unittest
 from pathlib import Path
 
-from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_payload_source
+from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source
 from vivarcdi import __version__
 from vivarcdi.cli import build_context
 from vivarcdi.errors import InstallerError
 from vivarcdi.commands import InstallCommand, ReapplyCommand, StatusCommand, UninstallCommand
-from vivarcdi.platforms import DebianPlatform
+from vivarcdi.hooks import LaunchAgentHook
+from vivarcdi.platforms import DebianPlatform, MacOSPlatform
 from vivarcdi.reporter import Reporter
 from vivarcdi.system import CommandResult
 
@@ -197,6 +199,62 @@ class CommandsTest(unittest.TestCase):
         self.assertIn("Vivaldi stable 8.1.3740.12: not patched", output)
         self.assertIn("Vivaldi stable 8.1.3740.12: patched, up to date", output)
         self.assertIn("Update hook: active", output)
+
+
+class MacOSCommandsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.repo = make_payload_source(self.root).parent
+        make_macos_vivaldi(self.root)
+        self.runner = FakeRunner()
+        self.platform = MacOSPlatform(self.root, self.root / "Users" / "tore", self.runner)
+        self.plist = self.platform.launch_agents_dir / f"{LaunchAgentHook.LABEL}.plist"
+        self.output = io.StringIO()
+        reporter = Reporter(out=self.output, err=self.output)
+        self.context = build_context(self.platform, reporter, repo_root=self.repo)
+
+    def run_command(self, command):
+        return command.execute(self.context)
+
+    def install_agent(self):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
+        self.assertEqual(self.run_command(InstallCommand()), 0)
+        self.output.seek(0)
+        self.output.truncate(0)
+        self.runner.calls.clear()
+
+    def test_install_registers_the_agent_with_launchd(self):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
+        self.assertEqual(self.run_command(InstallCommand()), 0)
+        self.assertIn(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(self.plist)], self.runner.calls)
+        self.assertIn("Registered launchd agent", self.output.getvalue())
+
+    def test_install_reports_a_failed_agent_registration(self):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
+        self.runner.responses["launchctl bootstrap"] = CommandResult(1, "", "Bootstrap failed: 5: Input/output error")
+        self.assertEqual(self.run_command(InstallCommand()), 1)
+        output = self.output.getvalue()
+        self.assertIn("launchctl bootstrap failed", output)
+        self.assertNotIn("Registered", output)
+
+    def test_status_reports_an_agent_launchd_loaded(self):
+        self.install_agent()
+        self.runner.responses["launchctl print"] = CommandResult(0, "pid 123", "")
+        self.assertEqual(self.run_command(StatusCommand()), 0)
+        self.assertIn("Update hook: active", self.output.getvalue())
+
+    def test_status_reports_an_agent_launchd_does_not_know(self):
+        self.install_agent()
+        self.runner.responses["launchctl print"] = CommandResult(113, "", "Could not find service")
+        self.assertEqual(self.run_command(StatusCommand()), 0)
+        output = self.output.getvalue()
+        self.assertIn("Update hook: present but not loaded", output)
+        self.assertNotIn("Update hook: active", output)
+
+    def test_status_reports_no_agent(self):
+        self.assertEqual(self.run_command(StatusCommand()), 0)
+        self.assertIn("Update hook: not installed", self.output.getvalue())
+        self.assertEqual(self.runner.calls, [])
 
 
 if __name__ == "__main__":
