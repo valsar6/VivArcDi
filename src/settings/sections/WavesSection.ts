@@ -1,4 +1,5 @@
 import type { WaveInfo, WavesApi } from '../../modules/settingspage/bridge/WavesProtocol.js';
+import { CONFIRM_BUTTON, CONFIRM_TEXT } from '../../modules/settingspage/bridge/WavesProtocol.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 import { ChooseWaveCommand } from '../commands/ChooseWaveCommand.js';
@@ -6,7 +7,7 @@ import { CommandRunner } from '../commands/CommandRunner.js';
 import { CardGroup } from '../widgets/CardGroup.js';
 import { PreviewDrawing } from './PreviewDrawing.js';
 
-export const CONFIRM_TEXT = 'Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.';
+export { CONFIRM_TEXT };
 export const STATUS_ATTRIBUTE = 'data-vivarcdi-status';
 export const CONFIRM_ATTRIBUTE = 'data-vivarcdi-confirm';
 
@@ -69,7 +70,7 @@ export class WavesSection implements SettingsSection {
     const button = document.createElement('button');
     button.setAttribute('type', 'button');
     button.setAttribute(CONFIRM_ATTRIBUTE, id);
-    button.textContent = 'Replace my buttons';
+    button.textContent = CONFIRM_BUTTON;
     button.addEventListener('click', () => void this.#apply(status, id, true, services));
     status.textContent = CONFIRM_TEXT;
     status.append(button);

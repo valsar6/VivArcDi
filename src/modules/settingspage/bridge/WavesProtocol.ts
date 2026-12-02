@@ -34,3 +34,9 @@ export const WAVES_CHANNEL = 'waves';
 
 /** The message the window pushes on the port when the current wave changes. */
 export const WAVES_CHANGED = 'waves-changed';
+
+/** The confirmation the page and the popover show before replacing custom toolbar lists. */
+export const CONFIRM_TEXT = 'Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.';
+
+/** The button that accepts replacing the custom toolbar lists. */
+export const CONFIRM_BUTTON = 'Replace my buttons';
