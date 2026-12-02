@@ -1,18 +1,36 @@
-import { test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ModuleContext } from '../../../src/core/boot/Module.js';
 import { BrowserRuntime } from '../../../src/core/browser/BrowserRuntime.js';
 import type { ChromeApi } from '../../../src/core/browser/BrowserTabs.js';
 import { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
 import { Notices } from '../../../src/core/dom/Notices.js';
+import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { SETTINGS_PAGE_OPTIONS, type SettingsPageOptions } from '../../../src/modules/settingspage/SettingsPageOptions.js';
 import { OPEN_FAILED_TEXT } from '../../../src/modules/settingspage/SettingsOpener.js';
 import { SettingsPage } from '../../../src/modules/settingspage/SettingsPage.js';
+import { SETTINGS_BUTTON_ATTRIBUTE } from '../../../src/modules/settingspage/SettingsButton.js';
 import { RecordingToast, SilentSink } from '../../loader/fakes.js';
 import { DomDocument } from '../../core/dom.js';
 
 const ORIGIN = 'chrome-extension://abc';
+
+let savedObserver: unknown;
+
+beforeEach(() => {
+  savedObserver = Reflect.get(globalThis, 'MutationObserver');
+  Object.assign(globalThis, {
+    MutationObserver: class {
+      public observe(): void {}
+      public disconnect(): void {}
+    },
+  });
+});
+
+afterEach(() => {
+  Object.assign(globalThis, { MutationObserver: savedObserver });
+});
 
 class KeyDocument extends DomDocument {
   public location = { origin: ORIGIN };
@@ -40,6 +58,7 @@ interface Setup {
 function setUp(
   tabs: { available: boolean; create: (properties: unknown) => Promise<unknown> },
   fakeChrome: ChromeApi = new RuntimeChrome().api,
+  optionValues: Partial<SettingsPageOptions> = {},
 ): Setup {
   const document = new KeyDocument();
   const toast = new RecordingToast();
@@ -47,8 +66,9 @@ function setUp(
   const created: unknown[] = [];
   const context = {
     document,
+    selectors: new SelectorCatalog({ panelBar: '#panels', browser: '#browser' }, 'test'),
     logger: new Logger('test', sink),
-    options: SETTINGS_PAGE_OPTIONS.defaults,
+    options: { ...SETTINGS_PAGE_OPTIONS.defaults, ...optionValues },
     notices: new Notices(toast),
     runtime: new BrowserRuntime(fakeChrome),
     prefs: new BrowserPrefs(undefined),
@@ -114,5 +134,16 @@ test('starts without the bridge when the window runtime has no messages', () => 
   const module = new SettingsPage();
   module.start(context);
   assert.deepEqual(sink.lines.map(([level]) => level), ['warn']);
+  module.stop();
+});
+
+test('draws no settings button when its option is off', async () => {
+  const setup = setUp({ available: true, create: () => Promise.resolve({}) }, undefined, { button: false });
+  const module = new SettingsPage();
+  module.start(setup.context);
+  assert.equal(setup.document.created.some((node) => node.hasAttribute(SETTINGS_BUTTON_ATTRIBUTE)), false);
+  press(setup.document);
+  await settle();
+  assert.deepEqual(setup.created, [{ url: `${ORIGIN}/vivarcdi/settings/settings.html` }]);
   module.stop();
 });

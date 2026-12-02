@@ -4,6 +4,7 @@ import { WindowKeys } from '../../core/dom/WindowKeys.js';
 import type { BrowserRuntime } from '../../core/browser/BrowserRuntime.js';
 import { BridgeListener } from './BridgeListener.js';
 import type { WindowRuntime } from './BridgeListener.js';
+import { SettingsButton } from './SettingsButton.js';
 import { SettingsOpener } from './SettingsOpener.js';
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from './SettingsPageOptions.js';
 import type { SettingsPageOptions } from './SettingsPageOptions.js';
@@ -18,6 +19,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
   public static override options = SETTINGS_PAGE_OPTIONS;
 
   #keys: WindowKeys<'open'> | null = null;
+  #button: SettingsButton | null = null;
   #listener: BridgeListener | null = null;
   #waves: WavesBridge | null = null;
 
@@ -28,20 +30,26 @@ export class SettingsPage extends Module<SettingsPageOptions> {
    * @param context What the module may use.
    */
   public override start(context: ModuleContext<SettingsPageOptions>): void {
-    const { document, tabs, notices, logger, options } = context;
+    const { document, selectors, tabs, notices, logger, options } = context;
     const opener = new SettingsOpener({ tabs, notices, logger, origin: document.location.origin });
     const pattern = this.#pattern(options.shortcut, context);
     this.#keys = new WindowKeys<'open'>(document, (event) => (pattern.matches(event) ? 'open' : null), () => void opener.open());
     this.#keys.attach();
+    if (options.button) {
+      this.#button = new SettingsButton({ document, selectors, opener, logger });
+      this.#button.start();
+    }
     this.#startBridge(context);
   }
 
   /**
-   * Stops listening for the shortcut.
+   * Stops listening for the shortcut and removes the panel bar button.
    */
   public override stop(): void {
     this.#keys?.detach();
     this.#keys = null;
+    this.#button?.stop();
+    this.#button = null;
     this.#waves?.stop();
     this.#waves = null;
     this.#listener?.detach();

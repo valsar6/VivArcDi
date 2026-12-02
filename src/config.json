@@ -126,7 +126,8 @@
     },
     "settings-page": {
       "enabled": true,
-      "shortcut": "Mod+Alt+,"
+      "shortcut": "Mod+Alt+,",
+      "button": true
     },
     "workspace-sync": {
       "enabled": true,
