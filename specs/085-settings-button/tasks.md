@@ -21,7 +21,7 @@ the picker, the bridge preview, the protocol texts and the page's section; T4 th
 tokens and the `styles` list of `src/config.json`. T5 follows T3 and T4, alone. T6 is the lead's and
 closes the work. The version bump and the `Implemented` status are the orchestrator's, not a task.
 
-- [ ] **T1. Live scenarios, red.** Write `tests/live/scenarios/settingsButton.ts` plus four scenario
+- [x] **T1. Live scenarios, red.** Write `tests/live/scenarios/settingsButton.ts` plus four scenario
   files, each `spec: '085'` and the name exactly as its criterion:
   - `the-panel-bar-shows-the-vivarcdi-settings-button.live.ts` (AC-19)
     `the panel bar shows the VivArcDi settings button`
@@ -44,7 +44,7 @@ closes the work. The version bump and the `Implemented` status are the orchestra
   the node is the same. Owns only the five files under `tests/live/scenarios/`. Done when
   `node --import tsx --test tests/live/LiveChecks.test.ts` is green and `npm run live -- 085` runs the
   four scenarios red (ask Tore before the lab run); the red is expected until T2 to T4.
-- [ ] **T2. Foundation: selector, option, button and opener (AC-1 to AC-6, AC-11, AC-16, AC-17,
+- [x] **T2. Foundation: selector, option, button and opener (AC-1 to AC-6, AC-11, AC-16, AC-17,
   AC-18).** Red first in `tests/modules/settingspage/SettingsButton.test.ts`:
   - `adds one settings button to the panel bar`
   - `puts the settings button back when Vivaldi replaces the panel bar`
@@ -77,7 +77,7 @@ closes the work. The version bump and the `Implemented` status are the orchestra
   tests/structure/SettingsButtonImports.test.ts`, `npx tsc --noEmit`, `npx eslint
   src/modules/settingspage tests/modules/settingspage tests/structure`. Done when `make check` is
   green.
-- [ ] **T3. The wave popover (AC-7 to AC-10, AC-12, AC-13).** Red first in
+- [x] **T3. The wave popover (AC-7 to AC-10, AC-12, AC-13).** Red first in
   `tests/modules/settingspage/WavePicker.test.ts`:
   - `lists the four waves in order with the current one checked`
   - `applies a wave through the service without a confirmation`
@@ -98,7 +98,7 @@ closes the work. The version bump and the `Implemented` status are the orchestra
   tests/settings/SettingsApp.test.ts`, `npx tsc --noEmit`, `npx eslint src/modules/settingspage
   src/settings/sections`. Done when `make check` is green and every existing
   settings test keeps its name.
-- [ ] **T4. Styles (AC-14, AC-15).** Red first in `tests/styles/settings-button.test.ts`:
+- [x] **T4. Styles (AC-14, AC-15).** Red first in `tests/styles/settings-button.test.ts`:
   - `takes the button colors from Vivaldi's variables`
   - `shows the caret on hover and focus and always to the keyboard`
 
@@ -113,7 +113,7 @@ closes the work. The version bump and the `Implemented` status are the orchestra
   tests/styles/VivaldiNames.test.ts`, `npx stylelint "src/styles/settings-button.scss"
   "src/styles/_tokens.scss"`, `npm run build`. Done when `make check` is green and the build emits
   `dist/styles/settings-button.css`.
-- [ ] **T5. Documentation (lead).** `docs/architecture.md` names the panel bar button in the
+- [x] **T5. Documentation (lead).** `docs/architecture.md` names the panel bar button in the
   `settings-page` row and the service it reads; `docs/manual/settings.md` gains the button, the
   `button` option, the caret and the popover, and the state with the toolbar-waves module off or in a
   private window. No new `manual` criterion. Owns those two files. Depends on T3 and T4; runs alone.
