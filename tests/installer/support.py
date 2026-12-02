@@ -22,8 +22,11 @@ class FakeRunner:
         self.responses = responses or {}
         self.calls = []
 
-    def run(self, args):
+    def run(self, args, timeout=None):
         self.calls.append(args)
+        key = " ".join(args[:2])
+        if key in self.responses:
+            return self.responses[key]
         return self.responses.get(args[0], CommandResult(0, "", ""))
 
 

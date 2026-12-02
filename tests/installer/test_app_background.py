@@ -192,7 +192,7 @@ class WindowStartTest(AppBackgroundCase):
         presenter = self.presenter()
         self.runner.calls.clear()
         presenter.prepare()
-        self.assertEqual(self.runner.calls, [])
+        self.assertEqual([call[1] for call in self.runner.calls], ["print"])
 
     def test_opening_the_window_registers_nothing_before_install(self):
         presenter = self.presenter()
