@@ -114,7 +114,7 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `sidebar-look` | `sidebarlook/` | Arc look and palettes of the sidebar | [028](../specs/028-arc-sidebar-look/spec.md), [029](../specs/029-arc-light-theme/spec.md) |
 | `workspace-sync` | `workspacesync/` | Syncs workspaces and their pinned tabs between computers | [030](../specs/030-workspace-sync/spec.md) |
 | `toolbar-waves` | `toolbarwaves/` | Four toolbar layouts (Still water, Ripple, Swell, Breaking wave) written to Vivaldi's toolbar lists; publishes the service for the settings page | [074](../specs/074-toolbar-waves/spec.md) |
-| `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`) or from the boot notice; hosts the window side of the page's bridges | [075](../specs/075-settings-page/spec.md) |
+| `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`), from the boot notice or from its button at the end of the panel bar; the button shows the icon of the current wave and its caret opens a list of the four waves, read from the service of `toolbar-waves` through `globalThis[Symbol.for('vivarcdi.waves')]`; hosts the window side of the page's bridges | [075](../specs/075-settings-page/spec.md), [085](../specs/085-settings-button/spec.md) |
 | `workspace-label` | `workspacelabel/` | Marks `body` with `data-vivarcdi-workspace-name="hidden"` while `vivaldi.workspaces.button.show_name` is `false`; `styles/workspace-label.css` hides the name of the workspace button under that mark | [075](../specs/075-settings-page/spec.md) |
 
 `address-actions` reads the selectors `addressFieldBox`, `siteInfoButton` and `extensionButtons`; the
