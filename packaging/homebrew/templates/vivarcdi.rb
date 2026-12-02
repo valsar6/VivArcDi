@@ -13,7 +13,7 @@ cask "vivarcdi" do
 
   zap launchctl: "@LAUNCHD_LABEL@",
       delete:    "~/Library/LaunchAgents/@LAUNCHD_LABEL@.plist",
-      trash: [
+      trash:     [
         "~/Library/Application Support/VivArcDi/logs",
         "~/Library/Application Support/VivArcDi/managed-by",
         "~/Library/Application Support/VivArcDi/release-check.json",
