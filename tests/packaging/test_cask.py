@@ -28,6 +28,9 @@ class CaskCase(unittest.TestCase):
 
 
 class CaskTest(CaskCase):
+    def _zap_block(self):
+        return self.cask.split("zap ", 1)[1].split("caveats <<~EOS", 1)[0]
+
     def test_cask_points_to_the_release_dmg_with_its_checksum(self):
         with self.subTest("checksum is the one of the file"):
             self.assertEqual(self.checksum, hashlib.sha256(DMG_BYTES).hexdigest())
@@ -43,12 +46,23 @@ class CaskTest(CaskCase):
         with self.subTest("no placeholder is left"):
             self.assertNotIn("@", self.cask)
 
-    def test_cask_uninstall_removes_agent_and_keeps_backups(self):
+    def test_cask_keeps_the_agent_across_upgrades(self):
         label = LaunchAgentHook.LABEL
-        with self.subTest("the agent is unloaded and deleted"):
-            self.assertIn(f'uninstall launchctl: "{label}"', self.cask)
-            self.assertIn(f'"~/Library/LaunchAgents/{label}.plist"', self.cask)
-        zap = self.cask.split("zap trash: [", 1)[1].split("]", 1)[0]
+        zap = self._zap_block()
+        outside_zap = self.cask.replace(zap, "")
+        with self.subTest("nothing outside zap removes the agent"):
+            self.assertNotIn("launchctl:", outside_zap)
+            self.assertNotIn("delete:", outside_zap)
+        with self.subTest("zap carries the label and the plist"):
+            self.assertIn(f'launchctl: "{label}"', zap)
+            self.assertIn(f'"~/Library/LaunchAgents/{label}.plist"', zap)
+
+    def test_cask_zap_removes_agent_and_keeps_backups(self):
+        label = LaunchAgentHook.LABEL
+        zap = self._zap_block()
+        with self.subTest("the agent is unloaded and deleted by zap"):
+            self.assertIn(f'launchctl: "{label}"', zap)
+            self.assertIn(f'"~/Library/LaunchAgents/{label}.plist"', zap)
         with self.subTest("zap trashes the logs and the marker"):
             self.assertIn("VivArcDi/logs", zap)
             self.assertIn("VivArcDi/managed-by", zap)
@@ -56,6 +70,9 @@ class CaskTest(CaskCase):
             entries = [line.strip().strip(",").strip('"') for line in zap.splitlines() if line.strip()]
             self.assertNotIn("~/Library/Application Support/VivArcDi", entries)
             self.assertNotIn("backup", zap.lower())
+        with self.subTest("uninstall has no agent removal"):
+            stanzas = [line for line in self.cask.splitlines() if line.lstrip().startswith("uninstall")]
+            self.assertEqual(stanzas, [])
 
     def test_cask_caveats_explain_gatekeeper_and_app_management(self):
         caveats = self.cask.split("caveats <<~EOS", 1)[1].split("EOS", 1)[0]
@@ -65,6 +82,8 @@ class CaskTest(CaskCase):
         self.assertIn("after each update", flattened)
         self.assertIn("click Uninstall in the VivArcDi app", flattened)
         self.assertIn("Before you run brew uninstall", flattened)
+        self.assertIn("brew uninstall removes only the app", flattened)
+        self.assertIn("--zap", flattened)
 
     def test_publication_is_idempotent(self):
         target = self.root / "Casks" / "vivarcdi.rb"
