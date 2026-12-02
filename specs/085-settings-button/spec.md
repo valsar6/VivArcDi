@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
 | Decision | Tore, 2026-12-02: proposal A, "current wave" |
-| Approved | – |
+| Approved | Tore, 2026-12-02 (in chat) |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -262,19 +262,26 @@ and AC-2 stays the only proof.
 
 ## Open questions
 
-- [ ] **Q-1. Is the caret its own focusable button or part of the main button?** Recommendation: its
+- [x] **Q-1. Is the caret its own focusable button or part of the main button?** Recommendation: its
   own `button`, named "Choose a toolbar wave", with `aria-haspopup` and `aria-expanded`, after the
   main button; the main button stays a plain button that opens the page. A hover-revealed caret alone
   would make the waves mouse-only, which US-4 rejects.
-- [ ] **Q-2. Where does the popover open?** Recommendation: to the right of the panel bar button,
+  Answered (Tore, 2026-12-02): approved with the recommendation.
+
+- [x] **Q-2. Where does the popover open?** Recommendation: to the right of the panel bar button,
   vertically centered on it, and kept inside the window with `getBoundingClientRect`; the design
   measures it for every tab bar position.
-- [ ] **Q-3. What happens after a successful choice?** Recommendation: the popover closes and focus
+  Answered (Tore, 2026-12-02): approved with the recommendation.
+
+- [x] **Q-3. What happens after a successful choice?** Recommendation: the popover closes and focus
   returns to the button, because applying a wave moves the toolbar around the user; the check is
   visible on the next open. A refusal or a failure keeps it open with the message.
-- [ ] **Q-4. What is the neutral mark?** Recommendation: one flat wave line in `currentColor`,
+  Answered (Tore, 2026-12-02): approved with the recommendation.
+
+- [x] **Q-4. What is the neutral mark?** Recommendation: one flat wave line in `currentColor`,
   distinct from the four wave icons, drawn in the payload; Tore approves it by eye in the manual
   checklist.
+  Answered (Tore, 2026-12-02): approved with the recommendation.
 
 ## References
 
@@ -299,3 +306,4 @@ and AC-2 stays the only proof.
   `src/modules/favorites/panels/PanelBar.ts`, `src/core/dom/KeptElement.ts`,
   `src/core/support/FrameTask.ts`, `src/selectors/8.1.json`, `src/config.json`,
   `src/styles/_tokens.scss`, `src/styles/_vivaldi.scss`.
+
