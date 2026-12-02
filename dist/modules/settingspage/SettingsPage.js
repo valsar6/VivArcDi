@@ -1,6 +1,7 @@
 import { Module } from "../../core/boot/Module.js";
 import { WindowKeys } from "../../core/dom/WindowKeys.js";
 import { BridgeListener } from "./BridgeListener.js";
+import { SettingsButton } from "./SettingsButton.js";
 import { SettingsOpener } from "./SettingsOpener.js";
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from "./SettingsPageOptions.js";
 import { ShortcutPattern } from "./ShortcutPattern.js";
@@ -11,6 +12,7 @@ class SettingsPage extends Module {
   static privateWindows = "allowed";
   static options = SETTINGS_PAGE_OPTIONS;
   #keys = null;
+  #button = null;
   #listener = null;
   #waves = null;
   /**
@@ -20,19 +22,25 @@ class SettingsPage extends Module {
    * @param context What the module may use.
    */
   start(context) {
-    const { document, tabs, notices, logger, options } = context;
+    const { document, selectors, tabs, notices, logger, options } = context;
     const opener = new SettingsOpener({ tabs, notices, logger, origin: document.location.origin });
     const pattern = this.#pattern(options.shortcut, context);
     this.#keys = new WindowKeys(document, (event) => pattern.matches(event) ? "open" : null, () => void opener.open());
     this.#keys.attach();
+    if (options.button) {
+      this.#button = new SettingsButton({ document, selectors, opener, logger });
+      this.#button.start();
+    }
     this.#startBridge(context);
   }
   /**
-   * Stops listening for the shortcut.
+   * Stops listening for the shortcut and removes the panel bar button.
    */
   stop() {
     this.#keys?.detach();
     this.#keys = null;
+    this.#button?.stop();
+    this.#button = null;
     this.#waves?.stop();
     this.#waves = null;
     this.#listener?.detach();

@@ -21,7 +21,8 @@
     "styles/inline-editor.css",
     "styles/compact-breaking-wave.css",
     "styles/workspace-label.css",
-    "styles/address-actions.css"
+    "styles/address-actions.css",
+    "styles/settings-button.css"
   ],
   "modules": {
     "activation-marker": {
@@ -126,7 +127,8 @@
     },
     "settings-page": {
       "enabled": true,
-      "shortcut": "Mod+Alt+,"
+      "shortcut": "Mod+Alt+,",
+      "button": true
     },
     "workspace-sync": {
       "enabled": true,

@@ -34,6 +34,7 @@
   "callMeetTileAvatar": "img[src*=\"googleusercontent.com\"]",
   "callMeetMicrophone": "button[data-is-muted][jsname=\"hw0c9\"], button[data-is-muted][jsname=\"BOHaEe\"]",
   "callMeetCamera": "button[data-is-muted][jsname=\"psRWwc\"]",
+  "panelBar": "#panels #switch .toolbar-panel",
   "panelAddButton": "#panels button[data-name=\"PanelWeb\"]",
   "panelAddressField": ".CustomizePanelPopup input.address",
   "panelAddSubmit": ".CustomizePanelPopup button.FormButton",
