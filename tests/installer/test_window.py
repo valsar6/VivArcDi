@@ -1,5 +1,8 @@
 import json
+import os
+import plistlib
 import shutil
+import sys
 import tempfile
 import unittest
 from dataclasses import replace
@@ -10,6 +13,7 @@ from test_shortcuts import default_actions, preferences_with
 from vivarcdi.backup import BackupStore
 from vivarcdi.cli import build_context
 from vivarcdi.commands import InstallCommand
+from vivarcdi.hooks import LaunchAgentHook
 from vivarcdi.modes import CommandLineMode, DebPackageMode, MacAppMode, WindowAction
 from vivarcdi.platforms import DebianPlatform, MacOSPlatform
 from vivarcdi.patching import InstallationPatcher
@@ -176,6 +180,73 @@ class MacWindowCase(unittest.TestCase):
         return build_presenter(self.platform, MacAppMode(), self.view, repo_root=self.repo, runner=self.runner)
 
 
+class AgentRepairTest(MacWindowCase):
+    @property
+    def plist_path(self):
+        return self.platform.launch_agents_dir / f"{LaunchAgentHook.LABEL}.plist"
+
+    def bootstrap_call(self):
+        return ["launchctl", "bootstrap", f"gui/{os.getuid()}", str(self.plist_path)]
+
+    def register_agent(self, presenter):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "Could not find service")
+        presenter.context.hook.install(presenter.context.reapply_command)
+
+    def test_opening_the_window_registers_a_missing_agent(self):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "Could not find service")
+        presenter = self.presenter()
+        presenter.prepare()
+        agent = plistlib.loads(self.plist_path.read_bytes())
+        self.assertEqual(agent["ProgramArguments"], presenter.context.reapply_command)
+        self.assertEqual(agent["ProgramArguments"][0], sys.executable)
+        self.assertIn(self.bootstrap_call(), self.runner.calls)
+
+    def test_opening_the_window_registers_an_agent_launchd_forgot(self):
+        presenter = self.presenter()
+        self.register_agent(presenter)
+        self.runner.calls.clear()
+        presenter.prepare()
+        self.assertIn(self.bootstrap_call(), self.runner.calls)
+        agent = plistlib.loads(self.plist_path.read_bytes())
+        self.assertEqual(agent["ProgramArguments"], presenter.context.reapply_command)
+
+    def test_opening_the_window_leaves_a_loaded_agent_alone(self):
+        presenter = self.presenter()
+        self.register_agent(presenter)
+        self.runner.calls.clear()
+        self.runner.responses["launchctl print"] = CommandResult(0, "", "")
+        presenter.prepare()
+        self.assertEqual([call[1] for call in self.runner.calls], ["print"])
+
+    def test_the_window_reports_a_failed_agent_registration(self):
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "Could not find service")
+        self.runner.responses["launchctl bootstrap"] = CommandResult(5, "", "Bootstrap failed: 5: Input/output error")
+        presenter = self.presenter()
+        presenter.prepare()
+        presenter.refresh()
+        self.assertIn("could not register its background agent", self.view.state.message)
+        self.assertIn("Press Show log", self.view.state.message)
+        contents = (self.platform.data_dir / "logs" / "vivarcdi.log").read_text()
+        self.assertIn("HookRegistrationError", contents)
+        self.assertIn("launchctl bootstrap failed", contents)
+
+    def test_opening_the_window_repairs_a_command_line_install(self):
+        mode = CommandLineMode()
+        command_line = build_presenter(self.platform, mode, self.view, repo_root=self.repo, runner=self.runner)
+        InstallCommand().execute(command_line.context)
+        self.assertTrue(self.plist_path.exists())
+        self.assertFalse((self.platform.package_data_dir / "managed-by").exists())
+        self.plist_path.unlink()
+        self.runner.calls.clear()
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "Could not find service")
+        presenter = self.presenter()
+        presenter.prepare()
+        agent = plistlib.loads(self.plist_path.read_bytes())
+        self.assertEqual(agent["ProgramArguments"], presenter.context.reapply_command)
+        self.assertEqual(agent["ProgramArguments"][0], sys.executable)
+        self.assertIn(self.bootstrap_call(), self.runner.calls)
+
+
 class PackageShortcutsTest(MacWindowCase):
     def setUp(self):
         super().setUp()
@@ -211,10 +282,10 @@ class QuitConfirmationTest(MacWindowCase):
     def quit_vivaldi_on_osascript(self):
         original = self.runner.run
 
-        def run(args):
+        def run(args, timeout=None):
             if args[0] == "osascript":
                 self.runner.responses["pgrep"] = NOT_RUNNING
-            return original(args)
+            return original(args, timeout=timeout)
 
         self.runner.run = run
 

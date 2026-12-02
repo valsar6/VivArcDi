@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Amended | 2026-12-02: the cask keeps the agent and `zap` removes it (084/FR-6) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
@@ -42,8 +43,13 @@ cask "vivarcdi" do
 
   app "VivArcDi.app"
 
-  uninstall launchctl: "io.github.valsar6.vivarcdi.reapply"
-  zap trash: "~/Library/Application Support/VivArcDi/logs"
+  zap launchctl: "io.github.valsar6.vivarcdi.reapply",
+      delete:    "~/Library/LaunchAgents/io.github.valsar6.vivarcdi.reapply.plist",
+      trash: [
+        "~/Library/Application Support/VivArcDi/logs",
+        "~/Library/Application Support/VivArcDi/managed-by",
+        "~/Library/Application Support/VivArcDi/release-check.json",
+      ]
 
   caveats <<~EOS
     ...
@@ -51,12 +57,15 @@ cask "vivarcdi" do
 end
 ```
 
-The launchd label in `uninstall` is the one `LaunchAgentHook` already uses; the implementation reads
-it from the installer constants instead of repeating it, and the test compares both (AC-2). `zap`
-trashes only the logs and the `managed-by` marker: backups of Vivaldi's `window.html` stay (AC-2).
-The caveats carry three paragraphs (AC-3): the first open needs System Settings > Privacy & Security >
-Open Anyway (Q2); macOS asks for App Management again after each update; click **Uninstall** in the
-app before `brew uninstall` so that Vivaldi is restored (Q3).
+The launchd label in `zap` is the one `LaunchAgentHook` already uses; the implementation reads it
+from the installer constants instead of repeating it, and the test compares both (AC-2). `uninstall`
+has no `launchctl:` or `delete:`: an upgrade and a plain `brew uninstall` leave the agent registered
+(amended on 2026-12-02, see [084](../084-update-keeps-the-hook/spec.md)). `zap` unloads and deletes
+the agent and trashes only the logs, the release-check file and the `managed-by` marker; backups of
+Vivaldi's `window.html` stay (AC-2). The caveats carry three paragraphs (AC-3): the first open needs
+System Settings > Privacy & Security > Open Anyway (Q2); macOS asks for App Management again after
+each update; click **Uninstall** in the app before `brew uninstall` so that Vivaldi is restored and
+the agent is removed (Q3), and `brew uninstall --zap` removes the agent and the logs too.
 
 `livecheck` is not needed: the tap is updated by CI, not by Homebrew's bot.
 

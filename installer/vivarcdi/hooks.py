@@ -7,7 +7,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Callable
 
-from .system import CommandRunner
+from .errors import HookRegistrationError
+from .system import CommandResult, CommandRunner
 
 
 class UpdateHook(ABC):
@@ -24,6 +25,10 @@ class UpdateHook(ABC):
     @abstractmethod
     def is_installed(self) -> bool:
         """Return True when the hook is registered."""
+
+    def is_loaded(self) -> bool:
+        """True when the system has the hook loaded. The file alone is not enough."""
+        return self.is_installed()
 
     @abstractmethod
     def describe(self) -> str:
@@ -85,6 +90,7 @@ class LaunchAgentHook(UpdateHook):
 
     LABEL = "io.github.valsar6.vivarcdi.reapply"
     SAFETY_INTERVAL_SECONDS = 6 * 60 * 60
+    LAUNCHCTL_TIMEOUT_SECONDS = 5
 
     def __init__(
         self,
@@ -114,21 +120,26 @@ class LaunchAgentHook(UpdateHook):
         self._unload()
         with self._path.open("wb") as file:
             plistlib.dump(agent, file)
-        self._runner.run(["launchctl", "bootstrap", self._domain, str(self._path)])
+        result = self._launchctl("bootstrap", self._domain, str(self._path))
+        if not result.ok:
+            output = result.stderr.strip() or "no error output"
+            raise HookRegistrationError(f"launchctl bootstrap failed (exit code {result.returncode}): {output}")
 
     def remove(self) -> None:
-        if self._path.exists():
-            self._unload()
-            self._path.unlink()
+        self._unload()
+        self._path.unlink(missing_ok=True)
 
     def is_installed(self) -> bool:
         return self._path.exists()
+
+    def is_loaded(self) -> bool:
+        return self._launchctl("print", self._service_target()).ok
 
     def describe(self) -> str:
         return f"launchd agent {self._path}"
 
     def refresh(self, command: list[str]) -> bool:
-        if not self._path.exists() or self._registered_command() == command:
+        if self._path.exists() and self._registered_command() == command and self.is_loaded():
             return False
         self.install(command)
         return True
@@ -143,6 +154,14 @@ class LaunchAgentHook(UpdateHook):
     def _domain(self) -> str:
         return f"gui/{self._uid_provider()}"
 
+    def _service_target(self) -> str:
+        return f"{self._domain}/{self.LABEL}"
+
+    def _launchctl(self, *arguments: str) -> CommandResult:
+        return self._runner.run(["launchctl", *arguments], timeout=self.LAUNCHCTL_TIMEOUT_SECONDS)
+
     def _unload(self) -> None:
         if self._path.exists():
-            self._runner.run(["launchctl", "bootout", self._domain, str(self._path)])
+            self._launchctl("bootout", self._domain, str(self._path))
+        elif self.is_loaded():
+            self._launchctl("bootout", self._service_target())

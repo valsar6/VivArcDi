@@ -23,6 +23,10 @@ QUIT_YOURSELF = "Vivaldi is running. Quit it completely, then try again."
 QUIT_TIMED_OUT = "Vivaldi did not quit in time, so nothing was changed. Quit it yourself and try again."
 QUIT_QUESTION = "Vivaldi is running. Quit it now?"
 UNEXPECTED_ERROR = "Something went wrong. Press Show log for the details."
+AGENT_NOT_REGISTERED = (
+    "VivArcDi could not register its background agent, so it will not reapply itself after a Vivaldi "
+    "update. Press Show log for the details."
+)
 SHORTCUTS_MATCH = "Vivaldi already uses Arc's shortcuts. Nothing to change."
 SHORTCUTS_QUESTION = "Change Vivaldi's keyboard shortcuts as listed below?"
 RESTORE_QUESTION = "Put back the keyboard shortcuts that were saved before VivArcDi changed them?"
@@ -140,9 +144,9 @@ class WindowPresenter:
     def prepare(self, needs_reapply: bool = False) -> None:
         """Get ready before the window shows its first state.
 
-        When the mode manages VivArcDi, the update hook is registered again if it runs another
-        executable, which happens after the app is moved. With `needs_reapply`, the first state carries
-        the message that explains the permission, with Open Settings and Try again.
+        The update hook is registered again when it is missing, launchd does not know it or it runs
+        another executable, and the window says so when that fails. With `needs_reapply`, the first
+        state carries the message that explains the permission, with Open Settings and Try again.
         """
         self._register_hook_again()
         if needs_reapply:
@@ -171,12 +175,11 @@ class WindowPresenter:
         self._view.open_path(self._error_log.path)
 
     def _register_hook_again(self) -> None:
-        if not self._context.ownership.is_registered():
-            return
         try:
             self._context.hook.refresh(self._context.reapply_command)
         except Exception as error:
             self._error_log.record(error)
+            self._notice = Notice(AGENT_NOT_REGISTERED)
 
     def _explain_denied_reapply(self) -> None:
         context = self._context

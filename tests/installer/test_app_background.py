@@ -1,4 +1,5 @@
 import io
+import os
 import plistlib
 import tempfile
 import unittest
@@ -192,12 +193,15 @@ class WindowStartTest(AppBackgroundCase):
         presenter = self.presenter()
         self.runner.calls.clear()
         presenter.prepare()
-        self.assertEqual(self.runner.calls, [])
+        self.assertEqual([call[1] for call in self.runner.calls], ["print"])
 
-    def test_opening_the_window_registers_nothing_before_install(self):
+    def test_opening_the_window_registers_the_agent_before_install(self):
         presenter = self.presenter()
         presenter.prepare()
-        self.assertFalse((self.platform.launch_agents_dir / f"{LaunchAgentHook.LABEL}.plist").exists())
+        plist = self.platform.launch_agents_dir / f"{LaunchAgentHook.LABEL}.plist"
+        self.assertTrue(plist.exists())
+        self.assertEqual(self.agent()["ProgramArguments"][0], str(APP))
+        self.assertIn(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(plist)], self.runner.calls)
 
     def test_window_command_accepts_the_needs_reapply_option(self):
         arguments = cli.parse_arguments(["window", "--mode", "app", "--needs-reapply"])

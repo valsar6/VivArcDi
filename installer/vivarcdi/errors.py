@@ -18,5 +18,9 @@ class InstallerError(VivArcDiError):
     """The installer cannot continue because something it needs is missing."""
 
 
+class HookRegistrationError(VivArcDiError):
+    """launchd did not load the update agent, so it will not reapply VivArcDi after a Vivaldi update."""
+
+
 class WindowUnavailableError(VivArcDiError):
     """The window cannot open, for example because Tkinter is not installed."""
