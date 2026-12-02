@@ -8,6 +8,7 @@ import type { PageTab } from './settingsPage.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 
 export const PANELS = '#panels';
+export const PANEL_TOOLBAR = '#panels #switch .toolbar-panel';
 export const SETTINGS_BUTTON = '[data-vivarcdi-settings-button]';
 export const SETTINGS_OPEN = '[data-vivarcdi-settings-open]';
 export const SETTINGS_CARET = '[data-vivarcdi-settings-caret]';
@@ -31,9 +32,11 @@ async function buttonProblem(driver: Driver): Promise<string | null> {
   return driver.evaluate<string | null>(`(() => {
     const panels = document.querySelector(${JSON.stringify(PANELS)});
     if (!panels) return 'the panel bar is not in the DOM';
+    const toolbar = document.querySelector(${JSON.stringify(PANEL_TOOLBAR)});
+    if (!toolbar) return 'the panel bar toolbar is not in the DOM';
     const container = document.querySelector(${JSON.stringify(SETTINGS_BUTTON)});
     if (!container) return 'the VivArcDi settings button is not in the panel bar';
-    if (panels.lastElementChild !== container) return 'the VivArcDi settings button is not the last child of the panel bar';
+    if (toolbar.lastElementChild !== container) return 'the VivArcDi settings button is not the last child of the panel bar toolbar';
     const open = container.querySelector(${JSON.stringify(SETTINGS_OPEN)});
     if (!open) return 'the VivArcDi settings button has no main button';
     const box = open.getBoundingClientRect();

@@ -66,7 +66,7 @@ function setUp(
   const created: unknown[] = [];
   const context = {
     document,
-    selectors: new SelectorCatalog({ panelBar: '#panels', browser: '#browser' }, 'test'),
+    selectors: new SelectorCatalog({ panelBar: '#panels #switch .toolbar-panel', browser: '#browser' }, 'test'),
     logger: new Logger('test', sink),
     options: { ...SETTINGS_PAGE_OPTIONS.defaults, ...optionValues },
     notices: new Notices(toast),

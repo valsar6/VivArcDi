@@ -17,12 +17,13 @@ To change the shortcut, edit the `shortcut` option of `settings-page` in `config
 `Mod+Alt+,`, where `Mod` is Cmd on macOS and Ctrl elsewhere. A value that is not valid is ignored and
 the default is used.
 
-A button at the bottom of the panel bar opens the same page with a click; it shows the icon of the
-current toolbar wave. See [The button in the panel bar](#the-button-in-the-panel-bar).
+A button at the end of the panel bar's icon toolbar opens the same page with a click; it shows the
+icon of the current toolbar wave. See [The button in the panel bar](#the-button-in-the-panel-bar).
 
 ## The button in the panel bar
 
-At the bottom of Vivaldi's panel bar, a VivArcDi button shows the icon of the current toolbar wave.
+At the end of the icon toolbar of Vivaldi's panel bar, a VivArcDi button shows the icon of the
+current toolbar wave.
 Click it, or press Enter or Space while it has focus, to open VivArcDi Settings. It opens the same
 page as the shortcut and shows the same notice when the page cannot be opened.
 

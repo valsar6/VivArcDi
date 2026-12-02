@@ -29,6 +29,7 @@ import { event } from '../pinned/fakes.js';
 import type { FakeEvent } from '../pinned/fakes.js';
 
 const ORIGIN = 'chrome-extension://abc';
+const PANEL_BAR = '#panels #switch .toolbar-panel';
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 const WAVES: readonly WaveInfo[] = [
@@ -110,10 +111,14 @@ interface SetupOptions {
 
 function setUp({ service, catalog, opener }: SetupOptions = {}): Setup {
   const document = new DomDocument();
+  const panels = document.createElement('div');
+  const column = document.createElement('div');
   const panel = document.createElement('div');
-  const elementByName = new Map<string, DomNode>([['#panels', panel]]);
+  column.append(panel);
+  panels.append(column);
+  const elementByName = new Map<string, DomNode>([[PANEL_BAR, panel]]);
   document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null) as typeof document.querySelector;
-  document.parent.append(panel);
+  document.parent.append(panels);
   const sink = new SilentSink();
   const toast = new RecordingToast();
   const recording = new FakeOpener();
@@ -121,7 +126,7 @@ function setUp({ service, catalog, opener }: SetupOptions = {}): Setup {
   const host = document.createElement('div');
   const button = new SettingsButton({
     document: asDocument(document),
-    selectors: catalog ?? new SelectorCatalog({ panelBar: '#panels', browser: '#browser' }, 'test'),
+    selectors: catalog ?? new SelectorCatalog({ panelBar: PANEL_BAR, browser: '#browser' }, 'test'),
     opener: opener ?? recording,
     logger: new Logger('test', sink),
     waves: (): FakeWaves | undefined => service,
@@ -165,7 +170,7 @@ test('puts the settings button back when Vivaldi replaces the panel bar', async 
   const container = containerOf(setup.panel);
   assert.ok(container);
   const replacement = setup.document.createElement('div');
-  const elementByName = new Map<string, DomNode>([['#panels', replacement]]);
+  const elementByName = new Map<string, DomNode>([[PANEL_BAR, replacement]]);
   setup.document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null) as typeof setup.document.querySelector;
   setup.watcher.trigger();
   await settle();

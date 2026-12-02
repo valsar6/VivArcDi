@@ -92,7 +92,7 @@ $preview-radius: 1px;
 }
 
 #{$panels} #{$container} #{$open} {
-  width: $settings-button-size;
+  width: $settings-button-main-width;
 }
 
 #{$panels} #{$container} #{$caret} {
