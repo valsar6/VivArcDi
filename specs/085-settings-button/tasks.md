@@ -119,7 +119,7 @@ lead's and closes the work. The version bump and the `Implemented` status are th
   private window. No new `manual` criterion. Owns those two files. Depends on T3 and T4; runs alone.
   Done when `make check` is green (the docs change nothing else) and the pull request carries the
   paragraph added.
-- [ ] **T7. Fix the panel bar anchor and the 40 px fit (product failure from T6).** Red first by
+- [x] **T7. Fix the panel bar anchor and the 40 px fit (product failure from T6).** Red first by
   updating `tests/modules/settingspage/SettingsButton.test.ts` so the fixture builds
   `#panels > #switch > .toolbar-panel` and the catalog uses
   `panelBar: '#panels #switch .toolbar-panel'`; the existing test names stay. Then:
@@ -130,7 +130,7 @@ lead's and closes the work. The version bump and the `Implemented` status are th
   T5. Targeted: the settingspage tests, `npx tsc --noEmit`, `npx eslint`, `npx stylelint`,
   `npm run build`; then `npm run live -- --only 085` with Tore's agreement, where AC-19 and AC-21 must
   pass and AC-20 records the lab's settings-page title limitation.
-- [ ] **T6. Live verification and Italian manual checklist (lead), last.** After T7, with Tore's agreement, run
+- [x] **T6. Live verification and Italian manual checklist (lead), last.** After T7, with Tore's agreement, run
   `npm run live -- --only 085` on the lab and record PASS/FAIL per scenario, classifying each failure as
   product, scenario or lab; a product failure opens a fix task (T7 was the first), AC-20 records the
   lab's settings-page title limitation (the tab loads as its URL, as in 075 today), and AC-22 records
@@ -143,3 +143,8 @@ lead's and closes the work. The version bump and the `Implemented` status are th
   fondo; una scelta che chiude il popover, riporta il focus al pulsante e aggiorna l'icona; il caso
   delle liste personalizzate con il testo di conferma e "Replace my buttons". No code and no version
   bump: the orchestrator bumps the version and sets the spec to `Implemented`.
+  Done on 670b8fdd (2026-12-02, Vivaldi 8.3.4191.52, VivArcDi 0.80.0, lab): AC-19 and AC-21 pass;
+  AC-20 opens the tab from the click, but the lab serves the settings page as its URL (the title is the
+  chrome-extension address, the same limitation as the 075 scenario), classified lab; AC-22 reports
+  "the lab did not rebuild the panel bar", classified lab. T7 is closed by this run. Checklist written
+  to ~/Desktop/sonde-vivarci/085-settings-button/verifica-pulsante-panel-bar.md.
