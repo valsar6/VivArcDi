@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Amended | 2026-12-02: the cask keeps the agent and `zap` removes it (084/FR-6) |
+| Amended | 2026-12-03: the cask removes the quarantine in `postflight_steps` and applies the new payload in its `installer` step (086) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
@@ -62,10 +63,11 @@ from the installer constants instead of repeating it, and the test compares both
 has no `launchctl:` or `delete:`: an upgrade and a plain `brew uninstall` leave the agent registered
 (amended on 2026-12-02, see [084](../084-update-keeps-the-hook/spec.md)). `zap` unloads and deletes
 the agent and trashes only the logs, the release-check file and the `managed-by` marker; backups of
-Vivaldi's `window.html` stay (AC-2). The caveats carry three paragraphs (AC-3): the first open needs
-System Settings > Privacy & Security > Open Anyway (Q2); macOS asks for App Management again after
-each update; click **Uninstall** in the app before `brew uninstall` so that Vivaldi is restored and
-the agent is removed (Q3), and `brew uninstall --zap` removes the agent and the logs too.
+Vivaldi's `window.html` stay (AC-2). The caveats carry three paragraphs (AC-3): the first open
+follows Install in the app, because the cask removes the quarantine attribute (086); `brew upgrade`
+applies the new payload by itself, and macOS asks for App Management again after each update; click
+**Uninstall** in the app before `brew uninstall` so that Vivaldi is restored and the agent is removed
+(Q3), and `brew uninstall --zap` removes the agent and the logs too.
 
 `livecheck` is not needed: the tap is updated by CI, not by Homebrew's bot.
 

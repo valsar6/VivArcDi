@@ -19,7 +19,7 @@ renamed `test_cask_zap_removes_agent_and_keeps_backups`.
   with the three caveats and the launchd label read from the installer constants. Satisfies FR-1,
   FR-2, FR-3. Done when `test_cask_points_to_the_release_dmg_with_its_checksum`,
   `test_cask_uninstall_removes_agent_and_keeps_backups` and
-  `test_cask_caveats_explain_gatekeeper_and_app_management` pass.
+  `test_cask_caveats_explain_the_automatic_update` pass.
 - [x] **T2.** Add `packaging/apt/apt_repo.py` (`PackageIndex`, `RetentionPolicy`, `ReleaseSigner`,
   `AptRepository`) and `scripts/make-apt-key.sh`. Satisfies FR-4, FR-5, FR-9. Done when
   `test_apt_repository_indexes_the_new_package`, `test_apt_repository_keeps_the_last_three_versions`

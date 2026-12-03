@@ -91,7 +91,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
   - `test_cask_zap_removes_agent_and_keeps_backups` (renamed from
     `test_cask_uninstall_removes_agent_and_keeps_backups`): `zap` carries `launchctl: "<label>"`, the
     plist deletion, the logs and the marker; never the backups; `uninstall` carries none of them.
-  - `test_cask_caveats_explain_gatekeeper_and_app_management` still passes, and the last caveat says
+  - `test_cask_caveats_explain_the_automatic_update` still passes, and the last caveat says
     `brew uninstall` leaves the agent and `--zap` removes it.
 
 - [ ] **T5. Docs and version, owned by the lead.** Files: `README.md` (the Homebrew Uninstall row and

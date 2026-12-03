@@ -93,7 +93,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [083 The lab serves the extension origin](083-lab-extension-origin/spec.md) | Tooling | Approved |
 | [084 Updates keep the hook registered](084-update-keeps-the-hook/spec.md) | 0 | Approved |
 | [085 A VivArcDi Settings button in the panel bar](085-settings-button/spec.md) | 3 | Implemented |
-| [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Draft |
+| [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Approved |
 
 ## Layout
 
