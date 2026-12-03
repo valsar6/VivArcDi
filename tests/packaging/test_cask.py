@@ -37,6 +37,9 @@ class CaskTest(CaskCase):
     def _installer_block(self):
         return self._block("installer script: {", "\n  }")
 
+    def _preflight_steps_block(self):
+        return self._block("preflight_steps do", "\n  end")
+
     def _postflight_steps_block(self):
         return self._block("postflight_steps do", "\n  end")
 
@@ -86,6 +89,17 @@ class CaskTest(CaskCase):
             stanzas = [line for line in self.cask.splitlines() if line.lstrip().startswith("uninstall")]
             self.assertEqual(stanzas, [])
 
+    def test_cask_preflight_clears_the_staged_quarantine(self):
+        preflight = self._preflight_steps_block()
+        with self.subTest("the system xattr removes the attribute from the staged app"):
+            self.assertIn('run "/usr/bin/xattr"', preflight)
+            self.assertIn('"-dr"', preflight)
+            self.assertIn('"com.apple.quarantine"', preflight)
+            self.assertIn('"{{staged_path}}/VivArcDi.app"', preflight)
+            self.assertIn("must_succeed: false", preflight)
+        with self.subTest("the preflight clears the same staged bundle the installer runs"):
+            self.assertIn('"#{staged_path}/VivArcDi.app/Contents/MacOS/VivArcDi"', self._installer_block())
+
     def test_cask_postflight_clears_the_quarantine(self):
         postflight = self._postflight_steps_block()
         with self.subTest("the system xattr removes the attribute from the installed app"):
@@ -106,10 +120,11 @@ class CaskTest(CaskCase):
                 self.assertIn(f'"{argument}"', installer)
 
     def test_cask_steps_cannot_fail_the_upgrade(self):
-        with self.subTest("both steps run as non-fatal commands"):
-            self.assertEqual(self.cask.count("must_succeed: false"), 2)
+        with self.subTest("all three steps run as non-fatal commands"):
+            self.assertEqual(self.cask.count("must_succeed: false"), 3)
             self.assertNotIn("must_succeed: true", self.cask)
             self.assertIn("installer script:", self.cask)
+            self.assertIn("preflight_steps do", self.cask)
             self.assertIn("postflight_steps do", self.cask)
         with self.subTest("nothing else can stop the upgrade"):
             self.assertNotIn("system_command", self.cask)
