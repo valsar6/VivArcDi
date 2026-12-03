@@ -91,8 +91,8 @@ You do not need a terminal.
    Or [download](#download) `VivArcDi-<version>.dmg`, open it and drag **VivArcDi** onto the
    **Applications** folder.
 3. Open VivArcDi from Applications.
-4. The first time, macOS says it cannot verify the developer. VivArcDi is free and is not signed with
-   an Apple Developer ID. To open it anyway:
+4. If you installed from the `.dmg`, the first time macOS says it cannot verify the developer.
+   VivArcDi is free and is not signed with an Apple Developer ID. To open it anyway:
    - Open System Settings > Privacy & Security.
    - Scroll down to the message about VivArcDi and click **Open Anyway**.
    - Confirm with your password or Touch ID, then open VivArcDi again.
@@ -107,7 +107,8 @@ Good to know:
 
 - The window has a checkbox, "Also use Arc's keyboard shortcuts". Tick it if you want them.
   They are also covered in the [native settings guide](docs/native-settings.md).
-- Homebrew keeps the macOS quarantine flag, so the "Open Anyway" step applies to it as well.
+- With Homebrew, the cask clears the macOS quarantine flag and applies each new version on
+  `brew upgrade`; the "Open Anyway" step is only for the `.dmg` download.
 - After a VivArcDi update, macOS may ask for App Management again. VivArcDi has no Apple signature
   (only a local one), so macOS sees each new version as a new app. Do step 6 again.
 - When Vivaldi updates, VivArcDi applies itself again and shows a notification that asks you to
@@ -161,16 +162,16 @@ brew install --cask valsar6/vivarcdi/vivarcdi
 
 | Task | Command |
 |---|---|
-| Update | `brew upgrade --cask vivarcdi`; the background agent survives the upgrade |
+| Update | `brew upgrade --cask vivarcdi`; it applies the new version and the background agent survives |
 | Uninstall | Click **Uninstall** in VivArcDi, then `brew uninstall --cask vivarcdi`; `--zap` also removes the background agent and the logs |
 
-Homebrew installs the same `VivArcDi.app` as the `.dmg`, so the first launch needs the same two steps:
-**Open Anyway** in System Settings > Privacy & Security, then App Management for VivArcDi. They are
-described in [macOS](#macos).
+With Homebrew the cask clears the macOS quarantine flag, so the first launch only needs App Management
+for VivArcDi, described in [macOS](#macos). With the `.dmg`, add **Open Anyway** first.
 
 ### Update VivArcDi
 
-- **macOS with Homebrew:** `brew upgrade --cask vivarcdi`. macOS may ask for App Management again.
+- **macOS with Homebrew:** `brew upgrade --cask vivarcdi`. The cask applies the new version to
+  Vivaldi by itself: restart Vivaldi to load it. macOS may ask for App Management again.
 - **Debian:** the software updater, or `sudo apt update && sudo apt upgrade`.
 - **Direct download:** download the new `.dmg` or `.deb` and install it as above.
 
