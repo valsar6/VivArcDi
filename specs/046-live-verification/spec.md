@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18 |
+| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -35,8 +35,9 @@ spec), then running several specs in parallel and measuring where the maintainer
 
 ## Expected behavior
 
-`npm run live` builds the payload, prepares a lab copy of Vivaldi that stays exactly as Vivaldi
-shipped it, starts it on a fresh profile with remote debugging bound to `127.0.0.1`, attaches to
+`npm run live` builds the payload, prepares a lab copy of Vivaldi that stays as Vivaldi shipped it
+except for the deployed `vivarcdi/` folder of [083](../083-lab-extension-origin/spec.md), starts it
+on a fresh profile with remote debugging bound to `127.0.0.1`, attaches to
 `window.html`, injects the payload of the working tree into it and runs, in order:
 
 1. **Boot check.** The payload loaded, every enabled module started, no `VivArcDi` error appeared in
@@ -71,10 +72,14 @@ profile, and anything the harness cannot reach.
 - **FR-2.** The harness never uses the user's Vivaldi profile: it creates a temporary
   `--user-data-dir`, refuses any directory that holds an existing Vivaldi profile, and deletes the
   temporary one at the end, also after a failure or an interruption.
-- **FR-3.** The harness never modifies a Vivaldi build. It uses a lab copy of Vivaldi in a cache
-  directory, made identical to the build Vivaldi shipped: when the installed Vivaldi carries
-  VivArcDi, the copy loses the patch and the payload through the installer's own code. On macOS the
-  harness refuses a copy whose code signature does not verify.
+- **FR-3.** The harness never modifies a Vivaldi build, with one exception added by
+  [083](../083-lab-extension-origin/spec.md). It uses a lab copy of Vivaldi in a cache directory,
+  made identical to the build Vivaldi shipped: when the installed Vivaldi carries VivArcDi, the copy
+  loses the patch and the payload through the installer's own code. On macOS the harness refuses a
+  copy whose code signature does not verify. The exception: after `prepare` has removed any previous
+  payload and verified the copy, the harness deploys the built payload into
+  `<resources_dir>/vivarcdi/` for the extension-origin page; no other file of the copy changes, and
+  the installed Vivaldi is never changed.
 - **FR-3a.** The harness serves the `dist/` of the working tree on a free port of `127.0.0.1` and
   injects it into `window.html` through CDP before the window loads: Content Security Policy is
   bypassed for the lab window only, and `build.json` is generated with the lab's Vivaldi version.
@@ -112,7 +117,7 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-1 | WHEN the harness starts Vivaldi, THE harness SHALL pass a new temporary user data directory and a port bound to 127.0.0.1 | auto: `harness starts Vivaldi on a temporary profile and a local port` |
 | AC-2 | IF the user data directory holds an existing Vivaldi profile, THEN THE harness SHALL refuse to start | auto: `harness refuses a directory that holds a profile` |
 | AC-3 | WHEN a run ends, fails or is interrupted, THE harness SHALL stop the Vivaldi it started and delete the temporary profile | auto: `harness cleans up after a failed run` |
-| AC-4 | THE harness SHALL leave the lab copy identical to the shipped Vivaldi and never change the installed one | auto: `test_lab_copy_stays_as_vivaldi_shipped_it` |
+| AC-4 | WHEN `prepare` runs, THE harness SHALL leave the lab copy identical to the shipped Vivaldi, with no `vivarcdi/` folder and `window.html` as shipped, and SHALL never change the installed build | auto: `test_lab_copy_stays_as_vivaldi_shipped_it` |
 | AC-4a | WHEN the lab window loads, THE harness SHALL inject the payload served from 127.0.0.1 before the page scripts run | auto: `harness injects the served payload before window.html loads` |
 | AC-5 | WHEN attached to window.html, THE selector check SHALL report every catalog selector of the running version as pass, fail or not checked | auto: `selector check reports every selector of the version` |
 | AC-6 | THE selector check SHALL pick the selector file with the same version matching as SelectorCatalog | auto: `selector check matches versions like the catalog` |
@@ -122,6 +127,10 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-10 | WHEN Tore runs npm run live on macOS with his own Vivaldi open, THE run SHALL pass and leave his windows, tabs and profile unchanged | manual |
 | AC-11 | WHEN Tore runs npm run live on Debian, THE run SHALL pass | manual |
 | AC-12 | WHEN a selector of the catalog is renamed in a local copy, THE run SHALL report that selector as failed | manual |
+
+The deploy added by [083](../083-lab-extension-origin/spec.md) writes the `vivarcdi/` folder into the
+lab copy after `prepare` has verified it; its own criteria live in 083, and AC-4 stays the criterion
+of what `prepare` leaves behind.
 
 ## Out of scope
 
@@ -142,6 +151,9 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
   2026-11-18: the copy is no longer patched, because a patched copy breaks the macOS code signature
   and Gatekeeper refuses it ("damaged", then "rejected" after an ad hoc signature); the payload is
   injected through CDP instead, which the first run on Tore's Mac proved to work; a `--vivaldi <path>` option points to another build, which the snapshot spec will use.
+  Amended on 2026-12-04: after `prepare` removes any previous payload and verifies the copy, the
+  harness deploys the built payload into `<resources_dir>/vivarcdi/` for the extension-origin page
+  ([083](../083-lab-extension-origin/spec.md)); `window.html` stays unpatched.
   Alternative: patch the installed Vivaldi and restore it after the run, which is simpler but touches
   the user's browser.
 - [x] **Raw CDP or Playwright.** Decided: raw CDP over Node's WebSocket (NFR-3), with a small driver
