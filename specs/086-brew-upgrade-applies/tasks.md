@@ -68,3 +68,24 @@ once T2 is merged, because it describes the new cask behavior. T4 is last.
   Vivaldi and confirm the new version is installed without opening the app, then open the app and
   confirm it starts and asks for App Management. Restore Vivaldi afterwards. Written on 2026-12-03
   in `~/Desktop/sonde-vivarci/086-brew-upgrade/verifica-aggiornamento-brew.md`.
+
+## Amendment of 2026-12-03 (issue #375)
+
+The 0.80.1 cask cleared the quarantine in `postflight_steps` only. Homebrew runs the `installer`
+artifact first, the staged bundle is quarantined, macOS kills it at launch, and `must_succeed: false`
+hides the kill: a real `brew upgrade` installed the app and left the payload at the old version. T5
+adds the preflight step; T6 is the lead's release and verification.
+
+- [ ] **T5. Clear the quarantine on the staged bundle before the installer runs.** Red first in
+  `tests/packaging/test_cask.py`:
+  `test_cask_preflight_clears_the_staged_quarantine` (the `preflight_steps` block runs `/usr/bin/xattr`
+  with `-dr`, `com.apple.quarantine`, `{{staged_path}}/VivArcDi.app` and `must_succeed: false`), plus
+  `test_cask_steps_cannot_fail_the_upgrade` extended to the three steps. Then
+  `packaging/homebrew/templates/vivarcdi.rb` gains the `preflight_steps` block and keeps
+  `postflight_steps`, and `tests/packaging/test_cask.py` gains `_preflight_steps_block()`. Satisfies
+  FR-8; AC-3, AC-8. Done when the cask tests pass, `ruby -c` and `brew style` on the rendered file
+  report no problem, and `package.json` and `installer/vivarcdi/__init__.py` say 0.80.2.
+- [ ] **T6. Release and verify (lead).** After the merge, let the release workflow publish 0.80.2,
+  then run `brew upgrade --cask vivarcdi` from 0.80.1 on a Mac whose app was never approved in
+  Gatekeeper: the payload is the new version without opening the app and the app opens (AC-7). Then
+  close #371 and #375 and tick T5 and T6.

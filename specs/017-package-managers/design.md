@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Amended | 2026-12-02: the cask keeps the agent and `zap` removes it (084/FR-6) |
-| Amended | 2026-12-03: the cask removes the quarantine in `postflight_steps` and applies the new payload in its `installer` step (086) |
+| Amended | 2026-12-03: the cask removes the quarantine in `preflight_steps` and `postflight_steps` and applies the new payload in its `installer` step (086) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
