@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Draft |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
-| Approved | Tore, 2026-12-04 |
+| Approved | – |
 
 Test first: every named test is written before the code of its task and must fail on the base. Each
 task ends green, and every existing test keeps its name (042/NFR-3). `make check` stays

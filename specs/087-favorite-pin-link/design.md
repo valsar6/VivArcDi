@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Draft |
 | Spec | [spec.md](spec.md) |
-| Approved | Tore, 2026-12-04 |
+| Approved | – |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. No new module, no
 `config.json` option and no selector (NFR-2): the change sits in the favorites and pinned modules on
