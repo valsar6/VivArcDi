@@ -10,6 +10,15 @@ cask "vivarcdi" do
   depends_on :macos
 
   app "VivArcDi.app"
+  installer script: {
+    executable:   "#{staged_path}/VivArcDi.app/Contents/MacOS/VivArcDi",
+    args:         ["install", "--if-installed", "--no-theme", "--quiet"],
+    must_succeed: false,
+  }
+
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/VivArcDi.app"], must_succeed: false
+  end
 
   zap launchctl: "@LAUNCHD_LABEL@",
       delete:    "~/Library/LaunchAgents/@LAUNCHD_LABEL@.plist",
@@ -20,11 +29,10 @@ cask "vivarcdi" do
       ]
 
   caveats <<~EOS
-    The first time, macOS says it cannot verify VivArcDi, because the app is free and not notarized
-    by Apple. Open System Settings > Privacy & Security, scroll down to the message about VivArcDi,
-    click Open Anyway and confirm. Then open VivArcDi and click Install.
+    The first time, open VivArcDi from Applications and click Install.
 
-    macOS asks for the App Management permission again after each update, because the app is
+    brew upgrade applies the new VivArcDi by itself, so the features are there without opening the
+    app. macOS asks for the App Management permission again after each update, because the app is
     ad-hoc signed. If VivArcDi says macOS did not let it change Vivaldi, turn VivArcDi on in System
     Settings > Privacy & Security > App Management and click Try again.
 

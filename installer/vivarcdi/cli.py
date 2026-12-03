@@ -113,6 +113,11 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
             subparser.add_argument(
                 "--allow-downgrade", action="store_true", help="install even when a newer VivArcDi is already installed"
             )
+            subparser.add_argument(
+                "--if-installed",
+                action="store_true",
+                help="do nothing when no Vivaldi build carries VivArcDi",
+            )
         if isinstance(command, ThemeCommand):
             subparser.add_argument("action", choices=command.actions, help="what to do with the theme")
             subparser.add_argument("--dry-run", action="store_true", help="print the changes and write nothing")
@@ -166,6 +171,7 @@ def main(argv: list[str]) -> int:
         context.restore_shortcuts = getattr(arguments, "restore_shortcuts", False)
         context.needs_reapply = getattr(arguments, "needs_reapply", False)
         context.allow_downgrade = getattr(arguments, "allow_downgrade", False)
+        context.if_installed = getattr(arguments, "if_installed", False)
         return command.execute(context)
     except VivArcDiError as error:
         reporter.error(str(error))

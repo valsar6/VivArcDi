@@ -28,8 +28,20 @@ class CaskCase(unittest.TestCase):
 
 
 class CaskTest(CaskCase):
+    def _block(self, start, end):
+        return self.cask.split(start, 1)[1].split(end, 1)[0]
+
     def _zap_block(self):
-        return self.cask.split("zap ", 1)[1].split("caveats <<~EOS", 1)[0]
+        return self._block("zap ", "\n\n")
+
+    def _installer_block(self):
+        return self._block("installer script: {", "\n  }")
+
+    def _postflight_steps_block(self):
+        return self._block("postflight_steps do", "\n  end")
+
+    def _caveats_block(self):
+        return self._block("caveats <<~EOS", "\n  EOS")
 
     def test_cask_points_to_the_release_dmg_with_its_checksum(self):
         with self.subTest("checksum is the one of the file"):
@@ -74,16 +86,47 @@ class CaskTest(CaskCase):
             stanzas = [line for line in self.cask.splitlines() if line.lstrip().startswith("uninstall")]
             self.assertEqual(stanzas, [])
 
-    def test_cask_caveats_explain_gatekeeper_and_app_management(self):
-        caveats = self.cask.split("caveats <<~EOS", 1)[1].split("EOS", 1)[0]
-        flattened = " ".join(caveats.split())
-        self.assertIn("Open Anyway", flattened)
+    def test_cask_postflight_clears_the_quarantine(self):
+        postflight = self._postflight_steps_block()
+        with self.subTest("the system xattr removes the attribute from the installed app"):
+            self.assertIn('run "/usr/bin/xattr"', postflight)
+            self.assertIn('"-dr"', postflight)
+            self.assertIn('"com.apple.quarantine"', postflight)
+            self.assertIn('"{{appdir}}/VivArcDi.app"', postflight)
+        with self.subTest("the postflight runs after the app is in place"):
+            self.assertGreater(self.cask.index("postflight_steps do"), self.cask.index("app \"VivArcDi.app\""))
+
+    def test_cask_installer_applies_the_update_when_installed(self):
+        installer = self._installer_block()
+        with self.subTest("the new bundle runs the installer before it is moved into place"):
+            self.assertIn('"#{staged_path}/VivArcDi.app/Contents/MacOS/VivArcDi"', installer)
+            self.assertNotIn("#{appdir}/VivArcDi.app/Contents", installer)
+        with self.subTest("the arguments complete an existing installation without a theme question"):
+            for argument in ("install", "--if-installed", "--no-theme", "--quiet"):
+                self.assertIn(f'"{argument}"', installer)
+
+    def test_cask_steps_cannot_fail_the_upgrade(self):
+        with self.subTest("both steps run as non-fatal commands"):
+            self.assertEqual(self.cask.count("must_succeed: false"), 2)
+            self.assertNotIn("must_succeed: true", self.cask)
+            self.assertIn("installer script:", self.cask)
+            self.assertIn("postflight_steps do", self.cask)
+        with self.subTest("nothing else can stop the upgrade"):
+            self.assertNotIn("system_command", self.cask)
+            self.assertNotIn("abort", self.cask)
+            self.assertNotIn("raise", self.cask)
+
+    def test_cask_caveats_explain_the_automatic_update(self):
+        flattened = " ".join(self._caveats_block().split())
+        self.assertIn("brew upgrade applies the new VivArcDi by itself", flattened)
+        self.assertIn("without opening the app", flattened)
         self.assertIn("App Management", flattened)
         self.assertIn("after each update", flattened)
         self.assertIn("click Uninstall in the VivArcDi app", flattened)
         self.assertIn("Before you run brew uninstall", flattened)
         self.assertIn("brew uninstall removes only the app", flattened)
         self.assertIn("--zap", flattened)
+        self.assertNotIn("Open Anyway", flattened)
 
     def test_publication_is_idempotent(self):
         target = self.root / "Casks" / "vivarcdi.rb"
