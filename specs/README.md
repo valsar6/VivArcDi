@@ -94,6 +94,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [084 Updates keep the hook registered](084-update-keeps-the-hook/spec.md) | 0 | Approved |
 | [085 A VivArcDi Settings button in the panel bar](085-settings-button/spec.md) | 3 | Implemented |
 | [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Approved |
+| [087 A dropped tab keeps its Favorite link](087-favorite-pin-link/spec.md) | 1 | Draft |
 
 ## Layout
 
