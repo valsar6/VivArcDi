@@ -18,7 +18,7 @@ before the pull request.
 `packaging/homebrew/templates/vivarcdi.rb` and `tests/packaging/test_cask.py`. T3 (docs, lead) runs
 once T2 is merged, because it describes the new cask behavior. T4 is last.
 
-- [ ] **T1. Add the `--if-installed` option to `install`.** Files:
+- [x] **T1. Add the `--if-installed` option to `install`.** Files:
   `installer/vivarcdi/cli.py` (`parse_arguments` install subparser, `main` sets
   `context.if_installed`), `installer/vivarcdi/commands.py` (`InstallerContext.if_installed`,
   `InstallCommand._carries_vivarcdi`, the early return in `execute` before the conflict,
@@ -35,7 +35,7 @@ once T2 is merged, because it describes the new cask behavior. T4 is last.
     the plist's `ProgramArguments[0]`.
   - The existing `test_install_*` tests keep passing; without the flag the flow is unchanged.
 
-- [ ] **T2. Render the cask with the `installer` step and `postflight_steps`.** Files:
+- [x] **T2. Render the cask with the `installer` step and `postflight_steps`.** Files:
   `packaging/homebrew/templates/vivarcdi.rb` (the `installer` stanza, the `postflight_steps` block,
   the caveats), `tests/packaging/test_cask.py` (`_installer_block`, `_postflight_steps_block`, the
   three cask tests, replacing the old caveat test). Satisfies FR-1, FR-2, FR-5, FR-6, NFR-4; AC-1,
@@ -55,15 +55,16 @@ once T2 is merged, because it describes the new cask behavior. T4 is last.
   - `test_rendered_cask_is_valid_ruby` still passes; `ruby -c` and `brew style` on the rendered file
     report no problem.
 
-- [ ] **T3. Update the user-facing Homebrew text, owned by the lead.** Files: `README.md` (the
+- [x] **T3. Update the user-facing Homebrew text, owned by the lead.** Files: `README.md` (the
   macOS first-open step 4 and the "Good to know" bullet that says Homebrew keeps the quarantine, the
   Homebrew section and the update section), `docs/manual/getting-started.md` (the Open Anyway step).
   Remove the Homebrew Open Anyway step, say that `brew upgrade` applies the new payload by itself,
   and keep App Management after each update. Runs after T2. Done when the text matches the caveats
   and `make check` passes.
 
-- [ ] **T4. Write the manual verification checklist for Tore, in Italian, from AC-7**
+- [x] **T4. Write the manual verification checklist for Tore, in Italian, from AC-7**
   (`brew-upgrade-applies/verifica-aggiornamento-brew.md` in the project files): with an older
   VivArcDi installed and Vivaldi running the old payload, run `brew upgrade --cask vivarcdi`, restart
   Vivaldi and confirm the new version is installed without opening the app, then open the app and
-  confirm it starts and asks for App Management. Restore Vivaldi afterwards.
+  confirm it starts and asks for App Management. Restore Vivaldi afterwards. Written on 2026-12-03
+  in `~/Desktop/sonde-vivarci/086-brew-upgrade/verifica-aggiornamento-brew.md`.

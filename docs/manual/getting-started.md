@@ -18,13 +18,12 @@
 | macOS | `brew install --cask valsar6/vivarcdi/vivarcdi` | `VivArcDi-<version>.dmg` from the [Releases page](https://github.com/valsar6/VivArcDi/releases/latest) |
 | Debian | the VivArcDi apt repository | `vivarcdi_<version>_all.deb` from the same page |
 
-On macOS, open VivArcDi from Applications and click **Install**. Two macOS prompts can show up the
-first time:
+On macOS, open VivArcDi from Applications and click **Install**. With the `.dmg`, macOS first says it
+cannot verify VivArcDi, which is free and has no Apple Developer ID: open System Settings > Privacy &
+Security and click **Open Anyway**. The Homebrew cask clears that attribute for you.
 
-- VivArcDi is free and has no Apple Developer ID, so macOS cannot verify it. Open System Settings >
-  Privacy & Security and click **Open Anyway**.
-- VivArcDi writes inside `Vivaldi.app`, so it needs App Management. Click **Open Settings** in the
-  VivArcDi window, turn VivArcDi on, and click **Try again**.
+VivArcDi writes inside `Vivaldi.app`, so it needs App Management. Click **Open Settings** in the
+VivArcDi window, turn VivArcDi on, and click **Try again**.
 
 On Debian the package installs everything. Open **VivArcDi** from the applications menu to see its
 state.
@@ -52,8 +51,9 @@ the [README](../../README.md#install).
   and asks you to restart Vivaldi. On macOS, if the App Management permission is missing, the VivArcDi
   window opens with **Try again**.
 - **VivArcDi updates.** `brew upgrade --cask vivarcdi` on macOS, the software updater or `apt upgrade`
-  on Debian. The VivArcDi window says when a newer release exists. On macOS, a new version may ask for
-  App Management again.
+  on Debian. The Homebrew cask applies the new version to Vivaldi by itself: restart Vivaldi to load
+  it. The VivArcDi window says when a newer release exists. On macOS, a new version may ask for App
+  Management again.
 
 ## Saved data
 
