@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 1 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-04 |
 | Related | [issue #380](https://github.com/valsar6/VivArcDi/issues/380); [001 Favorites grid](../001-favorites-grid/spec.md); [003 Favorites and pinned tabs](../003-pinned-tabs-and-folders/spec.md); [020 Drag a tab into the Favorites](../020-drag-tab-to-favorites/spec.md); [031 Pin and tile commands](../031-pin-and-tile-commands/spec.md); [042 vivExtData owner](../042-vivextdata-owner/spec.md); [057 Menu of a Favorites tile](../057-tile-menu/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -133,17 +133,28 @@ it must not change. AC-7 proves the whole path on a real Vivaldi.
 
 ## Open questions
 
-- [ ] **Q-1. Repair once, or retry on every tab update?** Recommendation: once, per pin, with a
+- [x] **Q-1. Repair once, or retry on every tab update?** Recommendation: once, per pin, with a
   warning; the measured loss is a single rewrite at pin time, and a retry loop would fight Vivaldi's
   own updates and could undo a deliberate unlink. A later pin of the same tab verifies again.
-- [ ] **Q-2. Where the verification lives.** Recommendation: one shared step used by the drop and
+  Answered (Tore, 2026-12-04): once, per pin, with a warning; the measured loss is a single rewrite
+  at pin time, and a retry loop would fight Vivaldi's own updates and could undo a deliberate
+  unlink. A later pin of the same tab verifies again.
+- [x] **Q-2. Where the verification lives.** Recommendation: one shared step used by the drop and
   by the Favorite opener, since both make a tab the pinned tab of a Favorite; the alternative, only
   in the drop, leaves the opener exposed to the same rewrite.
-- [ ] **Q-3. A defensive filter on `vivExtData.tiling` in `tilesOf`.** Recommendation: no. It was
+  Answered (Tore, 2026-12-04): one shared step used by the drop and by the Favorite opener, since
+  both make a tab the pinned tab of a Favorite; the alternative, only in the drop, leaves the opener
+  exposed to the same rewrite.
+- [x] **Q-3. A defensive filter on `vivExtData.tiling` in `tilesOf`.** Recommendation: no. It was
   measured to make the symptom worse (the wide tile goes, but the Favorite tile stays dimmed and the
   tab becomes a pinned row), and a linked tab is already excluded.
-- [ ] **Q-4. A restore write that fails.** Recommendation: log an error and leave the tab visible,
+  Answered (Tore, 2026-12-04): no. It was measured to make the symptom worse (the wide tile goes,
+  but the Favorite tile stays dimmed and the tab becomes a pinned row), and a linked tab is already
+  excluded.
+- [x] **Q-4. A restore write that fails.** Recommendation: log an error and leave the tab visible,
   as FR-4 says; never block Vivaldi, untile the tab or remove the Favorite.
+  Answered (Tore, 2026-12-04): log an error and leave the tab visible, as FR-4 says; never block
+  Vivaldi, untile the tab or remove the Favorite.
 
 ## References
 
