@@ -60,6 +60,7 @@ class InstallerContext:
     prompt: Prompt = field(default_factory=NeverPrompt)
     needs_reapply: bool = False
     allow_downgrade: bool = False
+    if_installed: bool = False
 
 
 class Command(ABC):
@@ -76,18 +77,25 @@ class Command(ABC):
 
 
 class InstallCommand(Command):
-    """Applies VivArcDi to every Vivaldi build and registers the update hook."""
+    """Applies VivArcDi to every Vivaldi build and registers the update hook.
+
+    With `if_installed`, a machine where no build carries VivArcDi is left
+    untouched and the command succeeds, so a package manager upgrade only
+    completes the installations that already exist.
+    """
 
     name = "install"
     help = "patch Vivaldi and keep it patched after updates"
 
     def execute(self, context: InstallerContext) -> int:
         report = context.reporter
+        found = context.platform.find_installations()
+        if context.if_installed and not self._carries_vivarcdi(context, found):
+            return 0
         conflict = context.ownership.conflict()
         if conflict:
             report.error(conflict)
             return 1
-        found = context.platform.find_installations()
         if not found:
             report.error(f"No Vivaldi installation found on {context.platform.name}")
             return 1
@@ -111,6 +119,15 @@ class InstallCommand(Command):
         self._offer_theme(context)
         report.info("Restart Vivaldi to load VivArcDi.")
         return 0
+
+    @staticmethod
+    def _carries_vivarcdi(context: InstallerContext, found: list) -> bool:
+        """True when at least one Vivaldi build has the window.html patch or the payload VivArcDi writes."""
+        return any(
+            context.installations.state(installation).patched
+            or context.installations.deployed_version(installation) is not None
+            for installation in found
+        )
 
     @staticmethod
     def _downgrade(context: InstallerContext, found: list) -> str:

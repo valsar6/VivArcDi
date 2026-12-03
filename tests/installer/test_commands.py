@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import plistlib
 import tempfile
 import shutil
 import unittest
@@ -8,10 +9,11 @@ from pathlib import Path
 
 from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source
 from vivarcdi import __version__
-from vivarcdi.cli import build_context
+from vivarcdi.cli import build_context, parse_arguments
 from vivarcdi.errors import InstallerError
 from vivarcdi.commands import InstallCommand, ReapplyCommand, StatusCommand, UninstallCommand
 from vivarcdi.hooks import LaunchAgentHook
+from vivarcdi.modes import MacAppMode
 from vivarcdi.platforms import DebianPlatform, MacOSPlatform
 from vivarcdi.reporter import Reporter
 from vivarcdi.system import CommandResult
@@ -126,6 +128,26 @@ class CommandsTest(unittest.TestCase):
         self.assertEqual(self.deployed_version(), __version__)
         self.assertTrue(self.stage().exists())
 
+    def test_if_installed_changes_nothing_on_a_fresh_machine(self):
+        self.context.if_installed = True
+        before = self.output.getvalue()
+        self.assertEqual(self.run_command(InstallCommand()), 0)
+        with self.subTest("nothing is printed"):
+            self.assertEqual(self.output.getvalue(), before)
+        with self.subTest("neither the window nor the payload is touched"):
+            self.assertEqual(self.window_html.read_text(), WINDOW_HTML)
+            self.assertFalse((self.resources / "vivarcdi").exists())
+        with self.subTest("no copy of the installer is staged"):
+            self.assertFalse(self.stage().exists())
+        with self.subTest("every mode accepts the option"):
+            for mode in ("cli", "app", "deb"):
+                self.assertTrue(parse_arguments(["install", "--if-installed", "--mode", mode]).if_installed)
+        with self.subTest("a machine without Vivaldi does the same"):
+            self.window_html.unlink()
+            self.assertEqual(self.run_command(InstallCommand()), 0)
+            self.assertEqual(self.output.getvalue(), before)
+            self.assertFalse(self.stage().exists())
+
     def test_install_redeploys_the_same_version(self):
         self.run_command(InstallCommand())
         (self.repo / "dist" / "extra.js").write_text("export {};\n")
@@ -205,7 +227,7 @@ class MacOSCommandsTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.repo = make_payload_source(self.root).parent
-        make_macos_vivaldi(self.root)
+        self.resources = make_macos_vivaldi(self.root)
         self.runner = FakeRunner()
         self.platform = MacOSPlatform(self.root, self.root / "Users" / "tore", self.runner)
         self.plist = self.platform.launch_agents_dir / f"{LaunchAgentHook.LABEL}.plist"
@@ -223,11 +245,38 @@ class MacOSCommandsTest(unittest.TestCase):
         self.output.truncate(0)
         self.runner.calls.clear()
 
+    def deploy_version(self, version):
+        build = self.resources / "vivarcdi" / "build.json"
+        build.write_text(json.dumps({**json.loads(build.read_text()), "vivarcdiVersion": version}))
+
+    def deployed_version(self):
+        return json.loads((self.resources / "vivarcdi" / "build.json").read_text())["vivarcdiVersion"]
+
     def test_install_registers_the_agent_with_launchd(self):
         self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
         self.assertEqual(self.run_command(InstallCommand()), 0)
         self.assertIn(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(self.plist)], self.runner.calls)
         self.assertIn("Registered launchd agent", self.output.getvalue())
+
+    def test_if_installed_updates_an_installed_vivaldi(self):
+        self.install_agent()
+        self.deploy_version("0.0.1")
+        self.context.if_installed = True
+        self.assertEqual(self.run_command(InstallCommand()), 0)
+        with self.subTest("the running version is deployed"):
+            self.assertEqual(self.deployed_version(), __version__)
+        with self.subTest("the agent is registered with the new executable"):
+            self.assertIn(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(self.plist)], self.runner.calls)
+            self.assertEqual(plistlib.loads(self.plist.read_bytes())["ProgramArguments"], self.context.reapply_command)
+
+    def test_if_installed_registers_the_app_executable_in_app_mode(self):
+        executable = Path("/Applications/VivArcDi.app/Contents/MacOS/VivArcDi")
+        self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
+        context = build_context(
+            self.platform, Reporter(out=self.output, err=self.output), repo_root=self.repo, mode=MacAppMode(executable)
+        )
+        self.assertEqual(InstallCommand().execute(context), 0)
+        self.assertEqual(plistlib.loads(self.plist.read_bytes())["ProgramArguments"], [str(executable), "reapply", "--mode", "app", "--quiet", "--background"])
 
     def test_install_reports_a_failed_agent_registration(self):
         self.runner.responses["launchctl print"] = CommandResult(1, "", "no service")
