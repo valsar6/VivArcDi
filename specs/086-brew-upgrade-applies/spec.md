@@ -2,9 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 0 |
 | Owner | Tore |
+| Approved | Tore, 2026-12-03 |
 | Related | [issue #371](https://github.com/valsar6/VivArcDi/issues/371); [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md); [017 Package managers](../017-package-managers/spec.md); [084 Updates keep the hook registered](../084-update-keeps-the-hook/spec.md); [006 Versioning and releases](../006-versioning-and-releases/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -18,9 +19,9 @@ through LaunchServices leaves the process suspended at `_dyld_start` instead of 
 Gatekeeper prompt ([issue #371](https://github.com/valsar6/VivArcDi/issues/371)). A Homebrew user who
 upgrades therefore keeps the old features until they open the app on a machine where it starts, click
 Update, or run the command-line installer from a `dist` clone. This spec makes the cask finish the
-upgrade itself: after installing the new bundle it removes the quarantine attribute and, when
-VivArcDi is already installed on the account, runs the bundled installer in app mode, so the payload
-becomes the new version during `brew upgrade` itself.
+upgrade itself: during the install it runs the new bundle's installer from the staged copy, so the
+payload becomes the new version during `brew upgrade` itself, and it removes the quarantine attribute
+so the new app starts afterwards.
 
 ## User stories
 
@@ -50,10 +51,11 @@ becomes the new version during `brew upgrade` itself.
 
 The cask completes an upgrade, and only an upgrade:
 
-- **Fixing the quarantine.** The cask `postflight` removes `com.apple.quarantine` from the installed
-  `VivArcDi.app` bundle, so the app starts through LaunchServices after every `brew upgrade`. This
-  reverses the decision of 017 Q2, which kept the flag and relied on the Gatekeeper prompt.
-- **Applying the payload.** The same `postflight` runs the bundled installer in app mode as
+- **Fixing the quarantine.** The cask's `postflight_steps` removes `com.apple.quarantine` from the
+  installed `VivArcDi.app` bundle, so the app starts through LaunchServices after every `brew upgrade`.
+  This reverses the decision of 017 Q2, which kept the flag and relied on the Gatekeeper prompt.
+- **Applying the payload.** The cask's `installer` step runs the new bundle's installer from the
+  staged copy, before Homebrew moves the bundle into place, as
   `VivArcDi.app/Contents/MacOS/VivArcDi install --if-installed --no-theme --quiet`. With
   `--if-installed` the installer changes nothing and exits 0 when no Vivaldi build carries VivArcDi
   (a fresh install, where the window keeps offering Install); when a build does carry it, the
@@ -62,7 +64,7 @@ The cask completes an upgrade, and only an upgrade:
 - **Taking over a command-line installation.** A `python3 installer install` that left no
   `managed-by` marker is updated by the same run and becomes managed by the app, as 084 Q-2 already
   chose for the app's repairs.
-- **Never failing the upgrade.** Both commands run with `must_succeed: false`: a denied App
+- **Never failing the upgrade.** Every cask step runs with `must_succeed: false`: a denied App
   Management write or a missing executable prints a warning and the brew upgrade still succeeds; the
   app's window keeps the Try again path of 016.
 - **Caveats.** The cask no longer promises an "Open Anyway" step. It says that an upgrade applies the
@@ -76,16 +78,16 @@ this spec changes them.
 
 ### Functional
 
-- **FR-1.** WHEN the cask is installed or upgraded, ITS `postflight` SHALL remove the
+- **FR-1.** WHEN the cask is installed or upgraded, ITS `postflight_steps` SHALL remove the
   `com.apple.quarantine` attribute from the installed `VivArcDi.app` bundle.
-- **FR-2.** THE cask `postflight` SHALL run the bundled installer in app mode with
-  `install --if-installed --no-theme --quiet` after removing the attribute.
+- **FR-2.** THE cask `installer` step SHALL run the new bundle's installer from the staged copy with
+  `install --if-installed --no-theme --quiet`, before Homebrew moves the bundle into place.
 - **FR-3.** WHEN `install --if-installed` runs and no Vivaldi build carries VivArcDi, THE installer
   SHALL change nothing and SHALL exit with code 0.
 - **FR-4.** WHEN `install --if-installed` runs and a Vivaldi build carries VivArcDi, THE installer
   SHALL behave as `install`: apply the running version, register the update hook and exit 0.
-- **FR-5.** IF the `postflight` commands fail, THEN `brew upgrade` SHALL still succeed; the failure
-  SHALL be visible in the command's output and SHALL NOT be reported as success by the installer.
+- **FR-5.** IF a cask step fails, THEN `brew upgrade` SHALL still succeed; the failure SHALL be
+  visible in the command's output and SHALL NOT be reported as success by the installer.
 - **FR-6.** THE cask caveats SHALL describe the automatic update on upgrade and the App Management
   grant after each update, and SHALL NOT promise an "Open Anyway" step.
 - **FR-7.** THE `install --if-installed` option SHALL be available on every platform, with the same
@@ -93,9 +95,8 @@ this spec changes them.
 
 ### Non-functional
 
-- **NFR-1.** `make check` stays offline: the cask renderer, the postflight text and the
-  `--if-installed` behavior are unit tested without Homebrew, without macOS and without a real
-  Vivaldi.
+- **NFR-1.** `make check` stays offline: the cask renderer, the cask text and the `--if-installed`
+  behavior are unit tested without Homebrew, without macOS and without a real Vivaldi.
 - **NFR-2.** The behavior is macOS only; the Debian package, its trigger and the apt repository keep
   working unchanged.
 - **NFR-3.** No new runtime dependency, no new permission and no root: `xattr` ships with macOS and
@@ -112,24 +113,29 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHEN the cask is installed or upgraded, ITS `postflight` SHALL remove `com.apple.quarantine` from the installed `VivArcDi.app` | auto: `test_cask_postflight_clears_the_quarantine` |
-| AC-2 | THE cask `postflight` SHALL run the bundled installer with `install --if-installed --no-theme --quiet` in app mode | auto: `test_cask_postflight_applies_the_update_when_installed` |
-| AC-3 | IF a `postflight` command fails, THEN `brew upgrade` SHALL still succeed and the failure SHALL NOT be reported as success | auto: `test_cask_postflight_cannot_fail_the_upgrade` |
+| AC-1 | WHEN the cask is installed or upgraded, ITS `postflight_steps` SHALL remove `com.apple.quarantine` from the installed `VivArcDi.app` | auto: `test_cask_postflight_clears_the_quarantine` |
+| AC-2 | THE cask `installer` step SHALL run the new bundle's installer with `install --if-installed --no-theme --quiet` | auto: `test_cask_installer_applies_the_update_when_installed` |
+| AC-3 | IF a cask step fails, THEN `brew upgrade` SHALL still succeed and the failure SHALL NOT be reported as success | auto: `test_cask_steps_cannot_fail_the_upgrade` |
 | AC-4 | WHEN `install --if-installed` runs and no Vivaldi build carries VivArcDi, THE installer SHALL change nothing and SHALL exit with code 0 | auto: `test_if_installed_changes_nothing_on_a_fresh_machine` |
 | AC-5 | WHEN `install --if-installed` runs and a Vivaldi build carries VivArcDi, THE installer SHALL apply the running version and register the update hook | auto: `test_if_installed_updates_an_installed_vivaldi` |
 | AC-6 | THE cask caveats SHALL describe the update applied by the upgrade and the App Management grant after each update, and SHALL NOT promise an "Open Anyway" step | auto: `test_cask_caveats_explain_the_automatic_update` |
 | AC-7 | WHEN Tore runs `brew upgrade --cask vivarcdi` on macOS and restarts Vivaldi, the new version SHALL be installed without opening the app, and the app SHALL open afterwards | manual |
 
 AC-1 to AC-3, AC-6 and AC-7 are the cask contract; AC-4 and AC-5 are the installer option the cask
-runs. AC-6 amends 017/AC-3: the caveats no longer mention an "Open Anyway" step because the cask
-removes the quarantine attribute before the app first starts.
+runs. AC-1 is the `postflight_steps` step and AC-2 the `installer` step, which Homebrew runs first
+because its artifact sorts before `app`. AC-6 amends 017/AC-3: the caveats no longer mention an
+"Open Anyway" step because the cask removes the quarantine attribute before the app first starts.
 
 ## Amendment to 017
 
 - 017 Q2 ("Keep the quarantine flag") is reversed on 2026-12-03: the cask removes the attribute in
-  its `postflight`, because on macOS 27 the Gatekeeper prompt does not complete (issue #371).
+  its `postflight_steps`, because on macOS 27 the Gatekeeper prompt does not complete (issue #371).
 - 017/AC-3 is amended: its caveat test is renamed `test_cask_caveats_explain_the_automatic_update`
   and no longer asks for "Open Anyway".
+- On 2026-12-03 the mechanism moved from a `postflight` block to an `installer` step plus
+  `postflight_steps`: Homebrew 7 rejects a `postflight` block in `brew style` and runs
+  `postflight_steps` inside a sandbox with a temporary home, so the installer runs from the
+  `installer` step and only `xattr` runs in `postflight_steps`.
 
 ## Out of scope
 
@@ -160,4 +166,4 @@ Answered by Tore on 2026-12-03.
 - [006 Versioning and releases](../006-versioning-and-releases/spec.md): fix branch and patch
   version.
 - Code: `packaging/homebrew/templates/vivarcdi.rb`, `packaging/homebrew/cask.py`,
-  `installer/vivarcdi/cli.py`, `installer/vivarcdi/commands.py`.
+  `installer/vivarcdi/cli.py`, `installer/vivarcdi/commands.py`, `packaging/macos/app_main.py`.
