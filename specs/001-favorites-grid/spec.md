@@ -6,6 +6,7 @@
 | Phase | 1 |
 | Owner | Tore |
 | Approved | 2026-10-25, written after the fact from PR #4 and PR #5; revised 2026-10-25 at Tore's request (at most three columns, other tabs stay rows; refined tiles and row spacing); revised 2026-11-11 at Tore's request (four tiles make a square, AC-19; recording `Registrazione schermo 2026-11-11 alle 17.16.43.mov`) |
+| Revision | Draft, 2026-12-04 (issue #379): during a preview the grid counts the tile the drop will add (FR-2) |
 
 ## Summary
 
@@ -69,7 +70,8 @@ rows. The first-pinned-tabs rule above remains the fallback when the folder is m
 - **FR-2.** Columns are `max(1, min(maxColumns, tiles, floor((width + gap) / (tileMinWidth + gap))))`,
   recomputed when the tab strip is resized or the number of tiles changes; when `tiles` is
   `maxColumns + 1` (four with the default), `tiles` counts as half of it, rounded up, so the tiles
-  make two even rows.
+  make two even rows. During a drop preview the count includes the tile the drop will leave, so the
+  preview shows the layout the drop will produce; a move inside the grid counts the tiles unchanged.
 - **FR-3.** Tiles show the favicon only, centered, with title, close button, stack counter,
   selection outline and loading bar hidden; a notification badge moves to the top right corner.
 - **FR-4.** The active tile and tiles of unloaded tabs are styled differently from the others.
