@@ -124,6 +124,7 @@ element `GridDropZone` appends it to today (`src/modules/favorites/GridDropZone.
   `GridLayout.preview(1)` or `preview(0)`. `GridLayout` adds that number to the tile count it gives
   `columnsFor` (`src/modules/favorites/GridLayout.ts:42-50`), so three tiles plus the gap lay out as
   four: two columns (`abc_`), the square of 001 AC-19. The pinned grid under it always previews zero.
+  The AC-13 and AC-14 tests drive this path in `FavoritesGrid.test.ts`, with the real grid.
 - **A move keeps the count.** `TileDrag` hides the moving tile (`data-vivarcdi-moving`,
   `display: none`) and marks the gap `'move'`; `#layOut` previews zero, so the columns stay the ones of
   the tiles (AC-14). The hidden tile is not a grid cell, the gap takes its place, and the number of
@@ -216,15 +217,16 @@ None. The Favorites folder is the `folder` option of `favorites-grid` (003).
 
 | AC | Check, verbatim | File | What it proves |
 |---|---|---|---|
-| AC-13 | `lays out the preview with the tile the drop will add` | `tests/modules/favorites/GridLayout.test.ts` | Three tiles give three columns; `preview(1)` gives two (`abc_`, the four-tile square of 001 AC-19), not the buggy three-column `ab_c` |
-| AC-14 | `keeps the columns of the tiles when a tile is moved` | `tests/modules/favorites/GridLayout.test.ts` | `preview(0)`, a move, keeps the three columns of three tiles |
+| AC-13 | `lays out the preview with the tile the drop will add` | `tests/modules/favorites/FavoritesGrid.test.ts` | Three real tiles plus a gap marked `data-vivarcdi-drop-gap="add"`, then `#update`: the strip's `--vivarcdi-favorites-columns` is `2` (`abc_`); on today's code it is `3`, the wrong `ab_c` |
+| AC-14 | `keeps the columns of the tiles when a tile is moved` | `tests/modules/favorites/FavoritesGrid.test.ts` | Three real tiles, one marked `data-vivarcdi-moving`, plus a `"move"` gap, then `#update`: the columns stay `3` (`ab_c`, the tiles' columns); green today, the count change must keep it |
 | AC-15 | `keeps the gap while the pointer stays near the last tile` | `tests/modules/favorites/GridDropZone.test.ts` | Inside `STICK_MARGIN_PX` a jitter keeps the target; past it a new tile is chosen |
 | AC-16 | `keeps the gap when the html5 drag crosses the grid` | `tests/shared/dragdrop/TabDragRelease.test.ts` | A `dragleave` with a non-null `relatedTarget` does not clear; a null one does |
 | AC-17 | `the Favorites preview matches the drop` | `tests/live/scenarios/the-favorites-preview-matches-the-drop.live.ts` | On a lab Vivaldi, the columns of the preview and of the grid after the drop are the same |
 
-Supporting, not a check of its own: `tests/modules/favorites/GridDropZone.test.ts` also proves the gap
-carries `add` or `move`, and `tests/modules/favorites/TabToFavorite.test.ts` proves the gap starts
-plain and turns `add` when `willAdd` resolves.
+Supporting, not the named checks: `tests/modules/favorites/GridLayout.test.ts` covers `preview(1)`
+and `preview(0)` directly; `tests/modules/favorites/GridDropZone.test.ts` proves the gap carries
+`add` or `move`; `tests/modules/favorites/TabToFavorite.test.ts` proves the gap starts plain and
+turns `add` when `willAdd` resolves.
 
 ## Risks
 

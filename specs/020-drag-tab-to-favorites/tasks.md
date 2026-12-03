@@ -39,15 +39,19 @@ Revision of 2026-12-04 (the preview of [#379](https://github.com/valsar6/VivArcD
 lead in the implementation pull request; this docs branch changes no version. TDD order: each test
 fails on today's code before its change.
 
-- [ ] **T13.** The preview count tests. In `GridLayout.test.ts`, `lays out the preview with the tile the
-  drop will add`: three tiles give three columns, `preview(1)` gives two (`abc_`), not the buggy
-  three-column `ab_c`. `keeps the columns of the tiles when a tile is moved`: `preview(0)` keeps the
-  three columns. Both fail on today's code. AC-13, AC-14.
+- [ ] **T13.** The preview count tests, in `FavoritesGrid.test.ts`, driving the real grid through
+  `#update` and reading the strip's `--vivarcdi-favorites-columns`. `lays out the preview with the
+  tile the drop will add`: three real tiles plus a gap marked `data-vivarcdi-drop-gap="add"` must
+  give `2` (`abc_`); on today's code they give `3`, the wrong `ab_c`, so it fails. `keeps the
+  columns of the tiles when a tile is moved`: a tile marked `data-vivarcdi-moving` plus a `"move"`
+  gap keeps `3` (`ab_c`); green today and after the change, it guards the count. Supporting, not
+  the named checks: `preview(1)` and `preview(0)` in `GridLayout.test.ts`. AC-13, AC-14.
 - [ ] **T14.** The count and the gap kind: `GridLayout.preview(extra)`, `FavoriteDrop.willAdd(tab)` with
   `maxTiles` from `GridDragging`, `GridDropZone.mark(target, kind)` writing
   `data-vivarcdi-drop-gap="add"`/`"move"` and calling `redraw`, `GridDropZone.addsTile(grid)`,
   `TabToFavorite` marking `add` once `willAdd` resolves, `TileDrag` marking `move`, and
-  `FavoritesGrid.#layOut` previewing one for an adding gap. T13 passes. FR-10.
+  `FavoritesGrid.#layOut` previewing one for an adding gap. T13 passes: AC-13 goes from the wrong
+  3 to 2, AC-14 keeps 3. FR-10.
 - [ ] **T15.** The hysteresis in `GridDropZone` with `STICK_MARGIN_PX`; test first with
   `keeps the gap while the pointer stays near the last tile`. After T14 (same class and test file).
   AC-15.
