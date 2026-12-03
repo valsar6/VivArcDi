@@ -46,7 +46,8 @@ brew install --cask valsar6/vivarcdi/vivarcdi
 The cask downloads `VivArcDi-<version>.dmg` from the GitHub release, checks its SHA-256 and puts
 `VivArcDi.app` in Applications, exactly where the drag of spec 016 puts it. From then on the user
 follows spec 016: open the app and click Install. The cask removes the quarantine attribute in its
-`postflight_steps`, so the "Open Anyway" step of Q2 is gone (amended on 2026-12-03, see 086).
+`preflight_steps` and `postflight_steps`, so the "Open Anyway" step of Q2 is gone (amended on
+2026-12-03, see 086).
 
 `brew upgrade` installs a newer app, and its install step applies the new payload (amended on
 2026-12-03, see 086). As in spec 016 Q1, macOS asks for App Management again after
@@ -177,8 +178,9 @@ Answered by Tore on 2026-11-01.
   software only. Chocolatey and winget are set aside together with the future Windows extension
   of VivArcDi, and come after it.
 - [x] **Q2. Gatekeeper with Homebrew.** Keep the quarantine flag. The "Open Anyway" step is stated
-  in the cask caveats, as with the `.dmg`. (Reversed on 2026-12-03: the cask removes the attribute
-  in its `postflight_steps`, because on macOS 27 the prompt does not complete; see [086](../086-brew-upgrade-applies/spec.md).)
+  in the cask caveats, as with the `.dmg`. (Reversed on 2026-12-03: the cask removes the attribute in
+  its `preflight_steps` and `postflight_steps`, because on macOS 27 the prompt does not complete and
+  the `installer` step cannot run a quarantined bundle; see [086](../086-brew-upgrade-applies/spec.md).)
 - [x] **Q3. Restoring Vivaldi on `brew uninstall`.** Accepted: the caveats and README say "click
   Uninstall in the app first"; the cask only removes the app. The agent is removed by the app's
   Uninstall or by `brew uninstall --zap` (amended on 2026-12-02, see 084/FR-6).

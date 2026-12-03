@@ -49,6 +49,10 @@ new stanzas, in this order, render to valid Ruby and pass `brew style` with zero
     must_succeed: false,
   }
 
+  preflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}/VivArcDi.app"], must_succeed: false
+  end
+
   postflight_steps do
     run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/VivArcDi.app"], must_succeed: false
   end
@@ -68,6 +72,19 @@ bundle. The launchd agent the installer registers with `sys.executable` (the sta
 `MacAppMode` uses `Path(sys.executable)`) therefore resolves to `appdir` after the move. The next cask
 run registers the agent with the next staged path; 084's repair at app start replaces it with the
 running app's executable when the app is opened.
+
+**Why a `preflight_steps` step and not only `postflight_steps`.** Homebrew quarantines what it
+downloads: the `.dmg` carries `com.apple.quarantine`, and `Cask::Quarantine#inherit_user_approval!`
+(`Library/Homebrew/cask/quarantine.rb`) carries the attribute onto the staged copy. macOS kills a
+quarantined ad-hoc signed binary at launch, and `PreflightSteps` is the first artifact in
+`sort_order` (`abstract_artifact.rb:80-90`), before `Installer`. Measured with the released 0.80.1
+bundle: extracted from the dmg with the attribute present it exits 137 (SIGKILL) and prints nothing;
+the same copy after `xattr -dr com.apple.quarantine` exits 0 and patches Vivaldi. `syspolicyd` logs
+`Prompt shown` and `Adding Gatekeeper denial breadcrumb (open)` for the bundle id at that moment. The
+0.80.1 cask had only `postflight_steps`, so the `installer` step ran on the quarantined bundle and
+`must_succeed: false` hid the kill (issue #375). The steps sandbox allows writes under
+`caskroom_path` (`install_steps.rb:52`), so the preflight step can clear the staged bundle; the
+`postflight_steps` step stays, because it guarantees the installed app is never left quarantined.
 
 **Why `postflight_steps` is sandboxed and only `{{appdir}}` works there.** `PostflightSteps` runs after
 `App` (index 12 against 7), so `{{appdir}}/VivArcDi.app` is the installed bundle. `run_steps`
@@ -206,7 +223,7 @@ service is not touched.
 
 | Class or file | Responsibility | Change |
 |---|---|---|
-| `packaging/homebrew/templates/vivarcdi.rb` | The cask text | `installer` step, `postflight_steps`, caveats |
+| `packaging/homebrew/templates/vivarcdi.rb` | The cask text | `installer` step, `preflight_steps`, `postflight_steps`, caveats |
 | `packaging/homebrew/cask.py` | Renders the placeholders | Unchanged |
 | `installer/vivarcdi/cli.py` | `--if-installed` flag, `context.if_installed` | Changed |
 | `installer/vivarcdi/commands.py` | `InstallerContext.if_installed`, `InstallCommand` detection | Changed |
@@ -224,16 +241,18 @@ Every `auto:` test keeps the name of its criterion verbatim.
 |---|---|---|---|
 | 1 | `test_cask_postflight_clears_the_quarantine` | `tests/packaging/test_cask.py` | The `postflight_steps` block runs `/usr/bin/xattr` with `-dr`, `com.apple.quarantine` and `{{appdir}}/VivArcDi.app`, and `must_succeed: false` |
 | 2 | `test_cask_installer_applies_the_update_when_installed` | `tests/packaging/test_cask.py` | The `installer` step runs `#{staged_path}/VivArcDi.app/Contents/MacOS/VivArcDi` with `["install", "--if-installed", "--no-theme", "--quiet"]` and `must_succeed: false`; it does not use `#{appdir}` |
-| 3 | `test_cask_steps_cannot_fail_the_upgrade` | `tests/packaging/test_cask.py` | Every `must_succeed:` is `false`; no `must_succeed: true`, no `system_command`, no `raise`/`abort` |
+| 3 | `test_cask_steps_cannot_fail_the_upgrade` | `tests/packaging/test_cask.py` | Every `must_succeed:` is `false` across the three steps; no `must_succeed: true`, no `system_command`, no `raise`/`abort` |
+| 8 | `test_cask_preflight_clears_the_staged_quarantine` | `tests/packaging/test_cask.py` | The `preflight_steps` block runs `/usr/bin/xattr` with `-dr`, `com.apple.quarantine`, `{{staged_path}}/VivArcDi.app` and `must_succeed: false` |
 | 4 | `test_if_installed_changes_nothing_on_a_fresh_machine` | `tests/installer/test_commands.py` | An unpatched build and a machine with no Vivaldi both exit 0, patch nothing, stage nothing and print nothing |
 | 5 | `test_if_installed_updates_an_installed_vivaldi` | `tests/installer/test_commands.py` | A patched build with an old payload gets the running version and a `launchctl bootstrap` |
 | 6 | `test_cask_caveats_explain_the_automatic_update` | `tests/packaging/test_cask.py` | The caveats name `brew upgrade`, the payload applied without opening the app, `App Management` and `after each update`, and keep the Uninstall text; no `Open Anyway` |
 | 7 | manual | – | Tore: `brew upgrade --cask vivarcdi`, restart Vivaldi, the new version is installed without opening the app, and the app opens |
 
 `tests/packaging/test_cask.py` keeps `CaskCase`, `_zap_block` and `test_rendered_cask_is_valid_ruby`.
-It gains two region helpers, `_installer_block()` (`"app \"VivArcDi.app\""` up to `postflight_steps`)
-and `_postflight_steps_block()` (`postflight_steps do` up to the closing `end` before `zap`), and
-compares with `" ".join(region.split())` so the alignment spaces do not matter. The old caveat test
+It gains three region helpers, `_installer_block()` (`"installer script: {"` up to the closing `}`),
+`_preflight_steps_block()` (`preflight_steps do` up to the closing `end`) and
+`_postflight_steps_block()` (`postflight_steps do` up to the closing `end` before `zap`), and compares
+with `" ".join(region.split())` so the alignment spaces do not matter. The old caveat test
 is replaced, not kept.
 
 `tests/installer/test_commands.py` adds to `MacOSCommandsTest` a `deploy_version(version)` helper
@@ -264,8 +283,13 @@ with macOS; the installer runs as the invoking user and needs no root.
   and the app's Try again path of 016 remains. The manual check covers this.
 - **The `installer` stanza is not a `postflight`.** Homebrew may change that artifact; it is the only
   style-clean way to run outside the cask sandbox today. `brew audit` is not run in CI (017 design).
-- **A sandboxed quarantine failure is non-fatal.** A `postflight_steps` failure prints a warning and
-  `brew upgrade` still succeeds by design, so a denial there leaves the app quarantined; the manual
-  check catches it.
+- **A quarantine failure is silent, and the tests cannot see it.** 0.80.1 shipped without the
+  preflight step: Gatekeeper killed the installer at launch, `must_succeed: false` hid it, and `brew
+  upgrade` reported success while the payload stayed old (issue #375). The `auto:` tests only read the
+  rendered cask text, so a real `brew upgrade` on a machine whose app was never approved in Gatekeeper
+  is the only proof, and it has to be repeated after every cask change (AC-7).
+- **A sandboxed step failure is non-fatal.** A `preflight_steps` or `postflight_steps` failure prints
+  a warning and `brew upgrade` still succeeds by design, so a denial there leaves the bundle
+  quarantined and the `installer` step dead; the manual check catches it.
 - **A fresh machine still needs the app.** `--if-installed` returns 0, so the user opens the app and
   clicks Install as US-3 describes.
