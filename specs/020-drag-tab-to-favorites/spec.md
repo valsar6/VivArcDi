@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-09 (PR #119) |
 | Implemented | 2026-11-12 |
-| Revision | Approved, 2026-11-12 (PR #154): reordering tiles by drag (US-3, FR-8, FR-9, AC-9 to AC-12); Draft, 2026-12-04 (issue #379): the preview lays out the tiles the drop will leave, and the gap stays still (FR-10 to FR-12, AC-13 to AC-16) |
+| Revision | Approved, 2026-11-12 (PR #154): reordering tiles by drag (US-3, FR-8, FR-9, AC-9 to AC-12); Approved, 2026-12-04 (issue #379): the preview lays out the tiles the drop will leave, and the gap stays still (FR-10 to FR-12, AC-13 to AC-17) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -98,12 +98,12 @@ The page is never lost: it always ends in the Favorites, the folders or today's 
 - [x] Dragging into the grid is how a tab becomes a tile, and the grid is shared by every workspace (Tore, 2026-11-09).
 - [x] Dragging a tile out: below the line a Today tab, onto the folders a link (Tore, 2026-11-09).
 - [x] Reordering tiles inside the grid, as in Arc (Tore, 2026-11-12, recording 12.30.02). It replaces 001 AC-14, which was about Vivaldi's own pinned tabs before the tiles came from the Favorites folder.
-- [ ] Does the preview add a tile's worth of columns when the drop will add no tile, on a page already in the Favorites (FR-3) or in a folder already at `maxTiles`?
-  **Recommendation:** count the extra tile only when the drop will add one, and accept that the first frame may still show the old column count while the dragged tab's address is read.
-- [ ] Does the hysteresis belong in `GridDropZone`, or in hit-testing the rectangles the tiles had before the gap moved?
-  **Recommendation:** keep it in `GridDropZone`, which hit-tests the reflowed layout, with the margin as a named constant; the rectangles before the move are harder to reason about and wrong after a resize.
-- [ ] Does the `dragleave` guard belong to the Favorites alone, or to every drop zone?
-  **Recommendation:** fix it once in the shared `TabDragRelease`, next to the `dragover` and `drop` it already handles, as `PanelBookmarkDrop` already does.
+- [x] Does the preview add a tile's worth of columns when the drop will add no tile, on a page already in the Favorites (FR-3) or in a folder already at `maxTiles`?
+  Answered (Tore, 2026-12-04): count the extra tile only when the drop will add one, and accept that the first frame may still show the old column count while the dragged tab's address is read.
+- [x] Does the hysteresis belong in `GridDropZone`, or in hit-testing the rectangles the tiles had before the gap moved?
+  Answered (Tore, 2026-12-04): keep it in `GridDropZone`, which hit-tests the reflowed layout, with the margin as a named constant; the rectangles before the move are harder to reason about and wrong after a resize.
+- [x] Does the `dragleave` guard belong to the Favorites alone, or to every drop zone?
+  Answered (Tore, 2026-12-04): fix it once in the shared `TabDragRelease`, next to the `dragover` and `drop` it already handles, as `PanelBookmarkDrop` already does.
 
 ## References
 

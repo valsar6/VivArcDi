@@ -33,3 +33,33 @@ Revision of 2026-11-12 (reordering), branch `features/tile-reorder`, minor bump 
 - [x] **T11.** `docs/manual/tab-bar.md`; manual checklist for Tore from AC-12
   (`pin-tile/verifica-riordino-tile.md` in the project files).
 - [ ] **T12.** Manual checks on macOS and Debian.
+
+Revision of 2026-12-04 (the preview of [#379](https://github.com/valsar6/VivArcDi/issues/379)), branch
+`fix/favorites-drop-preview`, patch bump per [006](../006-versioning-and-releases/spec.md) made by the
+lead in the implementation pull request; this docs branch changes no version. TDD order: each test
+fails on today's code before its change.
+
+- [ ] **T13.** The preview count tests. In `GridLayout.test.ts`, `lays out the preview with the tile the
+  drop will add`: three tiles give three columns, `preview(1)` gives two (`abc_`), not the buggy
+  three-column `ab_c`. `keeps the columns of the tiles when a tile is moved`: `preview(0)` keeps the
+  three columns. Both fail on today's code. AC-13, AC-14.
+- [ ] **T14.** The count and the gap kind: `GridLayout.preview(extra)`, `FavoriteDrop.willAdd(tab)` with
+  `maxTiles` from `GridDragging`, `GridDropZone.mark(target, kind)` writing
+  `data-vivarcdi-drop-gap="add"`/`"move"` and calling `redraw`, `GridDropZone.addsTile(grid)`,
+  `TabToFavorite` marking `add` once `willAdd` resolves, `TileDrag` marking `move`, and
+  `FavoritesGrid.#layOut` previewing one for an adding gap. T13 passes. FR-10.
+- [ ] **T15.** The hysteresis in `GridDropZone` with `STICK_MARGIN_PX`; test first with
+  `keeps the gap while the pointer stays near the last tile`. After T14 (same class and test file).
+  AC-15.
+- [ ] **T16.** The `relatedTarget` guard in `TabDragRelease`; test first with
+  `keeps the gap when the html5 drag crosses the grid`, and prove the folders' mark now stays across
+  elements. Independent of T14 and T15 (other files), so it runs in its own worktree from the same base.
+  AC-16.
+- [ ] **T17.** The live scenario `the Favorites preview matches the drop`. Written after T14 and T15,
+  run alone on a machine with Vivaldi with Tore's agreement. AC-17.
+
+Parallelism: T13 then T14 are sequential (test, then change). T15 follows T14, since it edits
+`GridDropZone` and its test. T16 runs in parallel with T14 and T15 in its own worktree from the same
+base commit, cherry-picked into the feature branch; it touches `TabDragRelease` and the folders only.
+T17 comes last and alone. No new `manual` criterion, so this revision adds no checklist; the docs and
+the version bump are the lead's.

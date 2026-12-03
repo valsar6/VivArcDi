@@ -6,7 +6,7 @@
 | Phase | 1 |
 | Owner | Tore |
 | Approved | 2026-10-25, written after the fact from PR #4 and PR #5; revised 2026-10-25 at Tore's request (at most three columns, other tabs stay rows; refined tiles and row spacing); revised 2026-11-11 at Tore's request (four tiles make a square, AC-19; recording `Registrazione schermo 2026-11-11 alle 17.16.43.mov`) |
-| Revision | Draft, 2026-12-04 (issue #379): during a preview the grid counts the tile the drop will add (FR-2) |
+| Revision | Approved, 2026-12-04 (issue #379): during a preview the grid counts the tile the drop will add (FR-2) |
 
 ## Summary
 
