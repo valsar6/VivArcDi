@@ -8,6 +8,7 @@
 | Approved | 2026-11-01 |
 | Implemented | 2026-11-01 |
 | Amended by | [084 Updates keep the hook registered](../084-update-keeps-the-hook/spec.md) (2026-12-02): the cask keeps the launchd agent on `brew upgrade` and on `brew uninstall`; `brew uninstall --zap` (or the app's Uninstall) removes it. FR-3 and AC-2 no longer say that `brew uninstall` removes the agent. |
+| Amended by | [086 brew upgrade applies the new payload](../086-brew-upgrade-applies/spec.md) (2026-12-03): the cask removes the quarantine attribute and applies the new payload on `brew upgrade`; Q2 is reversed and AC-3 no longer asks for an "Open Anyway" step. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -44,9 +45,11 @@ brew install --cask valsar6/vivarcdi/vivarcdi
 
 The cask downloads `VivArcDi-<version>.dmg` from the GitHub release, checks its SHA-256 and puts
 `VivArcDi.app` in Applications, exactly where the drag of spec 016 puts it. From then on the user
-follows spec 016: open the app, allow it the first time ("Open Anyway", see Q2), click Install.
+follows spec 016: open the app and click Install. The cask removes the quarantine attribute, so the
+"Open Anyway" step of Q2 is gone (amended on 2026-12-03, see 086).
 
-`brew upgrade` installs a newer app. As in spec 016 Q1, macOS asks for App Management again after
+`brew upgrade` installs a newer app, and its postflight applies the new payload (amended on
+2026-12-03, see 086). As in spec 016 Q1, macOS asks for App Management again after
 each update, because the app is ad-hoc signed; the cask prints this in its caveats and the app
 explains it as today. `brew uninstall --cask vivarcdi` removes the app and leaves the background
 agent in place; `brew uninstall --zap` unloads and deletes the agent too (amended on 2026-12-02, see
@@ -99,8 +102,8 @@ Chocolatey, winget and Scoop install Windows software only, and Windows is out o
 - **FR-1.** A tap repository `valsar6/homebrew-vivarcdi` holds a cask `vivarcdi` that installs
   `VivArcDi.app` from the `.dmg` of the GitHub release and verifies its SHA-256.
 - **FR-2.** The cask declares macOS and both architectures supported by the universal app, and its
-  caveats explain "Open Anyway", the App Management grant after each update, and uninstalling from
-  the app before `brew uninstall`.
+  caveats explain the App Management grant after each update, the update applied by the upgrade and
+  uninstalling from the app before `brew uninstall` (amended on 2026-12-03, see 086/FR-6).
 - **FR-3.** `brew uninstall --cask vivarcdi` removes the app and leaves its launchd agent registered;
   `brew uninstall --zap` also unloads and deletes the agent and removes the app's support folder but
   never the Vivaldi backups (amended on 2026-12-02, see 084/FR-6).
@@ -141,7 +144,7 @@ Chocolatey, winget and Scoop install Windows software only, and Windows is out o
 |---|---|---|
 | AC-1 | THE generated cask SHALL point to the `.dmg` of release `v<version>` and carry its SHA-256. | auto: `test_cask_points_to_the_release_dmg_with_its_checksum` |
 | AC-2 | THE cask SHALL leave the launchd agent registered on `brew uninstall`, and its `zap` SHALL unload and delete the agent while keeping the Vivaldi backups. (Amended on 2026-12-02, see 084/FR-6.) | auto: `test_cask_zap_removes_agent_and_keeps_backups` |
-| AC-3 | THE cask caveats SHALL mention Open Anyway, App Management after updates and Uninstall in the app. | auto: `test_cask_caveats_explain_gatekeeper_and_app_management` |
+| AC-3 | THE cask caveats SHALL mention the App Management grant after updates, the update applied by the upgrade and Uninstall in the app. (Amended on 2026-12-03, see 086/AC-6.) | auto: `test_cask_caveats_explain_the_automatic_update` |
 | AC-4 | THE generated apt repository SHALL contain `dists/stable/InRelease`, `Release.gpg` and a `Packages` index listing the new `.deb` with its SHA-256. | auto: `test_apt_repository_indexes_the_new_package` |
 | AC-5 | THE apt repository SHALL keep the last three versions and drop older ones. | auto: `test_apt_repository_keeps_the_last_three_versions` |
 | AC-6 | THE `.deb` SHALL install `vivarcdi.sources` with `Signed-By` and the keyring file. | auto: `test_deb_enrolls_the_vivarcdi_repository` |
@@ -174,7 +177,8 @@ Answered by Tore on 2026-11-01.
   software only. Chocolatey and winget are set aside together with the future Windows extension
   of VivArcDi, and come after it.
 - [x] **Q2. Gatekeeper with Homebrew.** Keep the quarantine flag. The "Open Anyway" step is stated
-  in the cask caveats, as with the `.dmg`.
+  in the cask caveats, as with the `.dmg`. (Reversed on 2026-12-03: the cask removes the attribute
+  in its postflight, because on macOS 27 the prompt does not complete; see [086](../086-brew-upgrade-applies/spec.md).)
 - [x] **Q3. Restoring Vivaldi on `brew uninstall`.** Accepted: the caveats and README say "click
   Uninstall in the app first"; the cask only removes the app. The agent is removed by the app's
   Uninstall or by `brew uninstall --zap` (amended on 2026-12-02, see 084/FR-6).
