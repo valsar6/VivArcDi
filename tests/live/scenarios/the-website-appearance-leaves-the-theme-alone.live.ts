@@ -5,7 +5,10 @@ import { choose, withAppearancePage } from './websiteAppearance.js';
 const THEME_PREF = 'vivaldi.themes.current';
 
 function readTheme(driver: Driver): Promise<string> {
-  return driver.evaluate<string>(`new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(THEME_PREF)}, (result) => resolve(result?.value)))`);
+  return driver.evaluate<string>(
+    (pref) => new Promise((resolve) => vivaldi.prefs.get(pref, (result) => resolve(result?.value))),
+    THEME_PREF,
+  );
 }
 
 const scenario: Scenario = {
