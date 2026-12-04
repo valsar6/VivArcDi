@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | 2026-12-04 |
+| Implemented | 2026-12-04 |
 | Amends | [030 Workspace sync](../030-workspace-sync/spec.md) |
 | Source | GitHub issue [#352](https://github.com/valsar6/VivArcDi/issues/352) |
 
