@@ -3,6 +3,10 @@ import { Logger } from '../../../src/core/support/Logger.js';
 import type { LogSink } from '../../../src/core/support/Logger.js';
 import { CODE_URL, TOKEN_URL } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import type { DeviceFetch } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
+import { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { ConnectionDependencies } from '../../../src/modules/livefolders/GithubConnection.js';
+import { GithubTokenRenewal } from '../../../src/modules/livefolders/GithubTokenRenewal.js';
+import { lockFor } from '../../../src/modules/livefolders/RenewalLock.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import type { GithubFetch, GithubResponse, SearchItem } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import { settle } from '../reopen/fakes.js';
@@ -159,10 +163,45 @@ export class MemoryStorage {
     return Promise.resolve('saved');
   }
 
-  public reload(): Promise<void> {
+  public reload(_key: string): Promise<void> {
     return Promise.resolve();
   }
 }
+
+/** One window's memory over a medium that windows share: it sees another window's write only after `reload`. */
+export class WindowStorage extends MemoryStorage {
+  #medium: Map<string, string>;
+
+  constructor(medium: Map<string, string>) {
+    super();
+    this.#medium = medium;
+    this.items = new Map(medium);
+  }
+
+  public override setItem(key: string, value: string): void {
+    super.setItem(key, value);
+    this.#medium.set(key, value);
+  }
+
+  public override reload(key: string): Promise<void> {
+    const value = this.#medium.get(key);
+    if (value === undefined) {
+      this.items.delete(key);
+    } else {
+      this.items.set(key, value);
+    }
+    return Promise.resolve();
+  }
+}
+
+/** A connection with its own renewal and lock unless the test gives others. */
+export const connectionFor = (dependencies: Pick<ConnectionDependencies, 'storage' | 'send'> & Partial<ConnectionDependencies>): GithubConnection =>
+  new GithubConnection({
+    logger: recordingLogger().logger,
+    renewal: new GithubTokenRenewal({ clientId: 'id', send: new FakeRenewalGithub().send }),
+    lock: lockFor(undefined),
+    ...dependencies,
+  });
 
 export class ManualTicker {
   public runs: Array<() => void> = [];

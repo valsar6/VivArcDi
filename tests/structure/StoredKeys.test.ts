@@ -11,6 +11,7 @@ import { CreatedLinks } from '../../src/modules/folders/favoritelinks/CreatedLin
 import { OpenFolders } from '../../src/modules/folders/tree/OpenFolders.js';
 import { GithubConnection } from '../../src/modules/livefolders/GithubConnection.js';
 import { LiveFolderStore } from '../../src/modules/livefolders/LiveFolderStore.js';
+import { lockFor } from '../../src/modules/livefolders/RenewalLock.js';
 import { LittleArcRegistry } from '../../src/modules/littlearc/LittleArcRegistry.js';
 import { ArchiveStore } from '../../src/modules/today/ArchiveStore.js';
 import { MissingSpaces } from '../../src/modules/workspacesync/MissingSpaces.js';
@@ -63,7 +64,8 @@ const readEveryStore = (log: ReadLog): void => {
   const logger = silentLogger();
   void new ArchiveStore(log, ARCHIVE_LIMIT).entries;
   void new LiveFolderStore(log, logger).workspaces;
-  void new GithubConnection({ storage: log, logger, send: (): Promise<never> => Promise.reject(new Error('unused')) }).token;
+  const unused = (): Promise<never> => Promise.reject(new Error('unused'));
+  void new GithubConnection({ storage: log, logger, send: unused, renewal: { renew: unused }, lock: lockFor(undefined) }).token;
   new LastOpenedStore(log, logger).load(new Date());
   LinkLabels.of(log, logger).all();
   const open = new OpenFolders(log, logger);

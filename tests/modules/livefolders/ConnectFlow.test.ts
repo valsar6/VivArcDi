@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { silentNotices } from '../../loader/fakes.js';
 import { ConnectFlow } from '../../../src/modules/livefolders/ConnectFlow.js';
 import type { ConnectState } from '../../../src/modules/livefolders/ConnectFlow.js';
-import { CONNECTION_STORAGE_KEY, GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
+import { CONNECTION_STORAGE_KEY } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
 import { GithubDeviceFlow } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import { LiveFolderRefresher } from '../../../src/modules/livefolders/LiveFolderRefresher.js';
 import { LiveFolderStore } from '../../../src/modules/livefolders/LiveFolderStore.js';
-import { FakeDeviceGithub, FakeGithub, ManualTicker, ManualTimers, MemoryStorage, ME, pullRequest, recordingLogger } from './fakes.js';
+import { connectionFor, FakeDeviceGithub, FakeGithub, ManualTicker, ManualTimers, MemoryStorage, ME, pullRequest, recordingLogger } from './fakes.js';
 import { settle } from '../reopen/fakes.js';
 
 const TOKEN = 'gho_authorized';
@@ -19,7 +20,7 @@ function setup(): { device: FakeDeviceGithub; timers: ManualTimers; storage: Mem
   const timers = new ManualTimers();
   const storage = new MemoryStorage();
   const github = new FakeGithub([pullRequest(1, { title: 'Mine' })]);
-  const connection = new GithubConnection({ storage, logger: recordingLogger().logger, send: github.fetch });
+  const connection = connectionFor({ storage, send: github.fetch });
   const connect = new ConnectFlow({ flow: new GithubDeviceFlow({ clientId: 'id', send: device.send, timers, now: (): number => NOW }), connection });
   const states: ConnectState[] = [];
   return { device, timers, storage, github, connection, connect, states, run: (): Promise<void> => connect.run((state) => void states.push(state)) };
