@@ -8,6 +8,9 @@ export interface GridTarget {
   beforeId: string | null;
 }
 
+/** The kind of gap a drop opens: a new tile (`add`), a moved one (`move`), or a plain gap (`null`). */
+export type GridGapKind = 'add' | 'move' | null;
+
 export interface GridDropZoneDependencies {
   document: Document;
   /** The grid of the Favorites, when it is in the window. */
@@ -16,6 +19,8 @@ export interface GridDropZoneDependencies {
   below: () => HTMLElement | null;
   /** The area of the first tile, when it is in the window because no tile is shown. */
   empty: () => HTMLElement | null;
+  /** Called when the gap appears, moves or changes kind, so the grid lays out again. */
+  redraw: () => void;
 }
 
 export class GridDropZone {
@@ -53,8 +58,9 @@ export class GridDropZone {
    * Shows the gap where a page will land, or removes it.
    *
    * @param target The place, or null to remove the gap.
+   * @param kind What the drop will do there, which the gap carries: `add`, `move` or `null`.
    */
-  public mark(target: GridTarget | null): void {
+  public mark(target: GridTarget | null, kind: GridGapKind): void {
     const grid = this.#deps.grid();
     const empty = this.#deps.empty();
     if (target !== null && grid === null && empty !== null) {
@@ -66,7 +72,9 @@ export class GridDropZone {
       return;
     }
     const before = GridDropZone.#tiles(grid).find((tile) => target.beforeId !== null && tile.getAttribute(TILE_ATTRIBUTE) === target.beforeId) ?? null;
-    this.#place(this.#gap ?? this.#createGap(), grid, before);
+    const gap = this.#gap ?? this.#createGap();
+    this.#place(gap, grid, before);
+    this.#writeKind(gap, kind);
   }
 
   /**
@@ -93,6 +101,23 @@ export class GridDropZone {
     gap.setAttribute(GAP_ATTRIBUTE, '');
     this.#gap = gap;
     return gap;
+  }
+
+  #writeKind(gap: HTMLElement, kind: GridGapKind): void {
+    const value = kind ?? '';
+    if (gap.getAttribute(GAP_ATTRIBUTE) === value) {
+      return;
+    }
+    gap.setAttribute(GAP_ATTRIBUTE, value);
+    this.#deps.redraw();
+  }
+
+  /**
+   * @param grid The grid of the Favorites, or null.
+   * @returns Whether it holds a gap marked `add`, so the drop will leave one more tile.
+   */
+  public static addsTile(grid: HTMLElement | null): boolean {
+    return grid !== null && grid.querySelector(`[${GAP_ATTRIBUTE}="add"]`) !== null;
   }
 
   static #tiles(grid: HTMLElement): HTMLElement[] {

@@ -26,7 +26,11 @@ interface Setup {
   release: (x: number, y: number) => void;
 }
 
-function setup(): Setup {
+interface SetupOptions {
+  willAdd?: (tab: chrome.tabs.Tab) => Promise<boolean>;
+}
+
+function setup({ willAdd = async (): Promise<boolean> => false }: SetupOptions = {}): Setup {
   const dom = new DomDocument();
   const grid = dom.createElement('div');
   grid.rect = { left: 0, right: 300, top: 0, bottom: 100 };
@@ -42,12 +46,12 @@ function setup(): Setup {
   below.rect = { left: 0, right: 300, top: 100, bottom: 160 };
   dom.parent.append(below);
   const added: Array<[number, string | null]> = [];
-  const zone = new GridDropZone({ document: asDocument(dom), grid: (): HTMLElement => asElement(grid), below: (): HTMLElement => asElement(below), empty: (): null => null });
+  const zone = new GridDropZone({ document: asDocument(dom), grid: (): HTMLElement => asElement(grid), below: (): HTMLElement => asElement(below), empty: (): null => null, redraw: (): void => undefined });
   new TabToFavorite({
     document: asDocument(dom),
     wrapperSelector: WRAPPER,
     zone,
-    drop: { add: async (tabId, beforeId): Promise<'added'> => (added.push([tabId, beforeId]), 'added') },
+    drop: { add: async (tabId, beforeId): Promise<'added'> => (added.push([tabId, beforeId]), 'added'), willAdd },
     tabs: { get: async (id): Promise<chrome.tabs.Tab> => ({ id, title: 'Page' }) as chrome.tabs.Tab },
     pill: { show: (): void => undefined, move: (): void => undefined, hide: (): void => undefined },
     logger: silentLogger(),
@@ -148,4 +152,15 @@ test('ignores an html5 drop when the last press was not on a tab', () => {
   dom.emit('mousedown', { button: 0, buttons: 1, clientX: 1, clientY: 1, target: { closest: (): null => null } });
   dom.emit('drop', { clientX: 150, clientY: 20, dataTransfer: { types: [TAB_ENTRIES_TYPE] }, preventDefault: (): void => undefined });
   assert.deepEqual(added, []);
+});
+
+const settle = async (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+test('marks the gap add once the dragged tab is known to add a tile', async () => {
+  const { grid, down, drag } = setup({ willAdd: async (): Promise<boolean> => true });
+  down(7);
+  drag(150, 20);
+  assert.equal(gapIn(grid)?.getAttribute(GAP_ATTRIBUTE), '');
+  await settle();
+  assert.equal(gapIn(grid)?.getAttribute(GAP_ATTRIBUTE), 'add');
 });

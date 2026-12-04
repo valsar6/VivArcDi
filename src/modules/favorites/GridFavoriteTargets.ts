@@ -33,7 +33,7 @@ export class GridFavoriteTargets implements FavoriteTargets {
    * @param target The place to mark, or null to unmark.
    */
   public mark(target: FavoriteDropTarget | null): void {
-    this.#deps.zone.mark(target as GridTarget | null);
+    this.#deps.zone.mark(target as GridTarget | null, 'add');
   }
 
   /**

@@ -15,6 +15,7 @@ export class GridLayout {
   #observer: ResizeObserver | null = null;
   #strip: HTMLElement | null = null;
   #tiles = 0;
+  #extra = 0;
   #width = 0;
 
   /**
@@ -82,6 +83,17 @@ export class GridLayout {
   }
 
   /**
+   * Adds the tiles a drop will leave to the count the columns come from, until called again.
+   * Used while a tab is dragged over the grid, so the preview shows the layout the drop produces.
+   *
+   * @param extra How many more tiles the preview shows than the grid holds.
+   */
+  public preview(extra: number): void {
+    this.#extra = extra;
+    this.#setColumns();
+  }
+
+  /**
    * Stops following the current strip and removes its variables.
    */
   public release(): void {
@@ -97,7 +109,7 @@ export class GridLayout {
   }
 
   #setColumns(): void {
-    const columns = GridLayout.columnsFor(this.#width, this.#tiles, this.#settings);
+    const columns = GridLayout.columnsFor(this.#width, this.#tiles + this.#extra, this.#settings);
     this.#strip?.style.setProperty('--vivarcdi-favorites-columns', String(columns));
   }
 }

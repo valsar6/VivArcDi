@@ -14,6 +14,8 @@ export interface FavoriteDropDependencies {
   links: Pick<LinkedTabs, 'link'>;
   /** Path of the Favorites folder, titles separated by `/`. */
   folder: string;
+  /** Most links the folder keeps; a drop past it adds no tile. */
+  maxTiles: number;
   logger: Logger;
 }
 
@@ -67,6 +69,21 @@ export class FavoriteDrop {
       return 'ignored';
     }
     return this.#attempt(async () => ((await this.#create({ title: FavoriteDrop.#titleOf(title, url), url }, beforeId)) === null ? 'ignored' : 'added'));
+  }
+
+  /**
+   * @param tab The tab dragged over the grid.
+   * @returns Whether a drop of it would add a tile: a web page the tab does not stand for, not
+   * already in the folder, in a folder with room for it.
+   */
+  public async willAdd(tab: chrome.tabs.Tab): Promise<boolean> {
+    const url = FavoriteDrop.#newPage(tab);
+    if (url === null) {
+      return false;
+    }
+    const folderId = await this.#deps.writer.ensurePath(this.#path);
+    const children = await this.#deps.writer.children(folderId);
+    return children.length < this.#deps.maxTiles && !children.some((child) => child.url === url);
   }
 
   static #newPage(tab: chrome.tabs.Tab): string | null {
