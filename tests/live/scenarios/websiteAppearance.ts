@@ -8,6 +8,25 @@ const WAIT_MS = 10_000;
 
 export type Choice = 'light' | 'dark' | 'auto';
 
+const UNSAFE_JS_CHAR_MAP: Record<string, string> = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\\': '\\\\',
+  '\b': '\\b',
+  '\f': '\\f',
+  '\n': '\\n',
+  '\r': '\\r',
+  '\t': '\\t',
+  '\0': '\\0',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+function escapeUnsafeChars(str: string): string {
+  return str.replace(/[<>/\\\b\f\n\r\t\0\u2028\u2029]/g, (ch) => UNSAFE_JS_CHAR_MAP[ch] ?? ch);
+}
+
 async function until(read: () => Promise<boolean>, what: string): Promise<void> {
   const deadline = Date.now() + WAIT_MS;
   while (!(await read())) {
@@ -42,7 +61,7 @@ export function siteIsDark(driver: Driver): Promise<boolean> {
  * @param value The preference value the card writes.
  */
 export async function choose(driver: Driver, choice: Choice, value: number): Promise<void> {
-  const card = JSON.stringify(`#website-appearance button[data-vivarcdi-card="${choice}"]`);
+  const card = escapeUnsafeChars(JSON.stringify(`#website-appearance button[data-vivarcdi-card="${choice}"]`));
   await until(
     () => driver.evaluateInTab<boolean>(SETTINGS_PATH, `(() => { const card = document.querySelector(${card}); if (!card || card.disabled) return false; card.click(); return true; })()`),
     `the ${choice} card`,
