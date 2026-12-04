@@ -5,7 +5,7 @@ import { pageTabs } from './cdp/PageTabs.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
-import { CrashReports } from './CrashReports.js';
+import { CrashReports, type CrashWait } from './CrashReports.js';
 import { Driver } from './Driver.js';
 import type { LabBuild } from './LabVivaldi.js';
 import { PayloadInjector } from './PayloadInjector.js';
@@ -41,6 +41,7 @@ export interface LiveRunParts {
   report: Report;
   payloadVersion: string;
   browserLog: string;
+  crashWait?: Omit<CrashWait, 'since'>;
 }
 
 /**
@@ -66,6 +67,7 @@ export class LiveRun {
   #parts: LiveRunParts;
   #cleanup: Cleanup;
   #facts: RunFacts;
+  #exitedAt: number | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -139,7 +141,10 @@ export class LiveRun {
     const vivaldi = await parts.launch(lab.executable, profile.path);
     this.#cleanup.add(() => vivaldi.stop());
     const cdp = await parts.attach(vivaldi.endpoint);
-    vivaldi.onExit((code, signal) => cdp.die(explainExit(code, signal)));
+    vivaldi.onExit((code, signal) => {
+      this.#exitedAt = Date.now();
+      cdp.die(explainExit(code, signal));
+    });
     this.#cleanup.add(() => cdp.close());
     const console = new ConsoleLog(cdp);
     await cdp.send('Runtime.enable');
@@ -152,7 +157,8 @@ export class LiveRun {
 
   #collectCrashReports(executable: string, profileDir: string, windowStart: number): void {
     this.#cleanup.add(async () => {
-      this.#facts.crashReports = await CrashReports.collect({
+      const since = this.#exitedAt;
+      const options = {
         profileDir,
         platform: process.platform,
         homeDir: homedir(),
@@ -161,7 +167,9 @@ export class LiveRun {
         windowStart,
         windowEnd: Date.now() + WINDOW_GRACE_MS,
         destination: join(this.#parts.report.directory, 'crashes'),
-      });
+      };
+      const wait = since === null ? undefined : { ...this.#parts.crashWait, since };
+      this.#facts.crashReports = await CrashReports.collect(options, wait);
     });
   }
 

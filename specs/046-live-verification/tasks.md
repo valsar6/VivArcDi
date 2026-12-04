@@ -109,7 +109,7 @@ T15 CrashReports (AC-15)            ------+
   and `onExit`) and a new row for `CrashReports`; the `Report` row names `vivaldi.log` and
   `crashes/`. No version change (`docs/` branch, spec 006). Done when the rows are updated and
   `make check` is green.
-- [ ] **T19. Wait for a late crash report (AC-15; approved by Tore, 2026-12-04).** Files
+- [x] **T19. Wait for a late crash report (AC-15; approved by Tore, 2026-12-04).** Files
   `scripts/live/CrashReports.ts` (an optional bounded wait: poll every 500 ms, at most 15 s, stop at
   the first match; interval, limit and clock injected), `scripts/live/LiveRun.ts` (wait only when
   `onExit` fired, timed from the exit), `tests/live/CrashReports.test.ts` and

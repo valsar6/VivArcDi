@@ -66,3 +66,33 @@ test('returns an empty list and does not throw when nothing matches', async () =
   assert.deepEqual(await CrashReports.collect(optionsFor(root, 'darwin')), []);
   assert.deepEqual(await CrashReports.collect(optionsFor(root, 'linux')), []);
 });
+
+test('waits for a crash report that appears late', async () => {
+  const root = tempDir();
+  const slept: number[] = [];
+  let clock = WINDOW_START;
+  const sleep = async (ms: number): Promise<void> => {
+    slept.push(ms);
+    clock += ms;
+    if (slept.length === 3) {
+      put(join(root, 'home', 'Library', 'Logs', 'DiagnosticReports', 'Vivaldi-late.ips'), INSIDE);
+    }
+  };
+
+  const copied = await CrashReports.collect(optionsFor(root, 'darwin'), { since: clock, now: () => clock, sleep });
+
+  assert.equal(copied.length, 1);
+  assert.ok(copied[0]?.endsWith('Vivaldi-late.ips'));
+  assert.deepEqual(slept, [500, 500, 500]);
+});
+
+test('stops waiting at the limit when no crash report appears', async () => {
+  const root = tempDir();
+  let clock = WINDOW_START;
+  const sleep = async (ms: number): Promise<void> => void (clock += ms);
+
+  const copied = await CrashReports.collect(optionsFor(root, 'darwin'), { since: clock, now: () => clock, sleep, limitMs: 2000 });
+
+  assert.deepEqual(copied, []);
+  assert.equal(clock, WINDOW_START + 2000);
+});

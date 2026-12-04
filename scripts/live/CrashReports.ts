@@ -12,23 +12,65 @@ export interface CrashReportOptions {
   destination: string;
 }
 
+export interface CrashWait {
+  since: number;
+  intervalMs?: number;
+  limitMs?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Pause between two scans while waiting for a late crash report.
+ */
+export const CRASH_POLL_MS = 500;
+
+/**
+ * Longest time to wait for a crash report after the browser exited.
+ */
+export const CRASH_WAIT_LIMIT_MS = 15_000;
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 export class CrashReports {
   /**
    * Copies the crash dumps and diagnostic reports a lab run left, never symbolising them.
    *
    * @param options Where to look, which run to match and where to copy to.
+   * @param wait When given, scans again every interval until a report appears or the limit passes, counted from `since`.
    * @returns The copied files, empty when nothing matched or the folders do not exist.
    */
-  public static async collect(options: CrashReportOptions): Promise<string[]> {
-    const candidates = [...(await dumpFiles(options)), ...(await diagnosticFiles(options))];
-    const copied: string[] = [];
-    for (const source of candidates) {
-      if (await insideWindow(source, options)) {
-        copied.push(await copyInto(source, options.destination, copied.length));
-      }
+  public static async collect(options: CrashReportOptions, wait?: CrashWait): Promise<string[]> {
+    if (wait === undefined) {
+      return scan(options);
     }
-    return copied;
+    return poll(options, wait);
   }
+}
+
+async function poll(options: CrashReportOptions, wait: CrashWait): Promise<string[]> {
+  const now = wait.now ?? Date.now;
+  const sleep = wait.sleep ?? pause;
+  const interval = wait.intervalMs ?? CRASH_POLL_MS;
+  const deadline = wait.since + (wait.limitMs ?? CRASH_WAIT_LIMIT_MS);
+  for (;;) {
+    const copied = await scan({ ...options, windowEnd: Math.max(options.windowEnd, now()) });
+    if (copied.length > 0 || now() >= deadline) {
+      return copied;
+    }
+    await sleep(interval);
+  }
+}
+
+async function scan(options: CrashReportOptions): Promise<string[]> {
+  const candidates = [...(await dumpFiles(options)), ...(await diagnosticFiles(options))];
+  const copied: string[] = [];
+  for (const source of candidates) {
+    if (await insideWindow(source, options)) {
+      copied.push(await copyInto(source, options.destination, copied.length));
+    }
+  }
+  return copied;
 }
 
 async function dumpFiles(options: CrashReportOptions): Promise<string[]> {

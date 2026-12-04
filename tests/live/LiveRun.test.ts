@@ -58,9 +58,22 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
     report: new Report(dir),
     browserLog: join(dir, 'vivaldi.log'),
     payloadVersion: '0.59.0',
+    crashWait: fakeWait(),
     ...overrides,
   };
   return { run: new LiveRun(parts, new Cleanup()), dir, events, socket, exit: (code, signal) => exitListeners.forEach((l) => l(code, signal)) };
+}
+
+function fakeWait(sleeps: number[] = [], limitMs?: number): NonNullable<LiveRunParts['crashWait']> {
+  let clock = Date.now();
+  return {
+    now: () => clock,
+    sleep: async (ms): Promise<void> => {
+      sleeps.push(ms);
+      clock += ms;
+    },
+    ...(limitMs === undefined ? {} : { limitMs }),
+  };
 }
 
 const check = (results: CheckResult[]): Check => ({ run: async () => results });
@@ -279,4 +292,30 @@ test('harness stops at once when the lab browser exits', async () => {
   assert.match(summary, /the lab browser exited \(code null, signal SIGSEGV\)/);
   assert.ok(!summary.includes('got no answer'));
   assert.deepEqual(made.events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+});
+
+test('does not wait when the harness stopped the browser', async () => {
+  const sleeps: number[] = [];
+  const made = harness([check([])], { crashWait: fakeWait(sleeps) });
+
+  await made.run.run();
+
+  assert.deepEqual(sleeps, []);
+});
+
+test('waits for a crash report when the browser exited on its own', async () => {
+  const sleeps: number[] = [];
+  const holder: { made?: Harness } = {};
+  const exiting: Check = {
+    run: async () => {
+      (holder.made as Harness).exit(null, 'SIGSEGV');
+      return [];
+    },
+  };
+  const made = harness([exiting], { crashWait: fakeWait(sleeps, 1500) });
+  holder.made = made;
+
+  await made.run.run();
+
+  assert.ok(sleeps.length > 0);
 });
