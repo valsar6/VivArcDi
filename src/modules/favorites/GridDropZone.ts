@@ -3,6 +3,8 @@ import { TILE_ATTRIBUTE } from './FavoritesView.js';
 
 export const GAP_ATTRIBUTE = 'data-vivarcdi-drop-gap';
 
+const STICK_MARGIN_PX = 12;
+
 /** Where a dragged tab lands: before the Favorite with this id, or at the end of the grid when null. */
 export interface GridTarget {
   beforeId: string | null;
@@ -10,6 +12,12 @@ export interface GridTarget {
 
 /** The kind of gap a drop opens: a new tile (`add`), a moved one (`move`), or a plain gap (`null`). */
 export type GridGapKind = 'add' | 'move' | null;
+
+interface ChosenTarget {
+  target: GridTarget;
+  x: number;
+  y: number;
+}
 
 export interface GridDropZoneDependencies {
   document: Document;
@@ -26,6 +34,7 @@ export interface GridDropZoneDependencies {
 export class GridDropZone {
   #deps: GridDropZoneDependencies;
   #gap: HTMLElement | null = null;
+  #chosen: ChosenTarget | null = null;
 
   /**
    * The grid of the Favorites as a place to drop a page: it tells what is under a point and shows
@@ -43,6 +52,15 @@ export class GridDropZone {
    * @returns The place under the point, or null when the point is outside the grid.
    */
   public at(x: number, y: number): GridTarget | null {
+    if (this.#chosen !== null && Math.hypot(x - this.#chosen.x, y - this.#chosen.y) <= STICK_MARGIN_PX) {
+      return this.#chosen.target;
+    }
+    const target = this.#targetAt(x, y);
+    this.#chosen = target === null ? null : { target, x, y };
+    return target;
+  }
+
+  #targetAt(x: number, y: number): GridTarget | null {
     if (GridDropZone.#inside(this.#deps.below(), x, y) || GridDropZone.#inside(this.#deps.empty(), x, y)) {
       return { beforeId: null };
     }
@@ -81,6 +99,7 @@ export class GridDropZone {
    * Removes the gap.
    */
   public clear(): void {
+    this.#chosen = null;
     this.#gap?.remove();
     this.#deps.empty()?.removeAttribute(OPEN_ATTRIBUTE);
   }
