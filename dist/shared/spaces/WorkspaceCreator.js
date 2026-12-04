@@ -12,7 +12,7 @@ class WorkspaceCreator extends MenuCommand {
   }
   /**
    * @param name The name of the workspace to create.
-   * @returns `done` when Vivaldi lists it, `deferred` when it is not a quiet moment, `failed` when a step failed.
+   * @returns `done` when Vivaldi lists it, `deferred` when it is not a quiet moment, `failed` when a step failed; another call drives the menu again.
    */
   create(name) {
     const { menu } = this.parts;

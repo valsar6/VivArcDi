@@ -10,6 +10,7 @@ import { Debounce } from "./Debounce.js";
 import { LabelSync } from "./LabelSync.js";
 import { LocalPinned } from "./LocalPinned.js";
 import { ReactEditorOpener } from "../../shared/spaces/EditorOpener.js";
+import { MenuWarnings } from "../../shared/spaces/MenuWarnings.js";
 import { MissingSpaces } from "./MissingSpaces.js";
 import { PinnedApplier } from "./PinnedApplier.js";
 import { Poll } from "../../shared/spaces/Poll.js";
@@ -20,6 +21,7 @@ import { SpaceBase } from "./SpaceBase.js";
 import { SpaceIds } from "./SpaceIds.js";
 import { SpaceList } from "./SpaceList.js";
 import { SpaceSync } from "./SpaceSync.js";
+import { QUIET_RETRY_MS } from "./RetrySchedule.js";
 import { SyncBase } from "./SyncBase.js";
 import { SyncPass } from "./SyncPass.js";
 import { SyncStore } from "./SyncStore.js";
@@ -30,7 +32,6 @@ import { WorkspaceCreator } from "../../shared/spaces/WorkspaceCreator.js";
 import { WorkspaceMenu } from "../../shared/spaces/WorkspaceMenu.js";
 import { DisabledRenamer, WorkspaceRenamer } from "./WorkspaceRenamer.js";
 const SYNC_DELAY_MS = 500;
-const QUIET_RETRY_MS = 5e3;
 const TOAST_MS = 8e3;
 class WorkspaceSync extends Module {
   static id = "workspace-sync";
@@ -115,7 +116,7 @@ class WorkspaceSync extends Module {
         creator: new WorkspaceCreator(menuParts),
         renamer: WorkspaceSync.#renamerOf(context.options.renameFromOtherComputers, menuParts),
         missing: new MissingSpaces(storage, (text) => toast.show(text)),
-        retry: () => this.#retry?.request(),
+        retry: (delayMs) => this.#retry?.request(delayMs),
         logger
       }),
       logger
@@ -143,8 +144,9 @@ class WorkspaceSync extends Module {
     }
     const gestures = new ElementGestures(view);
     const poll = new Poll();
-    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)) });
-    return { menu, quiet: new QuietMoment(document), names, poll, logger };
+    const warnings = new MenuWarnings(logger);
+    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)), warnings });
+    return { menu, quiet: new QuietMoment(document), names, poll, warnings };
   }
   static #renamerOf(renames, parts) {
     return renames ? new WorkspaceRenamer(parts) : new DisabledRenamer();
@@ -167,7 +169,6 @@ class WorkspaceSync extends Module {
   }
 }
 export {
-  QUIET_RETRY_MS,
   SYNC_DELAY_MS,
   WorkspaceSync
 };

@@ -33,11 +33,8 @@ class SpaceList {
    */
   async write(entries) {
     const parentId = await this.#writer.ensurePath([this.#folder, SPACES]);
-    let kept = await this.#dropUnwanted(parentId, entries);
-    if (!SpaceList.#sameOrder(kept, entries)) {
-      await Promise.all(kept.map((node) => this.#writer.remove(node.id)));
-      kept = [];
-    }
+    const kept = await this.#dropUnwanted(parentId, entries);
+    await this.#moveKept(parentId, kept, entries);
     for (const [index, entry] of entries.entries()) {
       const existing = kept.find((node) => SpaceList.#idOf(node) === entry.syncId);
       if (existing === void 0) {
@@ -45,6 +42,21 @@ class SpaceList {
         await this.#writer.describe(node.id, SpaceList.#describe(entry));
       } else {
         await this.#refresh(existing, entry);
+      }
+    }
+  }
+  async #moveKept(parentId, kept, entries) {
+    const order = kept.map((node) => node.id);
+    for (const [wanted, entry] of entries.entries()) {
+      const node = kept.find((candidate) => SpaceList.#idOf(candidate) === entry.syncId);
+      if (node === void 0) {
+        continue;
+      }
+      const current = order.indexOf(node.id);
+      if (current !== wanted) {
+        await this.#writer.move(node.id, { parentId, index: current < wanted ? wanted + 1 : wanted });
+        order.splice(current, 1);
+        order.splice(Math.min(wanted, order.length), 0, node.id);
       }
     }
   }
@@ -70,11 +82,6 @@ class SpaceList {
       }
     }
     return kept;
-  }
-  static #sameOrder(kept, entries) {
-    const ids = kept.map((node) => SpaceList.#idOf(node));
-    const wanted = entries.map(({ syncId }) => syncId).filter((id) => ids.includes(id));
-    return ids.every((id, position) => id === wanted[position]);
   }
   static #idOf(node) {
     return node.url?.startsWith(URL_PREFIX) === true ? node.url.slice(URL_PREFIX.length) : null;

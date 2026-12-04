@@ -18,13 +18,15 @@ class Debounce {
   }
   /**
    * Starts the delay again.
+   *
+   * @param delayMs How long to wait, in milliseconds; the constructor delay when omitted.
    */
-  request() {
+  request(delayMs = this.#delayMs) {
     this.cancel();
     this.#pending = this.#timers.set(() => {
       this.#pending = null;
       this.#run();
-    }, this.#delayMs);
+    }, delayMs);
   }
   /**
    * Drops the run that is waiting, if any.

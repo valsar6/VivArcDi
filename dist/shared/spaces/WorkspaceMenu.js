@@ -1,4 +1,5 @@
 const APPEAR_MS = 1e3;
+const CLOSE_WAIT_MS = 1e3;
 const SAVE_BUTTON_MS = 300;
 class WorkspaceMenu {
   #document;
@@ -6,13 +7,14 @@ class WorkspaceMenu {
   #gestures;
   #poll;
   #editor;
+  #warnings;
   /**
    * Vivaldi's own workspace menu, driven step by step. Every step throws an error when the part of
    * the interface it needs is not there, so the caller can stop and close the menu.
    *
    * @param document The document of Vivaldi's browser window.
    * @param selectors Selectors of the menu.
-   * @param tools How to press, write and close, how to wait for the menu to draw itself, and how to open the inline editor of a workspace row.
+   * @param tools How to press, write and close, how to wait for the menu to draw itself, how to open the inline editor of a workspace row, and how to warn once.
    */
   constructor(document, selectors, tools) {
     this.#document = document;
@@ -20,6 +22,7 @@ class WorkspaceMenu {
     this.#gestures = tools.gestures;
     this.#poll = tools.poll;
     this.#editor = tools.editor;
+    this.#warnings = tools.warnings;
   }
   /**
    * Opens the menu from the workspace button.
@@ -67,10 +70,30 @@ class WorkspaceMenu {
     form.requestSubmit();
   }
   /**
-   * Closes the menu with an Escape key press.
+   * Closes Vivaldi's workspace popup and checks that it is gone: it presses Escape only while the
+   * popup is open, presses the workspace button when Escape leaves it open, and warns once when
+   * both fail. It does nothing when no popup is open.
    */
-  close() {
+  async close() {
+    if (this.#document.querySelector(this.#selectors.get("workspacePopup")) === null) {
+      return;
+    }
     this.#gestures.press(this.#document.body, "Escape");
+    if (await this.#popupGone()) {
+      return;
+    }
+    const button = this.#document.querySelector(this.#selectors.get("workspaceMenuButton"));
+    if (button !== null) {
+      this.#gestures.click(button);
+      if (await this.#popupGone()) {
+        return;
+      }
+    }
+    this.#warnings.stuck();
+  }
+  async #popupGone() {
+    const closed = () => this.#document.querySelector(this.#selectors.get("workspacePopup")) === null ? true : null;
+    return await this.#poll.until(closed, CLOSE_WAIT_MS) !== null;
   }
   #row(name) {
     const rows = [...this.#document.querySelectorAll(this.#selectors.get("workspaceRow"))].filter((row2) => (row2.getAttribute("title") ?? "").trim().startsWith(name));
