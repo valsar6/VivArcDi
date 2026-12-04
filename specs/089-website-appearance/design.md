@@ -26,7 +26,7 @@ are three exclusive choices and the page already draws those as cards.
 
 | Class or file | Responsibility | Pattern |
 |---|---|---|
-| `src/shared/appearance/WebsiteAppearancePref.ts` (new) | The key `vivaldi.PreferredColorScheme` and the choices: Light 1, Dark 2, Auto 0 | Constants shared by page and window |
+| `src/modules/settingspage/bridge/WebsiteAppearancePref.ts` (new) | The key `vivaldi.PreferredColorScheme` and the choices: Light 1, Dark 2, Auto 0 | Constants shared by page and window |
 | `src/settings/sections/WebsiteAppearanceSection.ts` (new) | Draws the three cards with `CardGroup`, marks the value read, writes with `WriteWindowPrefCommand`, disables with a reason, reads again when the page becomes visible | Section |
 | `src/settings/PageStarter.ts` | Registers the section right after Themes, with a `WindowPrefsClient` or `null` | Composition root |
 | `src/modules/settingspage/WindowPrefsBridge.ts` | Adds the key to `WINDOW_PREF_KEYS` | Adapter with a guard |
