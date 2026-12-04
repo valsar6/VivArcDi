@@ -45,3 +45,8 @@ Little Arc works while Vivaldi is open. A key that works from every app is not p
 
 The command bar, the size, the idle time and links from other apps are options of `little-arc`
 ([README](../../README.md#little-arc)).
+
+## Light and dark
+
+The bar and the frame of Little Arc and the command bar take their light or dark colors from the theme
+in use, not from the system or from the website appearance.

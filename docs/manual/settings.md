@@ -50,6 +50,8 @@ button shows one neutral wave mark and no caret. A click still opens the page, a
 - **Tab bar**: the workspace icon option and the four toolbar waves, as cards. See
   [The tab bar](tab-bar.md) for what the waves change.
 - **Themes**: the VivArcDi themes.
+- **Website appearance**: Light, Dark or Auto for the websites you open. See
+  [Website appearance](#website-appearance).
 - **Features**: every feature of VivArcDi with a switch, in a card per group (sidebar, address bar,
   tabs, pages, system) and a small colored icon at the left of each row. A switch takes effect the
   next time Vivaldi starts.
@@ -67,4 +69,13 @@ It sets Vivaldi's own preference, so the same option in Vivaldi's settings alway
 with the tab bar on any side: VivArcDi hides the name itself where Vivaldi does not. The waves do not
 change it. In a private window it is shown and disabled.
 
-The page can read and change only this one preference of Vivaldi; it refuses any other.
+Through this channel the page can read and change only this preference and the
+[website appearance](#website-appearance) one; it refuses any other.
+
+## Website appearance
+
+**Light** and **Dark** ask websites for that version; **Auto** is Vivaldi's own Auto, which follows the
+system. Your theme, the colors of VivArcDi and the application icon do not change, and a website with
+no dark version looks the same. It is Vivaldi's own preference, so Vivaldi's settings always agree. If
+you turned on Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme. In a private
+window the choice is shown and disabled.

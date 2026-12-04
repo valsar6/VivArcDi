@@ -13,6 +13,7 @@ type Catalogs = Record<string, Record<string, string>>;
 
 const MAPPING: Record<string, Mapping> = {
   browser: { rule: 'equals', name: 'browser' },
+  'theme-dark': { rule: 'style only' },
   'tabs-container': { rule: 'equals', name: 'tabsContainer' },
   'tabs-tabbar-container': { rule: 'equals', name: 'tabBar' },
   'tab-bar': { rule: 'equals', name: 'verticalTabBar' },

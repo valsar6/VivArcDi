@@ -8,6 +8,7 @@ import { BridgeListener } from '../../../src/modules/settingspage/BridgeListener
 import type { WindowRuntime } from '../../../src/modules/settingspage/BridgeListener.js';
 import { WINDOW_PREF_KEYS, WINDOW_PREFS_CHANNEL, WindowPrefsBridge } from '../../../src/modules/settingspage/WindowPrefsBridge.js';
 import type { BridgeReply } from '../../../src/modules/settingspage/bridge/BridgeProtocol.js';
+import { WEBSITE_APPEARANCE_PREF } from '../../../src/modules/settingspage/bridge/WebsiteAppearancePref.js';
 import { SilentSink } from '../../loader/fakes.js';
 
 type MessageListener = (message: unknown, sender: unknown, reply: (reply: BridgeReply) => void) => boolean;
@@ -56,7 +57,7 @@ const request = (call: string, key: string, value?: unknown): unknown => ({ viva
 
 test('allows only listed window preferences', async () => {
   const { runtime, writes, sink } = setUp();
-  assert.deepEqual(WINDOW_PREF_KEYS, [WORKSPACE_NAME_PREF]);
+  assert.deepEqual(WINDOW_PREF_KEYS, [WORKSPACE_NAME_PREF, WEBSITE_APPEARANCE_PREF]);
   assert.deepEqual(await runtime.ask(request('get', WORKSPACE_NAME_PREF)), { ok: true, value: true });
   assert.deepEqual(await runtime.ask(request('set', WORKSPACE_NAME_PREF, false)), { ok: true, value: undefined });
   assert.deepEqual(writes, [{ path: WORKSPACE_NAME_PREF, value: false }]);

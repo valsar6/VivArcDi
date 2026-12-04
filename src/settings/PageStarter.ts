@@ -22,6 +22,7 @@ import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
 import { StoredDiagnostic } from './StoredDiagnostic.js';
 import type { SettingsServices } from './SettingsServices.js';
 import { WavesSection } from './sections/WavesSection.js';
+import { WebsiteAppearanceSection } from './sections/WebsiteAppearanceSection.js';
 import { WavesClient } from './WavesClient.js';
 import { WindowPrefsClient } from './WindowPrefsClient.js';
 import { WorkspaceIconOption } from './sections/WorkspaceIconOption.js';
@@ -71,15 +72,16 @@ export class PageStarter {
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
     const registry = new SettingsRegistry(this.#logger.child('registry'));
-    this.#register(registry, document);
-    await this.#registerWaves(registry, chrome);
+    const caller = BridgeCaller.over(chrome.runtime);
+    const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
+    this.#register(registry, document, windowPrefs);
+    await this.#registerWaves(registry, caller, windowPrefs);
     new SettingsApp(this.#nav, this.#main, registry, services).start();
   }
 
-  async #registerWaves(registry: SettingsRegistry, chrome: ChromeApi): Promise<void> {
-    const caller = BridgeCaller.over(chrome.runtime);
+  async #registerWaves(registry: SettingsRegistry, caller: BridgeCaller | null, windowPrefs: WindowPrefsClient | null): Promise<void> {
     const client = caller === null ? null : new WavesClient(caller);
-    const option = caller === null ? null : new WorkspaceIconOption(new WindowPrefsClient(caller));
+    const option = windowPrefs === null ? null : new WorkspaceIconOption(windowPrefs);
     if (client !== null && (await client.available().catch(() => false))) {
       registry.register(new WavesSection(client, option));
     } else if (option !== null) {
@@ -87,10 +89,17 @@ export class PageStarter {
     }
   }
 
-  #register(registry: SettingsRegistry, document: Document): void {
+  #register(registry: SettingsRegistry, document: Document, windowPrefs: WindowPrefsClient | null): void {
     const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
     const payload = new ResourceLoader(new URL('../', document.baseURI));
-    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new IconSection(copier), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
+    const sections = [
+      new ThemesSection(),
+      new WebsiteAppearanceSection(windowPrefs),
+      new FeaturesSection(new FeatureCatalog(payload)),
+      new IconSection(copier),
+      new TroubleshootingSection(copier),
+    ];
+    sections.forEach((section) => registry.register(section));
   }
 
   async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {

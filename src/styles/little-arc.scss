@@ -50,7 +50,7 @@ $indicator-tile-offset: 4px;
   padding-top: $little-arc-bar-height;
   background-color: var(--little-arc-space);
 
-  @media (prefers-color-scheme: dark) {
+  &#{$theme-dark} {
     --little-arc-space: color-mix(in srgb, black #{$little-arc-dark-shade}, var(--vivarcdi-space, #{$arclight-space}));
     --little-arc-ink: #{$little-arc-dark-ink};
     --little-arc-veil: color-mix(in srgb, white #{$little-arc-dark-veil}, var(--little-arc-space));
@@ -193,6 +193,16 @@ $indicator-tile-offset: 4px;
   }
 }
 
+#{$browser}#{$theme-dark} #{$command-bar-class}-catcher {
+  --command-bar-card: #{$command-bar-card-dark};
+  --command-bar-text: #{$command-bar-text-dark};
+  --command-bar-placeholder: #{$command-bar-placeholder-dark};
+  --command-bar-divider: #{$command-bar-divider-dark};
+  --command-bar-close-fill: #{$command-bar-close-fill-dark};
+  --command-bar-close-ink: #{$command-bar-close-ink-dark};
+  --command-bar-host: #{$command-bar-host-dark};
+}
+
 #{$browser} #{$command-bar-class}-catcher {
   --command-bar-card: #{$command-bar-card};
   --command-bar-text: var(--vivarcdi-ink, #{$command-bar-text});
@@ -206,16 +216,6 @@ $indicator-tile-offset: 4px;
   z-index: $command-bar-layer;
   background: transparent;
   inset: 0;
-
-  @media (prefers-color-scheme: dark) {
-    --command-bar-card: #{$command-bar-card-dark};
-    --command-bar-text: #{$command-bar-text-dark};
-    --command-bar-placeholder: #{$command-bar-placeholder-dark};
-    --command-bar-divider: #{$command-bar-divider-dark};
-    --command-bar-close-fill: #{$command-bar-close-fill-dark};
-    --command-bar-close-ink: #{$command-bar-close-ink-dark};
-    --command-bar-host: #{$command-bar-host-dark};
-  }
 
   #{$command-bar-class} {
     position: absolute;
