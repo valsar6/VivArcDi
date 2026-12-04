@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
+| Approved | Tore, 2026-12-04 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 

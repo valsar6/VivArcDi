@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
+| Approved | Tore, 2026-12-04 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-04) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already
