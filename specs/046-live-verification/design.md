@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18 |
+| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18; amendment (browser diagnostics and fail-fast) approved 2026-12-04 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -26,16 +26,22 @@ A run goes through fixed steps, each owned by one class and composed in `LiveRun
    preferences of `tests/live/profile/`.
 4. `VivaldiProcess` starts the lab executable on that profile with `--remote-debugging-port=0`,
    reads the port Chromium writes to `DevToolsActivePort`, and connects to the `window.html` target
-   listed on `http://127.0.0.1:<port>/json/list`.
+   listed on `http://127.0.0.1:<port>/json/list`. Its standard output and standard error are
+   redirected to `build/live/vivaldi.log` from the moment it starts, so a build that crashes before
+   or during a check still leaves them on disk.
 4a. `PayloadInjector` sends `Page.setBypassCSP`, adds `import('<server>/loader.js')` with
    `Page.addScriptToEvaluateOnNewDocument` and reloads `window.html`, so the payload boots as early
    as the installed one would. Everything the payload loads goes through its `ResourceLoader` base
    URL, page scripts included, so serving from `127.0.0.1` changes only the origin of the files.
 5. `BootCheck`, `SelectorCheck` and the selected scenarios run against a `Driver` that wraps the
-   CDP connection.
-6. `Report` writes `build/live/report.json`, `build/live/report.md` and the failure screenshots.
-7. `Cleanup` stops the process and deletes the profile, on success, on failure and on `SIGINT` or
-   `SIGTERM`.
+   CDP connection. The connection dies at once, instead of waiting out a 30-second command timeout,
+   when the lab Vivaldi exits or its CDP socket closes unexpectedly; see
+   [Browser diagnostics and fail-fast](#browser-diagnostics-and-fail-fast).
+6. `Report` writes `build/live/report.json`, `build/live/report.md`, the failure screenshots, the
+   path of `vivaldi.log` and, when the browser crashed, the crash report kept under
+   `build/live/crashes/`.
+7. `Cleanup` stops the process, copies any crash report out of the profile and deletes the profile,
+   on success, on failure and on `SIGINT` or `SIGTERM`.
 
 `--remote-debugging-port=0` lets Chromium pick a free port and bind it to `127.0.0.1`; together
 with a non-default user data directory it is also what Chromium 136 and later require for remote
@@ -52,21 +58,30 @@ debugging to be enabled at all.
   an extension page that Vivaldi owns. Raw CDP needs a few dozen lines and no dependency.
 - **Scenarios as `*.test.ts` files.** `npm test` would pick them up and `make check` would need a
   Vivaldi. Scenarios use the `.live.ts` suffix instead.
+- **A `VIVARCDI_*` environment variable for the browser log path.** Rejected: every other run
+  artifact (`report.json`, `screenshots/`, `window.html`) already has a fixed name under
+  `build/live/`; a variable would need plumbing through `cli.ts`, the `npm run live` script and the
+  Makefile for no benefit over reading the fixed path.
+- **Symbolising the crash report before keeping it.** Rejected by NFR-6: Vivaldi ships stripped
+  binaries with no matching symbols here, so running `atos` or `minidump_stackwalk` would produce
+  misleading addresses, not a trustworthy stack trace; the dump stays raw, as evidence for an
+  upstream issue.
 
 ## Components
 
 | Class or file | Responsibility | Pattern |
 |---|---|---|
 | `scripts/live/cli.ts` | Parses `--only <name or spec number>`, `--probe <file>`, `--vivaldi <path>`, `--channel stable\|snapshot`, builds `LiveRun` and sets the exit code | Composition root |
-| `scripts/live/LiveRun.ts` | Runs the steps of a run in order and hands every result to `Report` | Template method |
+| `scripts/live/LiveRun.ts` | Runs the steps of a run in order, hands every result to `Report`, wires `vivaldi.onExit` into `cdp.die` and adds the crash-report copy to `Cleanup` between `vivaldi.stop` and `profile.remove` | Template method |
 | `scripts/live/PayloadServer.ts` | Serves `dist/` and the generated `build.json` on `127.0.0.1` only; refuses paths outside `dist/` | |
 | `scripts/live/PayloadInjector.ts` | Bypasses CSP for the lab window, injects the loader before the page loads, reloads | |
 | `scripts/live/lab.py` | `prepare`: finds the installation through the installer's `PlatformFactory`, copies it into the lab folder, removes any VivArcDi patch from the copy, verifies the macOS signature; refuses any target inside a real installation | Facade over the installer |
 | `scripts/live/LabVivaldi.ts` | Runs `lab.py` and parses its JSON into a `LabBuild` (executable, Vivaldi version, resources folder) | Adapter |
 | `scripts/live/ProfileDirectory.ts` | Creates, seeds and deletes the temporary user data directory; refuses a directory that holds `Local State` or a `Default/Preferences`, or that is one of the platform's profile roots | Guard |
-| `scripts/live/VivaldiProcess.ts` | Spawns the executable with the lab flags, waits for `DevToolsActivePort`, stops only its own child (`SIGTERM`, then `SIGKILL` after 5 s) | |
+| `scripts/live/VivaldiProcess.ts` | Spawns the executable with the lab flags and its stdout/stderr redirected to a log file, waits for `DevToolsActivePort`, exposes `pid` and `onExit`, stops only its own child (`SIGTERM`, then `SIGKILL` after 5 s) | |
 | `scripts/live/Cleanup.ts` | Last-in first-out list of async disposers, run exactly once on end, error or signal | |
-| `scripts/live/cdp/CdpConnection.ts` | JSON-RPC over the WebSocket of Node 24: `send(method, params)`, `on(event, listener)`, timeouts; takes a socket factory so tests pass a fake | |
+| `scripts/live/cdp/CdpConnection.ts` | JSON-RPC over the WebSocket of Node 24: `send(method, params)`, `on(event, listener)`, timeouts, `die(reason)` for an unexpected end; takes a socket factory so tests pass a fake | |
+| `scripts/live/CrashReports.ts` | Copies the Crashpad dump of the lab profile and, on macOS, the matching `.ips` diagnostic report into `build/live/crashes/` before the profile is deleted; returns an empty list, never an error, when none matches | |
 | `scripts/live/cdp/WindowTarget.ts` | Lists the targets and picks the one whose URL ends with `/window.html` | |
 | `scripts/live/Driver.ts` | The scenario API: `find`, `click`, `press`, `drag`, `waitFor`, `evaluate`, `storage`, `selector(name)`, `screenshot`; clicks and drags use the element's centre from `getBoundingClientRect` and `Input.dispatchMouseEvent` | Facade |
 | `scripts/live/ConsoleLog.ts` | Keeps the `Runtime.consoleAPICalled` entries whose first argument starts with `[VivArcDi` | |
@@ -76,7 +91,7 @@ debugging to be enabled at all.
 | `scripts/live/scenarios/ScenarioCatalog.ts` | Loads `tests/live/scenarios/*.live.ts`; each default-exports `{ name, spec, run(driver) }`; filters by `--only` | |
 | `scripts/live/probe/ProbeGuard.ts` | Rejects a probe whose source calls `chrome.storage.*.set/remove/clear`, `chrome.bookmarks.create/update/move/remove/removeTree`, `vivaldi.prefs.set` or `localStorage.setItem/removeItem/clear` | Guard |
 | `scripts/live/probe/ProbeRunner.ts` | Wraps the probe in an async function, evaluates it with `awaitPromise` and `returnByValue`, prints the value as JSON | |
-| `scripts/live/Report.ts` | Collects `CheckResult` (`pass`, `fail`, `not checked`, detail, screenshot path) and writes the JSON and Markdown files | |
+| `scripts/live/Report.ts` | Collects `CheckResult` (`pass`, `fail`, `not checked`, detail, screenshot path), the browser log path and any crash report path, and writes the JSON and Markdown files | |
 | `tests/live/profile/Preferences.json` | Fixture preferences of the lab profile: tab bar on the left, no welcome page | |
 | `tests/live/selector-states.json` | Selector name to state, or to `notChecked` with a reason | |
 | `tests/live/scenarios/space-header-shows-each-workspace-name.live.ts` | First scenario: creates a second workspace, switches between the two and reads the header; proves 011/AC-13 | |
@@ -99,6 +114,92 @@ name has no scenario or a scenario names no criterion. 000/AC-17 becomes
 `live: space header shows each workspace name`; both stay in their specs' `manual` checklists
 until a first green run on macOS and Debian.
 
+### Browser diagnostics and fail-fast
+
+Added by the amendment of 2026-12-04, after the lab Vivaldi crashed on the pinned-group scenario of
+[058](../058-pinned-tabs-83/spec.md) (issue #339) and the harness hung on the dead CDP connection
+instead of failing. Only the harness changes; the crash itself stays open, out of scope here.
+
+**Browser output (AC-13, FR-11).** `VivaldiProcess.start` no longer uses the `stdio: 'ignore'`
+constant. `spawnVivaldi(logPath: string): Spawner` opens `logPath` once for append and passes its
+file descriptor as both `stdout` and `stderr` of the spawned process. The path is the fixed
+`build/live/vivaldi.log`, next to `report.json` and outside the profile `ProfileDirectory` deletes,
+so a crash that kills the browser leaves the file where cleanup cannot touch it. `LiveRunParts`
+gains `browserLog: string`, read into `RunFacts` at construction, so `report.json` and `report.md`
+name the file even when the run fails before a single check starts. No `VIVARCDI_*` variable is
+added (see Rejected alternatives).
+
+**Fail-fast (AC-14, FR-12).** Two independent signals end a run at once instead of after the
+30-second command timeout of `CdpConnection.send`:
+
+- `CdpConnection` adds a `close` listener on the socket, next to the `message` one (`CdpSocket`
+  gains that event). Calling its own `close()` keeps today's behavior: it rejects what is pending
+  with `Error('The connection was closed')`, marks the connection as closed by the harness, then
+  closes the socket; the trailing `close` event that follows is recognized as self-inflicted and
+  ignored, so the normal successful and the normal failed paths are unchanged. A `close` event that
+  was not requested calls the new `die(reason)` method instead.
+- `VivaldiProcess` exposes `pid` and `onExit(listener)`. `onExit` is wired once in `start()` to the
+  child's `exit` event and tells the listener the exit code and signal, but only when `stop()` is
+  not the one that caused the exit (a `#stopping` flag set at the top of `stop()`). `RunningVivaldi`
+  carries both; the fake in tests sets them directly.
+
+`CdpConnection.die(reason: string)` is the one place both signals call: it rejects every pending
+command at once with `new Error(reason)`, remembers that error, and makes every later `send()`
+reject with it immediately instead of registering a new 30-second timer. `LiveRun.#open` wires
+`vivaldi.onExit((code, signal) => cdp.die(explainExit(code, signal)))` right after `attach`, where
+`explainExit` renders `the lab browser exited (code <code, or "null">, signal <signal, or "none">)`;
+the socket's own unexpected `close` calls `cdp.die('the lab browser exited')` with no code, because
+Chromium's debugging socket can drop before or after the child's `exit` event fires, and the report
+must name the browser, not a timeout, whichever arrives first.
+
+A `die()` while a check's `driver.evaluate` or similar is awaiting a command makes that `send()`
+reject; the check does not catch it, so it propagates out of `LiveRun.run`'s loop into the existing
+`catch` block, which already records it under `RUN_FAILURE` and runs the `finally` block's cleanup
+and `report.write`, the same path a check's own exception takes today. Nothing about the cleanup
+order or the non-zero exit code changes, only how fast the rejection arrives and what it says.
+
+**Crash report (AC-15, FR-13, NFR-6).** `CrashReports.collect` runs as a `Cleanup` step added right
+after `profile.remove()` but before `vivaldi.stop()` in `LiveRun.#open` (`Cleanup` runs disposers
+last-added-first, so this ordering makes it execute after Vivaldi has stopped and before the profile
+folder is deleted). It reads the Crashpad database Chromium keeps inside the profile: on macOS
+`<profile>/Crashpad/{pending,completed}/*.dmp` (measured on 2026-12-04: Vivaldi's own
+`chrome_crashpad_handler` runs with `--database=<user-data-dir>/Crashpad`, whose folder holds
+`completed`, `new` and `pending`), on Debian `<profile>/Crash Reports/{pending,completed}/*.dmp`
+(Chromium's Linux layout, inferred), and, only when
+`process.platform === 'darwin'`, also `~/Library/Logs/DiagnosticReports` and
+`/Library/Logs/DiagnosticReports` for `*.ips` files whose name starts with the lab executable's
+process name (`Vivaldi` or `Vivaldi Snapshot`). Debian has no `.ips`, so that second scan is skipped
+outright on that platform, not filtered down to nothing. A file is kept only when its modification
+time falls inside the run's time window, from just before `launch()` to a few seconds after the
+`Cleanup` step runs, which is the only match a Crashpad dump allows, since its file name is a UUID
+with no PID in it. Matches are copied, not moved, into `build/live/crashes/`, named in
+`RunFacts.crashReports`, and listed in `report.md` under a `Crash reports` heading that appears only
+when the list is not empty.
+
+Finding nothing is not an error: AC-15 only says what the harness keeps "when it crashes", so an
+empty list is a normal result of `collect`, written as "none found" in `report.md`, never thrown as
+an exception that would turn a passing run, or a crash whose dump Crashpad has not flushed yet, into
+a harness defect. `CrashReports.collect` only copies bytes; it never calls `atos`,
+`minidump_stackwalk` or any other symbolizer.
+
+The macOS database folder and the `.ips` location are measured on Tore's Mac (2026-12-04: the lab
+crashes of issue #339 wrote `~/Library/Logs/DiagnosticReports/Vivaldi-<date>-<time>.ips`); whether a
+lab crash also leaves a `.dmp` in the profile's `Crashpad/` before cleanup, and the Debian layout, are
+not yet measured. The lab run of tasks.md T18, against the known crash of issue #339, is the first
+measurement, and the paths are corrected there if they differ before the task is called done.
+
+**Tests of this amendment.**
+
+| ID | Test | File |
+|---|---|---|
+| AC-13 | `harness keeps the browser output in the run folder` | `tests/live/LiveRun.test.ts` |
+| AC-14 | `harness stops at once when the lab browser exits` | `tests/live/LiveRun.test.ts` |
+| AC-15 | `harness keeps the crash report of a crashed browser` | `tests/live/CrashReports.test.ts` |
+
+Each file also gains supporting tests under free names, not an acceptance criterion's text:
+`CdpConnection.test.ts` for `die()` and the unsolicited `close` event, `VivaldiProcess.test.ts` for
+the redirected stdio, `pid` and `onExit`.
+
 ## Vivaldi interface
 
 No selector is added. The harness reads `src/selectors/` as it is. It relies on:
@@ -117,6 +218,8 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 | `Makefile` | Target `live`; `test-py` also discovers `tests/live` |
 | Lab folder | `~/.cache/vivarcdi/lab/<channel>-<version>/` on both platforms, as the spec decided |
 | Reports | `build/live/`, already ignored by `.gitignore` |
+| Browser log | `build/live/vivaldi.log`, written for every run |
+| Crash reports | `build/live/crashes/`, written only when a Crashpad or `.ips` report matched the run |
 
 `src/config.json` does not change.
 
@@ -134,3 +237,6 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 | Node's WebSocket sends an `Origin` header that Chromium rejects | Start with `--remote-allow-origins=http://127.0.0.1`; the fake CDP test checks that the flag is passed |
 | A probe bypasses `ProbeGuard` with an indirect call | The guard catches mistakes, not intent; probes are ours and still run only in the lab profile |
 | A scenario leaves Vivaldi in a state the next one does not expect | Scenarios do not share state assumptions: each starts with `driver.reset()`, which closes all tabs but one and returns to the first workspace |
+| A lab crash may leave no `.dmp` in the profile's `Crashpad/`, and the Debian layout is inferred | T18 (tasks.md) runs `npm run live` on Tore's Mac against the known crash of issue #339 and corrects the path if it differs |
+| A crash report of an unrelated process on the same machine falls inside the run's time window on macOS | The `.ips` file name must also start with the lab executable's process name, not just the time window |
+| The socket `close` event of a graceful shutdown races the harness's own `close()` call | `close()` sets a flag before closing the socket, so the trailing event is recognized as self-inflicted and never calls `die()` |

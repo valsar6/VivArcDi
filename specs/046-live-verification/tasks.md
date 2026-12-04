@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18 |
+| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -41,3 +41,78 @@ and is done when its check passes.
   `harness injects the served payload before window.html loads` pass.
 - [x] **T12.** Unit tests clean up their temporary folders; run `npm run live` on Tore's Mac and
   attach the report to the pull request.
+
+## Amendment: browser diagnostics and fail-fast (2026-12-04)
+
+Issue #339: the lab Vivaldi crashes on the pinned-group scenario of
+[058](../058-pinned-tabs-83/spec.md) and the harness then waits out the 30-second command timeout
+instead of failing. T13 to T15 touch disjoint files and can run in parallel, each in its own
+`vivarcdi-implementer` worktree from the same base commit (`origin/main`); the API they expose to
+each other is fixed by [design.md](design.md#browser-diagnostics-and-fail-fast), so neither needs
+the other merged first. T16 integrates all three into `LiveRun`, `Report` and `cli.ts` and runs
+alone, after T13 to T15 are on the feature branch (`git cherry-pick`). T17 is the docs task, owned
+by the lead. T18 is the lab run that measures the Crashpad path against a real crash and closes the
+amendment; it needs Tore's agreement to run (spec 046, `npm run live`) and is last.
+
+```text
+T13 VivaldiProcess (stdio, pid, onExit) --+
+T14 CdpConnection (die, close)      ------+--> T16 LiveRun/Report/cli wiring (AC-13, AC-14) --> T17 docs --> T18 lab run
+T15 CrashReports (AC-15)            ------+
+```
+
+- [ ] **T13. `VivaldiProcess` keeps the browser's output and its exit.** Files
+  `scripts/live/VivaldiProcess.ts` (`spawnVivaldi(logPath: string): Spawner` opening `logPath` once
+  for append and passing its descriptor as `stdout` and `stderr`; `pid`; `onExit(listener)` wired
+  once in `start()` to the child's `exit` event, firing only when a `#stopping` flag set at the top
+  of `stop()` is not set) and `tests/live/fakes.ts` (`FakeChild` gains `pid` and fires queued exit
+  listeners separately from `kill()`). No acceptance criterion's own test lives here; supporting
+  tests under free names, for example `redirects the child's stdout and stderr to the log file`,
+  `onExit tells the listener only when stop() did not cause the exit`. Runs in parallel with T14 and
+  T15. Done when `tests/live/VivaldiProcess.test.ts` is green.
+- [ ] **T14. `CdpConnection.die` and the unsolicited `close`.** Files
+  `scripts/live/cdp/CdpConnection.ts` (`CdpSocket` gains the `close` event; `die(reason)` rejects
+  every pending command and remembers the error so a later `send()` rejects with it at once; the
+  connection's own `close()` sets a flag first, so the trailing `close` event is recognized as
+  self-inflicted and never calls `die()`) and `tests/live/fakes.ts` (`FakeSocket` gains
+  `emitClose()`). Supporting tests under free names, for example `die rejects every pending command
+  at once`, `an unsolicited close calls die, a requested close does not`. Runs in parallel with T13
+  and T15. Done when `tests/live/CdpConnection.test.ts` is green.
+- [ ] **T15. `CrashReports` (AC-15, FR-13, NFR-6).** New files `scripts/live/CrashReports.ts`
+  (`collect(options)`: the Crashpad `pending`/`completed` `*.dmp` of the profile, under `Crashpad/` on
+  macOS and `Crash Reports/` on Debian,
+  plus, only on `darwin`, `*.ips` files of `~/Library/Logs/DiagnosticReports` and
+  `/Library/Logs/DiagnosticReports` whose name starts with the lab executable's process name; kept
+  only inside the run's time window; copied into a `crashes/` folder; `[]`, never a thrown error,
+  when nothing matches) and `tests/live/CrashReports.test.ts` with temporary fixture folders, no
+  real `$HOME`. Test first, verbatim: `harness keeps the crash report of a crashed browser` (a
+  `.dmp` inside the window is copied, one outside it or an unrelated process's `.ips` is not).
+  Supporting tests: `skips the macOS diagnostic reports on Debian`, `returns an empty list and does
+  not throw when nothing matches`. Runs in parallel with T13 and T14. Done when
+  `tests/live/CrashReports.test.ts` is green.
+- [ ] **T16. Wire diagnostics into `LiveRun`, `Report` and `cli.ts` (AC-13, AC-14).** Files
+  `scripts/live/LiveRun.ts` (`LiveRunParts.browserLog: string` read into `RunFacts` at
+  construction; right after `attach`, `vivaldi.onExit((code, signal) => cdp.die(explainExit(code,
+  signal)))`; a `Cleanup` step added after `profile.remove()` and before `vivaldi.stop()` that calls
+  `CrashReports.collect` and stores the result for `Report`), `scripts/live/Report.ts`
+  (`RunFacts.browserLog` and `RunFacts.crashReports: string[]` written into `report.json`;
+  `report.md` names `vivaldi.log` and, when the list is not empty, a `Crash reports` section), and
+  `scripts/live/cli.ts` (`build/live/vivaldi.log` passed to `spawnVivaldi`). Needs T13, T14 and T15
+  on the feature branch. Test first, verbatim: `harness keeps the browser output in the run folder`
+  (the fake spawner receives a log path under the report's temporary folder; `report.json` names it
+  even when `prepareLab` throws before `launch`) and `harness stops at once when the lab browser
+  exits` (a fake `RunningVivaldi.onExit` fired while a check awaits a command resolves `run()`
+  without advancing a 30-second timer, exit code 1, the report text contains "the lab browser
+  exited" and not "got no answer", and `vivaldi stopped`, `profile removed`, `payload closed` still
+  fire). Runs alone, after T13 to T15. Done when `tests/live/LiveRun.test.ts` and `npm run typecheck`
+  are green.
+- [ ] **T17. Docs (lead).** `docs/architecture.md:249` (the `VivaldiProcess` row names the log file
+  and `onExit`) and a new row for `CrashReports`; the `Report` row names `vivaldi.log` and
+  `crashes/`. No version change (`docs/` branch, spec 006). Done when the rows are updated and
+  `make check` is green.
+- [ ] **T18. Lab run against the known crash (lead, with Tore's agreement, last).** After T13 to
+  T17: `npm run live` on Tore's Mac, repeating the pinned-group scenario of 058 that crashes today
+  (issue #339), to measure: the run fails fast instead of hanging, `vivaldi.log` and the crash
+  report are both present and named in `report.md`, and whether the crash also leaves a `.dmp` in the
+  profile's `Crashpad/` before cleanup (the `.ips` location is already measured); record the commit and the measured paths in this file, and fix the
+  path in T15 with a new commit if it differs. The product fix of issue #339 stays open; this task
+  only confirms the diagnostics it needs.
