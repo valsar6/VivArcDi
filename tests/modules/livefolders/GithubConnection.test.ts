@@ -20,7 +20,7 @@ const setup = (): { github: FakeGithub; storage: MemoryStorage; connection: Gith
 test('saves the token with the login of its owner', async () => {
   const { connection, storage, github } = setup();
   assert.equal(connection.connected, false);
-  assert.equal(await connection.save(TOKEN), ME);
+  assert.equal(await connection.save({ token: TOKEN }), ME);
   assert.deepEqual([connection.token, connection.login, connection.connected], [TOKEN, ME, true]);
   assert.equal(github.requests[0]?.url, USER_URL);
   assert.ok(storage.getItem(CONNECTION_STORAGE_KEY)?.includes(TOKEN));
@@ -29,10 +29,10 @@ test('saves the token with the login of its owner', async () => {
 test('keeps the token when the login cannot be read', async () => {
   const { connection, github } = setup();
   github.status = 500;
-  assert.equal(await connection.save(TOKEN), '');
+  assert.equal(await connection.save({ token: TOKEN }), '');
   assert.deepEqual([connection.token, connection.login], [TOKEN, '']);
   github.unreachable = true;
-  assert.equal(await connection.save('gho_other'), '');
+  assert.equal(await connection.save({ token: 'gho_other' }), '');
   assert.equal(connection.token, 'gho_other');
 });
 
@@ -40,7 +40,7 @@ test('forgets the token on disconnect', async () => {
   const { connection, storage } = setup();
   let changes = 0;
   connection.onChange(() => void (changes += 1));
-  await connection.save(TOKEN);
+  await connection.save({ token: TOKEN });
   connection.forget();
   assert.deepEqual([connection.token, connection.login, connection.connected], [null, null, false]);
   assert.ok(![...storage.items.values()].some((value) => value.includes(TOKEN)));
@@ -87,7 +87,7 @@ test('forgets only the token it is given', async () => {
   let changes = 0;
   connection.onChange(() => void (changes += 1));
   assert.equal(connection.forgetIf(TOKEN), false);
-  await connection.save(TOKEN);
+  await connection.save({ token: TOKEN });
   changes = 0;
   const stored = storage.getItem(CONNECTION_STORAGE_KEY);
   assert.equal(connection.forgetIf('gho_other'), false);

@@ -25,11 +25,11 @@ export class ConnectFlow {
 
   /**
    * The steps of connecting GitHub, in the order the panel shows them: ask GitHub for a code, wait
-   * until the user authorized it on GitHub, store the token. When the code expires, the user
+   * until the user authorized it on GitHub, store the grant. When the code expires, the user
    * denies access or GitHub cannot be reached, nothing is stored and the state says why, so that
    * the panel can offer to try again.
    *
-   * @param dependencies The device flow and the connection that keeps the token.
+   * @param dependencies The device flow and the connection that keeps the grant.
    */
   constructor(dependencies: ConnectFlowDependencies) {
     this.#deps = dependencies;
@@ -52,8 +52,8 @@ export class ConnectFlow {
         return;
       }
       show({ step: 'code', userCode: code.userCode, verificationUri: code.verificationUri });
-      const token = await flow.wait(code);
-      show({ step: 'connected', login: await connection.save(token) });
+      const grant = await flow.wait(code);
+      show({ step: 'connected', login: await connection.save(grant) });
     } catch (error) {
       const reason = error instanceof DeviceFlowFailure ? error.reason : 'unreachable';
       if (reason !== 'cancelled' && run === this.#run) {

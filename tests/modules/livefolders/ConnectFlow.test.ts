@@ -12,6 +12,7 @@ import { FakeDeviceGithub, FakeGithub, ManualTicker, ManualTimers, MemoryStorage
 import { settle } from '../reopen/fakes.js';
 
 const TOKEN = 'gho_authorized';
+const NOW = 1_000_000;
 
 function setup(): { device: FakeDeviceGithub; timers: ManualTimers; storage: MemoryStorage; github: FakeGithub; connection: GithubConnection; connect: ConnectFlow; states: ConnectState[]; run: () => Promise<void> } {
   const device = new FakeDeviceGithub();
@@ -19,7 +20,7 @@ function setup(): { device: FakeDeviceGithub; timers: ManualTimers; storage: Mem
   const storage = new MemoryStorage();
   const github = new FakeGithub([pullRequest(1, { title: 'Mine' })]);
   const connection = new GithubConnection({ storage, logger: recordingLogger().logger, send: github.fetch });
-  const connect = new ConnectFlow({ flow: new GithubDeviceFlow({ clientId: 'id', send: device.send, timers }), connection });
+  const connect = new ConnectFlow({ flow: new GithubDeviceFlow({ clientId: 'id', send: device.send, timers, now: (): number => NOW }), connection });
   const states: ConnectState[] = [];
   return { device, timers, storage, github, connection, connect, states, run: (): Promise<void> => connect.run((state) => void states.push(state)) };
 }
@@ -44,6 +45,23 @@ test('stores the token and refreshes after authorization', async () => {
   assert.ok(storage.getItem(CONNECTION_STORAGE_KEY)?.includes(TOKEN));
   await refresher.idle();
   assert.deepEqual(store.find('f1')?.rows.map((row) => row.title), ['Mine']);
+});
+
+test('keeps the refresh token of the sign in', async () => {
+  const { device, timers, storage, connection, run } = setup();
+  device.answers.push({ access_token: TOKEN, expires_in: 28800, refresh_token: 'ghr_authorized', refresh_token_expires_in: 15897600, token_type: 'bearer' });
+  const running = run();
+  await settle();
+  await timers.fire();
+  await running;
+  assert.deepEqual(JSON.parse(storage.getItem(CONNECTION_STORAGE_KEY) ?? ''), {
+    token: TOKEN,
+    refreshToken: 'ghr_authorized',
+    expiresAt: NOW + 28_800_000,
+    refreshExpiresAt: NOW + 15_897_600_000,
+    login: ME,
+  });
+  assert.deepEqual([connection.token, connection.login], [TOKEN, ME]);
 });
 
 test('stores nothing when the code expires or is denied', async () => {

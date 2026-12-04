@@ -1,6 +1,8 @@
 import type { Logger } from '../../core/support/Logger.js';
 import { StoredFormat } from '../../core/browser/StoredFormat.js';
 import type { Readout, ReadingStorage } from '../../core/browser/StoredFormat.js';
+import { grantFromStored } from './GithubGrant.js';
+import type { GithubGrant } from './GithubGrant.js';
 import type { GithubFetch } from './GithubPullRequests.js';
 
 export const CONNECTION_STORAGE_KEY = 'vivarcdi.liveFolders.github';
@@ -14,8 +16,7 @@ export interface ConnectionDependencies {
   send: GithubFetch;
 }
 
-interface Stored {
-  token: string;
+interface Stored extends GithubGrant {
   login: string;
 }
 
@@ -25,8 +26,9 @@ const FORMAT = new StoredFormat<Stored | null>({
     if (typeof data !== 'object' || data === null || Array.isArray(data)) {
       return null;
     }
-    const stored = data as Partial<Stored>;
-    const value = typeof stored.token === 'string' && stored.token !== '' ? { token: stored.token, login: typeof stored.login === 'string' ? stored.login : '' } : null;
+    const stored = data as Record<string, unknown>;
+    const grant = grantFromStored(stored);
+    const value = grant === null ? null : { ...grant, login: typeof stored['login'] === 'string' ? stored['login'] : '' };
     return { value, skipped: false };
   },
 });
@@ -36,11 +38,11 @@ export class GithubConnection {
   #listeners = new Set<ConnectionListener>();
 
   /**
-   * The connection of the browser profile to GitHub: the token that the device flow returned and
+   * The connection of the browser profile to GitHub: the grant that the device flow returned and
    * the login of its owner, kept in the interface's storage under its own key, apart from the live
    * folders. It is read from the storage each time, so that a connection made in another window
-   * is seen too. The token goes only into the `Authorization` header of a `GET` to `api.github.com`
-   * and is never logged.
+   * is seen too. The access token goes only into the `Authorization` header of a `GET` to
+   * `api.github.com`; neither it nor the refresh token is ever logged.
    *
    * @param dependencies The storage, the logger and how to send a request.
    */
@@ -70,15 +72,15 @@ export class GithubConnection {
   }
 
   /**
-   * Stores a token, reads the login of its owner from GitHub and tells the listeners. When the
-   * login cannot be read the token is kept all the same.
+   * Stores a grant, reads the login of its owner from GitHub and tells the listeners. When the
+   * login cannot be read the grant is kept all the same.
    *
-   * @param token The token that GitHub returned.
+   * @param grant What GitHub returned at the sign-in.
    * @returns The login of the user, or an empty text when it could not be read.
    */
-  public async save(token: string): Promise<string> {
-    const login = await this.#loginOf(token);
-    this.#write({ token, login });
+  public async save(grant: GithubGrant): Promise<string> {
+    const login = await this.#loginOf(grant.token);
+    this.#write({ ...grant, login });
     this.#notify();
     return login;
   }

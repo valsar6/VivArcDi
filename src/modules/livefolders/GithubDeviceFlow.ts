@@ -1,5 +1,7 @@
 import type { Timers } from '../../core/support/Timers.js';
 import { systemTimers } from '../../core/support/Timers.js';
+import { grantFromAnswer } from './GithubGrant.js';
+import type { GithubGrant } from './GithubGrant.js';
 import type { GithubResponse } from './GithubPullRequests.js';
 
 export interface DeviceCode {
@@ -25,6 +27,8 @@ export interface DeviceFlowDependencies {
   clientId: string;
   send: DeviceFetch;
   timers?: Timers;
+  /** The clock the expiry times of a grant are counted from. */
+  now?: () => number;
 }
 
 export const CODE_URL = 'https://github.com/login/device/code';
@@ -54,12 +58,12 @@ export class DeviceFlowFailure extends Error {
 interface Waiting {
   code: DeviceCode;
   run: number;
-  resolve: (token: string) => void;
+  resolve: (grant: GithubGrant) => void;
   reject: (failure: DeviceFlowFailure) => void;
 }
 
 interface Poll {
-  token: string | null;
+  grant: GithubGrant | null;
   interval: number;
 }
 
@@ -76,7 +80,7 @@ export class GithubDeviceFlow {
    * GitHub asks until it hands over a token. It needs only the public client id, never a secret,
    * and the token never passes through here before the user authorized.
    *
-   * @param dependencies The client id, how to send a request and the timers.
+   * @param dependencies The client id, how to send a request, the timers and the clock.
    */
   constructor(dependencies: DeviceFlowDependencies) {
     this.#deps = dependencies;
@@ -103,10 +107,10 @@ export class GithubDeviceFlow {
    * GitHub answers `slow_down`, until the user authorized, denied, or the code expired.
    *
    * @param code The code that `start` returned.
-   * @returns The token GitHub handed over.
+   * @returns The grant GitHub handed over.
    * @throws {DeviceFlowFailure} When the code expired, access was denied, or the flow was cancelled.
    */
-  public wait(code: DeviceCode): Promise<string> {
+  public wait(code: DeviceCode): Promise<GithubGrant> {
     this.cancel();
     return new Promise((resolve, reject) => {
       this.#abort = reject;
@@ -147,11 +151,11 @@ export class GithubDeviceFlow {
     if (waiting.run !== this.#run) {
       return;
     }
-    const { token } = poll;
-    if (token === null) {
+    const { grant } = poll;
+    if (grant === null) {
       this.#schedule(waiting, poll.interval, waited);
     } else {
-      this.#finish(() => waiting.resolve(token));
+      this.#finish(() => waiting.resolve(grant));
     }
   }
 
@@ -171,20 +175,21 @@ export class GithubDeviceFlow {
     try {
       body = await this.#post(TOKEN_URL, { client_id: this.#deps.clientId, device_code: code.deviceCode, grant_type: GRANT_TYPE });
     } catch {
-      return { token: null, interval };
+      return { grant: null, interval };
     }
-    if (typeof body['access_token'] === 'string') {
-      return { token: body['access_token'], interval };
+    const grant = grantFromAnswer(body, (this.#deps.now ?? Date.now)());
+    if (grant !== null) {
+      return { grant, interval };
     }
     switch (body['error']) {
       case 'slow_down':
-        return { token: null, interval: interval + SLOW_DOWN_SECONDS };
+        return { grant: null, interval: interval + SLOW_DOWN_SECONDS };
       case 'expired_token':
         throw new DeviceFlowFailure('expired');
       case 'access_denied':
         throw new DeviceFlowFailure('denied');
       default:
-        return { token: null, interval };
+        return { grant: null, interval };
     }
   }
 
