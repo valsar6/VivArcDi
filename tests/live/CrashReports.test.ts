@@ -9,10 +9,12 @@ const WINDOW_START = 1_000_000;
 const WINDOW_END = 2_000_000;
 const INSIDE = 1_500;
 const OUTSIDE = 10;
+const LAB_PID = 4242;
+const OTHER_PID = 58219;
 
-function put(path: string, seconds: number): string {
+function put(path: string, seconds: number, pid: number = LAB_PID): string {
   mkdirSync(join(path, '..'), { recursive: true });
-  writeFileSync(path, 'x');
+  writeFileSync(path, `{"app_name":"Vivaldi"}\n{"pid":${pid},"procName":"Vivaldi"}`);
   utimesSync(path, seconds, seconds);
   return path;
 }
@@ -27,6 +29,7 @@ function optionsFor(root: string, platform: NodeJS.Platform): CrashReportOptions
     windowStart: WINDOW_START,
     windowEnd: WINDOW_END,
     destination: join(root, 'crashes'),
+    pid: LAB_PID,
   };
 }
 
@@ -95,4 +98,23 @@ test('stops waiting at the limit when no crash report appears', async () => {
 
   assert.deepEqual(copied, []);
   assert.equal(clock, WINDOW_START + 2000);
+});
+
+test('ignores a diagnostic report of another process that macOS touched during the run', async () => {
+  const root = tempDir();
+  const reports = join(root, 'home', 'Library', 'Logs', 'DiagnosticReports');
+  put(join(reports, 'Vivaldi-2026-12-04-152248.ips'), INSIDE, OTHER_PID);
+  put(join(reports, 'Vivaldi-2026-12-04-200305.ips'), INSIDE);
+
+  const copied = await CrashReports.collect(optionsFor(root, 'darwin'));
+
+  assert.equal(copied.length, 1);
+  assert.ok(copied[0]?.endsWith('Vivaldi-2026-12-04-200305.ips'));
+});
+
+test('keeps no diagnostic report when the lab browser pid is unknown', async () => {
+  const root = tempDir();
+  put(join(root, 'home', 'Library', 'Logs', 'DiagnosticReports', 'Vivaldi-1.ips'), INSIDE);
+
+  assert.deepEqual(await CrashReports.collect({ ...optionsFor(root, 'darwin'), pid: undefined }), []);
 });

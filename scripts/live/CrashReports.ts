@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 export interface CrashReportOptions {
@@ -10,6 +10,7 @@ export interface CrashReportOptions {
   windowStart: number;
   windowEnd: number;
   destination: string;
+  pid?: number | undefined;
 }
 
 export interface CrashWait {
@@ -91,7 +92,24 @@ async function diagnosticFiles(options: CrashReportOptions): Promise<string[]> {
   for (const folder of folders) {
     found.push(...(await listFiles(folder, (name) => name.endsWith('.ips') && name.startsWith(options.processName))));
   }
-  return found;
+  const owned: string[] = [];
+  for (const path of found) {
+    if (options.pid !== undefined && (await reportPid(path)) === options.pid) {
+      owned.push(path);
+    }
+  }
+  return owned;
+}
+
+async function reportPid(path: string): Promise<number | null> {
+  try {
+    const text = await readFile(path, 'utf8');
+    const body: unknown = JSON.parse(text.slice(text.indexOf('\n') + 1));
+    const pid = (body as { pid?: unknown }).pid;
+    return typeof pid === 'number' ? pid : null;
+  } catch {
+    return null;
+  }
 }
 
 async function listFiles(folder: string, accepts: (name: string) => boolean): Promise<string[]> {

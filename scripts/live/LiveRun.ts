@@ -20,6 +20,7 @@ export interface LabProfile {
 
 export interface RunningVivaldi {
   endpoint: string;
+  readonly pid?: number | undefined;
   onExit(listener: ExitListener): void;
   stop(): Promise<void>;
 }
@@ -68,6 +69,7 @@ export class LiveRun {
   #cleanup: Cleanup;
   #facts: RunFacts;
   #exitedAt: number | null = null;
+  #browserPid: number | undefined;
   #cdp: CdpConnection | null = null;
 
   /**
@@ -140,6 +142,7 @@ export class LiveRun {
     this.#cleanup.add(() => profile.remove());
     this.#collectCrashReports(lab.executable, profile.path, Date.now());
     const vivaldi = await parts.launch(lab.executable, profile.path);
+    this.#browserPid = vivaldi.pid;
     this.#cleanup.add(() => vivaldi.stop());
     const cdp = await parts.attach(vivaldi.endpoint);
     this.#cdp = cdp;
@@ -169,6 +172,7 @@ export class LiveRun {
         windowStart,
         windowEnd: Date.now() + WINDOW_GRACE_MS,
         destination: join(this.#parts.report.directory, 'crashes'),
+        pid: this.#browserPid,
       };
       const wait = since === null ? undefined : { ...this.#parts.crashWait, since };
       this.#facts.crashReports = await CrashReports.collect(options, wait);
