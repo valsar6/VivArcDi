@@ -26,6 +26,7 @@ export interface ServedPayload {
 
 export interface LiveRunParts {
   prepareLab(): Promise<LabBuild>;
+  deployPayload(build: LabBuild): Promise<void>;
   servePayload(vivaldiVersion: string): Promise<ServedPayload>;
   createProfile(): Promise<LabProfile>;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
@@ -103,6 +104,7 @@ export class LiveRun {
     const parts = this.#parts;
     const lab = await parts.prepareLab();
     this.#facts.vivaldiVersion = lab.vivaldiVersion;
+    await parts.deployPayload(lab);
     const payload = await parts.servePayload(lab.vivaldiVersion);
     this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();

@@ -56,8 +56,11 @@ function modulesOfNormalWindow(): string[] {
 
 function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
   const { version } = readJson<{ version: string }>(join(ROOT, 'package.json'));
+  const lab = new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py'));
   return {
-    prepareLab: () => new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py')).prepare(opts.lab),
+    prepareLab: () => lab.prepare(opts.lab),
+    deployPayload: (build) =>
+      lab.deploy(opts.lab.channel, build, { dist: join(ROOT, 'dist'), payloadVersion: version }),
     servePayload: (vivaldiVersion) =>
       PayloadServer.start(join(ROOT, 'dist'), { vivarcdiVersion: version, vivaldiVersion, payloadFingerprint: 'live' }),
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
