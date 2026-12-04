@@ -66,6 +66,14 @@ and shared by both commands.
 The live harness already has the popup close this module lacks: Escape, wait 1 s, then press the
 workspace button and wait for the popup to be gone (`scripts/live/checks/SelectorStates.ts:31-39`).
 
+Measured on 2026-12-04 on Vivaldi 8.3.4191.35 (Debian 13 container, Xvfb, a profile with two
+workspaces and no VivArcDi): a synthetic Escape on `document.body`, `document` or `window` never
+closed `.WorkspacePopup`, with or without the inline editor open; a second synthetic press on the
+workspace button closed it in about 30 ms; a successful save closed the popup by itself. The 8.1
+selectors of the menu (`workspaceMenuButton`, `workspacePopup`, `workspaceCreate`, `workspaceTitle`,
+`workspaceSave`) all matched on that build, the editor appeared in about 30 ms and the created
+workspace was listed at once. Q-1 and Q-2 record the detail.
+
 The design of [030](../030-workspace-sync/design.md), revision step 4, states the current rule: "On
 any failed step the popup is closed, the remaining names are shown with the approved message
 (AC-20), and creation is not retried until the next start." The first half holds only if Escape
@@ -79,9 +87,9 @@ closes the popup; the second half is what this spec replaces.
   the user's other popups.
 - Else it presses Escape, waits a short fixed time for the popup to go, and presses the workspace
   button again when it does not.
-- If the popup is still there after both gestures, it logs one warning per session and returns. No
-  script can do more than these two gestures; the M1 probe of Q-1 measures whether Vivaldi 8.3 needs
-  a third.
+- If the popup is still there after both gestures, it logs one warning per session and returns. The
+  measurement of Q-1 shows these are the two gestures that work on 8.3.4191.35: Escape never closes
+  the popup, and the second press does. No third gesture is needed.
 
 The normal end of a command has the popup gone; the only case where it can stay is the one FR-2
 reports. The interface is driven only at a quiet moment and one workspace at a time, as today, so the
@@ -125,8 +133,9 @@ part of this spec.
 
 The Vivaldi hang of 17:26 is not explained by the code. The menu driving awaits polls with sleeps
 (`Poll.ts:27-35`), the passes are serialized (`SerialTask`), and nothing in the module loops
-synchronously. The permanent latch and the open popup explain why no workspace was created and why
-the popup stayed; they do not explain an unresponsive window. The issue has no logs from the hang.
+synchronously. The permanent latch and the popup close that does nothing on 8.3 (Q-1, measured)
+explain why no workspace was created and why the popup stayed; they do not explain an unresponsive
+window. The issue has no logs from the hang.
 This spec guarantees a closed popup, a responsive module and a later retry; it does not claim to have
 found the hang's cause (Q-6).
 
@@ -221,19 +230,24 @@ Every other test of 030, 043 and the workspace menu keeps its name and check.
 
 ## Open questions
 
-- [ ] **Q-1. Does Escape close `.WorkspacePopup` on Vivaldi 8.3, and does a second press on the
-  workspace button?** Not measured. The read-only probe prepared for issue #352 (M1) answers both on
-  the Debian machine (Escape on `body`, `document` and `window`, then a second pointer sequence on the
-  button). Recommendation: do not wait for the probe to build the safe close; verify the popup is gone
-  after Escape and press the button again when it is not, which covers both answers. The probe still
-  settles which path the log should show and whether the 8.1 close works at all on 8.3.
-- [ ] **Q-2. Is the 8.3 selector for the create button different?** `workspaceCreate` is
-  `.WorkspacePopup .actions button[aria-label]`, and the catalog is 8.1 only. On 8.3 the wide selector
-  could match another button, time out the 1 s wait for the editor and fail the step. This is
-  inferred, not measured. Recommendation: measure the popup's buttons with the M1 probe; if they
-  differ, add a dedicated 8.3 catalog or a narrower selector, guarded as in
-  [070](../070-vivaldi-coupling-guards/spec.md). Until then the failure path of FR-1 to FR-3 makes a
-  wrong selector safe.
+- [x] **Q-1. Does Escape close `.WorkspacePopup` on Vivaldi 8.3, and does a second press on the
+  workspace button?** **Answered, measured 2026-12-04.** On Vivaldi 8.3.4191.35 (Debian 13
+  container, Xvfb, vanilla profile) a synthetic Escape on `body`, `document` and `window` never
+  closed the popup, with or without the editor open; a second press on the workspace button closed
+  it in about 30 ms; a successful save closed the popup by itself. Trusted Escape input was not
+  tested, and the module sends synthetic events, so the measured answer is the one that matters. The
+  read-only probe prepared for issue #352 stays for the affected Debian machine, to compare what
+  VivArcDi's window does there.
+- [x] **Q-2. Is the 8.3 selector for the create button different?** `workspaceCreate` is
+  `.WorkspacePopup .actions button[aria-label]`, and the catalog is 8.1 only. On 8.3 the wide
+  selector could match another button, time out the 1 s wait for the editor and fail the step.
+  **Answered, partly, measured 2026-12-04.** On the same build and profile the 8.1 selectors
+  matched: `workspaceCreate` found exactly one button ("New Workspace"), the editor appeared in
+  about 30 ms, and `workspaceSave` saved and listed the workspace. The wide selector is therefore
+  not the trigger measured on a quiet profile; whether the 1 s waits are exceeded under the Sync
+  retry storm stays unmeasured, and a future Vivaldi may still rename the elements, so the failure
+  path of FR-1 to FR-3 stays the guard. No dedicated 8.3 catalog without a mismatch measured on
+  the affected machine, guarded as in [070](../070-vivaldi-coupling-guards/spec.md).
 - [ ] **Q-3. Retry cadence and cap.** Recommendation: retry only at a quiet moment, after 5 s, 15 s
   and 60 s (three attempts), then stop until a new change, a workspace event or the next start; log
   one warning per session, announce the name once (AC-7), and leave no popup open. A successful step
