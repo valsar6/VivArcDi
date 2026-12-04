@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-04 |
 | Amends | [030 Workspace sync](../030-workspace-sync/spec.md) |
 | Source | GitHub issue [#352](https://github.com/valsar6/VivArcDi/issues/352) |
 
@@ -170,8 +170,9 @@ found the hang's cause (Q-6).
 ### Non-functional
 
 - **NFR-1.** With the menu working and the order unchanged, the sync behaves as today; every existing
-  test keeps its name and check, except the two that encode the permanent latch and the immediate
-  announcement (see [Changes to existing tests](#changes-to-existing-tests)).
+  test keeps its name and check, except the three that encode the permanent latch, the immediate
+  announcement and the Escape after a successful save (see
+  [Changes to existing tests](#changes-to-existing-tests)).
 - **NFR-2.** No new bookmark folder, storage key or store bookmark. The order write uses the existing
   `BookmarkWriter.move` (`BookmarkWriter.ts:109-111`).
 - **NFR-3.** No selector is narrowed or added until the probe of Q-2 measures it on the affected
@@ -212,6 +213,9 @@ Two tests state the rule this spec replaces and change with it:
   popup and asks for a retry instead of latching.
 - `names a workspace it cannot create` (030/AC-20) becomes the AC-7 check: the name is announced once
   when the attempts are exhausted.
+- `creates a workspace missing here` (`tests/shared/spaces/WorkspaceMenu.test.ts:35-50`) keeps its
+  name and its other checks; its Escape assertion becomes "no Escape, the save closed the popup",
+  because FR-1 forbids the Escape when no popup is open and the save already closed it.
 
 Every other test of 030, 043 and the workspace menu keeps its name and check.
 
@@ -231,44 +235,45 @@ Every other test of 030, 043 and the workspace menu keeps its name and check.
 ## Open questions
 
 - [x] **Q-1. Does Escape close `.WorkspacePopup` on Vivaldi 8.3, and does a second press on the
-  workspace button?** **Answered, measured 2026-12-04.** On Vivaldi 8.3.4191.35 (Debian 13
-  container, Xvfb, vanilla profile) a synthetic Escape on `body`, `document` and `window` never
-  closed the popup, with or without the editor open; a second press on the workspace button closed
-  it in about 30 ms; a successful save closed the popup by itself. Trusted Escape input was not
-  tested, and the module sends synthetic events, so the measured answer is the one that matters. The
-  read-only probe prepared for issue #352 stays for the affected Debian machine, to compare what
+  workspace button?** **Answered (Tore, 2026-12-04), measured 2026-12-04.** On Vivaldi 8.3.4191.35
+  (Debian 13 container, Xvfb, vanilla profile) a synthetic Escape on `body`, `document` and `window`
+  never closed the popup, with or without the editor open; a second press on the workspace button
+  closed it in about 30 ms; a successful save closed the popup by itself. Trusted Escape input was
+  not tested, and the module sends synthetic events, so the measured answer is the one that matters.
+  The read-only probe prepared for issue #352 stays for the affected Debian machine, to compare what
   VivArcDi's window does there.
 - [x] **Q-2. Is the 8.3 selector for the create button different?** `workspaceCreate` is
   `.WorkspacePopup .actions button[aria-label]`, and the catalog is 8.1 only. On 8.3 the wide
   selector could match another button, time out the 1 s wait for the editor and fail the step.
-  **Answered, partly, measured 2026-12-04.** On the same build and profile the 8.1 selectors
-  matched: `workspaceCreate` found exactly one button ("New Workspace"), the editor appeared in
-  about 30 ms, and `workspaceSave` saved and listed the workspace. The wide selector is therefore
-  not the trigger measured on a quiet profile; whether the 1 s waits are exceeded under the Sync
-  retry storm stays unmeasured, and a future Vivaldi may still rename the elements, so the failure
-  path of FR-1 to FR-3 stays the guard. No dedicated 8.3 catalog without a mismatch measured on
-  the affected machine, guarded as in [070](../070-vivaldi-coupling-guards/spec.md).
-- [ ] **Q-3. Retry cadence and cap.** Recommendation: retry only at a quiet moment, after 5 s, 15 s
-  and 60 s (three attempts), then stop until a new change, a workspace event or the next start; log
-  one warning per session, announce the name once (AC-7), and leave no popup open. A successful step
-  resets the backoff. The design fixes the exact numbers.
-- [ ] **Q-4. Does the non-destructive order write need a new primitive?** `BookmarkWriter.move(id,
-  { parentId, index })` already exists (`BookmarkWriter.ts:109-111`) and `chrome.bookmarks.move`
-  moves within the same folder, so only `SpaceList.write` changes. Recommendation: no new primitive;
-  move each staying entry to its final index, from left to right, then create the missing entries.
-  Because the sync id is in the address and no id changes, other computers see the same entries in the
-  agreed order and 030/FR-9, 043 and the merge are unaffected. 043 left "reordering pinned entries
-  with a move instead of removing and creating them again" out of scope (`SyncStore.ts:77-80`,
-  `SpaceList.ts:45-48`); this amendment takes in the `SpaceList.ts` half, for the workspace list only.
-  The pinned entries (`SyncStore.ts:77-80`) stay out of scope.
-- [ ] **Q-5. How does 030 show the amendment?** Recommendation: as in 043. When this spec is
-  approved, 030 keeps its status `Implemented` and its `Amended by` row lists both
-  [043](../043-sync-robustness/spec.md) and this spec; its References gain a link. The design of 030,
-  revision step 4, gets a pointer to FR-1 to FR-5 here, and its last sentence is superseded. Nothing
-  else in 030 changes.
-- [ ] **Q-6. Is the Vivaldi hang in scope?** Recommendation: no. No synchronous loop explains it and
-  the issue has no logs. This spec guarantees the popup is closed, the module responsive and the step
-  retried; if the hang recurs with logs, it gets its own issue and spec.
+  **Answered (Tore, 2026-12-04), measured 2026-12-04; partly.** On the same build and profile the 8.1
+  selectors matched: `workspaceCreate` found exactly one button ("New Workspace"), the editor
+  appeared in about 30 ms, and `workspaceSave` saved and listed the workspace. The wide selector is
+  therefore not the trigger measured on a quiet profile; whether the 1 s waits are exceeded under the
+  Sync retry storm stays unmeasured, and a future Vivaldi may still rename the elements, so the
+  failure path of FR-1 to FR-3 stays the guard. No dedicated 8.3 catalog without a mismatch measured
+  on the affected machine, guarded as in [070](../070-vivaldi-coupling-guards/spec.md).
+- [x] **Q-3. Retry cadence and cap.** **Answered (Tore, 2026-12-04):** retry only at a quiet moment,
+  after 5 s, 15 s and 60 s (three attempts), then stop until a new change, a workspace event or the
+  next start; log one warning per session, announce the name once (AC-7), and leave no popup open. A
+  successful step resets the backoff. The design fixes the exact numbers.
+- [x] **Q-4. Does the non-destructive order write need a new primitive?** **Answered (Tore,
+  2026-12-04): no new primitive; only `SpaceList.write` changes, and the pinned entries stay out of
+  scope.** `BookmarkWriter.move(id, { parentId, index })` already exists
+  (`BookmarkWriter.ts:109-111`) and `chrome.bookmarks.move` moves within the same folder, so only
+  `SpaceList.write` changes. Move each staying entry to its final index, from left to right, then
+  create the missing entries. Because the sync id is in the address and no id changes, other
+  computers see the same entries in the agreed order and 030/FR-9, 043 and the merge are unaffected.
+  043 left "reordering pinned entries with a move instead of removing and creating them again" out of
+  scope (`SyncStore.ts:77-80`, `SpaceList.ts:45-48`); this amendment takes in the `SpaceList.ts` half,
+  for the workspace list only. The pinned entries (`SyncStore.ts:77-80`) stay out of scope.
+- [x] **Q-5. How does 030 show the amendment?** **Answered (Tore, 2026-12-04): as 043 does; the 030
+  files are updated with this spec.** 030 keeps its status `Implemented` and its `Amended by` row
+  lists both [043](../043-sync-robustness/spec.md) and this spec; its References gain a link. The
+  design of 030, revision step 4, gets a pointer to FR-1 to FR-5 here, and its last sentence is
+  superseded. Nothing else in 030 changes.
+- [x] **Q-6. Is the Vivaldi hang in scope?** **Answered (Tore, 2026-12-04): no.** No synchronous loop
+  explains it and the issue has no logs. This spec guarantees the popup is closed, the module
+  responsive and the step retried; if the hang recurs with logs, it gets its own issue and spec.
 
 ## References
 
