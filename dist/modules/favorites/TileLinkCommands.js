@@ -43,7 +43,7 @@ class TileLinkCommands {
    */
   static of(context, notify) {
     const { document, selectors, tabs, runtime, storage, bookmarkWriter, logger } = context;
-    const tile = new TileTab(new LinkedTabs(tabs));
+    const tile = new TileTab(new LinkedTabs(tabs, logger));
     const store = LinkLabels.of(storage, logger);
     const address = new AddressField(document, selectors.get("addressField"));
     const split = new SplitView({

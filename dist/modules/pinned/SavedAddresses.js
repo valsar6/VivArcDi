@@ -31,11 +31,15 @@ class SavedAddresses {
   }
   /**
    * Forgets the own page of a tab and its link to a Favorite, so it is an ordinary tab again.
+   * A fresh read that still finds the tab pinned keeps both: a stale unpin changes nothing.
    *
    * @param tabId The tab.
    */
   async forget(tabId) {
     await this.#writer.write(tabId, (tab) => {
+      if (tab.pinned === true) {
+        return null;
+      }
       const { favoriteId, pinnedUrl } = TabData.ownOf(tab);
       const linked = favoriteId !== void 0 || pinnedUrl !== void 0;
       return linked ? TabData.withOwn(tab, { favoriteId: void 0, pinnedUrl: void 0 }) : null;

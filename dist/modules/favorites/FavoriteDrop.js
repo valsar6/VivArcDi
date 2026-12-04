@@ -79,6 +79,7 @@ class FavoriteDrop {
       await this.#deps.writer.remove(favorite.id).catch(() => void 0);
       throw error;
     }
+    await this.#deps.links.verify(tabId, favorite);
   }
 }
 export {

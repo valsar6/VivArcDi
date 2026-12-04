@@ -57,6 +57,7 @@ class FavoriteOpener {
     const created = await this.#tabs.create({ url: favorite.url, pinned: true, active: true });
     if (created.id !== void 0) {
       await this.#links.link(created.id, favorite, workspaceId);
+      await this.#links.verify(created.id, favorite);
     }
   }
   async #activate(tabId, tab, url) {

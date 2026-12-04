@@ -42,7 +42,7 @@ class GridDragging {
     const stripSelector = selectors.get("tabStrip");
     const grid = () => favorites.active ? inWindow(favorites.element) : null;
     const below = () => inWindow(pinned?.element);
-    const links = new LinkedTabs(tabs);
+    const links = new LinkedTabs(tabs, logger);
     const firstTile = new FirstTileArea({ document, hostSelector: selectors.get("tabListHost") });
     this.#firstTile = firstTile;
     const zone = new GridDropZone({ document, grid, below, empty: () => firstTile.element });
