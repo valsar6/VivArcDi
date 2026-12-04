@@ -319,3 +319,20 @@ test('waits for a crash report when the browser exited on its own', async () => 
 
   assert.ok(sleeps.length > 0);
 });
+
+test('waits for a crash report when the connection closed before the browser exit arrived', async () => {
+  const sleeps: number[] = [];
+  const holder: { made?: Harness } = {};
+  const closing: Check = {
+    run: async () => {
+      (holder.made as Harness).socket.emitClose();
+      return [];
+    },
+  };
+  const made = harness([closing], { crashWait: fakeWait(sleeps, 1500) });
+  holder.made = made;
+
+  await made.run.run();
+
+  assert.ok(sleeps.length > 0);
+});

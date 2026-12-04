@@ -46,6 +46,7 @@ export class CdpConnection {
   #listeners = new Map<string, CdpListener[]>();
   #closing = false;
   #dead: Error | null = null;
+  #diedAt: number | null = null;
 
   /**
    * Speaks the Chrome DevTools Protocol over one socket: numbered commands and their replies,
@@ -106,8 +107,17 @@ export class CdpConnection {
    */
   public die(reason: string): void {
     this.#dead ??= new Error(reason);
+    this.#diedAt ??= Date.now();
     const error = this.#dead;
     [...this.#pending.keys()].forEach((id) => this.#fail(id, error));
+  }
+
+  /**
+   * @returns When the connection died because the browser went away, in milliseconds since the epoch;
+   * null while it is alive or after a close the harness asked for.
+   */
+  public get diedAt(): number | null {
+    return this.#diedAt;
   }
 
   /**

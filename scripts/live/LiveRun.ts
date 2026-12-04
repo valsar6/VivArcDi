@@ -68,6 +68,7 @@ export class LiveRun {
   #cleanup: Cleanup;
   #facts: RunFacts;
   #exitedAt: number | null = null;
+  #cdp: CdpConnection | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -141,6 +142,7 @@ export class LiveRun {
     const vivaldi = await parts.launch(lab.executable, profile.path);
     this.#cleanup.add(() => vivaldi.stop());
     const cdp = await parts.attach(vivaldi.endpoint);
+    this.#cdp = cdp;
     vivaldi.onExit((code, signal) => {
       this.#exitedAt = Date.now();
       cdp.die(explainExit(code, signal));
@@ -157,7 +159,7 @@ export class LiveRun {
 
   #collectCrashReports(executable: string, profileDir: string, windowStart: number): void {
     this.#cleanup.add(async () => {
-      const since = this.#exitedAt;
+      const since = this.#exitedAt ?? this.#cdp?.diedAt ?? null;
       const options = {
         profileDir,
         platform: process.platform,
