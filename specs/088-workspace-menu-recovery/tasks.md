@@ -18,13 +18,15 @@ then `make check`. One commit per task, in its own worktree from the base commit
 ## Order and parallelism
 
 ```text
+T0 (red live scenario) ─┐
 T1 (close, no latch) ──> T2 (backoff) ──┐
                                         ├──> T4 (docs, version, lead) ──> T5 (Italian checklist)
 T3 (order with moves) ──────────────────┘
 ```
 
-- **T1 and T3** start at once from the same base commit, in their own worktrees. They touch disjoint
-  files.
+- **T0, T1 and T3** start at once from the same base commit, in their own worktrees. They touch
+  disjoint files; T0 is written in this docs branch, because `tests/live/LiveChecks.test.ts` fails
+  as soon as the approved spec declares a `live:` check with no scenario.
 - **T2 starts after T1 is merged.** Both edit `src/modules/workspacesync/WorkspaceSync.ts` (T1 the
   menu parts, T2 the retry wiring), so they run one after the other. T3 could run in parallel with
   T2 (disjoint files; T3 only imports the `world` fake that T2 extends), but the shortest order is
@@ -38,6 +40,7 @@ T3 (order with moves) ──────────────────┘
 
 | Task | Owns |
 |---|---|
+| T0 | `tests/live/scenarios/a-workspace-listed-elsewhere-appears-with-no-popup-left-open.live.ts` (new) |
 | T1 | `src/shared/spaces/MenuWarnings.ts` (new), `MenuCommand.ts`, `WorkspaceMenu.ts`, `WorkspaceCreator.ts` (JSDoc); `src/modules/workspacesync/WorkspaceSync.ts` (`#menuParts` only); `src/modules/folders/editing/LinkRelocationFactory.ts`; `tests/shared/spaces/popup.ts`, `WorkspaceMenu.test.ts` |
 | T2 | `src/modules/workspacesync/RetrySchedule.ts` (new), `SpaceSync.ts`, `Debounce.ts`, `WorkspaceSync.ts` (the retry wiring only); `tests/modules/workspacesync/fakes.ts`, `WorkspaceSync.test.ts` |
 | T3 | `src/modules/workspacesync/SpaceList.ts`; `tests/modules/workspacesync/SpaceList.test.ts` (new) |
@@ -48,6 +51,14 @@ T3 (order with moves) ──────────────────┘
 the `retry` callback. Because T2 starts after T1, there is one editor at a time.
 
 ## Tasks
+
+- [x] **T0. The red live scenario for AC-1.** Written in this docs branch:
+  `tests/live/scenarios/a-workspace-listed-elsewhere-appears-with-no-popup-left-open.live.ts`,
+  `name: 'a workspace listed elsewhere appears with no popup left open'`, `spec: '088'`, following
+  the design's section "Live scenario for AC-1" (toolbar list write, seeded `VivArcDi Sync/Spaces`
+  link, 25 s wait for `Lab Three`, popup absent, then the window driven and a tab opened and closed).
+  It is red at runtime until T1 and T2 land; `npm run live -- --spec 088` proves it after T2.
+  Done when `tests/live/LiveChecks.test.ts` is green, the file typechecks and lints.
 
 - [ ] **T1. A verified close and no latch.** Add `MenuWarnings` (`failed` and `stuck`, each once per
   session) and pass one instance to `MenuTools` and `MenuParts` in `WorkspaceSync.#menuParts` and
