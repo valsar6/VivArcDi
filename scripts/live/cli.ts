@@ -25,6 +25,7 @@ import { spawnVivaldi, VivaldiProcess } from './VivaldiProcess.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_TESTS = join(ROOT, 'tests', 'live');
+const VIVALDI_LOG = join(ROOT, 'build', 'live', 'vivaldi.log');
 
 interface DistConfig {
   modules: Record<string, ModuleOptions>;
@@ -36,16 +37,16 @@ function readJson<T>(path: string): T {
 
 async function launch(executable: string, profile: string, opts: Options): Promise<RunningVivaldi> {
   if (opts.noSandbox) {
-    return VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, true));
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, true));
   }
   try {
-    return await VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, false));
+    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, false));
   } catch (error) {
     if (process.platform !== 'linux') {
       throw error;
     }
     console.warn('Vivaldi did not start with its sandbox; retrying the lab copy with --no-sandbox');
-    return VivaldiProcess.start(executable, profile, spawnVivaldi, LiveOptions.launchFlags(opts, true));
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, true));
   }
 }
 

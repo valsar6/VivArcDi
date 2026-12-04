@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CdpConnection } from '../../scripts/live/cdp/CdpConnection.js';
 import type { CdpParams, CdpSocket } from '../../scripts/live/cdp/CdpConnection.js';
-import type { ChildHandle } from '../../scripts/live/VivaldiProcess.js';
+import type { ChildHandle, ExitListener } from '../../scripts/live/VivaldiProcess.js';
 
 export type Responder = (method: string, params: CdpParams) => CdpParams | { error: string };
 
@@ -64,17 +64,22 @@ export function consoleEvent(type: string, ...words: string[]): CdpParams {
 
 export class FakeChild implements ChildHandle {
   exitCode: number | null = null;
+  pid: number | undefined = 4242;
   signals: NodeJS.Signals[] = [];
-  #exit: Array<() => void> = [];
+  #exit: ExitListener[] = [];
 
   kill(signal: NodeJS.Signals): boolean {
     this.signals.push(signal);
     this.exitCode = 0;
-    this.#exit.forEach((listener) => listener());
+    this.exit(0, signal);
     return true;
   }
 
-  once(_event: 'exit', listener: () => void): unknown {
+  exit(code: number | null, signal: NodeJS.Signals | null): void {
+    this.#exit.forEach((listener) => listener(code, signal));
+  }
+
+  once(_event: 'exit', listener: ExitListener): unknown {
     this.#exit.push(listener);
     return this;
   }

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProfileDirectory } from '../../scripts/live/ProfileDirectory.js';
-import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
+import { spawnVivaldi, VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { FakeChild, tempDir, writeJson } from './fakes.js';
 
 const PORT = 53211;
@@ -105,5 +105,45 @@ test('passes the extra flags of the launch to Vivaldi', async () => {
   assert.ok(args.includes('--no-sandbox'));
   assert.ok(args.includes('--load-extension=/a,/b'));
   assert.equal(VivaldiProcess.flags(profile.path).some((flag) => flag.startsWith('--load-extension')), false);
+  await profile.remove();
+});
+
+test("redirects the child's stdout and stderr to the log file", () => {
+  const log = join(tempDir(), 'nested', 'vivaldi.log');
+
+  const child = spawnVivaldi(log)(process.execPath, ['-e', "console.log('out-line'); console.error('err-line')"]);
+
+  return new Promise<void>((resolve) => {
+    child.once('exit', () => {
+      const text = readFileSync(log, 'utf8');
+      assert.ok(text.includes('out-line'));
+      assert.ok(text.includes('err-line'));
+      resolve();
+    });
+  });
+});
+
+test('onExit tells the listener only when stop() did not cause the exit', async () => {
+  const profile = await labProfile();
+  const started = async (child: FakeChild): Promise<VivaldiProcess> =>
+    VivaldiProcess.start('/lab/Vivaldi', profile.path, () => {
+      writeFileSync(join(profile.path, 'DevToolsActivePort'), `${PORT}\n`);
+      return child;
+    });
+  const crashed = new FakeChild();
+  const stopped = new FakeChild();
+  const heard: Array<[number | null, NodeJS.Signals | null]> = [];
+  const quiet: unknown[] = [];
+
+  const vivaldi = await started(crashed);
+  vivaldi.onExit((code, signal) => heard.push([code, signal]));
+  crashed.exit(null, 'SIGSEGV');
+  const other = await started(stopped);
+  other.onExit((code, signal) => quiet.push([code, signal]));
+  await other.stop();
+
+  assert.deepEqual(heard, [[null, 'SIGSEGV']]);
+  assert.deepEqual(quiet, []);
+  assert.equal(vivaldi.pid, 4242);
   await profile.remove();
 });
