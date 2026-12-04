@@ -36,7 +36,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
 
 ## Tasks
 
-- [ ] **T1. `lab.py deploy` and `LabBuilder.deploy` (AC-1, AC-4, AC-5, AC-6, AC-7).** Files
+- [x] **T1. `lab.py deploy` and `LabBuilder.deploy` (AC-1, AC-4, AC-5, AC-6, AC-7).** Files
   `scripts/live/lab.py` (the `deploy` method, the `deploy` command with `--lab-dir`, `--dist`,
   `--payload-version`, the required-option check before any write, the module docstring) and
   `tests/live/test_lab.py`. Test first, verbatim:
@@ -56,7 +56,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   Then the method through `_lab_installation` and `PayloadDeployer` as in the design. Runs in
   parallel with T2 and T4. Done when `python3 -m unittest discover -s tests/live` is green.
 
-- [ ] **T2. `LabVivaldi.deploy` (no criterion of its own; the adapter for AC-1 at the TS/Python
+- [x] **T2. `LabVivaldi.deploy` (no criterion of its own; the adapter for AC-1 at the TS/Python
   boundary).** Files `scripts/live/LabVivaldi.ts` (`LabDeploy`, `deploy()`) and the new
   `tests/live/LabVivaldi.test.ts`. Test first, supporting names (not criteria):
   - `deploy asks lab.py for the prepared copy with dist and the payload version` (a fake
@@ -68,7 +68,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   so it runs in parallel with T1 and T4. Done when
   `node --import tsx --test tests/live/LabVivaldi.test.ts` and `npm run typecheck` are green.
 
-- [ ] **T3. `LiveRun` step and `cli.ts` wiring (AC-2, AC-3, AC-8, AC-9).** Files
+- [x] **T3. `LiveRun` step and `cli.ts` wiring (AC-2, AC-3, AC-8, AC-9).** Files
   `scripts/live/LiveRun.ts` (`deployPayload` in `LiveRunParts`, the call in `#open` right after
   `prepareLab`), `scripts/live/cli.ts` (one `LabVivaldi`; pass `join(ROOT, 'dist')` and the
   `package.json` version), `tests/live/LiveRun.test.ts` (the harness factory gains a default
@@ -85,7 +85,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   Then the wiring; no report field is added. Runs alone, after T1 and T2. Done when
   `node --import tsx --test tests/live/LiveRun.test.ts` and `npm run typecheck` are green.
 
-- [ ] **T4. The two 075 scenarios keep their name and spec (AC-10).** Files
+- [x] **T4. The two 075 scenarios keep their name and spec (AC-10).** Files
   `tests/live/LiveChecks.test.ts`. Test first, verbatim:
   `the settings scenarios keep the name and spec of 075` (load the scenarios; `opens the VivArcDi
   Settings page` and `applies a wave layout from the settings page` both have `spec: '075'`). T4
@@ -101,7 +101,19 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   recorded as a finding for analysis. Debian is T7. If the run finds a defect, it is fixed in the
   owning task (T1 to T4, or T8 for the scenario timing) with a new commit, then the run repeats.
 
-- [ ] **T6. Docs (lead).** Files `docs/architecture.md:246-247` (the `lab.py` row gains the deploy
+  **Partial, 2026-12-04, macOS.** The boot check and every checked selector pass on the lab copy with
+  the deployed folder present, and `npm run live -- --only 075` is green in 6 s: `opens the VivArcDi
+  Settings page`, `applies a wave layout from the settings page` and `the workspace button shows only
+  its icon` all pass after the T8 wait. The full catalog does not complete on this machine: the lab
+  Vivaldi crashes (`EXC_BREAKPOINT`/`SIGTRAP`, `CrBrowserMain`) in the spec 058 scenario `the
+  separator and the minus work on the pinned group`, with and without the 083 deploy, and the harness
+  then waits on the dead CDP connection instead of failing. That is a pre-existing Vivaldi/harness
+  defect, outside this spec and tracked separately; the five-minute budget of AC-11 stays unmeasured
+  until it is fixed. Measured on the settings page: `chrome.storage.local` round-trips and
+  `chrome.runtime.id`/`sendMessage` work; `vivaldi.prefs` is undefined in the `webview.executeScript`
+  world, while the page's own world renders through the bridge, so the bridge reads it (inferred).
+
+- [x] **T6. Docs (lead).** Files `docs/architecture.md:246-247` (the `lab.py` row gains the deploy
   after the signature check; the `PayloadServer`, `PayloadInjector` row says the served payload is
   for `window.html` and the settings page loads from the deployed copy) and `CONTRIBUTING.md:86` (the
   `npm run live` row: build, deploy, then run). No version change (NFR-6). The spec's Status and the
@@ -115,7 +127,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   unchanged. When he reports AC-11 passed, the lead sets the spec's Status to `Implemented` and the
   `specs/README.md` row, in the pull request or in a follow-up one, and the work closes.
 
-- [ ] **T8. The settings page wait, shared by both 075 scenarios (FR-10, D-9; lead).** Files
+- [x] **T8. The settings page wait, shared by both 075 scenarios (FR-10, D-9; lead).** Files
   `tests/live/scenarios/settingsPage.ts` (`waitForSettingsContent(driver, tab)`: poll the tab's
   `webview.executeScript` until `document.readyState === 'complete'` and the content has rendered, a
   button inside `#settings-main` or a child of `#settings-nav`, with the existing `TAB_WAIT_MS`; throw
