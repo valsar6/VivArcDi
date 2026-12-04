@@ -8,7 +8,8 @@
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already
 taken and not reopened here: no CDP `Fetch` (Q-1 to Q-3), the deploy of `dist/` after the signature
-check (Q-1, Q-4), no new report field (Q-5), the two scenarios of 075 unchanged (FR-10).
+check (Q-1, Q-4), no new report field (Q-5), the two scenarios of 075 keep their names and
+`spec: '075'`; their bodies and the shared helper may wait for the rendered page (FR-10, D-9).
 
 ## Approach
 
@@ -41,6 +42,9 @@ launched before both steps succeed.
 | `tests/live/LabVivaldi.test.ts` | New: the adapter's command and its error |
 | `tests/live/LiveRun.test.ts` | The new part in the fake harness; AC-2, AC-3, AC-8, AC-9 |
 | `tests/live/LiveChecks.test.ts` | AC-10 |
+| `tests/live/scenarios/settingsPage.ts` | `waitForSettingsContent`: wait for the rendered page (D-9) |
+| `tests/live/scenarios/applies-a-wave-layout-from-the-settings-page.live.ts` | Waits before the Swell click; name and spec unchanged |
+| `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts` | `waitForTitle`, then the wait; name and spec unchanged |
 | `docs/architecture.md` | The `lab.py` and `PayloadServer` rows of the live table |
 | `CONTRIBUTING.md` | The `npm run live` row |
 
@@ -216,7 +220,9 @@ is gone) and `test_verifies_the_signature_of_the_copy` (it verifies), which stay
 
 Supporting tests, not named after a criterion: `tests/live/LabVivaldi.test.ts` asserts the exact
 `deploy` command and that a failed `lab.py` becomes an `Error` with its message. The existing tests
-of `tests/live/test_lab.py` and `tests/live/LiveRun.test.ts` stay green.
+of `tests/live/test_lab.py` and `tests/live/LiveRun.test.ts` stay green. The content wait of D-9 has
+no offline test: it runs inside the settings tab, and the `npm run live -- --only 075` lab run (T8)
+proves it.
 
 ## Docs (FR-12)
 
@@ -288,6 +294,19 @@ NFR-6: a `docs/` branch, `docs/083-lab-extension-origin`, from `origin/main`, wi
 - **D-7. No new report field or check result for the deploy.** Rationale: Q-5; a failed deploy is the
   existing `live run` failure with its message.
 - **D-8. No version change, `docs/` branch.** Rationale: NFR-6 and spec 006.
+- **D-9. The shared helper waits for the rendered settings page; both scenario bodies use the wait.**
+  `tests/live/scenarios/settingsPage.ts` gains
+  `waitForSettingsContent(driver: Driver, tab: PageTab): Promise<void>`. It polls the tab's
+  `webview.executeScript`, like the scenario's click does, until `document.readyState === 'complete'`
+  and the settings content has rendered: a button inside `#settings-main` (the wave cards are
+  `CardGroup` buttons) or a child of `#settings-nav`. It uses the existing `TAB_WAIT_MS` (10 s)
+  budget and throws naming what it waited for, as `waitForSettingsTab` and `waitForTitle` do.
+  `applies-a-wave-layout-from-the-settings-page.live.ts` calls it before the Swell click;
+  `opens-the-vivarcdi-settings-page.live.ts` keeps `waitForTitle` and also calls it, so both
+  scenarios share one readiness rule. Names and `spec: '075'` are unchanged (FR-10). Rationale:
+  measured on the lab, the tab URL exists at once while the cards render about 805 ms later, and
+  the early click is the only cause of the failure; no product change. No unit test exists for the
+  helper; the `npm run live -- --only 075` lab run proves it (T8).
 
 ## Not measured, covered elsewhere
 

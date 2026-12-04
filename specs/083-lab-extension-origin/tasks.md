@@ -19,7 +19,7 @@ separate worktrees. T3 starts from the feature branch after T1 and T2 are integr
 
 ```text
 T1 lab.py deploy (AC-1, AC-4..AC-7) --+
-T2 LabVivaldi.deploy (supporting) ----+--> T3 LiveRun wiring (AC-2, AC-3, AC-8, AC-9) --> T5 lab run --> T6 docs --> T7 manual checklist
+T2 LabVivaldi.deploy (supporting) ----+--> T3 LiveRun wiring (AC-2, AC-3, AC-8, AC-9) --> T5 lab run --> T8 scenario wait --> T6 docs --> T7 manual checklist
 T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
 ```
 
@@ -28,10 +28,11 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   `tests/live/LiveChecks.test.ts`. The command line between T1 and T2 is fixed by the design, so the
   two can be written independently.
 - **Alone, one after the other:** T3 after T1 and T2 (it consumes the adapter and edits
-  `LiveRun.ts`, `cli.ts` and `LiveRun.test.ts`), then T5 after T1 to T4.
-- **Lead only:** T5 (the lab run, with Tore's agreement), T6 (docs), T7 (the Italian checklist of
-  AC-11, with the spec status and the README row). T7 is last. The live run needs a machine with
-  Vivaldi and a desktop session (spec 046); ask Tore before `npm run live`.
+  `LiveRun.ts`, `cli.ts` and `LiveRun.test.ts`), then T5 after T1 to T4, then T8 after T5.
+- **Lead only:** T5 (the lab run, with Tore's agreement), T8 (the scenario readiness wait found by
+  T5), T6 (docs), T7 (the Italian checklist of AC-11, with the spec status and the README row). T7 is
+  last. The live run needs a machine with Vivaldi and a desktop session (spec 046); ask Tore before
+  `npm run live`.
 
 ## Tasks
 
@@ -87,8 +88,9 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
 - [ ] **T4. The two 075 scenarios keep their name and spec (AC-10).** Files
   `tests/live/LiveChecks.test.ts`. Test first, verbatim:
   `the settings scenarios keep the name and spec of 075` (load the scenarios; `opens the VivArcDi
-  Settings page` and `applies a wave layout from the settings page` both have `spec: '075'`). No
-  scenario file changes. Runs in parallel with T1, T2 and T3 (its file is disjoint). Done when
+  Settings page` and `applies a wave layout from the settings page` both have `spec: '075'`). T4
+  changes no scenario file; T8 later adds the shared wait, keeping both names and `spec: '075'`.
+  Runs in parallel with T1, T2 and T3 (its file is disjoint). Done when
   `node --import tsx --test tests/live/LiveChecks.test.ts` is green.
 
 - [ ] **T5. Lab run (lead, with Tore's agreement).** After T1 to T4: `npm run live` with the full
@@ -97,7 +99,7 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   AC-11, the result of every scenario, and classify each failure (product, scenario, lab). The two
   075 settings scenarios must pass, and the run measures the three APIs of Q-4; a missing API is
   recorded as a finding for analysis. Debian is T7. If the run finds a defect, it is fixed in the
-  owning task (T1 to T4) with a new commit, then the run repeats.
+  owning task (T1 to T4, or T8 for the scenario timing) with a new commit, then the run repeats.
 
 - [ ] **T6. Docs (lead).** Files `docs/architecture.md:246-247` (the `lab.py` row gains the deploy
   after the signature check; the `PayloadServer`, `PayloadInjector` row says the served payload is
@@ -112,3 +114,16 @@ T4 LiveChecks test (AC-10) ----------+ (parallel with T1, T2, T3)
   scenario passes within five minutes, and that his own Vivaldi windows, tabs and profile are
   unchanged. When he reports AC-11 passed, the lead sets the spec's Status to `Implemented` and the
   `specs/README.md` row, in the pull request or in a follow-up one, and the work closes.
+
+- [ ] **T8. The settings page wait, shared by both 075 scenarios (FR-10, D-9; lead).** Files
+  `tests/live/scenarios/settingsPage.ts` (`waitForSettingsContent(driver, tab)`: poll the tab's
+  `webview.executeScript` until `document.readyState === 'complete'` and the content has rendered, a
+  button inside `#settings-main` or a child of `#settings-nav`, with the existing `TAB_WAIT_MS`; throw
+  naming the wait),
+  `tests/live/scenarios/applies-a-wave-layout-from-the-settings-page.live.ts` (call it before the
+  Swell click) and `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts` (keep
+  `waitForTitle`, then call it). Names and `spec: '075'` unchanged (AC-10). Test first where
+  testable: no unit test covers the helper today, because the readiness runs inside the settings tab;
+  what proves it is the `npm run live -- --only 075` lab run on a lab Vivaldi. Runs alone, after T5
+  found the timing flaw and T1 to T4 deployed the page. Done when
+  `npm run live -- --only 075` is green on a lab Vivaldi with both scenarios passing.
