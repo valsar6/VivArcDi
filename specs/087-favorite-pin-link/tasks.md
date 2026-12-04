@@ -22,8 +22,8 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   `FavoriteDrop.test.ts`; T2b touches only `SavedAddresses.ts`. They share no file; integrate with
   `git cherry-pick`.
 - **T3 runs after T2a**, in the same file (`LinkedTabs.ts`).
-- **T4 is written in parallel** with T2 and T3 (only `tests/live/scenarios/`) and **run after T2a**,
-  with Tore's agreement.
+- **T4 is already written red** with the spec, in PR #384 and only under `tests/live/scenarios/`; it
+  **runs after T2a**, with Tore's agreement.
 - **T5 runs last, alone**, and is owned by the lead.
 
 - [ ] **T1. The failing tests and their fakes.** Add `PinDroppingTabs` in
@@ -66,8 +66,9 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   `tests/live/scenarios/a-dropped-tab-shows-once-in-the-favorites.live.ts`, with the scenario name
   `a dropped tab shows once in the favorites` and `spec: '087'`. Create a web-page tab, make sure the
   Favorites folder exists, drag the tab from `.tab-wrapper[data-id="tab-<id>"]` onto the bookmark grid
-  (`[data-vivarcdi-tiles]:not([data-vivarcdi-tile-source="pinned"])`) with `driver.drag`, wait for
-  the tile, then read `chrome.tabs` for the tab's `vivarcdi.favoriteId` and the DOM: the Favorites
+  (`[data-vivarcdi-tiles]:not([data-vivarcdi-tile-source="pinned"])`) with synthetic mouse events
+  that carry `buttons: 1`, wait for the tile, then read `chrome.tabs` for the tab's `vivarcdi.favoriteId`
+  and the DOM: the Favorites
   grid shows `[data-vivarcdi-tile="<favoriteId>"]` and the pinned grid
   (`[data-vivarcdi-tile-source="pinned"] [data-vivarcdi-tile]`) has no tile for the tab. Remove the
   bookmark and close the tab at the end. Written in parallel; run only after T2a is integrated and
