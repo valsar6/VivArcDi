@@ -101,7 +101,7 @@ None. The client id is the `githubClientId` option that exists.
 | Risk | Mitigation |
 |---|---|
 | `navigator.locks` is not shared across windows | T0 measures it; if it is not, this design is revised before any code |
-| GitHub answers the renewal but the answer or the write is lost: the saved refresh token is used up | The next renewal is `refused` and the user signs in again. The storage notice of 038 already tells of a failed write |
+| GitHub answers the renewal but the answer or the write is lost: the saved refresh token is used up | The next renewal is `refused` and the user signs in again. The storage notice of [041](../041-write-outcome/spec.md) already tells of a failed write |
 | A hung request holds the lock | The sender aborts after 30 s, which is `unavailable` |
 | A disconnect in another window between the last reload and the write | The gap is one synchronous step; accepted |
 | An older VivArcDi on the same profile drops the new fields at its next sign-in | It then behaves as today |
