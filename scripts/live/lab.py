@@ -1,7 +1,9 @@
-"""Prepares the lab Vivaldi of the live verification harness (spec 046).
+"""Prepares and deploys the lab Vivaldi of the live verification harness (spec 046).
 
-The lab is a copy of an installed Vivaldi, kept exactly as Vivaldi shipped it: the harness injects the
-payload at run time, so neither the copy nor the Vivaldi the user browses with is ever patched.
+The lab is a copy of an installed Vivaldi. After the copy is verified, the harness deploys the built
+payload into its vivarcdi/ folder, so the copy holds what an install would; the next run's prepare
+removes that folder before verifying the copy again. The installed Vivaldi the user browses with is
+never patched.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ if str(INSTALLER_DIR) not in sys.path:
 
 from vivarcdi.errors import VivArcDiError
 from vivarcdi.installation import VivaldiInstallation
+from vivarcdi.payload import PayloadDeployer
 from vivarcdi.platforms import Platform, PlatformFactory
 from vivarcdi.window_patch import WindowHtmlPatcher
 
@@ -72,7 +75,7 @@ def verify_signature(copy: Path) -> None:
 
 
 class LabBuilder:
-    """Copies one Vivaldi build into the lab folder and keeps the copy as Vivaldi shipped it."""
+    """Copies one Vivaldi build into the lab folder and prepares it for the harness."""
 
     def __init__(
         self,
@@ -112,6 +115,17 @@ class LabBuilder:
             "labDir": str(lab_dir),
         }
 
+    def deploy(self, lab_dir: Path, channel: str, version: str, dist: Path, payload_version: str) -> dict:
+        """Deploy the built payload into the prepared copy; only inside the lab root.
+
+        `version` is the Vivaldi version prepare reported, so build.json matches the verified copy.
+        Returns the folder of the deployed payload.
+        Raises LabError when the target is outside the lab, and InstallerError when dist was not built.
+        """
+        installation = self._lab_installation(lab_dir, channel, version)
+        PayloadDeployer(dist, payload_version).deploy(installation)
+        return {"payloadDir": str(installation.payload_dir)}
+
     def _installed(self, channel: str, version: str | None) -> VivaldiInstallation:
         found = [item for item in self._source.find_installations() if item.channel == channel]
         if not found:
@@ -147,18 +161,37 @@ def platform_at(kind: type) -> Callable[[Path], Platform]:
 
 
 def main(argv: list[str]) -> int:
-    """Command line: `prepare [--channel stable|snapshot] [--vivaldi <root>] [--version <v>] [--lab <dir>]`."""
+    """Command line: `prepare` or `deploy`; the deploy takes the copy, the built payload and its version."""
     parser = argparse.ArgumentParser(prog="lab.py")
-    parser.add_argument("command", choices=["prepare"])
+    parser.add_argument("command", choices=["prepare", "deploy"])
     parser.add_argument("--channel", choices=["stable", "snapshot"], default="stable")
     parser.add_argument("--vivaldi", type=Path, default=Path("/"), help="root folder laid out like / with a Vivaldi build")
-    parser.add_argument("--version", help="Vivaldi version of an unpacked build that dpkg does not know")
+    parser.add_argument(
+        "--version", help="Vivaldi version of the copy, for an unpacked build that dpkg does not know"
+    )
     parser.add_argument("--lab", type=Path, default=DEFAULT_LAB_ROOT)
+    parser.add_argument("--lab-dir", type=Path, help="lab folder that prepare reported")
+    parser.add_argument("--dist", type=Path, help="built payload folder of the working tree")
+    parser.add_argument("--payload-version", help="VivArcDi version written into the deployed build.json")
     args = parser.parse_args(argv)
+    if args.command == "deploy":
+        required = {
+            "--lab-dir": args.lab_dir,
+            "--version": args.version,
+            "--dist": args.dist,
+            "--payload-version": args.payload_version,
+        }
+        missing = [option for option, value in required.items() if value is None]
+        if missing:
+            parser.error(f"deploy requires {', '.join(missing)}")
     try:
         kind = type(PlatformFactory().create())
         builder = LabBuilder(kind(root=args.vivaldi), platform_at(kind), args.lab)
-        print(json.dumps(builder.prepare(args.channel, args.vivaldi, args.version)))
+        if args.command == "deploy":
+            result = builder.deploy(args.lab_dir, args.channel, args.version, args.dist, args.payload_version)
+        else:
+            result = builder.prepare(args.channel, args.vivaldi, args.version)
+        print(json.dumps(result))
     except VivArcDiError as error:
         print(str(error), file=sys.stderr)
         return 1

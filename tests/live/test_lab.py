@@ -1,3 +1,4 @@
+import json
 import shutil
 import sys
 import tempfile
@@ -8,7 +9,9 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "installer"))
 sys.path.insert(0, str(REPO / "scripts" / "live"))
 
-from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi
+from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source
+from vivarcdi.installation import VivaldiInstallation
+from vivarcdi.payload import PayloadDeployer
 from vivarcdi.platforms import DebianPlatform, MacOSPlatform
 from vivarcdi.system import CommandResult
 from vivarcdi.window_patch import WindowHtmlPatcher
@@ -16,11 +19,45 @@ from vivarcdi.window_patch import WindowHtmlPatcher
 from lab import LabBuilder, LabError, platform_at
 
 VERSION = "8.3.4191.44"
+PAYLOAD_VERSION = "0.16.0"
+
+SETTINGS_FILES = (
+    "settings/settings.html",
+    "settings/main.js",
+    "core/SettingsPage.js",
+    "styles/settings-page.css",
+    "config.json",
+    "settings/icons/swell.png",
+)
 
 
 def copy_with_links(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source, target, symlinks=True)
+
+
+def files_outside_the_payload(lab_dir: Path, payload_dir: Path) -> dict:
+    return {
+        path.relative_to(lab_dir).as_posix(): path.read_bytes()
+        for path in sorted(lab_dir.rglob("*"))
+        if path.is_file() and not path.is_relative_to(payload_dir)
+    }
+
+
+def make_settings_dist(root: Path) -> Path:
+    dist = root / "dist"
+    (dist / "settings" / "icons").mkdir(parents=True)
+    (dist / "core").mkdir()
+    (dist / "styles").mkdir()
+    (dist / "settings" / "settings.html").write_text(
+        '<link rel="stylesheet" href="../styles/settings-page.css">\n<script type="module" src="./main.js"></script>\n'
+    )
+    (dist / "settings" / "main.js").write_text("import '../core/SettingsPage.js';\n")
+    (dist / "core" / "SettingsPage.js").write_text("export class SettingsPage {}\n")
+    (dist / "styles" / "settings-page.css").write_text(":root { color: #ffffff; }\n")
+    (dist / "config.json").write_text('{"modules": {}}\n')
+    (dist / "settings" / "icons" / "swell.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    return dist
 
 
 class LabBuilderTest(unittest.TestCase):
@@ -30,6 +67,7 @@ class LabBuilderTest(unittest.TestCase):
         self.real = self.root / "real"
         self.lab = self.root / "lab"
         self.real_resources = make_macos_vivaldi(self.real, VERSION)
+        self.dist = make_payload_source(self.root)
         self.copies = []
         self.verified = []
 
@@ -54,6 +92,22 @@ class LabBuilderTest(unittest.TestCase):
             counting_copy,
             verifier or self.verified.append,
         )
+
+    def prepared(self):
+        builder = self.builder()
+        return builder, builder.prepare("stable", self.real)
+
+    def deploy(self, builder, build, dist=None):
+        return builder.deploy(
+            Path(build["labDir"]), "stable", build["vivaldiVersion"], dist or self.dist, PAYLOAD_VERSION
+        )
+
+    def installed_build_info(self):
+        installation = VivaldiInstallation(
+            channel="stable", version=VERSION, resources_dir=make_debian_vivaldi(self.root / "reference")
+        )
+        PayloadDeployer(self.dist, PAYLOAD_VERSION).deploy(installation)
+        return json.loads((installation.payload_dir / "build.json").read_text())
 
     def test_lab_copy_stays_as_vivaldi_shipped_it(self):
         self.patch_installed_vivaldi()
@@ -117,6 +171,60 @@ class LabBuilderTest(unittest.TestCase):
     def test_refuses_a_channel_that_is_not_installed(self):
         with self.assertRaises(LabError):
             self.builder().prepare("snapshot", self.real)
+
+    def test_deploys_the_built_payload_under_the_vivarcdi_folder_of_the_lab_copy(self):
+        builder, build = self.prepared()
+
+        result = self.deploy(builder, build)
+
+        deployed = Path(build["resourcesDir"]) / "vivarcdi"
+        self.assertEqual(result, {"payloadDir": str(deployed)})
+        self.assertEqual((deployed / "loader.js").read_bytes(), (self.dist / "loader.js").read_bytes())
+        self.assertEqual(
+            (deployed / "core" / "VivArcDi.js").read_bytes(), (self.dist / "core" / "VivArcDi.js").read_bytes()
+        )
+        self.assertEqual(json.loads((deployed / "build.json").read_text()), self.installed_build_info())
+
+    def test_signs_nothing_again_after_the_deploy(self):
+        builder, build = self.prepared()
+        verified_by_prepare = list(self.verified)
+
+        self.deploy(builder, build)
+
+        self.assertEqual(len(verified_by_prepare), 1)
+        self.assertEqual(self.verified, verified_by_prepare)
+
+    def test_changes_no_other_file_of_the_lab_copy(self):
+        builder, build = self.prepared()
+        lab_dir = Path(build["labDir"])
+        payload_dir = Path(build["resourcesDir"]) / "vivarcdi"
+        before = files_outside_the_payload(lab_dir, payload_dir)
+
+        self.deploy(builder, build)
+
+        self.assertTrue(payload_dir.is_dir())
+        self.assertEqual(files_outside_the_payload(lab_dir, payload_dir), before)
+        self.assertEqual((Path(build["resourcesDir"]) / "window.html").read_text(), WINDOW_HTML)
+
+    def test_deploys_only_inside_the_lab_copy(self):
+        builder = self.builder()
+        installed_window = (self.real_resources / "window.html").read_text()
+
+        with self.assertRaises(LabError):
+            builder.deploy(self.real, "stable", VERSION, self.dist, PAYLOAD_VERSION)
+
+        self.assertFalse((self.real_resources / "vivarcdi").exists())
+        self.assertEqual((self.real_resources / "window.html").read_text(), installed_window)
+
+    def test_the_settings_page_loads_from_the_deployed_files(self):
+        dist = make_settings_dist(self.root / "settings-payload")
+        builder, build = self.prepared()
+
+        builder.deploy(Path(build["labDir"]), "stable", build["vivaldiVersion"], dist, PAYLOAD_VERSION)
+
+        deployed = Path(build["resourcesDir"]) / "vivarcdi"
+        for relative in SETTINGS_FILES:
+            self.assertEqual((deployed / relative).read_bytes(), (dist / relative).read_bytes(), relative)
 
 
 if __name__ == "__main__":
