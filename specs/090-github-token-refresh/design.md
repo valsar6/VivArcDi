@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
+| Approved | 2026-12-04 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -89,8 +90,18 @@ The lock is injected as `<T>(name: string, run: () => Promise<T>) => Promise<T>`
 ## Vivaldi interface
 
 No selector and no mark. New browser APIs: `navigator.locks` in `window.html`, and one more read of
-`chrome.storage.local`. That windows of `window.html` share one lock manager is expected, because
-they have the same origin, but **not measured**: task T0 measures it before the code.
+`chrome.storage.local`. Task T0 measured on 2026-12-04, on two
+windows of a lab Vivaldi 8.3.4191.52 on macOS:
+
+| Measure | Result |
+|---|---|
+| Origin of both `window.html` | the same `chrome-extension://` origin |
+| Second window asks the lock while the first holds it (`ifAvailable`) | not available, in both directions |
+| A queued request of the second window | granted only after the release |
+| Value written under the lock, read by the other window once granted, with `chrome.storage.local.get` | fresh 50 times out of 50 |
+| Window that holds the lock is closed | the lock is free again |
+
+Not measured: Linux, and a private window, where this module does not run.
 
 ## Configuration
 
@@ -100,7 +111,7 @@ None. The client id is the `githubClientId` option that exists.
 
 | Risk | Mitigation |
 |---|---|
-| `navigator.locks` is not shared across windows | T0 measures it; if it is not, this design is revised before any code |
+| `navigator.locks` is not shared across windows on another platform or version | Measured shared on macOS (T0); AC-12 checks two windows by hand |
 | GitHub answers the renewal but the answer or the write is lost: the saved refresh token is used up | The next renewal is `refused` and the user signs in again. The storage notice of [041](../041-write-outcome/spec.md) already tells of a failed write |
 | A hung request holds the lock | The sender aborts after 30 s, which is `unavailable` |
 | A disconnect in another window between the last reload and the write | The gap is one synchronous step; accepted |

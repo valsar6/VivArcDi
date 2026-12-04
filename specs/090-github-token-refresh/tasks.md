@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
+| Approved | 2026-12-04 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -13,10 +14,10 @@ tests and `npm run typecheck`, and every existing test keeps its name.
 Order and parallel work: T0 first. T1 and T2 touch different files and may run in parallel. T3 needs
 T2, T4 needs T1 and T3, T5 needs T4.
 
-- [ ] **T0. Measure the lock.** With Tore's agreement, `npm run live -- --probe <file>` on two
-  windows of the lab copy: while one holds `navigator.locks` for a name, the other waits for it, and
-  a value saved in one is read by `chrome.storage.local.get` in the other. Done when the result is
-  written in `design.md`.
+- [x] **T0. Measure the lock.** With Tore's agreement, a temporary lab script (a `--probe` may not
+  write) on two windows of the lab copy: while one holds `navigator.locks` for a name, the other
+  waits for it, and a value saved in one is read by `chrome.storage.local.get` in the other. Done
+  when the result is written in `design.md`.
 - [ ] **T1. Reload of a key.** `reload` in `SavingStorage`, `PersistentStorage`,
   `LocalSavingStorage`, `GuardedStorage`, `NoticedStorage` and in the storage fakes of the tests.
   Tests in `tests/core/browser/PersistentStorage.test.ts`. Serves AC-5.
