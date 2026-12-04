@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04 |
+| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -64,6 +64,14 @@ of a command timeout, still runs its cleanup, and exits non-zero. A crash report
 (a Crashpad dump and, on macOS, the `.ips` diagnostic report) is kept in the run folder and named in
 the report, so it can be attached to an upstream issue. Vivaldi ships stripped binaries and its
 symbols are not available here, so the harness never symbolises a dump.
+
+On macOS the lab Vivaldi never updates itself. Vivaldi's Sparkle updater otherwise replaces the lab
+copy with the newest build when the lab starts it, so `--vivaldi-version` would select a folder and
+pin no version, and the lab could not test an older build. Every run would also write
+`SULastCheckTime` into the `com.vivaldi.Vivaldi` defaults domain that the installed Vivaldi shares.
+The harness therefore starts the lab Vivaldi with its automatic update check off, so the copy keeps
+its version and the run writes nothing into those defaults. Debian needs nothing: Sparkle is macOS
+only.
 
 `npm run live -- --probe <file>` runs a read-only probe script in `window.html` and prints its
 result, the automated twin of the probe scripts Tore pastes today.
@@ -151,6 +159,8 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-13 | WHEN the harness starts the lab Vivaldi, THE harness SHALL write its standard output and standard error to a file in the run folder and name that file in the report | auto: `harness keeps the browser output in the run folder` |
 | AC-14 | IF the lab browser exits or its CDP connection closes, THEN THE harness SHALL reject the waiting commands at once, report that the browser exited, run its cleanup and exit non-zero | auto: `harness stops at once when the lab browser exits` |
 | AC-15 | WHEN the lab browser crashes, THE harness SHALL keep the crash report it produced in the run folder | auto: `harness keeps the crash report of a crashed browser` |
+| AC-16 | WHEN the harness starts the lab Vivaldi on macOS, THE harness SHALL disable its automatic update check, so that the copy keeps its version and the run writes nothing into the shared defaults of the installed Vivaldi | auto: `harness starts the lab Vivaldi with automatic updates off` |
+| AC-17 | WHEN Tore runs npm run live on macOS, THE run SHALL leave the lab copy at its version and `SULastCheckTime` of `com.vivaldi.Vivaldi` unchanged | manual |
 
 The deploy added by [083](../083-lab-extension-origin/spec.md) writes the `vivarcdi/` folder into the
 lab copy after `prepare` has verified it; its own criteria live in 083, and AC-4 stays the criterion
@@ -171,6 +181,31 @@ of what `prepare` leaves behind.
   the harness keeps the report as evidence for an upstream issue.
 - The product fix of the crash of issue #339: the defect is not identified yet; this amendment adds
   only the diagnostics and the fail-fast that make the diagnosis possible.
+
+## Risks and notes
+
+Measured on 2026-12-04, macOS 27, Vivaldi 8.3.4191.52:
+
+- The lab copies under `~/.cache/vivarcdi/lab/stable-<version>/` updated themselves to the newest
+  build when the lab started them: the `.44`, `.45` and `.47` folders all ended up holding
+  8.3.4191.52, and Sparkle's cache folders under
+  `~/Library/Caches/com.vivaldi.Vivaldi/org.sparkle-project.Sparkle/` changed when the `.44` copy
+  flipped.
+- Every lab run wrote `SULastCheckTime` into the shared `com.vivaldi.Vivaldi` defaults domain, which
+  goes against AC-10.
+- Passing `-SUEnableAutomaticChecks NO` on the command line stops the startup check (2 of 2 runs:
+  `SULastCheckTime` unchanged). It writes nothing, because it goes through NSArgumentDomain, and
+  Chromium ignores the argument. Without it the check ran 8 s after launch, 2 of 2 runs.
+- Rejected, both measured: the profile pref `vivaldi.autoupdate.enabled=false` (the check still ran)
+  and `-SUFeedURL` pointing to a dead port (the check still ran). Editing `Info.plist` breaks the
+  `codesign --verify --deep --strict` check of the lab copy.
+
+Known limit: the existing lab copies already hold the newest build. A lab copy of an older build has
+to be recreated, as a new copy from an older install, after this amendment ships.
+
+AC-16 is `auto` because the flag is visible in the arguments handed to the spawner, as in AC-1.
+AC-17 stays `manual`, like AC-10: it needs the installed Vivaldi's defaults and a real Sparkle, which
+the fake spawner cannot show, and the harness does not read the user's defaults.
 
 ## Open questions
 
