@@ -1,14 +1,12 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { choose, withAppearancePage } from './websiteAppearance.js';
 
 const THEME_PREF = 'vivaldi.themes.current';
 
 function readTheme(driver: Driver): Promise<string> {
-  return driver.evaluate<string>(
-    (pref) => new Promise((resolve) => vivaldi.prefs.get(pref, (result) => resolve(result?.value))),
-    THEME_PREF,
-  );
+  return driver.evaluate<string>(`new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(THEME_PREF)}, (result) => resolve(result?.value)))`);
 }
 
 const scenario: Scenario = {

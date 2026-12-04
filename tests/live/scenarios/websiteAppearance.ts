@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import { closeSettingsTabs, pressSettingsShortcut, SETTINGS_PATH, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
 
 export const SCHEME_PREF = 'vivaldi.PreferredColorScheme';
@@ -23,10 +24,7 @@ async function until(read: () => Promise<boolean>, what: string): Promise<void> 
  * @returns The value of the website appearance preference.
  */
 export function readScheme(driver: Driver): Promise<number> {
-  return driver.evaluate<number>(
-    `(path) => new Promise((resolve) => vivaldi.prefs.get(path, (result) => resolve(result?.value)))`,
-    SCHEME_PREF,
-  );
+  return driver.evaluate<number>(`new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(SCHEME_PREF)}, (result) => resolve(result?.value)))`);
 }
 
 /**
@@ -45,12 +43,7 @@ export function siteIsDark(driver: Driver): Promise<boolean> {
  * @param value The preference value the card writes.
  */
 export async function choose(driver: Driver, choice: Choice, value: number): Promise<void> {
-  const cardSelectors: Record<Choice, string> = {
-    light: '#website-appearance button[data-vivarcdi-card="light"]',
-    dark: '#website-appearance button[data-vivarcdi-card="dark"]',
-    auto: '#website-appearance button[data-vivarcdi-card="auto"]',
-  };
-  const card = JSON.stringify(cardSelectors[choice]);
+  const card = quoteForJavaScriptSource(`#website-appearance button[data-vivarcdi-card="${choice}"]`);
   await until(
     () => driver.evaluateInTab<boolean>(SETTINGS_PATH, `(() => { const card = document.querySelector(${card}); if (!card || card.disabled) return false; card.click(); return true; })()`),
     `the ${choice} card`,
@@ -66,13 +59,13 @@ export async function choose(driver: Driver, choice: Choice, value: number): Pro
  */
 export async function withAppearancePage(driver: Driver, check: () => Promise<void>): Promise<void> {
   const before = await readScheme(driver);
-  const site = await driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(SITE_ADDRESS)} }).then((tab) => tab.id)`);
+  const site = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quoteForJavaScriptSource(SITE_ADDRESS)} }).then((tab) => tab.id)`);
   try {
     await pressSettingsShortcut(driver);
     await waitForSettingsContent(driver, await waitForSettingsTab(driver));
     await check();
   } finally {
-    await driver.evaluate(`vivaldi.prefs.set({ path: ${JSON.stringify(SCHEME_PREF)}, value: ${before} })`);
+    await driver.evaluate(`vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(SCHEME_PREF)}, value: ${before} })`);
     await closeSettingsTabs(driver);
     await driver.evaluate(`chrome.tabs.remove(${site}).catch(() => undefined)`);
   }
