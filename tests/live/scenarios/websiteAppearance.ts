@@ -59,7 +59,7 @@ export async function choose(driver: Driver, choice: Choice, value: number): Pro
  */
 export async function withAppearancePage(driver: Driver, check: () => Promise<void>): Promise<void> {
   const before = await readScheme(driver);
-  const site = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quoteForJavaScriptSource(SITE_ADDRESS)} }).then((tab) => tab.id)`);
+  const site = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quoteForJavaScriptSource(SITE_ADDRESS)}, active: false }).then((tab) => tab.id)`);
   try {
     await pressSettingsShortcut(driver);
     await waitForSettingsContent(driver, await waitForSettingsTab(driver));
