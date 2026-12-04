@@ -217,7 +217,7 @@ None. The Favorites folder is the `folder` option of `favorites-grid` (003).
 
 | AC | Check, verbatim | File | What it proves |
 |---|---|---|---|
-| AC-13 | `lays out the preview with the tile the drop will add` | `tests/modules/favorites/FavoritesGrid.test.ts` | Three real tiles plus a gap marked `data-vivarcdi-drop-gap="add"`, then `#update`: the strip's `--vivarcdi-favorites-columns` is `2` (`abc_`); on today's code it is `3`, the wrong `ab_c` |
+| AC-13 | `lays out the preview with the tile the drop will add` | `tests/modules/favorites/FavoritesGrid.test.ts` | Three real tiles plus a gap marked `data-vivarcdi-drop-gap="add"`, then `#update`: the Favorites grid's `--vivarcdi-favorites-columns` is `2` (`abc_`); on today's code it is `3`, the wrong `ab_c` |
 | AC-14 | `keeps the columns of the tiles when a tile is moved` | `tests/modules/favorites/FavoritesGrid.test.ts` | Three real tiles, one marked `data-vivarcdi-moving`, plus a `"move"` gap, then `#update`: the columns stay `3` (`ab_c`, the tiles' columns); green today, the count change must keep it |
 | AC-15 | `keeps the gap while the pointer stays near the last tile` | `tests/modules/favorites/GridDropZone.test.ts` | Inside `STICK_MARGIN_PX` a jitter keeps the target; past it a new tile is chosen |
 | AC-16 | `keeps the gap when the html5 drag crosses the grid` | `tests/shared/dragdrop/TabDragRelease.test.ts` | A `dragleave` with a non-null `relatedTarget` does not clear; a null one does |
