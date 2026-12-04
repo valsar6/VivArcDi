@@ -42,7 +42,7 @@ export class TileDrag {
       return;
     }
     removal.clear();
-    zone.mark(target);
+    zone.mark(target, 'move');
   }
 
   /**

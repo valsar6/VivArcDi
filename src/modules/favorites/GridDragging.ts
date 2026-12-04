@@ -32,6 +32,10 @@ export interface GridDraggingDependencies {
   writer: BookmarkWriter;
   /** Path of the Favorites folder. */
   folder: string;
+  /** Most links the Favorites folder keeps. */
+  maxTiles: number;
+  /** Called when the gap changes, so the grid lays out the preview again. */
+  redraw: () => void;
   logger: Logger;
   /** Vivaldi's preferences, for the web panel command of a tile. */
   prefs: BrowserPrefs;
@@ -66,7 +70,7 @@ export class GridDragging {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, selectors, tabs, writer, folder, logger, prefs, favorites, pinned, tileLinks }: GridDraggingDependencies) {
+  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks }: GridDraggingDependencies) {
     const wrapperSelector = selectors.get('tabWrapper');
     const stripSelector = selectors.get('tabStrip');
     const grid = (): HTMLElement | null => (favorites.active ? inWindow(favorites.element) : null);
@@ -74,8 +78,8 @@ export class GridDragging {
     const links = new LinkedTabs(tabs, logger);
     const firstTile = new FirstTileArea({ document, hostSelector: selectors.get('tabListHost') });
     this.#firstTile = firstTile;
-    const zone = new GridDropZone({ document, grid, below, empty: (): HTMLElement | null => firstTile.element });
-    const drop = new FavoriteDrop({ tabs, writer, links, folder, logger });
+    const zone = new GridDropZone({ document, grid, below, empty: (): HTMLElement | null => firstTile.element, redraw });
+    const drop = new FavoriteDrop({ tabs, writer, links, folder, maxTiles, logger });
     const pill = DragPill.of(document, selectors);
     this.#toFavorite = new TabToFavorite({ document, wrapperSelector, zone, drop, tabs, pill, logger });
     this.#zone = FavoriteDropZone.of(document);

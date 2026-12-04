@@ -5,6 +5,7 @@ import { FavoriteDropZone } from '../../../../src/shared/dragdrop/FavoriteDropZo
 import type { TodayTarget } from '../../../../src/shared/tabs/TodayList.js';
 import { TabData } from '../../../../src/core/tabs/TabData.js';
 import { FavoriteDrop } from '../../../../src/modules/favorites/FavoriteDrop.js';
+import { FAVORITES_GRID_OPTIONS } from '../../../../src/modules/favorites/FavoritesGridOptions.js';
 import type { GridTarget } from '../../../../src/modules/favorites/GridDropZone.js';
 import { GridFavoriteTargets } from '../../../../src/modules/favorites/GridFavoriteTargets.js';
 import { LinkedTabs } from '../../../../src/modules/favorites/LinkedTabs.js';
@@ -50,7 +51,7 @@ function setup(tabs: FolderTab[], createdByVivArcDi: boolean): Setup {
   zone.register(
     new GridFavoriteTargets({
       zone: { at: (): GridTarget | null => where.grid, mark: (): void => undefined, clear: (): void => undefined },
-      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs), folder: 'Favorites', logger: silentLogger }),
+      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs), folder: 'Favorites', maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger: silentLogger }),
     }),
   );
   const notes: string[] = [];

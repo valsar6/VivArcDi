@@ -32,12 +32,12 @@ function setup(): Setup {
   anchor.add(asElement(header), HEADER_ORDER);
   const area = new FirstTileArea({ document: asDocument(dom), hostSelector: '.list', anchor });
   const added: Array<[number, string | null]> = [];
-  const zone = new GridDropZone({ document: asDocument(dom), grid: (): null => null, below: (): null => null, empty: (): HTMLElement | null => area.element });
+  const zone = new GridDropZone({ document: asDocument(dom), grid: (): null => null, below: (): null => null, empty: (): HTMLElement | null => area.element, redraw: (): void => undefined });
   new TabToFavorite({
     document: asDocument(dom),
     wrapperSelector: '.wrapper',
     zone,
-    drop: { add: async (tabId, beforeId): Promise<'added'> => (added.push([tabId, beforeId]), 'added') },
+    drop: { add: async (tabId, beforeId): Promise<'added'> => (added.push([tabId, beforeId]), 'added'), willAdd: async (): Promise<boolean> => false },
     tabs: { get: async (id): Promise<chrome.tabs.Tab> => ({ id, title: 'Page' }) as chrome.tabs.Tab },
     pill: { show: (): void => undefined, move: (): void => undefined, hide: (): void => undefined },
     logger: silentLogger(),

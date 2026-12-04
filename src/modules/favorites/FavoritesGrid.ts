@@ -14,6 +14,7 @@ import { FavoriteTagger } from './FavoriteTagger.js';
 import type { UnloadedLookup } from './FavoriteTagger.js';
 import { FAVORITES_GRID_OPTIONS, type FavoritesGridOptions } from './FavoritesGridOptions.js';
 import { GridDragging } from './GridDragging.js';
+import { GridDropZone } from './GridDropZone.js';
 import { GridLayout } from './GridLayout.js';
 import { MiddleClickUnload } from './MiddleClickUnload.js';
 import { PinnedFavorites } from './PinnedFavorites.js';
@@ -24,10 +25,7 @@ import { UnloadedTabs } from '../../shared/tabs/UnloadedTabs.js';
 const NO_TABS: UnloadedLookup = { has: () => false };
 const NOTHING_PLACED: Readonly<PlacedGrid> = { grid: null, count: 0 };
 
-interface PlacedGrid {
-  grid: HTMLElement | null;
-  count: number;
-}
+interface PlacedGrid { grid: HTMLElement | null; count: number; }
 
 const TOAST_MS = 2000;
 
@@ -196,7 +194,7 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     const toast = new Toast({ document: this.#document, parent: this.#document.querySelector(this.#selectors.get('browser')) ?? this.#document.body, durationMs: TOAST_MS });
     this.#toast = toast;
     const tileLinks = TileLinkCommands.of(context, (text, kind) => toast.show(text, kind));
-    this.#dragging = new GridDragging({ document: this.#document, selectors: this.#selectors, tabs, writer, folder: this.#settings.folder, logger, prefs, favorites: this.#fromBookmarks, pinned: this.#fromPinned, tileLinks });
+    this.#dragging = new GridDragging({ document: this.#document, selectors: this.#selectors, tabs, writer, folder: this.#settings.folder, maxTiles: this.#settings.maxTiles, redraw: (): void => this.#refresh?.request(), logger, prefs, favorites: this.#fromBookmarks, pinned: this.#fromPinned, tileLinks });
     this.#dragging.start();
   }
 
@@ -216,6 +214,7 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     const others = FavoritesGrid.#placed(this.#fromPinned, strip !== null);
     const [main, below] = favorites === null ? [others, NOTHING_PLACED] : [favorites, others ?? NOTHING_PLACED];
     const top = main ?? { grid: strip, count: stripTiles };
+    this.#layout?.preview(Number(GridDropZone.addsTile(top.grid)));
     this.#layout?.follow(top.grid, top.count);
     this.#pinnedLayout?.follow(below.grid, below.count);
     return strip !== null && top.count + below.count === 0;

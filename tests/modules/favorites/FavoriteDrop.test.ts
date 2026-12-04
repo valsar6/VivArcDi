@@ -4,6 +4,7 @@ import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkN
 import { Logger } from '../../../src/core/support/Logger.js';
 import { TabData } from '../../../src/core/tabs/TabData.js';
 import { FavoriteDrop } from '../../../src/modules/favorites/FavoriteDrop.js';
+import { FAVORITES_GRID_OPTIONS } from '../../../src/modules/favorites/FavoritesGridOptions.js';
 import { LinkedTabs } from '../../../src/modules/favorites/LinkedTabs.js';
 import { PinnedFavorites } from '../../../src/modules/favorites/PinnedFavorites.js';
 import { SilentSink } from '../../loader/fakes.js';
@@ -31,7 +32,7 @@ function setup<T extends LinkingTabs = LinkingTabs>(
 ): Setup<T> {
   const chrome = new WritableChrome(tree);
   const linking = new Tabs(tabs);
-  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, logger), folder: FOLDER, logger });
+  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, logger), folder: FOLDER, maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger });
   return { chrome, tabs: linking, drop };
 }
 
@@ -106,6 +107,25 @@ test('ignores a page that is not a web page or already a favorite when adding by
   assert.equal(await drop.addPage({ title: 'Settings', url: 'vivaldi://settings' }, null), 'ignored');
   assert.equal(await drop.addPage({ title: 'First', url: 'https://first.example/' }, null), 'ignored');
   assert.deepEqual(titlesIn(chrome, '30'), ['First', 'Second']);
+});
+
+test('tells whether a drop of a tab would add a tile', async () => {
+  const { tabs, drop } = setup([
+    { id: 1, url: PAGE, title: 'A page' },
+    { id: 2, url: 'https://first.example/', title: 'First' },
+    { id: 3, url: 'vivaldi://settings' },
+    { id: 4, url: PAGE, vivExtData: JSON.stringify({ vivarcdi: { favoriteId: '31' } }) },
+  ]);
+  assert.equal(await drop.willAdd(await tabs.get(1)), true);
+  assert.equal(await drop.willAdd(await tabs.get(2)), false);
+  assert.equal(await drop.willAdd(await tabs.get(3)), false);
+  assert.equal(await drop.willAdd(await tabs.get(4)), false);
+});
+
+test('tells that a drop would add no tile when the folder is full', async () => {
+  const full = Array.from({ length: FAVORITES_GRID_OPTIONS.defaults.maxTiles }, (_, index) => link(`t${index}`, `Tile ${index}`, `https://tile${index}.example/`));
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], LinkingTabs, silentLogger, bookmarkTree([folder('30', FOLDER, full)]));
+  assert.equal(await drop.willAdd(await tabs.get(1)), false);
 });
 
 test('keeps the link to the favorite after the tab is pinned', async () => {

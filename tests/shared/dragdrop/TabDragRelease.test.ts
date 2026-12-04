@@ -49,6 +49,15 @@ test('releases a tab dropped with html5 once for each press', () => {
   assert.deepEqual(log.filter((entry) => entry.startsWith('release')), ['release 3 here', 'release 4 here']);
 });
 
+test('keeps the gap when the html5 drag crosses the grid', () => {
+  const { dom, log } = setup();
+  html5(dom, 'dragover', 50);
+  dom.emit('dragleave', { relatedTarget: {} });
+  assert.deepEqual(log, ['mark here']);
+  dom.emit('dragleave', { relatedTarget: null });
+  assert.deepEqual(log, ['mark here', 'clear']);
+});
+
 test('does not release a drop outside every target', () => {
   const { dom, log } = setup();
   press(dom, 3);
