@@ -46,13 +46,15 @@ A control with three exclusive choices, in this order:
 |---|---|---|
 | Light | their light version | the light icon |
 | Dark | their dark version | the night wave |
-| Auto | the version matching the current system appearance, following its changes | half of each |
+| Auto | Vivaldi's own Auto: the version matching the system appearance | half of each |
 
 The current choice is marked. Choosing applies it with no restart. Themes, colors of the browser and
 of VivArcDi, and the application icon stay as they are. A website with no dark version looks the same:
 VivArcDi never repaints a page.
 
-VivArcDi uses Vivaldi's own website appearance preference. Until the user chooses, it writes nothing.
+VivArcDi uses Vivaldi's own website appearance preference, so the control and Vivaldi's own setting
+always show the same choice. Until the user chooses, it writes nothing. If the user has turned on
+Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme, as Vivaldi decides.
 
 ## Requirements
 
@@ -62,8 +64,7 @@ VivArcDi uses Vivaldi's own website appearance preference. Until the user choose
 - **FR-2.** The two cards of the Icon section show the two images above.
 - **FR-3.** The page offers Light, Dark and Auto, and marks the one in effect.
 - **FR-4.** A choice changes only the color scheme websites are asked for.
-- **FR-5.** Auto follows the system appearance, not the theme in use, and updates when the system
-  changes.
+- **FR-5.** Auto writes Vivaldi's own Auto value; VivArcDi does not watch the system itself.
 - **FR-6.** In a private window, or when the preference cannot be read or written, the control is
   disabled and says why.
 - **FR-7.** The favicon and the icon cards do not depend on the choice.
@@ -93,16 +94,35 @@ VivArcDi uses Vivaldi's own website appearance preference. Until the user choose
 - Per-site choices.
 - Changing a theme of Vivaldi or VivArcDi, or the application icon ([079](../079-app-icon/spec.md)).
 
+## Measured
+
+On 2026-12-04, lab Vivaldi (folder `8.3.4191.45`, an 8.3.4191.47 app), macOS in light appearance,
+temporary scenario on a throwaway profile:
+
+| `vivaldi.PreferredColorScheme` | Theme | Web tab prefers dark | `window.html` prefers dark |
+|---|---|---|---|
+| 0 (initial) | Vivaldi1 | no | no |
+| 1 | Vivaldi1 | no | no |
+| 2 | Vivaldi1 | yes | yes |
+| 0 | Vivaldi1 | no | no |
+| 0 | Vivaldi2 (dark) | no | not different |
+
+- The window reads and writes the preference; a change applies with no restart.
+- The theme stays the same when the preference changes.
+- Vivaldi's bundle (8.3.4191.52) names the values `auto: 0, light: 1, dark: 2`; its Auto reads the
+  system appearance unless `VivaldiFollowTheme` is on.
+- Not measured: Auto with the system in dark appearance, the 8.3.4191.52 app, Debian.
+
 ## Open questions
 
-- [ ] **Q-1. Meaning of "pages".** Proposed: the websites open in the browser.
-- [ ] **Q-2. Where the control lives.** Proposed: a new section "Website appearance", after Themes.
-- [ ] **Q-3. The preference.** Vivaldi 8.3.4191.52 defines `vivaldi.PreferredColorScheme` (integer),
-  and `vivaldi.theme.is_dark` is described as serving "the website color scheme Auto", so Vivaldi's
-  Auto seems to follow the theme. Not measured: the values, whether the window can write the
-  preference, whether a system-following value exists. Proposed: probe on the lab before design; if
-  none exists, VivArcDi follows the system itself and writes Light or Dark.
-- [ ] **Q-4. Favicon.** Proposed: always the light icon.
+- [x] **Q-1.** "Pages" are the websites open in the browser (Tore, 2026-12-04).
+- [x] **Q-2.** A new section "Website appearance", after Themes (Tore, 2026-12-04).
+- [x] **Q-3.** Use `vivaldi.PreferredColorScheme`; Auto is its value 0 (probe above).
+- [x] **Q-4.** The favicon is always the light icon (Tore, 2026-12-04).
+- [ ] **Q-5. VivArcDi's own surfaces.** The preference also changes `prefers-color-scheme` of
+  `window.html`, and the Little Arc popup and the command bar style their dark colors from it
+  (`src/styles/little-arc.scss`). Choosing Dark would darken them, against "no theme changes".
+  Proposed: they take light or dark from the theme in use, as part of this spec.
 
 ## References
 
