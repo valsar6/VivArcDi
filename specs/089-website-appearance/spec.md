@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
 | Decision | Tore, 2026-12-04: mockup "B, night wave"; a Light / Dark / Auto choice for websites |
-| Approved | – |
+| Approved | Tore, 2026-12-04 (in chat), with Q-5 |
+| Amends | [005](../005-little-arc/spec.md) FR-17, FR-30, AC-23 (what "dark mode" means); [075](../075-settings-page/spec.md) FR-13 (allow-list) |
 | Related | [075 VivArcDi Settings](../075-settings-page/spec.md); [079 Application icon](../079-app-icon/spec.md); [051 More themes](../051-more-themes/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -56,6 +57,15 @@ VivArcDi uses Vivaldi's own website appearance preference, so the control and Vi
 always show the same choice. Until the user chooses, it writes nothing. If the user has turned on
 Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme, as Vivaldi decides.
 
+### VivArcDi's own surfaces
+
+The Little Arc bar and frame and the command bar use their dark colors when the theme in use is dark,
+and their light colors when it is light. Neither the system appearance nor the choice above changes
+them. This differs from before: with a light theme and a dark system they were dark, now they are light.
+
+The settings page reads and writes the preference through the message bridge of 075, which adds this
+one key to its allow-list.
+
 ## Requirements
 
 ### Functional
@@ -68,6 +78,7 @@ Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme, as 
 - **FR-6.** In a private window, or when the preference cannot be read or written, the control is
   disabled and says why.
 - **FR-7.** The favicon and the icon cards do not depend on the choice.
+- **FR-8.** The Little Arc bar and frame and the command bar take light or dark from the theme in use.
 
 ### Non-functional
 
@@ -87,6 +98,8 @@ Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme, as 
 | AC-6 | WHEN the choice changes, THE theme in use SHALL stay the same | live: `the website appearance leaves the theme alone` |
 | AC-7 | IF the window is private or the preference is unavailable, THEN THE control SHALL be disabled with its reason | auto: `disables the website appearance when preferences cannot be set` |
 | AC-8 | WHEN Tore opens the page on macOS and Debian, THE favicon, the cards and the control SHALL look as in the mockup | manual |
+| AC-9 | THE Little Arc and command bar styles SHALL take their dark colors from a dark theme and from nothing else | auto: `takes the dark colors of Little Arc and the command bar from the theme` |
+| AC-10 | WHEN Tore chooses Dark with a light theme, THE Little Arc bar and the command bar SHALL stay light, and with a dark theme they SHALL be dark | manual |
 
 ## Out of scope
 
@@ -105,7 +118,7 @@ temporary scenario on a throwaway profile:
 | 1 | Vivaldi1 | no | no |
 | 2 | Vivaldi1 | yes | yes |
 | 0 | Vivaldi1 | no | no |
-| 0 | Vivaldi2 (dark) | no | not different |
+| 0 | Vivaldi2 (dark) | no | no |
 
 - The window reads and writes the preference; a change applies with no restart.
 - The theme stays the same when the preference changes.
@@ -119,10 +132,9 @@ temporary scenario on a throwaway profile:
 - [x] **Q-2.** A new section "Website appearance", after Themes (Tore, 2026-12-04).
 - [x] **Q-3.** Use `vivaldi.PreferredColorScheme`; Auto is its value 0 (probe above).
 - [x] **Q-4.** The favicon is always the light icon (Tore, 2026-12-04).
-- [ ] **Q-5. VivArcDi's own surfaces.** The preference also changes `prefers-color-scheme` of
-  `window.html`, and the Little Arc popup and the command bar style their dark colors from it
-  (`src/styles/little-arc.scss`). Choosing Dark would darken them, against "no theme changes".
-  Proposed: they take light or dark from the theme in use, as part of this spec.
+- [x] **Q-5. VivArcDi's own surfaces.** The preference also changes `prefers-color-scheme` of
+  `window.html`, from which the Little Arc popup and the command bar took their dark colors. They take
+  light or dark from the theme in use, as part of this spec (Tore, 2026-12-04).
 
 ## References
 

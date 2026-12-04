@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
 | Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
+| Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): the allow-list of FR-13 also holds `vivaldi.PreferredColorScheme` |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
