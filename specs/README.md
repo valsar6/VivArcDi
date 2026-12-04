@@ -96,6 +96,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Approved |
 | [087 A dropped tab keeps its Favorite link](087-favorite-pin-link/spec.md) | 1 | Implemented |
 | [088 Workspace menu recovery](088-workspace-menu-recovery/spec.md) | 3 | Implemented |
+| [089 Website appearance and night wave artwork](089-website-appearance/spec.md) | 3 | Approved |
 
 ## Layout
 
