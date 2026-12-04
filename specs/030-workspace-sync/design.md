@@ -145,7 +145,10 @@ Approved with the spec revision. It replaces step 6 (missing workspaces).
    user's typing is never interrupted; pending ones wait for the next quiet moment. Selectors go into
    the selector catalog (`workspaceButton`, `workspacePopup`, `workspaceCreate`, `workspaceTitle`,
    `workspaceSave`). On any failed step the popup is closed, the remaining names are shown with the
-   approved message (AC-20), and creation is not retried until the next start.
+   approved message (AC-20), and creation is not retried until the next start. **Superseded by
+   [088](../088-workspace-menu-recovery/spec.md) FR-1 to FR-5:** the popup is closed and verified, a
+   failed creation is retried at a later quiet moment with a capped backoff, and the names are
+   announced only when the attempts are exhausted.
 5. **Icon (Q-10).** Not set in this version; the stored icon is kept for the later step.
 
 | Class or file | Responsibility | Pattern |
