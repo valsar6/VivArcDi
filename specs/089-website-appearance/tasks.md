@@ -16,7 +16,7 @@ Branch `features/website-appearance`, with a minor version bump in `package.json
   Done when that test is green and the files typecheck and lint.
 - [x] **T1. Artwork and favicon.** Copy `art/` over `src/settings/icons/`, add the favicon link.
   Satisfies AC-1, AC-2. Done when both tests pass.
-- [ ] **T2. Website appearance section.** The constants, the section, its registration after Themes,
+- [x] **T2. Website appearance section.** The constants, the section, its registration after Themes,
   the allow-list entry and the card styles. Satisfies AC-3, AC-4, AC-6, AC-7. Done when the two tests
   pass and, with Tore's agreement for the lab, `npm run live -- --only 089` is green.
 - [x] **T3. Dark colors from the theme.** `.theme-dark` instead of the two media queries. Satisfies
