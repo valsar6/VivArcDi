@@ -131,3 +131,9 @@ T15 CrashReports (AC-15)            ------+
   carries no exit code; AC-14 does not ask for one). AC-15 fails: no `crashes/` folder; the one
   `.ips` (attempt 1) was written about 1 s after the harness exited, attempts 2 and 3 got none, and no
   `.dmp` was found at collection time. Fixed by T19, then this run repeats.
+
+  **Second run, 2026-12-04, macOS, commit d626905f, 3 attempts 95 s apart.** The harness exited by
+  itself in 10, 17 and 29 s with code 1 and `The browser exited: the connection closed`; `vivaldi.log`
+  present and named. `crashes/` held one `.ips` each time, but it was a report of pid 58219 from
+  15:22, whose time macOS moved to the end of each run; no report with the lab pid and no `.dmp`
+  appeared. Corrected by matching a `.ips` on its `pid` (design.md), then this run repeats.

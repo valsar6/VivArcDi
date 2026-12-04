@@ -188,6 +188,13 @@ interval, the limit and the clock are injected, so tests use a fake clock and a 
 appears late. Back-to-back crashes may get no `.ips` at all (two of three attempts in T18; macOS
 inferred to skip repeated reports), which is why the wait also covers the `.dmp`.
 
+**Matching a macOS report by its pid (T18 correction, 2026-12-04).** The second lab run measured that
+macOS can rewrite an older report of the same app instead of writing a new one: the `.ips` of a crash
+five hours earlier (pid 58219) had its modification time moved to the end of each run and was
+copied as if it were the run's own. A file's time therefore does not identify the run. A `.ips` is
+kept only when the `pid` in its JSON body is the lab Vivaldi's pid, which `VivaldiProcess.pid`
+gives; with no known pid no `.ips` is kept. The Crashpad dumps keep the time-window rule.
+
 Finding nothing is not an error: AC-15 only says what the harness keeps "when it crashes", so an
 empty list is a normal result of `collect`, written as "none found" in `report.md`, never thrown as
 an exception that would turn a passing run, or a crash whose dump Crashpad has not flushed yet, into
@@ -250,5 +257,5 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 | A probe bypasses `ProbeGuard` with an indirect call | The guard catches mistakes, not intent; probes are ours and still run only in the lab profile |
 | A scenario leaves Vivaldi in a state the next one does not expect | Scenarios do not share state assumptions: each starts with `driver.reset()`, which closes all tabs but one and returns to the first workspace |
 | A lab crash may leave no `.dmp` in the profile's `Crashpad/`, and the Debian layout is inferred | T18 (tasks.md) runs `npm run live` on Tore's Mac against the known crash of issue #339 and corrects the path if it differs |
-| A crash report of an unrelated process on the same machine falls inside the run's time window on macOS | The `.ips` file name must also start with the lab executable's process name, not just the time window |
+| A crash report of an unrelated process on the same machine falls inside the run's time window on macOS, or macOS rewrites an older report during the run | The `.ips` file name must start with the lab executable's process name and the `pid` in its body must be the lab Vivaldi's pid |
 | The socket `close` event of a graceful shutdown races the harness's own `close()` call | `close()` sets a flag before closing the socket, so the trailing event is recognized as self-inflicted and never calls `die()` |
