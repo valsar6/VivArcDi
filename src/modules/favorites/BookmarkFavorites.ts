@@ -65,7 +65,7 @@ export class BookmarkFavorites implements TileSource {
   constructor(dependencies: BookmarkFavoritesDependencies) {
     const { document, selectors, tabs, bookmarks, logger, folder } = dependencies;
     this.#deps = dependencies;
-    this.#links = new LinkedTabs(tabs);
+    this.#links = new LinkedTabs(tabs, logger);
     const opener = new FavoriteOpener(tabs, this.#links, new TabUnloader(tabs), logger);
     this.#view = new FavoritesView(
       document,

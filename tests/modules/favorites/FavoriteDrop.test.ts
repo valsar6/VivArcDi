@@ -31,7 +31,7 @@ function setup<T extends LinkingTabs = LinkingTabs>(
 ): Setup<T> {
   const chrome = new WritableChrome(tree);
   const linking = new Tabs(tabs);
-  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking), folder: FOLDER, logger });
+  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, logger), folder: FOLDER, logger });
   return { chrome, tabs: linking, drop };
 }
 

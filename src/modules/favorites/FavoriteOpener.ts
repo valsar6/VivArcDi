@@ -9,7 +9,7 @@ export type OpenerTabs = Pick<BrowserTabs, 'activate' | 'create' | 'update'>;
 
 export class FavoriteOpener {
   #tabs: OpenerTabs;
-  #links: Pick<LinkedTabs, 'snapshot' | 'link'>;
+  #links: Pick<LinkedTabs, 'snapshot' | 'link' | 'verify'>;
   #unloader: Pick<TabUnloader, 'unload'>;
   #logger: Logger;
 
@@ -23,7 +23,7 @@ export class FavoriteOpener {
    * @param unloader Unloads a tab and hands focus to the last used one.
    * @param logger Reports failures.
    */
-  constructor(tabs: OpenerTabs, links: Pick<LinkedTabs, 'snapshot' | 'link'>, unloader: Pick<TabUnloader, 'unload'>, logger: Logger) {
+  constructor(tabs: OpenerTabs, links: Pick<LinkedTabs, 'snapshot' | 'link' | 'verify'>, unloader: Pick<TabUnloader, 'unload'>, logger: Logger) {
     this.#tabs = tabs;
     this.#links = links;
     this.#unloader = unloader;
@@ -69,6 +69,7 @@ export class FavoriteOpener {
     const created = await this.#tabs.create({ url: favorite.url, pinned: true, active: true });
     if (created.id !== undefined) {
       await this.#links.link(created.id, favorite, workspaceId);
+      await this.#links.verify(created.id, favorite);
     }
   }
 
