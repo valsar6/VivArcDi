@@ -124,7 +124,7 @@ test('tells whether a drop of a tab would add a tile', async () => {
 
 test('tells that a drop would add no tile when the folder is full', async () => {
   const full = Array.from({ length: FAVORITES_GRID_OPTIONS.defaults.maxTiles }, (_, index) => link(`t${index}`, `Tile ${index}`, `https://tile${index}.example/`));
-  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], bookmarkTree([folder('30', FOLDER, full)]));
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], LinkingTabs, silentLogger, bookmarkTree([folder('30', FOLDER, full)]));
   assert.equal(await drop.willAdd(await tabs.get(1)), false);
 });
 
