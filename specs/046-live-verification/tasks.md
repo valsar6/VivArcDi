@@ -60,7 +60,7 @@ T14 CdpConnection (die, close)      ------+--> T16 LiveRun/Report/cli wiring (AC
 T15 CrashReports (AC-15)            ------+
 ```
 
-- [ ] **T13. `VivaldiProcess` keeps the browser's output and its exit.** Files
+- [x] **T13. `VivaldiProcess` keeps the browser's output and its exit.** Files
   `scripts/live/VivaldiProcess.ts` (`spawnVivaldi(logPath: string): Spawner` opening `logPath` once
   for append and passing its descriptor as `stdout` and `stderr`; `pid`; `onExit(listener)` wired
   once in `start()` to the child's `exit` event, firing only when a `#stopping` flag set at the top
@@ -69,7 +69,7 @@ T15 CrashReports (AC-15)            ------+
   tests under free names, for example `redirects the child's stdout and stderr to the log file`,
   `onExit tells the listener only when stop() did not cause the exit`. Runs in parallel with T14 and
   T15. Done when `tests/live/VivaldiProcess.test.ts` is green.
-- [ ] **T14. `CdpConnection.die` and the unsolicited `close`.** Files
+- [x] **T14. `CdpConnection.die` and the unsolicited `close`.** Files
   `scripts/live/cdp/CdpConnection.ts` (`CdpSocket` gains the `close` event; `die(reason)` rejects
   every pending command and remembers the error so a later `send()` rejects with it at once; the
   connection's own `close()` sets a flag first, so the trailing `close` event is recognized as
@@ -77,7 +77,7 @@ T15 CrashReports (AC-15)            ------+
   `emitClose()`). Supporting tests under free names, for example `die rejects every pending command
   at once`, `an unsolicited close calls die, a requested close does not`. Runs in parallel with T13
   and T15. Done when `tests/live/CdpConnection.test.ts` is green.
-- [ ] **T15. `CrashReports` (AC-15, FR-13, NFR-6).** New files `scripts/live/CrashReports.ts`
+- [x] **T15. `CrashReports` (AC-15, FR-13, NFR-6).** New files `scripts/live/CrashReports.ts`
   (`collect(options)`: the Crashpad `pending`/`completed` `*.dmp` of the profile, under `Crashpad/` on
   macOS and `Crash Reports/` on Debian,
   plus, only on `darwin`, `*.ips` files of `~/Library/Logs/DiagnosticReports` and
@@ -89,7 +89,7 @@ T15 CrashReports (AC-15)            ------+
   Supporting tests: `skips the macOS diagnostic reports on Debian`, `returns an empty list and does
   not throw when nothing matches`. Runs in parallel with T13 and T14. Done when
   `tests/live/CrashReports.test.ts` is green.
-- [ ] **T16. Wire diagnostics into `LiveRun`, `Report` and `cli.ts` (AC-13, AC-14).** Files
+- [x] **T16. Wire diagnostics into `LiveRun`, `Report` and `cli.ts` (AC-13, AC-14).** Files
   `scripts/live/LiveRun.ts` (`LiveRunParts.browserLog: string` read into `RunFacts` at
   construction; right after `attach`, `vivaldi.onExit((code, signal) => cdp.die(explainExit(code,
   signal)))`; a `Cleanup` step added after `profile.remove()` and before `vivaldi.stop()` that calls
@@ -105,7 +105,7 @@ T15 CrashReports (AC-15)            ------+
   exited" and not "got no answer", and `vivaldi stopped`, `profile removed`, `payload closed` still
   fire). Runs alone, after T13 to T15. Done when `tests/live/LiveRun.test.ts` and `npm run typecheck`
   are green.
-- [ ] **T17. Docs (lead).** `docs/architecture.md:249` (the `VivaldiProcess` row names the log file
+- [x] **T17. Docs (lead).** `docs/architecture.md:249` (the `VivaldiProcess` row names the log file
   and `onExit`) and a new row for `CrashReports`; the `Report` row names `vivaldi.log` and
   `crashes/`. No version change (`docs/` branch, spec 006). Done when the rows are updated and
   `make check` is green.
