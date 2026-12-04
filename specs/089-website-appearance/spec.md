@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Decision | Tore, 2026-12-04: mockup "B, night wave"; a Light / Dark / Auto choice for websites |
 | Approved | Tore, 2026-12-04 (in chat), with Q-5 |
+| Implemented | 2026-12-04 |
 | Amends | [005](../005-little-arc/spec.md) FR-17, FR-30, AC-23 (what "dark mode" means); [075](../075-settings-page/spec.md) FR-13 (allow-list) |
 | Related | [075 VivArcDi Settings](../075-settings-page/spec.md); [079 Application icon](../079-app-icon/spec.md); [051 More themes](../051-more-themes/spec.md) |
 

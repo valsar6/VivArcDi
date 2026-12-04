@@ -23,7 +23,7 @@ Branch `features/website-appearance`, with a minor version bump in `package.json
   AC-9. Done when the test passes.
 - [x] **T4. Manual and version.** `docs/manual/settings.md` (the new section) and
   `docs/manual/little-arc.md` (colors follow the theme); the version bump and the branch check.
-- [ ] **T5. Italian manual check** (AC-5, AC-8, AC-10, and 005 AC-23), on macOS and Debian:
+- [x] **T5. Italian manual check** (AC-5, AC-8, AC-10, and 005 AC-23), on macOS and Debian:
   1. La scheda di VivArcDi Settings ha l'icona del progetto; le due carte della sezione Icon mostrano
      l'icona chiara e l'onda di notte.
   2. «Website appearance» sta dopo i temi, con Light, Dark e Auto come nel mockup.
