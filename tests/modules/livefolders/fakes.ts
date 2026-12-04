@@ -4,7 +4,7 @@ import type { LogSink } from '../../../src/core/support/Logger.js';
 import { CODE_URL, TOKEN_URL } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import type { DeviceFetch } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
-import type { ConnectionDependencies } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { Access, ConnectionDependencies } from '../../../src/modules/livefolders/GithubConnection.js';
 import { GithubTokenRenewal } from '../../../src/modules/livefolders/GithubTokenRenewal.js';
 import { lockFor } from '../../../src/modules/livefolders/RenewalLock.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
@@ -313,13 +313,21 @@ export class ManualTimers {
   }
 }
 
-/** A connection that holds a token and forgets it only when asked for that very token. */
+/** A connection without a refresh token: it holds a token and forgets it only when asked for that very token. */
 export class FakeConnection {
   public token: string | null;
   public forgets = 0;
 
   constructor(token: string | null) {
     this.token = token;
+  }
+
+  public access(): Promise<Access> {
+    return Promise.resolve(this.token === null ? { answer: 'none' } : { answer: 'token', token: this.token });
+  }
+
+  public afterRefusal(token: string): Promise<Access> {
+    return this.forgetIf(token) ? Promise.resolve({ answer: 'refused' }) : this.access();
   }
 
   public forgetIf(token: string): boolean {
