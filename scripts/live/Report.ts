@@ -15,6 +15,8 @@ export interface RunFacts {
   vivaldiVersion: string;
   payloadVersion: string;
   catalogVersion: string | null;
+  browserLog: string;
+  crashReports: string[];
 }
 
 const MARKS: Record<Outcome, string> = { pass: 'pass', fail: '**FAIL**', 'not checked': 'not checked' };
@@ -45,6 +47,13 @@ export class Report {
    */
   public setConsole(lines: ConsoleLine[]): void {
     this.#console = lines;
+  }
+
+  /**
+   * @returns The output folder.
+   */
+  public get directory(): string {
+    return this.#dir;
   }
 
   /**
@@ -116,6 +125,8 @@ export class Report {
       '',
       `Vivaldi ${facts.vivaldiVersion}, VivArcDi ${facts.payloadVersion}, selectors ${facts.catalogVersion ?? 'none'}.`,
       '',
+      `Browser output: ${facts.browserLog}`,
+      '',
       '| Check | Result | Detail |',
       '|---|---|---|',
       ...rows,
@@ -124,6 +135,11 @@ export class Report {
       '',
       ...this.#console.map((line) => `- ${line.level}: ${line.text}`),
       '',
+      ...this.#crashSection(facts.crashReports),
     ].join('\n');
+  }
+
+  #crashSection(files: string[]): string[] {
+    return files.length === 0 ? [] : ['## Crash reports', '', ...files.map((file) => `- ${file}`), ''];
   }
 }

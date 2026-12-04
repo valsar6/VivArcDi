@@ -75,6 +75,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     ],
     report: new Report(join(ROOT, 'build', 'live')),
     payloadVersion: version,
+    browserLog: VIVALDI_LOG,
   };
 }
 

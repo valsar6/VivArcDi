@@ -10,6 +10,7 @@ import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
 import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
+import type { ExitListener } from '../../scripts/live/VivaldiProcess.js';
 import type { Check } from '../../scripts/live/Session.js';
 import { consoleEvent, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
@@ -25,11 +26,13 @@ interface Harness {
   dir: string;
   events: string[];
   socket: FakeSocket;
+  exit: ExitListener;
 }
 
 function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harness {
   const dir = tempDir();
   const events: string[] = [];
+  const exitListeners: ExitListener[] = [];
   const { cdp, socket } = fakeCdp((method) => {
     if (method === 'Runtime.enable') {
       queueMicrotask(() => socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
@@ -44,15 +47,20 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
     deployPayload: async () => undefined,
     servePayload: async () => ({ url: PAYLOAD_URL, close: async () => void events.push('payload closed') }),
     createProfile: async () => ({ path: '/tmp/profile', remove: async () => void events.push('profile removed') }),
-    launch: async () => ({ endpoint: 'http://127.0.0.1:1', stop: async () => void events.push('vivaldi stopped') }),
+    launch: async () => ({
+      endpoint: 'http://127.0.0.1:1',
+      onExit: (listener) => void exitListeners.push(listener),
+      stop: async () => void events.push('vivaldi stopped'),
+    }),
     attach: async () => cdp,
     catalog: async () => ({ version: '8.1', selectors: { browser: '#browser' } }),
     checks: () => checks,
     report: new Report(dir),
+    browserLog: join(dir, 'vivaldi.log'),
     payloadVersion: '0.59.0',
     ...overrides,
   };
-  return { run: new LiveRun(parts, new Cleanup()), dir, events, socket };
+  return { run: new LiveRun(parts, new Cleanup()), dir, events, socket, exit: (code, signal) => exitListeners.forEach((l) => l(code, signal)) };
 }
 
 const check = (results: CheckResult[]): Check => ({ run: async () => results });
@@ -228,4 +236,47 @@ test('keeps the window payload on the http server', async () => {
   assert.equal(source, PayloadInjector.bootstrap(PAYLOAD_URL));
   assert.ok(!source.includes('vivarcdi/'), source);
   assert.ok(!source.includes('/lab'), source);
+});
+
+test('harness keeps the browser output in the run folder', async () => {
+  const dir = tempDir();
+  const log = join(dir, 'vivaldi.log');
+  const { run } = harness([], {
+    report: new Report(dir),
+    browserLog: log,
+    prepareLab: async () => {
+      throw new Error('the copy is broken');
+    },
+  });
+
+  assert.equal(await run.run(), 1);
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { browserLog: string };
+  assert.equal(report.browserLog, log);
+  assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /vivaldi\.log/);
+});
+
+test('harness stops at once when the lab browser exits', async () => {
+  const holder: { made?: Harness } = {};
+  const waiting: Check = {
+    run: async (session) => {
+      const made = holder.made as Harness;
+      made.socket.send = (): void => undefined;
+      setTimeout(() => made.exit(null, 'SIGSEGV'), 5);
+      await session.driver.evaluate('1');
+      return [];
+    },
+  };
+  const made = harness([waiting]);
+  holder.made = made;
+  const started = Date.now();
+
+  const code = await made.run.run();
+
+  assert.equal(code, 1);
+  assert.ok(Date.now() - started < 5000);
+  const summary = readFileSync(join(made.dir, 'report.md'), 'utf8');
+  assert.match(summary, /the lab browser exited \(code null, signal SIGSEGV\)/);
+  assert.ok(!summary.includes('got no answer'));
+  assert.deepEqual(made.events, ['vivaldi stopped', 'profile removed', 'payload closed']);
 });
