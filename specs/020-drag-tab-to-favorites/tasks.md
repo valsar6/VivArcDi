@@ -60,11 +60,12 @@ must not change.
   `keeps the gap when the html5 drag crosses the grid`, and prove the folders' mark now stays across
   elements. Independent of T14 and T15 (other files), so it runs in its own worktree from the same base.
   AC-16.
-- [ ] **T17.** The live scenario `the Favorites preview matches the drop`. Written after T14 and T15,
-  run alone on a machine with Vivaldi with Tore's agreement. AC-17.
+- [ ] **T17.** The live scenario `the Favorites preview matches the drop`, written red with this
+  revision in PR #382 so the live-check catalog test stays green; run alone on a machine with
+  Vivaldi with Tore's agreement. AC-17.
 
 Parallelism: T13 then T14 are sequential (test, then change). T15 follows T14, since it edits
 `GridDropZone` and its test. T16 runs in parallel with T14 and T15 in its own worktree from the same
 base commit, cherry-picked into the feature branch; it touches `TabDragRelease` and the folders only.
-T17 comes last and alone. No new `manual` criterion, so this revision adds no checklist; the docs and
+T17 runs last and alone. No new `manual` criterion, so this revision adds no checklist; the docs and
 the version bump are the lead's.
