@@ -10,6 +10,43 @@ export interface PageTab {
   url: string;
 }
 
+interface SettingsContent {
+  readyState: string;
+  navChildren: number;
+  mainButtons: number;
+}
+
+const NO_CONTENT: SettingsContent = { readyState: '', navChildren: 0, mainButtons: 0 };
+const CONTENT_CODE = `(() => ({
+  readyState: document.readyState,
+  navChildren: document.getElementById('settings-nav')?.childElementCount ?? 0,
+  mainButtons: document.querySelectorAll('#settings-main button').length,
+}))()`;
+
+function contentExpression(webview: string): string {
+  return `new Promise((resolve, reject) => {
+    const view = document.querySelector(${JSON.stringify(webview)});
+    if (!view) {
+      resolve(${JSON.stringify(NO_CONTENT)});
+      return;
+    }
+    let settled = false;
+    const finish = (results) => {
+      if (settled) return;
+      settled = true;
+      resolve(results && results[0] ? results[0] : ${JSON.stringify(NO_CONTENT)});
+    };
+    try {
+      const pending = view.executeScript({ code: ${JSON.stringify(CONTENT_CODE)} }, finish);
+      if (pending && typeof pending.then === 'function') {
+        pending.then(finish, reject);
+      }
+    } catch (error) {
+      reject(error);
+    }
+  })`;
+}
+
 /**
  * @param driver The lab driver.
  * @returns The tabs of the window with their ids and addresses.
@@ -80,4 +117,28 @@ export async function waitForTitle(driver: Driver, id: number, title: string): P
     await new Promise((resolve) => setTimeout(resolve, 200));
   } while (Date.now() < deadline);
   throw new Error(`the settings page did not load as "${title}": ${JSON.stringify(found)}`);
+}
+
+/**
+ * Waits until the settings page inside a tab has drawn its content: the document is complete and its
+ * navigation or main area holds at least one element.
+ *
+ * @param driver The lab driver.
+ * @param tab The tab at the settings page.
+ * @throws {Error} When the page stays otherwise, naming what it found.
+ */
+export async function waitForSettingsContent(driver: Driver, tab: PageTab): Promise<void> {
+  const webview = `${driver.selector('tabWebview')}[tab_id="${tab.id}"]`;
+  await driver.waitForElement(webview);
+  const deadline = Date.now() + TAB_WAIT_MS;
+  for (;;) {
+    const found = (await driver.evaluate<SettingsContent | null>(contentExpression(webview))) ?? NO_CONTENT;
+    if (found.readyState === 'complete' && (found.navChildren > 0 || found.mainButtons > 0)) {
+      return;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`the settings page in tab ${tab.id} did not render its content: ${JSON.stringify(found)}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
 }

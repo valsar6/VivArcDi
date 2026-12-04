@@ -18,6 +18,15 @@ extension subresources and http only, so the first approach can never load the p
 approval the lab now deploys the built payload into the copy's `vivarcdi/` folder, as the installer
 does, after the copy has been verified. No interception is used.
 
+**Amendment of 2026-12-04 (FR-10, scenario timing), approved by Tore 2026-12-04.** The settings page
+renders its cards after the tab appears: measured on the lab, the cards (Still water, Ripple, Swell,
+Breaking wave) show about 805 ms after the shortcut, while the tab URL exists at once and the page is
+still `readyState=interactive` with an empty `#settings-main`. The scenario
+`applies a wave layout from the settings page` clicked as soon as the tab existed, so it found no
+Swell card; that is a scenario timing flaw, not a product defect. The shared helper
+`tests/live/scenarios/settingsPage.ts` now waits for the rendered settings content before a scenario
+acts; the two scenario names and `spec: '075'` are unchanged.
+
 ## Summary
 
 The settings page of [075](../075-settings-page/spec.md) opens at
@@ -95,7 +104,8 @@ A path that is not in `dist/` is simply absent from the deployed folder: the bro
 error page at once, the scenario names what it waited for, and the run does not hang. A malformed
 request is handled by the browser like any other; the harness has no interception to release.
 
-The two settings scenarios keep their exact names and `spec: '075'`, and they pass on a lab Vivaldi.
+The two settings scenarios keep their exact names and `spec: '075'`, and they pass on a lab Vivaldi:
+the shared helper waits for the rendered settings content before a scenario acts.
 Every existing scenario keeps passing, and the full catalog still finishes within the five minutes of
 046.
 
@@ -137,8 +147,10 @@ spec does not change 046's criteria.
 - **FR-9.** THE `window.html` payload SHALL keep loading from the http server on `127.0.0.1` through
   the CDP injection of 046; the deployed copy SHALL NOT be injected into `window.html`.
 - **FR-10.** The two scenarios of 075 (`opens the VivArcDi Settings page`, `applies a wave layout from
-  the settings page`) SHALL keep their names and `spec: '075'`; this spec adds no scenario, changes
-  neither scenario file, and both scenarios pass on a lab Vivaldi.
+  the settings page`) SHALL keep their names and `spec: '075'`; this spec adds no scenario. The shared
+  helper `tests/live/scenarios/settingsPage.ts` MAY wait until the settings page has rendered its
+  content before a scenario acts, and the scenario bodies MAY use that wait; neither scenario changes
+  what it proves, and both scenarios pass on a lab Vivaldi.
 - **FR-11.** Every other scenario of the catalog SHALL keep passing, unchanged; the full catalog still
   finishes within the five minutes of 046.
 - **FR-12.** The harness documentation (`docs/architecture.md`, `CONTRIBUTING.md`) SHALL describe the
@@ -197,7 +209,8 @@ without a proof.
 - Re-signing the lab copy, changing its signature settings, or patching Vivaldi beyond the deployed
   payload folder.
 - Changing the installed Vivaldi, the user's profile, the installer, or the payload `dist/`.
-- Any change to the files or criteria of 075; no amendment is needed (see After).
+- Any change to the criteria of 075; no amendment is needed (see After). The scenario files of its two
+  `live:` checks may gain the shared readiness wait, as FR-10 allows.
 - A `live:` check of 075/AC-21 (`vivaldi.prefs` on Tore's install): it stays `manual`.
 - Network access from the settings page: it loads no file outside `vivarcdi/`.
 - The other failures that the lab may show for reasons different from this one.

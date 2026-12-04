@@ -1,5 +1,5 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { closeSettingsTabs, pressSettingsShortcut, SETTINGS_KEY, waitForSettingsTab } from './settingsPage.js';
+import { closeSettingsTabs, pressSettingsShortcut, SETTINGS_KEY, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
 import { Toolbars } from './toolbar.js';
 
 const WAVE = 'swell';
@@ -16,7 +16,7 @@ const scenario: Scenario = {
     try {
       await pressSettingsShortcut(driver);
       const tab = await waitForSettingsTab(driver);
-      await driver.waitForElement(`${driver.selector('tabWebview')}[tab_id="${tab.id}"]`);
+      await waitForSettingsContent(driver, tab);
       const clicked = await driver.evaluate<boolean>(`new Promise((resolve) => {
         const webview = document.querySelector(${JSON.stringify(`${driver.selector('tabWebview')}[tab_id="${tab.id}"]`)});
         const code = ${JSON.stringify(`(() => {
