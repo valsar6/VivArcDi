@@ -107,7 +107,7 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
   `npm run release -- check --base origin/main --branch fix/workspace-menu-recovery`.
   Done when the manual says the new behaviour and the branch check passes.
 
-- [ ] **T5. Italian manual check (AC-11).** Dopo il merge di T1–T4 e l'installazione del payload da
+- [x] **T5. Italian manual check (AC-11).** Dopo il merge di T1–T4 e l'installazione del payload da
   `fix/workspace-menu-recovery` sul profilo di prova Debian 13. Cartella
   `~/Desktop/sonde-vivarci/088-workspace-menu-recovery/`. Passi:
   1. Su Debian 13, Vivaldi 8.3.4191.35, profilo di prova con due workspace, aggiungi a
@@ -122,3 +122,5 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
      arrivato: la nuova scheda compare nello stesso workspace senza riavviare Vivaldi, l'ordine della
      lista non cambia e non compaiono segnalibri doppi in `VivArcDi Sync/Spaces`.
   Done quando Tore riporta il check verde su macOS e Debian; poi la spec 088 passa a `Implemented`.
+  Verificato il 2026-12-04: Debian 13 (Vivaldi 8.3.4191.35) e macOS verdi con il payload 0.80.5;
+  il comportamento su Debian è stato misurato anche in un container contro la 0.78.2 e la 0.80.5.
