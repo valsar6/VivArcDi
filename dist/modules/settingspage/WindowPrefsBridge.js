@@ -1,8 +1,9 @@
 import { WORKSPACE_NAME_PREF } from "../../shared/spaces/WorkspaceNamePref.js";
 import { UNAVAILABLE, UNKNOWN_CALL } from "./bridge/BridgeProtocol.js";
+import { WEBSITE_APPEARANCE_PREF } from "./bridge/WebsiteAppearancePref.js";
 import { PRIVATE, REFUSED, WINDOW_PREFS_CHANNEL } from "./bridge/WindowPrefsProtocol.js";
 import { BridgeError } from "./BridgeListener.js";
-const WINDOW_PREF_KEYS = [WORKSPACE_NAME_PREF];
+const WINDOW_PREF_KEYS = [WORKSPACE_NAME_PREF, WEBSITE_APPEARANCE_PREF];
 class WindowPrefsBridge {
   #listener;
   #prefs;

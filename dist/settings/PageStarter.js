@@ -18,6 +18,7 @@ import { ThemesSection } from "./sections/ThemesSection.js";
 import { TroubleshootingSection } from "./sections/TroubleshootingSection.js";
 import { StoredDiagnostic } from "./StoredDiagnostic.js";
 import { WavesSection } from "./sections/WavesSection.js";
+import { WebsiteAppearanceSection } from "./sections/WebsiteAppearanceSection.js";
 import { WavesClient } from "./WavesClient.js";
 import { WindowPrefsClient } from "./WindowPrefsClient.js";
 import { WorkspaceIconOption } from "./sections/WorkspaceIconOption.js";
@@ -57,24 +58,32 @@ class PageStarter {
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
     const registry = new SettingsRegistry(this.#logger.child("registry"));
-    this.#register(registry, document);
-    await this.#registerWaves(registry, chrome);
+    const caller = BridgeCaller.over(chrome.runtime);
+    const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
+    this.#register(registry, document, windowPrefs);
+    await this.#registerWaves(registry, caller, windowPrefs);
     new SettingsApp(this.#nav, this.#main, registry, services).start();
   }
-  async #registerWaves(registry, chrome) {
-    const caller = BridgeCaller.over(chrome.runtime);
+  async #registerWaves(registry, caller, windowPrefs) {
     const client = caller === null ? null : new WavesClient(caller);
-    const option = caller === null ? null : new WorkspaceIconOption(new WindowPrefsClient(caller));
+    const option = windowPrefs === null ? null : new WorkspaceIconOption(windowPrefs);
     if (client !== null && await client.available().catch(() => false)) {
       registry.register(new WavesSection(client, option));
     } else if (option !== null) {
       registry.register(option);
     }
   }
-  #register(registry, document) {
+  #register(registry, document, windowPrefs) {
     const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
     const payload = new ResourceLoader(new URL("../", document.baseURI));
-    [new ThemesSection(), new FeaturesSection(new FeatureCatalog(payload)), new IconSection(copier), new TroubleshootingSection(copier)].forEach((section) => registry.register(section));
+    const sections = [
+      new ThemesSection(),
+      new WebsiteAppearanceSection(windowPrefs),
+      new FeaturesSection(new FeatureCatalog(payload)),
+      new IconSection(copier),
+      new TroubleshootingSection(copier)
+    ];
+    sections.forEach((section) => registry.register(section));
   }
   async #services(chrome, prefs, document) {
     const notices = new Notices(new Toast({ document, parent: document.body, durationMs: NOTICE_MS }));

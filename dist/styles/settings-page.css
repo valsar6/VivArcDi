@@ -340,6 +340,22 @@ pre {
   margin: 0 auto;
 }
 
+[data-vivarcdi-card-preview][data-vivarcdi-appearance=auto] {
+  display: grid;
+  place-items: center;
+}
+[data-vivarcdi-card-preview][data-vivarcdi-appearance=auto] img {
+  grid-area: 1/1;
+}
+[data-vivarcdi-card-preview][data-vivarcdi-appearance=auto] img + img {
+  clip-path: inset(0 0 0 50%);
+}
+
+button[data-vivarcdi-card]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 #settings-main button[data-vivarcdi-copy] {
   margin-bottom: 8px;
 }
