@@ -45,7 +45,12 @@ export function siteIsDark(driver: Driver): Promise<boolean> {
  * @param value The preference value the card writes.
  */
 export async function choose(driver: Driver, choice: Choice, value: number): Promise<void> {
-  const card = JSON.stringify(`#website-appearance button[data-vivarcdi-card="${choice}"]`);
+  const cardSelectors: Record<Choice, string> = {
+    light: '#website-appearance button[data-vivarcdi-card="light"]',
+    dark: '#website-appearance button[data-vivarcdi-card="dark"]',
+    auto: '#website-appearance button[data-vivarcdi-card="auto"]',
+  };
+  const card = JSON.stringify(cardSelectors[choice]);
   await until(
     () => driver.evaluateInTab<boolean>(SETTINGS_PATH, `(() => { const card = document.querySelector(${card}); if (!card || card.disabled) return false; card.click(); return true; })()`),
     `the ${choice} card`,
