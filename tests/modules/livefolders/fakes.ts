@@ -207,6 +207,49 @@ export class FakeDeviceGithub {
   }
 }
 
+/** GitHub's token endpoint for renewals: each refresh token works once and yields the next pair. */
+export class FakeRenewalGithub {
+  public requests: DeviceRequest[] = [];
+  public answers: Array<Record<string, unknown>> = [];
+  public status = 200;
+  public unreachable = false;
+  #used = new Set<string>();
+  #issued = 0;
+  #gate: Promise<void> = Promise.resolve();
+  #open: () => void = () => undefined;
+
+  public send: DeviceFetch = async (url, init) => {
+    const fields = Object.fromEntries(new URLSearchParams(init.body));
+    this.requests.push({ url, fields });
+    await this.#gate;
+    if (this.unreachable) {
+      throw new TypeError('network down');
+    }
+    const { status } = this;
+    const body = this.answers.shift() ?? (status === 200 ? this.#pair(fields['refresh_token'] ?? '') : {});
+    return { ok: status === 200, status, json: async () => body };
+  };
+
+  public hold(): void {
+    this.#gate = new Promise((resolve) => {
+      this.#open = resolve;
+    });
+  }
+
+  public release(): void {
+    this.#open();
+  }
+
+  #pair(refreshToken: string): Record<string, unknown> {
+    if (this.#used.has(refreshToken)) {
+      return { error: 'bad_refresh_token' };
+    }
+    this.#used.add(refreshToken);
+    this.#issued += 1;
+    return { access_token: `gho_renewed_${this.#issued}`, refresh_token: `ghr_renewed_${this.#issued}`, expires_in: 28800, refresh_token_expires_in: 15897600 };
+  }
+}
+
 /** Timers that run only when the test says so, and remember the delay of each. */
 export class ManualTimers {
   public delays: number[] = [];

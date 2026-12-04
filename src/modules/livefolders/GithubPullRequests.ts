@@ -43,6 +43,17 @@ const TOO_MANY_REQUESTS = 429;
 const REPOSITORY_PATH = /\/repos\/(.+)$/;
 const SUBTITLE_SEPARATOR = ' · ';
 
+/**
+ * @param status The status of an answer of GitHub that was not a success.
+ * @returns The short reason to show for it.
+ */
+export const reasonOfStatus = (status: number): string => {
+  if (status === UNAUTHORIZED) {
+    return REFUSED_REASON;
+  }
+  return status === FORBIDDEN || status === TOO_MANY_REQUESTS ? RATE_LIMIT_REASON : `GitHub answered ${status}`;
+};
+
 export class GithubFailure extends Error {
   /** Whether GitHub answered 401: the connection was revoked or is no longer valid. */
   public readonly refused: boolean;
@@ -109,7 +120,7 @@ export class GithubPullRequests {
     const url = `${SEARCH_URL}?${new URLSearchParams({ q: query, sort: 'updated', order: 'desc', per_page: String(PAGE_SIZE) })}`;
     const response = await this.#send(url, token);
     if (!response.ok) {
-      throw new GithubFailure(GithubPullRequests.#reasonOf(response.status), response.status === UNAUTHORIZED);
+      throw new GithubFailure(reasonOfStatus(response.status), response.status === UNAUTHORIZED);
     }
     const body = (await response.json()) as { items?: SearchItem[] };
     return (body.items ?? []).map((item) => GithubPullRequests.toRow(item));
@@ -124,12 +135,5 @@ export class GithubPullRequests {
     } catch {
       throw new GithubFailure(UNREACHABLE_REASON);
     }
-  }
-
-  static #reasonOf(status: number): string {
-    if (status === UNAUTHORIZED) {
-      return REFUSED_REASON;
-    }
-    return status === FORBIDDEN || status === TOO_MANY_REQUESTS ? RATE_LIMIT_REASON : `GitHub answered ${status}`;
   }
 }
