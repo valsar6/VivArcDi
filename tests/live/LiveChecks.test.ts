@@ -9,6 +9,8 @@ import { ScenarioCatalog } from '../../scripts/live/scenarios/ScenarioCatalog.js
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_CHECK = /live: `([^`]+)`/g;
 const DRAFT_STATUS = /^\| Status \| Draft \|/m;
+const SETTINGS_SPEC = '075';
+const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
 
 function liveChecks(): Map<string, string> {
   const specs = join(ROOT, 'specs');
@@ -42,4 +44,13 @@ test('scenarios are selected by name or spec number', async () => {
   assert.equal(ScenarioCatalog.select(scenarios, []).length, scenarios.length);
   assert.deepEqual(ScenarioCatalog.select(scenarios, ['011']).map((scenario) => scenario.spec), ['011']);
   assert.deepEqual(ScenarioCatalog.select(scenarios, ['nothing']), []);
+});
+
+test('the settings scenarios keep the name and spec of 075', async () => {
+  const scenarios = await ScenarioCatalog.load(join(ROOT, 'tests', 'live', 'scenarios'));
+  for (const name of SETTINGS_SCENARIOS) {
+    const scenario = scenarios.find((item) => item.name === name);
+    assert.ok(scenario, `${name} has no scenario`);
+    assert.equal(scenario.spec, SETTINGS_SPEC, `${name} proves spec ${scenario.spec}, not ${SETTINGS_SPEC}`);
+  }
 });

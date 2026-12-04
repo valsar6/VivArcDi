@@ -14,6 +14,11 @@ export interface LabOptions {
   vivaldiVersion?: string;
 }
 
+export interface LabDeploy {
+  dist: string;
+  payloadVersion: string;
+}
+
 export type CommandRunner = (command: string, args: string[]) => Promise<string>;
 
 const runCommand: CommandRunner = async (command, args) => (await promisify(execFile)(command, args)).stdout;
@@ -49,8 +54,42 @@ export class LabVivaldi {
     try {
       return JSON.parse(await this.#run('python3', args)) as LabBuild;
     } catch (error) {
-      const stderr = (error as { stderr?: string }).stderr?.trim();
-      throw new Error(stderr || String(error), { cause: error });
+      this.#report(error);
     }
+  }
+
+  /**
+   * Deploys the built payload into the lab copy `prepare` returned, through `scripts/live/lab.py`.
+   *
+   * @param channel The channel of the prepared copy.
+   * @param build The copy `prepare` returned.
+   * @param deploy The working tree's `dist/` and the payload version for `build.json`.
+   * @throws {Error} When `lab.py` fails, with its message.
+   */
+  public async deploy(channel: LabOptions['channel'], build: LabBuild, deploy: LabDeploy): Promise<void> {
+    const args = [
+      this.#script,
+      'deploy',
+      '--channel',
+      channel,
+      '--lab-dir',
+      build.labDir,
+      '--version',
+      build.vivaldiVersion,
+      '--dist',
+      deploy.dist,
+      '--payload-version',
+      deploy.payloadVersion,
+    ];
+    try {
+      await this.#run('python3', args);
+    } catch (error) {
+      this.#report(error);
+    }
+  }
+
+  #report(error: unknown): never {
+    const stderr = (error as { stderr?: string }).stderr?.trim();
+    throw new Error(stderr || String(error), { cause: error });
   }
 }

@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Cleanup } from '../../scripts/live/Cleanup.js';
 import { LiveRun } from '../../scripts/live/LiveRun.js';
+import type { LabBuild } from '../../scripts/live/LabVivaldi.js';
 import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
 import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
@@ -16,6 +18,7 @@ const PNG = Buffer.from('fake png');
 const ACTIVE = '0.59.0 active on Vivaldi 8.3';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
 const DOM = '<html><body><div id="browser"></div></body></html>';
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 interface Harness {
   run: LiveRun;
@@ -38,6 +41,7 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
   });
   const parts: LiveRunParts = {
     prepareLab: async () => ({ executable: '/lab/Vivaldi', vivaldiVersion: '8.3.4191.44', resourcesDir: '/lab/r', labDir: '/lab' }),
+    deployPayload: async () => undefined,
     servePayload: async () => ({ url: PAYLOAD_URL, close: async () => void events.push('payload closed') }),
     createProfile: async () => ({ path: '/tmp/profile', remove: async () => void events.push('profile removed') }),
     launch: async () => ({ endpoint: 'http://127.0.0.1:1', stop: async () => void events.push('vivaldi stopped') }),
@@ -145,4 +149,83 @@ test('harness saves a dom dump on a failed check', async () => {
 
   assert.equal(readFileSync(join(failing.dir, 'window.html'), 'utf8'), DOM);
   assert.equal(existsSync(join(passing.dir, 'window.html')), false);
+});
+
+function liveSources(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      return liveSources(path);
+    }
+    return ['.ts', '.py'].some((extension) => entry.name.endsWith(extension)) ? [path] : [];
+  });
+}
+
+test('deploys nothing when the copy fails its signature', async () => {
+  const signature = 'the code signature of the lab copy is invalid';
+  let deployed = false;
+  const { run, dir } = harness([], {
+    prepareLab: async () => {
+      throw new Error(signature);
+    },
+    deployPayload: async () => {
+      deployed = true;
+    },
+  });
+
+  assert.equal(await run.run(), 1);
+  assert.equal(deployed, false);
+  assert.ok(readFileSync(join(dir, 'report.md'), 'utf8').includes(signature));
+});
+
+test('deploys only after removing the previous payload and verifying the copy', async () => {
+  const events: string[] = [];
+  const build: LabBuild = { executable: '/lab/Vivaldi', vivaldiVersion: '8.3.4191.44', resourcesDir: '/lab/r', labDir: '/lab' };
+  let deployed: LabBuild | null = null;
+  const { run } = harness([], {
+    prepareLab: async () => {
+      events.push('prepare');
+      return build;
+    },
+    deployPayload: async (received) => {
+      events.push('deploy');
+      deployed = received;
+    },
+  });
+
+  await run.run();
+
+  assert.deepEqual(events, ['prepare', 'deploy']);
+  assert.equal(deployed, build);
+});
+
+test('serves the page without intercepting or reading the origin', async () => {
+  const { run, socket } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])]);
+
+  await run.run();
+
+  assert.deepEqual(socket.methods().filter((method) => method.startsWith('Fetch.')), []);
+  const sources = liveSources(join(ROOT, 'scripts', 'live'));
+  assert.ok(sources.length > 0);
+  for (const path of sources) {
+    assert.ok(!readFileSync(path, 'utf8').includes('chrome-extension://'), path);
+  }
+});
+
+test('keeps the window payload on the http server', async () => {
+  let deployed = false;
+  const { run, socket } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], {
+    deployPayload: async () => {
+      deployed = true;
+    },
+  });
+
+  await run.run();
+
+  const added = socket.sent.find(({ method }) => method === 'Page.addScriptToEvaluateOnNewDocument');
+  const source = String(added?.params['source']);
+  assert.ok(deployed);
+  assert.equal(source, PayloadInjector.bootstrap(PAYLOAD_URL));
+  assert.ok(!source.includes('vivarcdi/'), source);
+  assert.ok(!source.includes('/lab'), source);
 });
