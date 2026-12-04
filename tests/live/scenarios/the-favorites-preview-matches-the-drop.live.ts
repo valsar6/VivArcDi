@@ -6,12 +6,13 @@ import { createTile } from './tile.js';
 const PAGE = 'https://example.com/#379-preview';
 const TILE_URLS = ['https://example.com/#379-tile-one', 'https://example.com/#379-tile-two', 'https://example.com/#379-tile-three'];
 const COLUMNS = '--vivarcdi-favorites-columns';
-const GAP = '[data-vivarcdi-tiles] [data-vivarcdi-drop-gap]';
+const GRID = '[data-vivarcdi-tiles]:not([data-vivarcdi-tile-source="pinned"])';
+const GAP = `${GRID} [data-vivarcdi-drop-gap]`;
 const PREVIEW = '2';
 const FRAMES = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))';
 
-function columnsExpression(driver: Driver): string {
-  return `getComputedStyle(document.querySelector(${JSON.stringify(driver.selector('tabStrip'))})).getPropertyValue(${JSON.stringify(COLUMNS)}).trim()`;
+function columnsExpression(): string {
+  return `getComputedStyle(document.querySelector(${JSON.stringify(GRID)})).getPropertyValue(${JSON.stringify(COLUMNS)}).trim()`;
 }
 
 function gapExpression(): string {
@@ -35,9 +36,9 @@ async function removePageBookmarks(driver: Driver): Promise<void> {
 }
 
 async function settledPreview(driver: Driver): Promise<string> {
-  await driver.waitFor(`${columnsExpression(driver)} === ${JSON.stringify(PREVIEW)}`);
+  await driver.waitFor(`${columnsExpression()} === ${JSON.stringify(PREVIEW)}`);
   await driver.waitFor(gapExpression());
-  const preview = await driver.evaluate<string>(columnsExpression(driver));
+  const preview = await driver.evaluate<string>(columnsExpression());
   if (preview !== PREVIEW) {
     throw new Error(`the preview of the drop has ${preview} columns, expected ${PREVIEW}`);
   }
@@ -48,7 +49,7 @@ async function crossTiles(driver: Driver, points: Point[], preview: string): Pro
   for (const point of points) {
     await mouseEvent(driver, 'mousemove', point);
     await driver.evaluate(FRAMES);
-    const columns = await driver.evaluate<string>(columnsExpression(driver));
+    const columns = await driver.evaluate<string>(columnsExpression());
     if (columns !== preview) {
       throw new Error(`the preview changed to ${columns} columns while the pointer crossed the tiles`);
     }
@@ -64,7 +65,7 @@ async function dropAndCompare(driver: Driver, point: Point, preview: string): Pr
   const added = await driver.evaluate<string>(`chrome.bookmarks.search({ url: ${JSON.stringify(PAGE)} }).then((found) => found[0].id)`);
   await driver.waitForElement(`[data-vivarcdi-tile="${added}"]`);
   await driver.evaluate(FRAMES);
-  const dropped = await driver.evaluate<string>(columnsExpression(driver));
+  const dropped = await driver.evaluate<string>(columnsExpression());
   if (dropped !== preview) {
     throw new Error(`the drop left ${dropped} columns, the preview showed ${preview}`);
   }
