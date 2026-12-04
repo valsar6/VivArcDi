@@ -123,9 +123,9 @@ AC-11 and AC-12 are manual: the lab Vivaldi has no GitHub login.
 
 ## Open questions
 
-- [ ] **Q-1. Is expiration on for the `VivArcDi` app?** Not verified yet. Proposal: Tore checks
-  OAuth Apps, `VivArcDi`, Optional features before approval. If it is off, the cause of #205 is
-  another one and this spec is not approved as written.
+- [x] **Q-1. Is expiration on for the `VivArcDi` app?** Proposal: Tore checks OAuth Apps,
+  `VivArcDi`, Optional features before approval. Answered (Tore, 2026-12-04): yes, `Token
+  expiration` is active (access tokens expire after eight hours, with a refresh token).
 - [x] **Q-2. Keep expiration or turn it off?** Proposal: keep it and renew, since the scope `repo`
   can write and a short-lived access token limits the damage of a leak. Alternative: turn it off and
   change no code. Answered (Tore, 2026-12-04): keep it and renew.
