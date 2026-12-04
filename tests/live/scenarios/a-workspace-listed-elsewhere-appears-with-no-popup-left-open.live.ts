@@ -12,7 +12,6 @@ const SEED_NAME = 'Lab Three';
 const SEED_SYNC_ID = 'live-088';
 const SEED_DESCRIPTION = '{"icon":null,"iconId":null}';
 const TAB_ADDRESS = 'about:blank';
-const WORKSPACES_LIST = 'vivaldi.workspaces.list';
 const FOCUS_WAIT_MS = 10_000;
 const LISTED_WAIT_MS = 25_000;
 const CLOSE_WAIT_MS = 1_000;
