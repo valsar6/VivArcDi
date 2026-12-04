@@ -95,6 +95,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [085 A VivArcDi Settings button in the panel bar](085-settings-button/spec.md) | 3 | Implemented |
 | [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Approved |
 | [087 A dropped tab keeps its Favorite link](087-favorite-pin-link/spec.md) | 1 | Implemented |
+| [088 Workspace menu recovery](088-workspace-menu-recovery/spec.md) | 3 | Draft |
 
 ## Layout
 
