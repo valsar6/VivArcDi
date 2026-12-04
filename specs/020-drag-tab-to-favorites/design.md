@@ -177,6 +177,11 @@ section, instead of blinking off and on at each element; the drop and the `drage
   it must stay `2` (no flicker).
 - `mouseup` on the same point, wait for the fourth tile of the folder, read the columns again: they are
   `2`, the same as the preview. It asserts preview columns equal columns after the drop.
+
+The scenario is written red with this revision in PR #382, so the live-check catalog test stays green.
+`driver.drag` cannot drive it: it sends CDP mouse moves without `buttons`, and `TabPointerDrag` ends
+the drag on `buttons === 0`; the scenario dispatches the events with `buttons: 1` through
+`driver.evaluate` instead.
 - Cleanup in `finally`: remove the tab and the four bookmarks.
 
 Run only with Tore's agreement (`npm run live` on a machine with Vivaldi), as
