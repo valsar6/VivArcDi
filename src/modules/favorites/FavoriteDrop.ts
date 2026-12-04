@@ -11,7 +11,7 @@ export type FavoriteDropWriter = Pick<BookmarkWriter, 'ensurePath' | 'children' 
 export interface FavoriteDropDependencies {
   tabs: Pick<BrowserTabs, 'get' | 'update'>;
   writer: FavoriteDropWriter;
-  links: Pick<LinkedTabs, 'link'>;
+  links: Pick<LinkedTabs, 'link' | 'verify'>;
   /** Path of the Favorites folder, titles separated by `/`. */
   folder: string;
   /** Most links the folder keeps; a drop past it adds no tile. */
@@ -123,5 +123,6 @@ export class FavoriteDrop {
       await this.#deps.writer.remove(favorite.id).catch(() => undefined);
       throw error;
     }
+    await this.#deps.links.verify(tabId, favorite);
   }
 }
