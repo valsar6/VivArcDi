@@ -1,4 +1,5 @@
 import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
+import { Logger } from '../../core/support/Logger.js';
 import { TabDataWriter } from '../../core/tabs/TabDataWriter.js';
 import { TabData } from '../../core/tabs/TabData.js';
 import type { OwnTabChanges } from '../../core/tabs/TabData.js';
@@ -20,16 +21,19 @@ export type LinkedTabsApi = Pick<BrowserTabs, 'query' | 'get' | 'update'>;
 export class LinkedTabs {
   #tabs: LinkedTabsApi;
   #writer: TabDataWriter;
+  #logger: Logger;
 
   /**
    * Knows which tabs are linked to which Favorite. The link is the bookmark id that
    * VivArcDi writes into the tab's `vivExtData`, so it survives restarts.
    *
    * @param tabs Tabs API.
+   * @param logger Reports the links restored after a pin.
    */
-  constructor(tabs: LinkedTabsApi) {
+  constructor(tabs: LinkedTabsApi, logger: Logger = new Logger('VivArcDi:favorite-links')) {
     this.#tabs = tabs;
     this.#writer = TabDataWriter.of(tabs);
+    this.#logger = logger;
   }
 
   /**
@@ -70,10 +74,38 @@ export class LinkedTabs {
    * @param workspaceId Raw workspace id to give the tab, or undefined to leave it.
    */
   public async link(tabId: number, favorite: Favorite, workspaceId: unknown): Promise<void> {
+    await this.#writer.write(tabId, (tab) => this.#linked(tab, favorite, workspaceId));
+  }
+
+  /**
+   * Reads a tab again after it became the pinned tab of a Favorite and writes the link once when
+   * the pin dropped it, so the Favorite keeps its tab.
+   *
+   * @param tabId The tab.
+   * @param favorite The Favorite.
+   */
+  public async verify(tabId: number, favorite: Favorite): Promise<void> {
+    let repaired = false;
+    try {
+      await this.#writer.write(tabId, (tab) => {
+        if (TabData.ownOf(tab).favoriteId === favorite.id) {
+          return null;
+        }
+        repaired = true;
+        return this.#linked(tab, favorite, undefined);
+      });
+    } catch (error) {
+      this.#logger.error(`Could not restore the Favorite link of tab ${tabId} ("${favorite.title}")`, error);
+      return;
+    }
+    if (repaired) {
+      this.#logger.warn(`Restored the Favorite link of tab ${tabId} ("${favorite.title}")`);
+    }
+  }
+
+  #linked(tab: chrome.tabs.Tab, favorite: Favorite, workspaceId: unknown): string {
     const extra = workspaceId === undefined ? {} : { workspaceId };
-    await this.#writer.write(tabId, (tab) =>
-      TabData.withOwn(tab, { favoriteId: favorite.id, pinnedUrl: favorite.url }, extra),
-    );
+    return TabData.withOwn(tab, { favoriteId: favorite.id, pinnedUrl: favorite.url }, extra);
   }
 
   /**

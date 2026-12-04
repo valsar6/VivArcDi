@@ -13,3 +13,25 @@ export class LinkingTabs extends FolderTabs {
     return JSON.parse(this.tabs.get(tabId)?.vivExtData ?? '{}') as Record<string, unknown>;
   }
 }
+
+/** Folder tabs whose pin rewrites `vivExtData` without VivArcDi's key, as Vivaldi does. */
+export class PinDroppingTabs extends LinkingTabs {
+  public failRepair = false;
+
+  public override async update(tabId: number, properties: Record<string, unknown>): Promise<chrome.tabs.Tab> {
+    if (properties['pinned'] === true) {
+      const data = this.extData(tabId);
+      delete data['vivarcdi'];
+      const tab = this.tabs.get(tabId);
+      if (tab !== undefined) {
+        this.tabs.set(tabId, { ...tab, vivExtData: JSON.stringify(data) });
+      }
+      return super.update(tabId, properties);
+    }
+    if (this.failRepair && typeof properties['vivExtData'] === 'string' && this.tabs.get(tabId)?.pinned === true) {
+      this.failRepair = false;
+      throw new Error('the repair could not be written');
+    }
+    return super.update(tabId, properties);
+  }
+}

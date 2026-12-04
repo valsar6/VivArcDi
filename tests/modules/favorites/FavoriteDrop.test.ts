@@ -1,22 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
+import { Logger } from '../../../src/core/support/Logger.js';
 import { TabData } from '../../../src/core/tabs/TabData.js';
 import { FavoriteDrop } from '../../../src/modules/favorites/FavoriteDrop.js';
 import { LinkedTabs } from '../../../src/modules/favorites/LinkedTabs.js';
+import { PinnedFavorites } from '../../../src/modules/favorites/PinnedFavorites.js';
+import { SilentSink } from '../../loader/fakes.js';
 import { WritableChrome, bookmarkTree, folder, link } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
-import { LinkingTabs, silentLogger } from './linked.js';
+import { LinkingTabs, PinDroppingTabs, silentLogger } from './linked.js';
 
 const PAGE = 'https://example.com/page';
 const FOLDER = 'Favorites';
+const MAX_TILES = 12;
 
 const standard = (): ReturnType<typeof bookmarkTree> => bookmarkTree([folder('30', FOLDER, [link('31', 'First', 'https://first.example/'), link('32', 'Second', 'https://second.example/')])]);
 
-function setup(tabs: FolderTab[], tree = standard()): { chrome: WritableChrome; tabs: LinkingTabs; drop: FavoriteDrop } {
+interface Setup<T extends LinkingTabs> {
+  chrome: WritableChrome;
+  tabs: T;
+  drop: FavoriteDrop;
+}
+
+function setup<T extends LinkingTabs = LinkingTabs>(
+  tabs: FolderTab[],
+  Tabs: new (tabs: FolderTab[]) => T = LinkingTabs as new (tabs: FolderTab[]) => T,
+  logger: Logger = silentLogger,
+  tree: BookmarkNode[] = standard(),
+): Setup<T> {
   const chrome = new WritableChrome(tree);
-  const linking = new LinkingTabs(tabs);
-  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking), folder: FOLDER, logger: silentLogger });
+  const linking = new Tabs(tabs);
+  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, logger), folder: FOLDER, logger });
   return { chrome, tabs: linking, drop };
 }
 
@@ -56,7 +71,7 @@ test('uses the address as the title of a tab without one', async () => {
 });
 
 test('creates the favorites folder when it is missing', async () => {
-  const { chrome, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], bookmarkTree([]));
+  const { chrome, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], LinkingTabs, silentLogger, bookmarkTree([]));
   assert.equal(await drop.add(1, null), 'added');
   assert.deepEqual(chrome.created, [FOLDER, 'A page']);
 });
@@ -91,4 +106,61 @@ test('ignores a page that is not a web page or already a favorite when adding by
   assert.equal(await drop.addPage({ title: 'Settings', url: 'vivaldi://settings' }, null), 'ignored');
   assert.equal(await drop.addPage({ title: 'First', url: 'https://first.example/' }, null), 'ignored');
   assert.deepEqual(titlesIn(chrome, '30'), ['First', 'Second']);
+});
+
+test('keeps the link to the favorite after the tab is pinned', async () => {
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], PinDroppingTabs);
+  assert.equal(await drop.add(1, null), 'added');
+  const tab = await tabs.get(1);
+  assert.equal(TabData.ownOf(tab).favoriteId, '500');
+});
+
+test('restores the link dropped by the pin', async () => {
+  const sink = new SilentSink();
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], PinDroppingTabs, new Logger('test', sink));
+  assert.equal(await drop.add(1, null), 'added');
+  const warnings = sink.lines.filter(([level]) => level === 'warn');
+  assert.equal(warnings.length, 1);
+  assert.match(String(warnings[0]?.[2]), /tab 1\b/);
+  assert.match(String(warnings[0]?.[2]), /"A page"/);
+  const tab = await tabs.get(1);
+  assert.equal(TabData.ownOf(tab).favoriteId, '500');
+});
+
+test('a pinned tab of a favorite never becomes a pinned tile', async () => {
+  const workspace = JSON.stringify({ workspaceId: 7 });
+  const { tabs, drop } = setup(
+    [
+      { id: 1, url: PAGE, title: 'A page', vivExtData: workspace },
+      { id: 2, index: 2, active: true, url: 'https://other.example/', vivExtData: workspace },
+    ],
+    PinDroppingTabs,
+  );
+  assert.equal(await drop.add(1, null), 'added');
+  const windowTabs = await tabs.query({ currentWindow: true });
+  assert.equal(PinnedFavorites.tilesOf(windowTabs, MAX_TILES).some(({ id }) => id === 1), false);
+});
+
+test('logs the link it could not restore', async () => {
+  const sink = new SilentSink();
+  const { chrome, tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], PinDroppingTabs, new Logger('test', sink));
+  tabs.failRepair = true;
+  assert.equal(await drop.add(1, null), 'added');
+  assert.deepEqual(titlesIn(chrome, '30'), ['First', 'Second', 'A page']);
+  const tab = await tabs.get(1);
+  assert.equal(tab.pinned, true);
+  assert.equal(TabData.ownOf(tab).favoriteId, undefined);
+  const errors = sink.lines.filter(([level]) => level === 'error');
+  assert.equal(errors.length, 1);
+  assert.match(String(errors[0]?.[2]), /tab 1\b/);
+  assert.match(String(errors[0]?.[2]), /"A page"/);
+});
+
+test('keeps the tiling group when it restores the link', async () => {
+  const tiling = { id: 'tile-1', index: 0, layout: 'row', type: 'selection' };
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page', vivExtData: JSON.stringify({ tiling }) }], PinDroppingTabs);
+  assert.equal(await drop.add(1, null), 'added');
+  const tab = await tabs.get(1);
+  assert.deepEqual(TabData.extDataOf(tab)['tiling'], tiling);
+  assert.equal(TabData.ownOf(tab).favoriteId, '500');
 });
