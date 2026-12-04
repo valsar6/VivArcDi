@@ -11,6 +11,7 @@ export class FakeSocket implements CdpSocket {
   sent: Array<{ id: number; method: string; params: CdpParams }> = [];
   closed = false;
   #listener: (event: { data: unknown }) => void = () => {};
+  #closeListener: () => void = () => {};
   #responder: Responder;
 
   constructor(responder: Responder = () => ({})) {
@@ -29,8 +30,18 @@ export class FakeSocket implements CdpSocket {
     this.closed = true;
   }
 
-  addEventListener(_type: 'message', listener: (event: { data: unknown }) => void): void {
-    this.#listener = listener;
+  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+  addEventListener(type: 'close', listener: () => void): void;
+  addEventListener(type: 'message' | 'close', listener: (event: { data: unknown }) => void): void {
+    if (type === 'close') {
+      this.#closeListener = listener as () => void;
+    } else {
+      this.#listener = listener;
+    }
+  }
+
+  emitClose(): void {
+    this.#closeListener();
   }
 
   emit(method: string, params: CdpParams): void {

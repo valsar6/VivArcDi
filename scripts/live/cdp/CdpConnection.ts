@@ -5,6 +5,7 @@ export interface CdpSocket {
   send(text: string): void;
   close(): void;
   addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+  addEventListener(type: 'close', listener: () => void): void;
 }
 
 export type SocketOpener = (url: string) => Promise<CdpSocket>;
@@ -43,6 +44,8 @@ export class CdpConnection {
   #nextId = 1;
   #pending = new Map<number, Pending>();
   #listeners = new Map<string, CdpListener[]>();
+  #closing = false;
+  #dead: Error | null = null;
 
   /**
    * Speaks the Chrome DevTools Protocol over one socket: numbered commands and their replies,
@@ -53,6 +56,11 @@ export class CdpConnection {
   constructor(socket: CdpSocket) {
     this.#socket = socket;
     socket.addEventListener('message', ({ data }) => this.#receive(String(data)));
+    socket.addEventListener('close', () => {
+      if (!this.#closing) {
+        this.die('The browser exited: the connection closed');
+      }
+    });
   }
 
   /**
@@ -68,9 +76,13 @@ export class CdpConnection {
    * @param method CDP method, e.g. `Runtime.evaluate`.
    * @param params Its parameters.
    * @returns The result of the command.
-   * @throws {Error} When the target answers with an error or does not answer within 30 seconds.
+   * @throws {Error} When the target answers with an error, does not answer within 30 seconds,
+   * or the connection already died.
    */
   public send(method: string, params: CdpParams = {}): Promise<CdpParams> {
+    if (this.#dead !== null) {
+      return Promise.reject(this.#dead);
+    }
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => this.#fail(id, new Error(`${method} got no answer`)), COMMAND_TIMEOUT_MS);
@@ -88,9 +100,21 @@ export class CdpConnection {
   }
 
   /**
+   * Rejects every waiting command at once and every later one with the same error.
+   *
+   * @param reason Why the connection is unusable, e.g. that the browser exited.
+   */
+  public die(reason: string): void {
+    this.#dead ??= new Error(reason);
+    const error = this.#dead;
+    [...this.#pending.keys()].forEach((id) => this.#fail(id, error));
+  }
+
+  /**
    * Closes the socket and fails the commands still waiting.
    */
   public close(): void {
+    this.#closing = true;
     [...this.#pending.keys()].forEach((id) => this.#fail(id, new Error('The connection was closed')));
     this.#socket.close();
   }

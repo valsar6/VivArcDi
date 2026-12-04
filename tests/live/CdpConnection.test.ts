@@ -30,6 +30,38 @@ test('events reach their listeners and close fails waiting commands', async () =
   assert.equal(socket.closed, true);
 });
 
+test('die rejects every pending command at once', async () => {
+  const { cdp } = fakeCdp();
+  const first = cdp.send('Page.enable');
+  const second = cdp.send('Runtime.enable');
+
+  cdp.die('The browser exited');
+
+  await assert.rejects(first, /The browser exited/);
+  await assert.rejects(second, /The browser exited/);
+});
+
+test('send after die rejects at once with the same error', async () => {
+  const { cdp, socket } = fakeCdp();
+  cdp.die('The browser exited');
+
+  await assert.rejects(cdp.send('Page.enable'), /The browser exited/);
+  assert.deepEqual(socket.sent, []);
+});
+
+test('an unsolicited close calls die, a requested close does not', async () => {
+  const lost = fakeCdp();
+  const pending = lost.cdp.send('Page.enable');
+  lost.socket.emitClose();
+  await assert.rejects(pending, /browser exited.*connection closed/);
+  await assert.rejects(lost.cdp.send('Page.enable'), /browser exited/);
+
+  const wanted = fakeCdp();
+  wanted.cdp.close();
+  wanted.socket.emitClose();
+  assert.deepEqual(await wanted.cdp.send('Page.enable'), {});
+});
+
 test('picks window.html among the targets', () => {
   const targets = [
     { type: 'page', url: 'https://example.com/', webSocketDebuggerUrl: 'ws://page' },
