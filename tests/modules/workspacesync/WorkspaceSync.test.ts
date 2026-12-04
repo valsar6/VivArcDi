@@ -12,6 +12,7 @@ import { own } from '../favorites/linked.js';
 import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
 import type { SpaceEntry } from '../../../src/modules/workspacesync/SpaceEntry.js';
 import { SyncStore } from '../../../src/modules/workspacesync/SyncStore.js';
+import { FAILED_DELAYS_MS } from '../../../src/modules/workspacesync/RetrySchedule.js';
 
 const shipped = (JSON.parse(readFileSync('src/config.json', 'utf8')) as { modules: Record<string, { enabled: boolean; folder: string; renameFromOtherComputers: boolean }> }).modules['workspace-sync'] ?? { enabled: false, folder: '', renameFromOtherComputers: false };
 
@@ -297,16 +298,48 @@ test('does not touch the list when Vivaldi lists no workspace', async () => {
   assert.deepEqual(listIn(chrome).map(({ name }) => name), ['Casetta']);
 });
 
-test('names a workspace it cannot create', async () => {
+test('tries a failed step again after a backoff', async () => {
+  const { pass, creator, retries, announced } = world({ spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work')] });
+  creator.result = 'failed';
+  await pass.run();
+  await pass.run();
+  await pass.run();
+  assert.deepEqual(retries, [...FAILED_DELAYS_MS]);
+  assert.deepEqual(creator.calls, ['Work', 'Work', 'Work']);
+  assert.deepEqual(announced, []);
+});
+
+test('names a workspace once the attempts are exhausted', async () => {
   const { pass, announced, creator, storage, spaceBase } = world({ spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work')] });
   creator.result = 'failed';
   await pass.run();
+  await pass.run();
+  await pass.run();
+  assert.deepEqual(announced, []);
   await pass.run();
   assert.equal(announced.length, 1);
   assert.match(announced[0] ?? '', /Work/);
   assert.doesNotMatch(announced[0] ?? '', /Casetta/);
   assert.equal(storage.getItem('vivarcdi.sync.announced'), JSON.stringify(['Work']));
   assert.deepEqual(spaceBase.get()?.map(({ syncId }) => syncId), ['s-7']);
+  const calls = creator.calls.length;
+  await pass.run();
+  assert.equal(creator.calls.length, calls);
+  assert.equal(announced.length, 1);
+});
+
+test('creates the workspace when the menu works again', async () => {
+  const { pass, creator, ids, tabs } = world({
+    store: { Casetta: [], Work: ['docs'] },
+    spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work')],
+  });
+  creator.result = 'failed';
+  await pass.run();
+  creator.result = 'done';
+  await pass.run();
+  assert.equal(ids.syncIdOf('900'), 's-x');
+  const created = tabs.tabCalls().filter(([name]) => name === 'create');
+  assert.deepEqual(created, [['create', { url: page('docs'), active: false, pinned: true, windowId: 1 }]]);
 });
 
 test('asks for another pass when it is not a quiet moment', async () => {
@@ -320,6 +353,8 @@ test('asks for another pass when it is not a quiet moment', async () => {
 test('names a workspace missing here once', async () => {
   const { pass, announced, tabs, creator, names, ids } = world({ store: { Casetta: ['mail'], Work: ['docs'] }, spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work')] });
   creator.result = 'failed';
+  await pass.run();
+  await pass.run();
   await pass.run();
   await pass.run();
   assert.equal(announced.length, 1);

@@ -280,7 +280,7 @@ export function world({
       creator,
       renamer,
       missing: new MissingSpaces(storage, (text) => announced.push(text)),
-      retry: (): void => void retries.push(retries.length),
+      retry: (delayMs: number): void => void retries.push(delayMs),
       logger,
     }),
     logger,

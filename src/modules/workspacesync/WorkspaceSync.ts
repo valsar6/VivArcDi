@@ -24,6 +24,7 @@ import { SpaceBase } from './SpaceBase.js';
 import { SpaceIds } from './SpaceIds.js';
 import { SpaceList } from './SpaceList.js';
 import { SpaceSync } from './SpaceSync.js';
+import { QUIET_RETRY_MS } from './RetrySchedule.js';
 import { SyncBase } from './SyncBase.js';
 import { SyncPass } from './SyncPass.js';
 import { SyncStore } from './SyncStore.js';
@@ -36,8 +37,6 @@ import { DisabledRenamer, WorkspaceRenamer } from './WorkspaceRenamer.js';
 import type { SpaceRenamer } from './WorkspaceRenamer.js';
 
 export const SYNC_DELAY_MS = 500;
-
-export const QUIET_RETRY_MS = 5000;
 
 const TOAST_MS = 8000;
 
@@ -128,7 +127,7 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
         creator: new WorkspaceCreator(menuParts),
         renamer: WorkspaceSync.#renamerOf(context.options.renameFromOtherComputers, menuParts),
         missing: new MissingSpaces(storage, (text) => toast.show(text)),
-        retry: () => this.#retry?.request(),
+        retry: (delayMs: number): void => this.#retry?.request(delayMs),
         logger,
       }),
       logger,
