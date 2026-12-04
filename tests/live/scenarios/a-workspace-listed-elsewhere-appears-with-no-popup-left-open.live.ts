@@ -19,7 +19,7 @@ const CLOSE_WAIT_MS = 1_000;
 const CLOSE_FAILED = 'the workspace popup did not close with Escape or the workspace button';
 const CREATE_LEFT_POPUP = 'the workspace menu was left open after creating the workspace';
 
-const WORKSPACE_NAMES = `new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(WORKSPACES_LIST)}, (result) => {
+const WORKSPACE_NAMES = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => {
   const list = result.value ?? result;
   resolve((list ?? []).map((entry) => entry.name));
 }))`;
