@@ -140,3 +140,27 @@ test('a pinned tab of a favorite never becomes a pinned tile', async () => {
   const windowTabs = await tabs.query({ currentWindow: true });
   assert.equal(PinnedFavorites.tilesOf(windowTabs, MAX_TILES).some(({ id }) => id === 1), false);
 });
+
+test('logs the link it could not restore', async () => {
+  const sink = new SilentSink();
+  const { chrome, tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page' }], PinDroppingTabs, new Logger('test', sink));
+  tabs.failRepair = true;
+  assert.equal(await drop.add(1, null), 'added');
+  assert.deepEqual(titlesIn(chrome, '30'), ['First', 'Second', 'A page']);
+  const tab = await tabs.get(1);
+  assert.equal(tab.pinned, true);
+  assert.equal(TabData.ownOf(tab).favoriteId, undefined);
+  const errors = sink.lines.filter(([level]) => level === 'error');
+  assert.equal(errors.length, 1);
+  assert.match(String(errors[0]?.[2]), /tab 1\b/);
+  assert.match(String(errors[0]?.[2]), /"A page"/);
+});
+
+test('keeps the tiling group when it restores the link', async () => {
+  const tiling = { id: 'tile-1', index: 0, layout: 'row', type: 'selection' };
+  const { tabs, drop } = setup([{ id: 1, url: PAGE, title: 'A page', vivExtData: JSON.stringify({ tiling }) }], PinDroppingTabs);
+  assert.equal(await drop.add(1, null), 'added');
+  const tab = await tabs.get(1);
+  assert.deepEqual(TabData.extDataOf(tab)['tiling'], tiling);
+  assert.equal(TabData.ownOf(tab).favoriteId, '500');
+});

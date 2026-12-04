@@ -86,13 +86,18 @@ export class LinkedTabs {
    */
   public async verify(tabId: number, favorite: Favorite): Promise<void> {
     let repaired = false;
-    await this.#writer.write(tabId, (tab) => {
-      if (TabData.ownOf(tab).favoriteId === favorite.id) {
-        return null;
-      }
-      repaired = true;
-      return this.#linked(tab, favorite, undefined);
-    });
+    try {
+      await this.#writer.write(tabId, (tab) => {
+        if (TabData.ownOf(tab).favoriteId === favorite.id) {
+          return null;
+        }
+        repaired = true;
+        return this.#linked(tab, favorite, undefined);
+      });
+    } catch (error) {
+      this.#logger.error(`Could not restore the Favorite link of tab ${tabId} ("${favorite.title}")`, error);
+      return;
+    }
     if (repaired) {
       this.#logger.warn(`Restored the Favorite link of tab ${tabId} ("${favorite.title}")`);
     }
