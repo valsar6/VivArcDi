@@ -60,7 +60,7 @@ must not change.
   `keeps the gap when the html5 drag crosses the grid`, and prove the folders' mark now stays across
   elements. Independent of T14 and T15 (other files), so it runs in its own worktree from the same base.
   AC-16.
-- [ ] **T17.** The live scenario `the Favorites preview matches the drop`, written red with this
+- [x] **T17.** The live scenario `the Favorites preview matches the drop`, written red with this
   revision in PR #382 so the live-check catalog test stays green, with synthetic mouse events that
   carry `buttons: 1` (`driver.drag` sends none); run alone on a machine with Vivaldi with Tore's
   agreement. AC-17.
