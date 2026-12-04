@@ -23,7 +23,10 @@ async function until(read: () => Promise<boolean>, what: string): Promise<void> 
  * @returns The value of the website appearance preference.
  */
 export function readScheme(driver: Driver): Promise<number> {
-  return driver.evaluate<number>(`new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(SCHEME_PREF)}, (result) => resolve(result?.value)))`);
+  return driver.evaluate<number>(
+    `(path) => new Promise((resolve) => vivaldi.prefs.get(path, (result) => resolve(result?.value)))`,
+    SCHEME_PREF,
+  );
 }
 
 /**
