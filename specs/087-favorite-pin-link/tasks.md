@@ -26,7 +26,7 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   **runs after T2a**, with Tore's agreement.
 - **T5 runs last, alone**, and is owned by the lead.
 
-- [ ] **T1. The failing tests and their fakes.** Add `PinDroppingTabs` in
+- [x] **T1. The failing tests and their fakes.** Add `PinDroppingTabs` in
   `tests/modules/favorites/linked.ts`: on `update(tabId, { pinned: true })` it keeps Vivaldi's keys
   (`workspaceId`, `tiling`) and drops only `vivarcdi`; a `failRepair` flag makes the next `vivExtData`
   write reject. Add a `staleUnpin(tabs, tabId)` helper in `tests/modules/pinned/PinnedTabs.test.ts`
@@ -39,9 +39,9 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   `PinnedFavorites.tilesOf`), all in `FavoriteDrop.test.ts`; and
   `keeps the favorite link when a stale unpin arrives` (AC-2) in `PinnedTabs.test.ts`. The AC-5 and
   AC-6 tests come with T3. The AC-4 test reads the `SilentSink` lines.
-- [ ] **T2. The shared verification step and the stale-unpin check.** Two halves that run in
+- [x] **T2. The shared verification step and the stale-unpin check.** Two halves that run in
   parallel from T1's commit.
-  - [ ] **T2a. Verification (AC-1, AC-3, AC-4; AC-7 wiring).** `src/modules/favorites/LinkedTabs.ts`:
+  - [x] **T2a. Verification (AC-1, AC-3, AC-4; AC-7 wiring).** `src/modules/favorites/LinkedTabs.ts`:
     optional `logger` (default as `TabDataWriter`), the private `#linked` builder shared by `link`,
     and `verify(tabId, favorite)` that, through the shared `TabDataWriter`, stops when the fresh
     `favoriteId` is this Favorite's id, else writes the link once with `TabData.withOwn` (Vivaldi's
@@ -50,10 +50,10 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
     in `FavoriteOpener.#openNew` after `link`. Pass the logger at the three production
     `new LinkedTabs(tabs, logger)` sites (`BookmarkFavorites.ts:68`, `GridDragging.ts:74`,
     `TileLinkCommands.ts:73`). Turns AC-1, AC-3 and AC-4 green.
-  - [ ] **T2b. Stale unpin (AC-2).** `src/modules/pinned/SavedAddresses.ts`: `forget` returns null
+  - [x] **T2b. Stale unpin (AC-2).** `src/modules/pinned/SavedAddresses.ts`: `forget` returns null
     while the fresh tab read by the writer is still pinned, and removes `favoriteId` and `pinnedUrl`
     only when it is not. Turns AC-2 green.
-- [ ] **T3. The failure path and the tiling (AC-5, AC-6).** After T2a, in `LinkedTabs.ts`. Wrap the
+- [x] **T3. The failure path and the tiling (AC-5, AC-6).** After T2a, in `LinkedTabs.ts`. Wrap the
   `verify` write in try/catch: a rejected write logs
   `Could not restore the Favorite link of tab <id> ("<title>")` at error and never rejects, so the
   Favorite and the tab are left as they are. Write, in `FavoriteDrop.test.ts`:
