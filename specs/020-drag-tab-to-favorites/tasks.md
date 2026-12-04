@@ -37,7 +37,8 @@ Revision of 2026-11-12 (reordering), branch `features/tile-reorder`, minor bump 
 Revision of 2026-12-04 (the preview of [#379](https://github.com/valsar6/VivArcDi/issues/379)), branch
 `fix/favorites-drop-preview`, patch bump per [006](../006-versioning-and-releases/spec.md) made by the
 lead in the implementation pull request; this docs branch changes no version. TDD order: each test
-fails on today's code before its change.
+comes before the change it drives; AC-13 starts red on today's code, AC-14 guards the layout that
+must not change.
 
 - [ ] **T13.** The preview count tests, in `FavoritesGrid.test.ts`, driving the real grid through
   `#update` and reading the strip's `--vivarcdi-favorites-columns`. `lays out the preview with the
