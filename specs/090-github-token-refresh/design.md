@@ -38,6 +38,7 @@ Rejected:
 | `src/modules/livefolders/GithubDeviceFlow.ts` | `wait` returns the grant instead of the token | |
 | `src/modules/livefolders/ConnectFlow.ts` | Hands the grant to `connection.save` | |
 | `src/modules/livefolders/GithubTokenRenewal.ts` (new) | One `POST` to `TOKEN_URL` with `client_id`, `grant_type=refresh_token`, `refresh_token`. Answers `renewed` with the grant, `refused` for `bad_refresh_token`, `unavailable` with a reason otherwise | gateway |
+| `src/modules/livefolders/RenewalLock.ts` (new) | `Lock` and `lockFor`: `navigator.locks`, or a queue of this window | |
 | `src/modules/livefolders/GithubConnection.ts` | Stores the grant; `access()` and `afterRefusal(token)` | facade |
 | `src/modules/livefolders/LiveFolderRefresher.ts` | Uses `access()`, retries once after `afterRefusal`, shows the notice of 048 when the answer is `refused` | |
 | `src/modules/livefolders/LiveFolders.ts` | Builds the renewal and the lock and passes them in; the renewal sender aborts after 30 s | wiring |

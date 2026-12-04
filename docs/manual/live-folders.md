@@ -23,6 +23,13 @@ terminal and copy no token. Until you connect, every live folder shows a single 
    **Connected as** and your GitHub name, then closes after two seconds. The GitHub tab stays where it
    is, so close it when you like. Every live folder of every workspace refreshes and uses the connection.
 
+You connect once. GitHub may give VivArcDi a token that lasts eight hours, with a second one that
+renews it: VivArcDi renews it by itself, also after a restart. The second token lasts six months, and
+each renewal replaces both. If VivArcDi is not used for six months, you connect again.
+
+If you connected with an older version of VivArcDi, GitHub asks you to connect one more time, when
+the old token expires.
+
 The code lasts about fifteen minutes. If it expires, or you press **Cancel** on GitHub, the panel says
 so and offers **Try again**, which asks for a new code. **Cancel** in the panel, or the Escape key, stops
 connecting. A click elsewhere does not close it, so you can switch to the GitHub tab and come back.
@@ -34,8 +41,9 @@ its GitHub app (the `githubClientId` option of the `live-folders` module). The p
 
 GitHub asks you to allow the scope `repo`. It is the only scope GitHub has that lets an app read the
 pull requests of private repositories, and GitHub words it as access to read and write them. **VivArcDi
-only reads**: it sends nothing but read requests, and only to `api.github.com`. The token stays in the
-storage of VivArcDi in your browser profile; it is never written to the console or anywhere else.
+only reads**: it sends nothing but read requests, and only to `api.github.com`. The one exception is
+the renewal, which sends the renewal token to `github.com` to get a new pair. The tokens stay in the
+storage of VivArcDi in your browser profile; they are never written to the console or anywhere else.
 
 ### Disconnect
 
@@ -48,7 +56,8 @@ OAuth Apps**, find **VivArcDi** and choose **Revoke**.
 
 ### Reconnect
 
-If you revoke VivArcDi on GitHub, or GitHub stops accepting the connection, VivArcDi forgets the
+If you revoke VivArcDi on GitHub, or GitHub stops accepting the connection and it cannot be renewed,
+VivArcDi forgets the
 connection and shows a notice: *GitHub refused the connection: sign in again to use the live folders*.
 Every live folder then shows **Connect GitHub**. Click it and follow the same steps as above. A
 passing GitHub problem, such as no network or a rate limit, does not disconnect you.

@@ -130,6 +130,8 @@ touched, because a live folder is not a bookmark folder.
   registered as `VivArcDi`. Its client id ships in `config.json` (option `githubClientId`); the
   device flow needs no client secret. The token is kept in the browser profile's storage of VivArcDi,
   is sent only to `api.github.com`, and is never logged.
+  Amended by [090](../090-github-token-refresh/spec.md): the refresh token is kept too, and is sent only
+  to GitHub's token address.
 - **FR-9.** Revision of 2026-11-12 (Tore, after the first try on Vivaldi): the connect panel follows
   the theme and confirms its two buttons with the toast of 004 (AC-25 to AC-27). The label of the main
   button takes its color from the theme's highlight foreground, so it stays readable when a dark theme
@@ -158,7 +160,7 @@ touched, because a live folder is not a bookmark folder.
 | AC-13 | WHILE a live folder exists, THE module SHALL refresh it every five minutes and when the user opens it. | auto: `refreshes on a timer and on open` |
 | AC-14 | WHEN Vivaldi restarts, THE live folder SHALL show its last rows before the first refresh. | auto: `restores the last rows at startup` |
 | AC-15 | WHEN the user chooses `Delete Live Folder`, THE folder and its stored data SHALL go and no bookmark SHALL change. | auto: `deleting a live folder leaves bookmarks untouched` |
-| AC-16 | THE token SHALL never appear in a log, and SHALL be sent only to `api.github.com`. | auto: `never logs the token` |
+| AC-16 | THE token SHALL never appear in a log, and SHALL be sent only to `api.github.com`. Amended by [090](../090-github-token-refresh/spec.md) for the refresh token. | auto: `never logs the token` |
 | AC-17 | WHEN the user right-clicks the space header and chooses `New Folder`, THE result SHALL be the same as the `+` of 012. | manual |
 | AC-18 | WHEN the user clicks `Connect GitHub`, THE panel SHALL show the code GitHub returned and `Copy code and open GitHub` SHALL copy it and open the device page in a new tab. | manual |
 | AC-19 | WHILE the panel waits, THE module SHALL poll GitHub no faster than the interval GitHub gave and SHALL slow down when GitHub answers `slow_down`. | auto: `polls at the interval github asks for` |

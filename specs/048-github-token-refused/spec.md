@@ -10,6 +10,9 @@
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
+Amended by [090](../090-github-token-refresh/spec.md): a refused token is renewed once before the
+connection is discarded.
+
 ## Summary
 
 Issue #205: the live folders stop showing pull requests and ask to log in to GitHub again. GitHub
