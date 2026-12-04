@@ -37,7 +37,7 @@ class GridDragging {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, selectors, tabs, writer, folder, logger, prefs, favorites, pinned, tileLinks }) {
+  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks }) {
     const wrapperSelector = selectors.get("tabWrapper");
     const stripSelector = selectors.get("tabStrip");
     const grid = () => favorites.active ? inWindow(favorites.element) : null;
@@ -45,8 +45,8 @@ class GridDragging {
     const links = new LinkedTabs(tabs, logger);
     const firstTile = new FirstTileArea({ document, hostSelector: selectors.get("tabListHost") });
     this.#firstTile = firstTile;
-    const zone = new GridDropZone({ document, grid, below, empty: () => firstTile.element });
-    const drop = new FavoriteDrop({ tabs, writer, links, folder, logger });
+    const zone = new GridDropZone({ document, grid, below, empty: () => firstTile.element, redraw });
+    const drop = new FavoriteDrop({ tabs, writer, links, folder, maxTiles, logger });
     const pill = DragPill.of(document, selectors);
     this.#toFavorite = new TabToFavorite({ document, wrapperSelector, zone, drop, tabs, pill, logger });
     this.#zone = FavoriteDropZone.of(document);

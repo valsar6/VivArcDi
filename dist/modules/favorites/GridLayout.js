@@ -4,6 +4,7 @@ class GridLayout {
   #observer = null;
   #strip = null;
   #tiles = 0;
+  #extra = 0;
   #width = 0;
   /**
    * Sizes the Favorites grid: picks the column count from the tile count and the tab bar width,
@@ -63,6 +64,16 @@ class GridLayout {
     this.#observer.observe(strip);
   }
   /**
+   * Adds the tiles a drop will leave to the count the columns come from, until called again.
+   * Used while a tab is dragged over the grid, so the preview shows the layout the drop produces.
+   *
+   * @param extra How many more tiles the preview shows than the grid holds.
+   */
+  preview(extra) {
+    this.#extra = extra;
+    this.#setColumns();
+  }
+  /**
    * Stops following the current strip and removes its variables.
    */
   release() {
@@ -77,7 +88,7 @@ class GridLayout {
     this.#strip = null;
   }
   #setColumns() {
-    const columns = GridLayout.columnsFor(this.#width, this.#tiles, this.#settings);
+    const columns = GridLayout.columnsFor(this.#width, this.#tiles + this.#extra, this.#settings);
     this.#strip?.style.setProperty("--vivarcdi-favorites-columns", String(columns));
   }
 }

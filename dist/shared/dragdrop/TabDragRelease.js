@@ -6,7 +6,7 @@ class TabDragRelease {
   #handled = null;
   #onDragOver = (event) => this.#over(event);
   #onDrop = (event) => this.#drop(event);
-  #onLeave = () => this.#deps.place.clear();
+  #onLeave = (event) => this.#leave(event);
   #onDragEnd = () => this.#finish();
   /**
    * Lets a tab of Vivaldi's list be released over a place. The tab is followed with the mouse, and
@@ -64,6 +64,11 @@ class TabDragRelease {
   #finish() {
     this.#deps.place.clear();
     this.#deps.onEnd?.();
+  }
+  #leave(event) {
+    if (event.relatedTarget === null) {
+      this.#deps.place.clear();
+    }
   }
   #over(event) {
     if (!TabEntries.carriedBy(event.dataTransfer)) {

@@ -21,7 +21,7 @@ class GridFavoriteTargets {
    * @param target The place to mark, or null to unmark.
    */
   mark(target) {
-    this.#deps.zone.mark(target);
+    this.#deps.zone.mark(target, "add");
   }
   /**
    * Removes the mark.

@@ -27,7 +27,7 @@ class TileDrag {
       return;
     }
     removal.clear();
-    zone.mark(target);
+    zone.mark(target, "move");
   }
   /**
    * @param favoriteId The Favorite whose tile was released.
