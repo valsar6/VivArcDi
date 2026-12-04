@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04 |
+| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -55,6 +55,16 @@ per check (`pass`, `fail`, `not checked`), the Vivaldi version, the payload vers
 `VivArcDi` console lines and a screenshot of `window.html` for every failure. The exit code is
 non-zero when a check fails.
 
+A run also survives the lab browser dying, which it does on the pinned-group scenario of
+[058](../058-pinned-tabs-83/spec.md) on macOS (issue #339). The harness writes the browser's standard
+output and standard error to a file in the run folder, so a crashed run keeps them, and the report
+names the file. When the browser exits or its CDP connection closes, the harness stops waiting at
+once instead of waiting for the 30-second command timeout, reports that the browser exited in place
+of a command timeout, still runs its cleanup, and exits non-zero. A crash report the browser produced
+(a Crashpad dump and, on macOS, the `.ips` diagnostic report) is kept in the run folder and named in
+the report, so it can be attached to an upstream issue. Vivaldi ships stripped binaries and its
+symbols are not available here, so the harness never symbolises a dump.
+
 `npm run live -- --probe <file>` runs a read-only probe script in `window.html` and prints its
 result, the automated twin of the probe scripts Tore pastes today.
 
@@ -96,6 +106,14 @@ profile, and anything the harness cannot reach.
   the harness rejects a probe that calls storage or bookmark write APIs.
 - **FR-10.** `specs/README.md`, `CONTRIBUTING.md`, `AGENTS.md` and the verification skill describe
   the `live` check and when to prefer it over `manual`.
+- **FR-11.** THE harness SHALL write the standard output and standard error of the lab Vivaldi to a
+  file in the run folder and name that file in the report; the file survives a crash of the browser.
+- **FR-12.** WHEN the lab browser exits or its CDP connection closes, THE harness SHALL reject the
+  commands still waiting at once, without waiting for the 30-second command timeout, report that the
+  browser exited instead of a command timeout, run its cleanup, and exit non-zero.
+- **FR-13.** WHEN the lab browser crashes, THE harness SHALL keep the crash report it produced (a
+  Crashpad dump and, on macOS, the `.ips` diagnostic report) in the run folder, name it in the
+  report and never symbolise it.
 
 ### Non-functional
 
@@ -106,6 +124,9 @@ profile, and anything the harness cannot reach.
   the WebSocket built into Node 24.
 - **NFR-4.** A full run on the current scenarios finishes within five minutes.
 - **NFR-5.** The harness works whether or not the user's own Vivaldi is running.
+- **NFR-6.** The harness never symbolises a crash report: Vivaldi ships stripped binaries and its
+  symbols are not available here, so a preserved dump is evidence for an upstream issue, not a stack
+  trace of its own.
 
 ## Acceptance criteria
 
@@ -127,6 +148,9 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-10 | WHEN Tore runs npm run live on macOS with his own Vivaldi open, THE run SHALL pass and leave his windows, tabs and profile unchanged | manual |
 | AC-11 | WHEN Tore runs npm run live on Debian, THE run SHALL pass | manual |
 | AC-12 | WHEN a selector of the catalog is renamed in a local copy, THE run SHALL report that selector as failed | manual |
+| AC-13 | WHEN the harness starts the lab Vivaldi, THE harness SHALL write its standard output and standard error to a file in the run folder and name that file in the report | auto: `harness keeps the browser output in the run folder` |
+| AC-14 | IF the lab browser exits or its CDP connection closes, THEN THE harness SHALL reject the waiting commands at once, report that the browser exited, run its cleanup and exit non-zero | auto: `harness stops at once when the lab browser exits` |
+| AC-15 | WHEN the lab browser crashes, THE harness SHALL keep the crash report it produced in the run folder | auto: `harness keeps the crash report of a crashed browser` |
 
 The deploy added by [083](../083-lab-extension-origin/spec.md) writes the `vivarcdi/` folder into the
 lab copy after `prepare` has verified it; its own criteria live in 083, and AC-4 stays the criterion
@@ -143,6 +167,10 @@ of what `prepare` leaves behind.
   kind as examples.
 - Pixel comparison of screenshots.
 - Running several specs in parallel and measuring the maintainer's time (later steps of the roadmap).
+- Symbolising a crash report: Vivaldi ships stripped binaries and its symbols are not available here;
+  the harness keeps the report as evidence for an upstream issue.
+- The product fix of the crash of issue #339: the defect is not identified yet; this amendment adds
+  only the diagnostics and the fail-fast that make the diagnosis possible.
 
 ## Open questions
 
@@ -172,6 +200,9 @@ of what `prepare` leaves behind.
 
 - [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
 - [Chrome 136: remote debugging needs a non-default user data directory](https://developer.chrome.com/blog/remote-debugging-port)
+- [Crashpad](https://chromium.googlesource.com/crashpad/crashpad/+/master/README.md): the crash
+  reporter whose dumps the lab profile keeps.
+- [Issue #339: the lab Vivaldi crashes on the pinned-group scenario](https://github.com/valsar6/VivArcDi/issues/339)
 - [Spec 006, versioning and releases](../006-versioning-and-releases/spec.md): a `docs/` branch, no
   version change.
 - The `vivarcdi-verifica-vivaldi` skill: the manual checklist and the probe scripts this spec
