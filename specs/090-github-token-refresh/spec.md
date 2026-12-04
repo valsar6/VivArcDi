@@ -32,8 +32,9 @@ user.
 **Keep.** When the sign-in answers with a refresh token, VivArcDi saves, next to the access token
 and the login, the refresh token and when each of the two expires.
 
-**Renew.** Before a request, if the access token has expired or expires within five minutes, VivArcDi
-renews it with the refresh token. If GitHub answers 401 to an access token that was not expected to
+**Renew.** Before a request, if the access token has expired or expires within one hour, VivArcDi
+renews it with the refresh token. While the access token is still valid, a renewal that gets no
+answer does not stop the request, and the next one tries again. If GitHub answers 401 to an access token that was not expected to
 expire, VivArcDi renews it once and repeats the request. The renewal sends the public client id and
 the refresh token, and no client secret. The user sees nothing.
 
@@ -44,7 +45,8 @@ saved instead of renewing again.
 **End of the connection.** If GitHub refuses the refresh token, VivArcDi does what
 [048](../048-github-token-refused/spec.md) does today: it forgets the connection, every live folder
 shows `Connect GitHub` and one toast tells the user. If the saved pair changed meanwhile, nothing is
-forgotten and the new pair is used.
+forgotten and the new pair is used. A refresh token past its six months is treated as refused:
+VivArcDi discards the connection in the same way, without sending it.
 
 **No answer.** If GitHub cannot be reached, or limits the rate, the connection is kept, the folders
 keep their rows with the warning, and the next refresh tries again.
@@ -62,7 +64,8 @@ After the update the user signs in once to get a refresh token.
 - **FR-1.** The connection SHALL save the refresh token and both expiry times when the sign-in
   returns them.
 - **FR-2.** The connection SHALL renew the access token before a request when it has expired or
-  expires within five minutes.
+  expires within one hour. If that renewal gets no
+  answer while the access token is still valid, the request SHALL be sent with it.
 - **FR-3.** A 401 on an access token with a saved refresh token SHALL cause one renewal and one
   repeat of the request.
 - **FR-4.** Across all windows of the profile, one refresh token SHALL be used for one renewal only.
@@ -70,6 +73,7 @@ After the update the user signs in once to get a refresh token.
 - **FR-6.** Only a refused refresh token SHALL end the connection; any other failure SHALL keep it.
 - **FR-7.** A connection without a refresh token SHALL behave as in 048.
 - **FR-8.** `Disconnect GitHub` SHALL forget both tokens, also while a renewal is running.
+- **FR-9.** An expired refresh token SHALL end the connection as a refused one, without being sent.
 
 ### Non-functional
 
@@ -93,7 +97,7 @@ Written in [EARS](../README.md#acceptance-criteria).
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN the sign-in returns a refresh token, THE module SHALL save it with both expiry times | auto: `keeps the refresh token of the sign in` |
-| AC-2 | WHEN a request is due and the access token expires within five minutes, THE module SHALL renew it first, without a client secret | auto: `renews an expiring token before the request` |
+| AC-2 | WHEN a request is due and the access token expires within one hour, THE module SHALL renew it first, without a client secret | auto: `renews an expiring token before the request` |
 | AC-3 | WHEN GitHub answers 401 and a refresh token is saved, THE module SHALL renew once and repeat the request | auto: `renews and retries once after a refusal` |
 | AC-4 | WHEN a renewal succeeds, THE module SHALL replace both tokens and show no notice | auto: `replaces both tokens after a renewal` |
 | AC-5 | WHILE one window renews, THE other windows SHALL wait and use the pair it saved | auto: `renews once across windows` |
@@ -104,6 +108,8 @@ Written in [EARS](../README.md#acceptance-criteria).
 | AC-10 | THE refresh token SHALL never appear in a log or a toast | auto: `never logs the refresh token` |
 | AC-11 | WHEN Vivaldi is restarted more than eight hours after the sign-in, THE live folders SHALL refresh without asking to sign in | manual |
 | AC-12 | WHILE two windows are open past the expiry of the access token, THE live folders SHALL stay connected in both | manual |
+| AC-13 | IF the saved refresh token has expired, THEN THE module SHALL discard the connection without sending it and show the notice of 048 | auto: `discards an expired refresh token` |
+| AC-14 | IF a renewal gets no answer while the access token is still valid, THEN THE module SHALL send the request with it | auto: `uses a still valid token when a renewal fails` |
 
 AC-11 and AC-12 are manual: the lab Vivaldi has no GitHub login.
 
@@ -120,12 +126,14 @@ AC-11 and AC-12 are manual: the lab Vivaldi has no GitHub login.
 - [ ] **Q-1. Is expiration on for the `VivArcDi` app?** Not verified yet. Proposal: Tore checks
   OAuth Apps, `VivArcDi`, Optional features before approval. If it is off, the cause of #205 is
   another one and this spec is not approved as written.
-- [ ] **Q-2. Keep expiration or turn it off?** Proposal: keep it and renew, since the scope `repo`
+- [x] **Q-2. Keep expiration or turn it off?** Proposal: keep it and renew, since the scope `repo`
   can write and a short-lived access token limits the damage of a leak. Alternative: turn it off and
-  change no code.
-- [ ] **Q-3. Margin before the expiry.** Proposal: five minutes, fixed, with no option.
-- [ ] **Q-4. A refresh token unused for six months.** Proposal: treat it as refused (AC-6), with no
-  warning in advance.
+  change no code. Answered (Tore, 2026-12-04): keep it and renew.
+- [x] **Q-3. Margin before the expiry.** Proposal: five minutes, fixed, with no option. Answered
+  (Tore, 2026-12-04): five minutes is fine, one hour also possible; one hour is taken, so that a
+  failed renewal can be tried again while the access token is still valid.
+- [x] **Q-4. A refresh token unused for six months.** Proposal: treat it as refused (AC-6), with no
+  warning in advance. Answered (Tore, 2026-12-04): treat it as invalid and discard it.
 
 ## References
 
