@@ -60,7 +60,7 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
   It is red at runtime until T1 and T2 land; `npm run live -- --spec 088` proves it after T2.
   Done when `tests/live/LiveChecks.test.ts` is green, the file typechecks and lints.
 
-- [ ] **T1. A verified close and no latch.** Add `MenuWarnings` (`failed` and `stuck`, each once per
+- [x] **T1. A verified close and no latch.** Add `MenuWarnings` (`failed` and `stuck`, each once per
   session) and pass one instance to `MenuTools` and `MenuParts` in `WorkspaceSync.#menuParts` and
   `LinkRelocationFactory.create`. Remove `MenuCommand.#failed`; on a failed step warn through
   `warnings.failed(what, error)` and keep the result `failed`; always `await menu.close()` in the
@@ -75,7 +75,7 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
   Escape`, `closes the popup with the workspace button when Escape does not` and `warns once when the
   popup stays open` pass, the two existing menu tests above are green, and `make check` is green.
 
-- [ ] **T2. A capped backoff and a later creation.** Add `RetrySchedule` and move `QUIET_RETRY_MS`
+- [x] **T2. A capped backoff and a later creation.** Add `RetrySchedule` and move `QUIET_RETRY_MS`
   there. In `SpaceSync`, keep `#schedule` and `#missing`; reset the schedule when the names of
   `plan.create` change; on a failed step ask `next()` and `retry(delay)`, announce the remaining names
   when it is `null` and stop when `spent`; reset on a successful creation. Change
@@ -87,7 +87,7 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
   Done when `tries a failed step again after a backoff`, `names a workspace once the attempts are
   exhausted` and `creates the workspace when the menu works again` pass, and `make check` is green.
 
-- [ ] **T3. A non-destructive workspace-list order.** `SpaceList.write` moves the kept entries to
+- [x] **T3. A non-destructive workspace-list order.** `SpaceList.write` moves the kept entries to
   their final index from left to right (`BookmarkDestination` counts the position before the move),
   creates only the missing ones and refreshes titles and descriptions; the writer type gains `move`.
   New `tests/modules/workspacesync/SpaceList.test.ts` with the pass and the fake, no edit to
@@ -96,7 +96,7 @@ the `retry` callback. Because T2 starts after T1, there is one editor at a time.
   workspace` pass, every existing workspace-sync test keeps its name and passes, and `make check` is
   green.
 
-- [ ] **T4. Manual and version (lead).** In `docs/manual/sync.md`, replace the paragraph "If the menu
+- [x] **T4. Manual and version (lead).** In `docs/manual/sync.md`, replace the paragraph "If the menu
   cannot be driven (a future Vivaldi changed it) ... their pinned tabs arrive." with: "If the menu
   cannot be driven (a future Vivaldi changed it), VivArcDi leaves the workspace menu closed and
   waits for a quiet moment to try again, three times over about a minute. When the attempts are spent

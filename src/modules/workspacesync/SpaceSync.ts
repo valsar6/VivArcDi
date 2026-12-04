@@ -8,6 +8,7 @@ import type { SpaceIds } from './SpaceIds.js';
 import type { SpaceList } from './SpaceList.js';
 import { SpaceMerge } from './SpaceMerge.js';
 import type { LocalSpace, SpacePlan, SpaceRename } from './SpaceMerge.js';
+import { QUIET_RETRY_MS, RetrySchedule } from './RetrySchedule.js';
 import type { SpaceRenamer } from './WorkspaceRenamer.js';
 import type { SyncBase } from './SyncBase.js';
 import { SyncNames } from './SyncNames.js';
@@ -23,13 +24,15 @@ export interface SpaceSyncParts {
   creator: { create: (name: string) => Promise<MenuResult> };
   renamer: SpaceRenamer;
   missing: Pick<MissingSpaces, 'announce'>;
-  /** Asks for another pass at the next quiet moment. */
-  retry: () => void;
+  /** Asks for another pass at the next quiet moment, after `delayMs` milliseconds. */
+  retry: (delayMs: number) => void;
   logger: Logger;
 }
 
 export class SpaceSync {
   #parts: SpaceSyncParts;
+  #schedule = new RetrySchedule();
+  #missing: string[] = [];
   #warnedRename = false;
   #warnedRebuild = false;
 
@@ -37,9 +40,10 @@ export class SpaceSync {
    * Keeps the list of workspaces the same on every computer: merges the workspaces here with the
    * list in the sync store, writes what changed here to the store, creates the workspaces this
    * computer lacks and follows renames made elsewhere. A workspace deleted elsewhere is never
-   * deleted here. When Vivaldi's menu cannot be driven, the missing workspaces are only named. A
-   * list that went missing from the store is written again from the workspaces here, forgetting
-   * none, and a rename from or to a name the store uses for itself moves no store folder.
+   * deleted here. When Vivaldi's menu cannot be driven, another pass is asked for after a capped
+   * backoff, and the missing workspaces are named once when the attempts are spent. A list that
+   * went missing from the store is written again from the workspaces here, forgetting none, and a
+   * rename from or to a name the store uses for itself moves no store folder.
    *
    * @param parts Everything the sync collaborates with.
    */
@@ -102,22 +106,41 @@ export class SpaceSync {
   }
 
   async #create({ create }: SpacePlan): Promise<void> {
+    this.#trackMissing(create);
     const { creator, missing, ids } = this.#parts;
+    if (this.#schedule.spent) {
+      return;
+    }
     for (const [position, { syncId, name }] of create.entries()) {
       const result = await creator.create(name);
       if (result === 'done') {
+        this.#schedule.reset();
         const created = [...this.#parts.names.entries].reverse().find((entry) => entry.name === name);
         if (created !== undefined) {
           ids.link(created.id, syncId);
         }
       } else if (result === 'deferred') {
-        this.#parts.retry();
+        this.#parts.retry(QUIET_RETRY_MS);
         return;
       } else {
-        missing.announce(create.slice(position).map((entry) => entry.name));
+        const delay = this.#schedule.next();
+        if (delay === null) {
+          missing.announce(create.slice(position).map((entry) => entry.name));
+        } else {
+          this.#parts.retry(delay);
+        }
         return;
       }
     }
+  }
+
+  #trackMissing(create: SpaceEntry[]): void {
+    const names = create.map(({ name }) => name);
+    if (names.length === this.#missing.length && names.every((name) => this.#missing.includes(name))) {
+      return;
+    }
+    this.#schedule.reset();
+    this.#missing = names;
   }
 
   async #moveStore(from: string, to: string): Promise<void> {

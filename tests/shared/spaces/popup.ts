@@ -77,9 +77,11 @@ export class PopupElement {
 export class FakeVivaldiMenu {
   public names: FakeNames;
   public shown = new Map<string, PopupElement[]>();
-  public body = new PopupElement((event) => event.type === 'keydown' && event.init.key === 'Escape' && this.#hide());
-  public button = new PopupElement((event) => event.type === 'click' && this.#openPopup());
+  public body = new PopupElement((event) => event.type === 'keydown' && event.init.key === 'Escape' && this.escapeCloses && !this.stuck && this.#hide());
+  public button = new PopupElement((event) => event.type === 'click' && this.#pressButton());
   public acceptsSave = true;
+  public escapeCloses = true;
+  public stuck = false;
   public formOnly = false;
   public focus = true;
   public active: { tagName: string; isContentEditable: boolean } | null = null;
@@ -139,6 +141,16 @@ export class FakeVivaldiMenu {
   #put(name: string, element: PopupElement): void {
     this.history[name] = element;
     this.shown.set(catalog.get(name), [...(this.shown.get(catalog.get(name)) ?? []), element]);
+  }
+
+  #pressButton(): void {
+    if (!this.shown.has(catalog.get('workspacePopup'))) {
+      this.#openPopup();
+      return;
+    }
+    if (!this.stuck) {
+      this.#hide();
+    }
   }
 
   #openPopup(): void {

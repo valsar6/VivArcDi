@@ -21,13 +21,15 @@ export class Debounce {
 
   /**
    * Starts the delay again.
+   *
+   * @param delayMs How long to wait, in milliseconds; the constructor delay when omitted.
    */
-  public request(): void {
+  public request(delayMs: number = this.#delayMs): void {
     this.cancel();
     this.#pending = this.#timers.set(() => {
       this.#pending = null;
       this.#run();
-    }, this.#delayMs);
+    }, delayMs);
   }
 
   /**

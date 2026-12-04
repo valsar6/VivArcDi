@@ -49,9 +49,11 @@ Vivaldi Sync does not carry workspaces, so VivArcDi does.
   synced, and the console asks you to rename it. Its tabs stay as they are. Rename it and it syncs from
   the next pass.
 
-If the menu cannot be driven (a future Vivaldi changed it), VivArcDi names the missing workspaces once
-in a message and does not try again until Vivaldi restarts. Create them by hand with the same name and
-their pinned tabs arrive.
+If the menu cannot be driven (a future Vivaldi changed it), VivArcDi leaves the workspace menu closed
+and waits for a quiet moment to try again, three times over about a minute. When the attempts are spent
+it names the missing workspaces once. A new workspace from your other computer, a workspace you change
+here, or a restart tries again; you do not need to create them by hand, although you still can, with
+the same name, and their pinned tabs arrive.
 
 ## The sync folder
 

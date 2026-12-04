@@ -1,4 +1,5 @@
 import type { BookmarkNode } from '../../core/browser/bookmarks/BookmarkNode.js';
+import type { BookmarkWriter } from '../../core/browser/bookmarks/BookmarkWriter.js';
 import { BookmarkFolderFinder } from '../../core/browser/bookmarks/BookmarkFolderFinder.js';
 import type { StoreReader, StoreWriter } from './SyncStore.js';
 import type { SpaceEntry } from './SpaceEntry.js';
@@ -6,9 +7,11 @@ import type { SpaceEntry } from './SpaceEntry.js';
 const SPACES = 'Spaces';
 const URL_PREFIX = 'https://vivarcdi.invalid/space/';
 
+type ListWriter = StoreWriter & Pick<BookmarkWriter, 'move'>;
+
 export class SpaceList {
   #reader: StoreReader;
-  #writer: StoreWriter;
+  #writer: ListWriter;
   #folder: string;
 
   /**
@@ -20,7 +23,7 @@ export class SpaceList {
    * @param writer The only way to change bookmarks.
    * @param folder The title of the sync folder.
    */
-  constructor(reader: StoreReader, writer: StoreWriter, folder: string) {
+  constructor(reader: StoreReader, writer: ListWriter, folder: string) {
     this.#reader = reader;
     this.#writer = writer;
     this.#folder = folder;
@@ -41,11 +44,8 @@ export class SpaceList {
    */
   public async write(entries: SpaceEntry[]): Promise<void> {
     const parentId = await this.#writer.ensurePath([this.#folder, SPACES]);
-    let kept = await this.#dropUnwanted(parentId, entries);
-    if (!SpaceList.#sameOrder(kept, entries)) {
-      await Promise.all(kept.map((node) => this.#writer.remove(node.id)));
-      kept = [];
-    }
+    const kept = await this.#dropUnwanted(parentId, entries);
+    await this.#moveKept(parentId, kept, entries);
     for (const [index, entry] of entries.entries()) {
       const existing = kept.find((node) => SpaceList.#idOf(node) === entry.syncId);
       if (existing === undefined) {
@@ -53,6 +53,22 @@ export class SpaceList {
         await this.#writer.describe(node.id, SpaceList.#describe(entry));
       } else {
         await this.#refresh(existing, entry);
+      }
+    }
+  }
+
+  async #moveKept(parentId: string, kept: BookmarkNode[], entries: SpaceEntry[]): Promise<void> {
+    const order = kept.map((node) => node.id);
+    for (const [wanted, entry] of entries.entries()) {
+      const node = kept.find((candidate) => SpaceList.#idOf(candidate) === entry.syncId);
+      if (node === undefined) {
+        continue;
+      }
+      const current = order.indexOf(node.id);
+      if (current !== wanted) {
+        await this.#writer.move(node.id, { parentId, index: current < wanted ? wanted + 1 : wanted });
+        order.splice(current, 1);
+        order.splice(Math.min(wanted, order.length), 0, node.id);
       }
     }
   }
@@ -80,12 +96,6 @@ export class SpaceList {
       }
     }
     return kept;
-  }
-
-  static #sameOrder(kept: BookmarkNode[], entries: SpaceEntry[]): boolean {
-    const ids = kept.map((node) => SpaceList.#idOf(node));
-    const wanted = entries.map(({ syncId }) => syncId).filter((id) => ids.includes(id));
-    return ids.every((id, position) => id === wanted[position]);
   }
 
   static #idOf(node: BookmarkNode): string | null {

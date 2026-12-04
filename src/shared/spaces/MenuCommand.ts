@@ -1,5 +1,5 @@
-import type { Logger } from '../../core/support/Logger.js';
 import type { WorkspaceNames } from '../../core/workspaces/WorkspaceNames.js';
+import type { MenuWarnings } from './MenuWarnings.js';
 import type { Poll } from './Poll.js';
 import type { QuietMoment } from './QuietMoment.js';
 import type { WorkspaceMenu } from './WorkspaceMenu.js';
@@ -15,8 +15,8 @@ export interface MenuParts {
   names: Pick<WorkspaceNames, 'refresh' | 'names'>;
   /** Waits for a name to be listed. */
   poll: Pick<Poll, 'until'>;
-  /** Logger for the failed step. */
-  logger: Logger;
+  /** Warnings of the menu, each once per session. */
+  warnings: MenuWarnings;
 }
 
 export const LISTED_TIMEOUT_MS = 3000;
@@ -24,12 +24,11 @@ export const LISTED_TIMEOUT_MS = 3000;
 export abstract class MenuCommand {
   protected readonly parts: MenuParts;
   #busy = false;
-  #failed = false;
 
   /**
    * Base of the commands that drive Vivaldi's workspace menu. They run one at a time, only at a
-   * quiet moment, close the menu after each run and, after a failed step, do nothing more until
-   * Vivaldi starts again.
+   * quiet moment, close the menu after each run and, after a failed step, warn once and stay ready
+   * for another try.
    *
    * @param parts Everything the command collaborates with.
    */
@@ -38,9 +37,6 @@ export abstract class MenuCommand {
   }
 
   protected async attempt(job: () => Promise<void>, what: string): Promise<MenuResult> {
-    if (this.#failed) {
-      return 'failed';
-    }
     if (this.#busy || !this.parts.quiet.now) {
       return 'deferred';
     }
@@ -49,11 +45,10 @@ export abstract class MenuCommand {
       await job();
       return 'done';
     } catch (error) {
-      this.#failed = true;
-      this.parts.logger.warn(`${what} through Vivaldi's workspace menu failed: it is not tried again until the next start`, error);
+      this.parts.warnings.failed(what, error);
       return 'failed';
     } finally {
-      this.parts.menu.close();
+      await this.parts.menu.close();
       this.#busy = false;
     }
   }

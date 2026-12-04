@@ -4,6 +4,7 @@ import { Toast } from '../../../core/dom/Toast.js';
 import { ElementGestures } from '../../../shared/spaces/ElementGestures.js';
 import { ReactEditorOpener } from '../../../shared/spaces/EditorOpener.js';
 import type { MenuParts } from '../../../shared/spaces/MenuCommand.js';
+import { MenuWarnings } from '../../../shared/spaces/MenuWarnings.js';
 import { Poll } from '../../../shared/spaces/Poll.js';
 import { QuietMoment } from '../../../shared/spaces/QuietMoment.js';
 import { ReactInternals } from '../../../shared/spaces/ReactInternals.js';
@@ -39,8 +40,9 @@ export class LinkRelocationFactory {
     const parent = (): Element => document.querySelector(selectors.get('browser')) ?? document.body;
     const gestures = new ElementGestures(view);
     const poll = new Poll();
-    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)) });
-    const parts: MenuParts = { menu, quiet: new QuietMoment(document), names: sources.names, poll, logger };
+    const warnings = new MenuWarnings(logger);
+    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)), warnings });
+    const parts: MenuParts = { menu, quiet: new QuietMoment(document), names: sources.names, poll, warnings };
     return new LinkRelocation({
       writer: bookmarkWriter,
       linkedTab: new LinkedTab(tabs),
