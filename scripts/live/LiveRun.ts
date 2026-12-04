@@ -1,13 +1,17 @@
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
+import { CrashReports, type CrashWait } from './CrashReports.js';
 import { Driver } from './Driver.js';
 import type { LabBuild } from './LabVivaldi.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import type { CheckResult, Report, RunFacts } from './Report.js';
 import type { Check, Session } from './Session.js';
+import type { ExitListener } from './VivaldiProcess.js';
 
 export interface LabProfile {
   path: string;
@@ -16,6 +20,8 @@ export interface LabProfile {
 
 export interface RunningVivaldi {
   endpoint: string;
+  readonly pid?: number | undefined;
+  onExit(listener: ExitListener): void;
   stop(): Promise<void>;
 }
 
@@ -35,6 +41,8 @@ export interface LiveRunParts {
   checks(catalog: CatalogFile): Check[];
   report: Report;
   payloadVersion: string;
+  browserLog: string;
+  crashWait?: Omit<CrashWait, 'since'>;
 }
 
 /**
@@ -42,10 +50,27 @@ export interface LiveRunParts {
  */
 export const RUN_FAILURE = 'live run';
 
+const WINDOW_GRACE_MS = 5000;
+const SYSTEM_REPORTS = '/Library/Logs/DiagnosticReports';
+
+/**
+ * Words the exit of the lab browser for the report.
+ *
+ * @param code The exit code, null when a signal ended the process.
+ * @param signal The signal that ended it, if any.
+ * @returns The reason handed to the connection.
+ */
+export function explainExit(code: number | null, signal: NodeJS.Signals | null): string {
+  return `the lab browser exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`;
+}
+
 export class LiveRun {
   #parts: LiveRunParts;
   #cleanup: Cleanup;
   #facts: RunFacts;
+  #exitedAt: number | null = null;
+  #browserPid: number | undefined;
+  #cdp: CdpConnection | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -56,7 +81,13 @@ export class LiveRun {
   constructor(parts: LiveRunParts, cleanup: Cleanup = new Cleanup()) {
     this.#parts = parts;
     this.#cleanup = cleanup;
-    this.#facts = { vivaldiVersion: 'unknown', payloadVersion: parts.payloadVersion, catalogVersion: null };
+    this.#facts = {
+      vivaldiVersion: 'unknown',
+      payloadVersion: parts.payloadVersion,
+      catalogVersion: null,
+      browserLog: parts.browserLog,
+      crashReports: [],
+    };
   }
 
   /**
@@ -80,8 +111,8 @@ export class LiveRun {
       report.add([{ name: RUN_FAILURE, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }]);
     } finally {
       report.setConsole(console?.lines ?? []);
-      await report.write(this.#facts);
       await this.#cleanup.run();
+      await report.write(this.#facts);
     }
     return report.failed ? 1 : 0;
   }
@@ -109,9 +140,16 @@ export class LiveRun {
     this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();
     this.#cleanup.add(() => profile.remove());
+    this.#collectCrashReports(lab.executable, profile.path, Date.now());
     const vivaldi = await parts.launch(lab.executable, profile.path);
+    this.#browserPid = vivaldi.pid;
     this.#cleanup.add(() => vivaldi.stop());
     const cdp = await parts.attach(vivaldi.endpoint);
+    this.#cdp = cdp;
+    vivaldi.onExit((code, signal) => {
+      this.#exitedAt = Date.now();
+      cdp.die(explainExit(code, signal));
+    });
     this.#cleanup.add(() => cdp.close());
     const console = new ConsoleLog(cdp);
     await cdp.send('Runtime.enable');
@@ -120,6 +158,25 @@ export class LiveRun {
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;
     return { session: { driver: new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint)), console }, catalog };
+  }
+
+  #collectCrashReports(executable: string, profileDir: string, windowStart: number): void {
+    this.#cleanup.add(async () => {
+      const since = this.#exitedAt ?? this.#cdp?.diedAt ?? null;
+      const options = {
+        profileDir,
+        platform: process.platform,
+        homeDir: homedir(),
+        systemReportsDir: SYSTEM_REPORTS,
+        processName: basename(executable),
+        windowStart,
+        windowEnd: Date.now() + WINDOW_GRACE_MS,
+        destination: join(this.#parts.report.directory, 'crashes'),
+        pid: this.#browserPid,
+      };
+      const wait = since === null ? undefined : { ...this.#parts.crashWait, since };
+      this.#facts.crashReports = await CrashReports.collect(options, wait);
+    });
   }
 
   async #runCheck(check: Check, session: Session): Promise<void> {

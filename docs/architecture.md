@@ -246,11 +246,12 @@ Vivaldi without touching the user's one. It is development tooling in `scripts/l
 | `lab.py` | Copies the installed Vivaldi into `~/.cache/vivarcdi/lab/<channel>-<version>/` once, removes any VivArcDi patch from the copy with the installer's own classes and, on macOS, verifies its code signature; only then its `deploy` command copies the built `dist/` into the copy's `vivarcdi/` folder with the installer's `PayloadDeployer`: the copy differs from what Vivaldi shipped by that folder alone, and the next run removes it before verifying again |
 | `PayloadServer`, `PayloadInjector` | Serve `dist/` and a generated `build.json` on `127.0.0.1` for the lab `window.html` only, then load it through CDP before the page scripts run (CSP bypassed for the lab window only); the settings page loads from the deployed folder at Vivaldi's extension origin |
 | `ProfileDirectory` | A temporary profile seeded from `tests/live/profile/Preferences.json`; refuses any existing profile |
-| `VivaldiProcess` | Starts the copy with `--remote-debugging-port=0` on `127.0.0.1` and stops only that process |
-| `CdpConnection`, `WindowTarget`, `Driver` | The Chrome DevTools Protocol over Node's WebSocket, attached to `window.html`, behind a small API for scenarios |
+| `VivaldiProcess` | Starts the copy with `--remote-debugging-port=0` on `127.0.0.1`, writes its standard output and standard error to `build/live/vivaldi.log`, tells `onExit` listeners when the browser exits on its own, and stops only that process |
+| `CdpConnection`, `WindowTarget`, `Driver` | The Chrome DevTools Protocol over Node's WebSocket, attached to `window.html`, behind a small API for scenarios; `die` rejects every waiting command at once when the browser exits or the socket closes unasked |
+| `CrashReports` | Before the lab profile is deleted, copies the browser's Crashpad dumps and, on macOS, its `.ips` diagnostic reports from the run's time window into `build/live/crashes/`; never symbolises them |
 | `BootCheck`, `SelectorCheck` | The active line and the module list; every selector of the matching catalog, in the state it needs (`tests/live/selector-states.json`) |
 | `ScenarioCheck` | One `tests/live/scenarios/*.live.ts` file, named after the `live:` criterion it proves |
-| `Report` | `build/live/report.json`, `report.md` and a screenshot per failed check |
+| `Report` | `build/live/report.json`, `report.md` and a screenshot per failed check; names `vivaldi.log` and, after a crash, the files in `crashes/` |
 
 Scenarios end in `.live.ts`, so `npm test` and `make check` never need a Vivaldi.
 

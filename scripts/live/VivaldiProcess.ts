@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
+import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const DEBUG_HOST = '127.0.0.1';
@@ -10,23 +11,47 @@ const POLL_MS = 100;
 const START_TIMEOUT_MS = 30_000;
 const STOP_GRACE_MS = 5_000;
 
+export type ExitListener = (code: number | null, signal: NodeJS.Signals | null) => void;
+
 export interface ChildHandle {
   readonly exitCode: number | null;
+  readonly pid?: number | undefined;
   kill(signal: NodeJS.Signals): boolean;
-  once(event: 'exit', listener: () => void): unknown;
+  once(event: 'exit', listener: ExitListener): unknown;
 }
 
 export type Spawner = (command: string, args: string[]) => ChildHandle;
 
-export const spawnVivaldi: Spawner = (command, args) => spawn(command, args, { stdio: 'ignore' });
+/**
+ * @param logPath The file that receives the browser's standard output and standard error, appended.
+ * @returns A spawner that starts the executable with both streams redirected to that file.
+ */
+export function spawnVivaldi(logPath: string): Spawner {
+  return (command, args) => {
+    mkdirSync(dirname(logPath), { recursive: true });
+    const log = openSync(logPath, 'a');
+    try {
+      return spawn(command, args, { stdio: ['ignore', log, log] });
+    } finally {
+      closeSync(log);
+    }
+  };
+}
 
 export class VivaldiProcess {
   #child: ChildHandle;
   #endpoint: string;
+  #stopping = false;
+  #exitListeners: ExitListener[] = [];
 
   private constructor(child: ChildHandle, endpoint: string) {
     this.#child = child;
     this.#endpoint = endpoint;
+    child.once('exit', (code, signal) => {
+      if (!this.#stopping) {
+        this.#exitListeners.forEach((listener) => listener(code, signal));
+      }
+    });
   }
 
   /**
@@ -90,13 +115,30 @@ export class VivaldiProcess {
   }
 
   /**
+   * @returns The process id of the lab Vivaldi, when the system gave one.
+   */
+  public get pid(): number | undefined {
+    return this.#child.pid;
+  }
+
+  /**
+   * Tells a listener that the lab Vivaldi exited, unless {@link VivaldiProcess.stop} caused it.
+   *
+   * @param listener Receives the exit code and the signal.
+   */
+  public onExit(listener: ExitListener): void {
+    this.#exitListeners.push(listener);
+  }
+
+  /**
    * Stops the Vivaldi this harness started, and only that one: asks it to quit, then kills it.
    */
   public async stop(): Promise<void> {
+    this.#stopping = true;
     if (this.#child.exitCode !== null) {
       return;
     }
-    const exited = new Promise<void>((resolve) => this.#child.once('exit', resolve));
+    const exited = new Promise<void>((resolve) => this.#child.once('exit', () => resolve()));
     this.#child.kill('SIGTERM');
     const grace = new AbortController();
     const late = sleep(STOP_GRACE_MS, 'late', { signal: grace.signal }).catch(() => 'cancelled');
