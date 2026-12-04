@@ -22,6 +22,11 @@ const pin = (tabs: LinkingTabs, tabId: number, pinned: boolean): void => {
   tabs.updated.forEach((listener) => listener(tabId, { pinned }, tab));
 };
 
+const staleUnpin = (tabs: LinkingTabs, tabId: number): void => {
+  const tab = { ...tabs.tabs.get(tabId) } as chrome.tabs.Tab;
+  tabs.updated.forEach((listener) => listener(tabId, { pinned: false }, tab));
+};
+
 const watch = async (tabs: LinkingTabs): Promise<PinWatcher> => {
   const watcher = new PinWatcher(tabs, new SavedAddresses(tabs), silentLogger);
   await watcher.start();
@@ -99,6 +104,15 @@ test('forgets the address of an unpinned tab', async () => {
   assert.deepEqual(tabs.extData(2), { workspaceId: 7 });
   watcher.stop();
   assert.equal(tabs.updated.size, 0);
+});
+
+test('keeps the favorite link when a stale unpin arrives', async () => {
+  const data = own({ workspaceId: 7 }, 'w', 'https://web.whatsapp.com/');
+  const tabs = new LinkingTabs([{ id: 2, pinned: true, url: 'https://web.whatsapp.com/', vivExtData: data }]);
+  await watch(tabs);
+  staleUnpin(tabs, 2);
+  await settle();
+  assert.deepEqual(tabs.extData(2), JSON.parse(data));
 });
 
 test('unloads a pinned tab on close shortcut', () => {
