@@ -176,6 +176,18 @@ with no PID in it. Matches are copied, not moved, into `build/live/crashes/`, na
 `RunFacts.crashReports`, and listed in `report.md` under a `Crash reports` heading that appears only
 when the list is not empty.
 
+**Waiting for a late crash report (approved by Tore, 2026-12-04).** The first lab run of T18
+measured that the reports arrive after the harness looks for them: macOS wrote the `.ips` of a
+crashed lab Vivaldi about one second after the harness had exited, and no `.dmp` was in the
+profile's `Crashpad/` when `collect` ran, while Crashpad does keep dumps there (Tore's own profile
+holds them in `Crashpad/completed/`). So, only when the browser exited on its own (the `onExit`
+listener fired), `collect` polls every 500 ms for at most 15 seconds and stops as soon as one
+report of the run's time window appears, measured from when the browser exited; the window's end
+moves with the wait. A run whose browser was stopped by the harness waits for nothing. The poll
+interval, the limit and the clock are injected, so tests use a fake clock and a report that
+appears late. Back-to-back crashes may get no `.ips` at all (two of three attempts in T18; macOS
+inferred to skip repeated reports), which is why the wait also covers the `.dmp`.
+
 Finding nothing is not an error: AC-15 only says what the harness keeps "when it crashes", so an
 empty list is a normal result of `collect`, written as "none found" in `report.md`, never thrown as
 an exception that would turn a passing run, or a crash whose dump Crashpad has not flushed yet, into

@@ -109,6 +109,13 @@ T15 CrashReports (AC-15)            ------+
   and `onExit`) and a new row for `CrashReports`; the `Report` row names `vivaldi.log` and
   `crashes/`. No version change (`docs/` branch, spec 006). Done when the rows are updated and
   `make check` is green.
+- [ ] **T19. Wait for a late crash report (AC-15; approved by Tore, 2026-12-04).** Files
+  `scripts/live/CrashReports.ts` (an optional bounded wait: poll every 500 ms, at most 15 s, stop at
+  the first match; interval, limit and clock injected), `scripts/live/LiveRun.ts` (wait only when
+  `onExit` fired, timed from the exit), `tests/live/CrashReports.test.ts` and
+  `tests/live/LiveRun.test.ts`. Supporting tests under free names, for example `waits for a crash
+  report that appears late` and `does not wait when the harness stopped the browser`; the AC-15
+  test keeps its name. Done when `tests/live/*.test.ts` is green; then T18 runs again.
 - [ ] **T18. Lab run against the known crash (lead, with Tore's agreement, last).** After T13 to
   T17: `npm run live` on Tore's Mac, repeating the pinned-group scenario of 058 that crashes today
   (issue #339), to measure: the run fails fast instead of hanging, `vivaldi.log` and the crash
@@ -116,3 +123,11 @@ T15 CrashReports (AC-15)            ------+
   profile's `Crashpad/` before cleanup (the `.ips` location is already measured); record the commit and the measured paths in this file, and fix the
   path in T15 with a new commit if it differs. The product fix of issue #339 stays open; this task
   only confirms the diagnostics it needs.
+
+  **First run, 2026-12-04, macOS, commit e9f866cd, genuine 8.3.4191.47, 3 attempts.** The browser
+  crashed in all three. AC-13 passes: `vivaldi.log` present and named in `report.md`. AC-14 passes:
+  the harness exited by itself with code 1 within 7 to 9 s of the start, reporting `The browser
+  exited: the connection closed` (the socket closes before the process exit arrives, so the message
+  carries no exit code; AC-14 does not ask for one). AC-15 fails: no `crashes/` folder; the one
+  `.ips` (attempt 1) was written about 1 s after the harness exited, attempts 2 and 3 got none, and no
+  `.dmp` was found at collection time. Fixed by T19, then this run repeats.
