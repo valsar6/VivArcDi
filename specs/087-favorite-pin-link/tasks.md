@@ -62,7 +62,7 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   `keeps the tiling group when it restores the link` (AC-6: the tab starts with a `tiling` group, and
   the drop leaves it unchanged while bringing the link back). Both fail on the base and pass after
   T2a plus this task's try/catch.
-- [ ] **T4. The live scenario (AC-7).** New
+- [x] **T4. The live scenario (AC-7).** New
   `tests/live/scenarios/a-dropped-tab-shows-once-in-the-favorites.live.ts`, with the scenario name
   `a dropped tab shows once in the favorites` and `spec: '087'`. Create a web-page tab, make sure the
   Favorites folder exists, drag the tab from `.tab-wrapper[data-id="tab-<id>"]` onto the bookmark grid
@@ -73,7 +73,7 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   (`[data-vivarcdi-tile-source="pinned"] [data-vivarcdi-tile]`) has no tile for the tab. Remove the
   bookmark and close the tab at the end. Written in parallel; run only after T2a is integrated and
   with Tore's agreement.
-- [ ] **T5. Version and `make check`.** On `fix/favorite-pin-link`: patch version bump in
+- [x] **T5. Version and `make check`.** On `fix/favorite-pin-link`: patch version bump in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py` per 006; `make check`;
   `npm run release -- check --base origin/main --branch fix/favorite-pin-link`. Last, alone, owned by
   the lead. No `manual` criterion exists, so there is no Italian checklist; AC-7 is the live check of

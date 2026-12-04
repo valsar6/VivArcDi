@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 1 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-04 |
+| Implemented | 2026-12-04 |
 | Related | [issue #380](https://github.com/valsar6/VivArcDi/issues/380); [001 Favorites grid](../001-favorites-grid/spec.md); [003 Favorites and pinned tabs](../003-pinned-tabs-and-folders/spec.md); [020 Drag a tab into the Favorites](../020-drag-tab-to-favorites/spec.md); [031 Pin and tile commands](../031-pin-and-tile-commands/spec.md); [042 vivExtData owner](../042-vivextdata-owner/spec.md); [057 Menu of a Favorites tile](../057-tile-menu/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
