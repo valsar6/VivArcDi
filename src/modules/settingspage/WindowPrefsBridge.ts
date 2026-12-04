@@ -2,6 +2,7 @@ import type { BrowserPrefs } from '../../core/browser/BrowserPrefs.js';
 import type { Logger } from '../../core/support/Logger.js';
 import { WORKSPACE_NAME_PREF } from '../../shared/spaces/WorkspaceNamePref.js';
 import { UNAVAILABLE, UNKNOWN_CALL } from './bridge/BridgeProtocol.js';
+import { WEBSITE_APPEARANCE_PREF } from './bridge/WebsiteAppearancePref.js';
 import type { BridgeRequest } from './bridge/BridgeProtocol.js';
 import { PRIVATE, REFUSED, WINDOW_PREFS_CHANNEL } from './bridge/WindowPrefsProtocol.js';
 import { BridgeError } from './BridgeListener.js';
@@ -10,7 +11,7 @@ import type { BridgeListener } from './BridgeListener.js';
 export { WINDOW_PREFS_CHANNEL };
 
 /** The window preferences the settings page may read and write. */
-export const WINDOW_PREF_KEYS: readonly string[] = [WORKSPACE_NAME_PREF];
+export const WINDOW_PREF_KEYS: readonly string[] = [WORKSPACE_NAME_PREF, WEBSITE_APPEARANCE_PREF];
 
 /** What the bridge needs of the window to know whether it is private. */
 export interface PrivateWindowSource {
