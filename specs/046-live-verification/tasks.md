@@ -109,14 +109,14 @@ T15 CrashReports (AC-15)            ------+
   and `onExit`) and a new row for `CrashReports`; the `Report` row names `vivaldi.log` and
   `crashes/`. No version change (`docs/` branch, spec 006). Done when the rows are updated and
   `make check` is green.
-- [ ] **T19. Wait for a late crash report (AC-15; approved by Tore, 2026-12-04).** Files
+- [x] **T19. Wait for a late crash report (AC-15; approved by Tore, 2026-12-04).** Files
   `scripts/live/CrashReports.ts` (an optional bounded wait: poll every 500 ms, at most 15 s, stop at
   the first match; interval, limit and clock injected), `scripts/live/LiveRun.ts` (wait only when
   `onExit` fired, timed from the exit), `tests/live/CrashReports.test.ts` and
   `tests/live/LiveRun.test.ts`. Supporting tests under free names, for example `waits for a crash
   report that appears late` and `does not wait when the harness stopped the browser`; the AC-15
   test keeps its name. Done when `tests/live/*.test.ts` is green; then T18 runs again.
-- [ ] **T18. Lab run against the known crash (lead, with Tore's agreement, last).** After T13 to
+- [x] **T18. Lab run against the known crash (lead, with Tore's agreement, last).** After T13 to
   T17: `npm run live` on Tore's Mac, repeating the pinned-group scenario of 058 that crashes today
   (issue #339), to measure: the run fails fast instead of hanging, `vivaldi.log` and the crash
   report are both present and named in `report.md`, and whether the crash also leaves a `.dmp` in the
@@ -137,3 +137,13 @@ T15 CrashReports (AC-15)            ------+
   present and named. `crashes/` held one `.ips` each time, but it was a report of pid 58219 from
   15:22, whose time macOS moved to the end of each run; no report with the lab pid and no `.dmp`
   appeared. Corrected by matching a `.ips` on its `pid` (design.md), then this run repeats.
+
+  **Third run, 2026-12-04, macOS, commit 36f27b25, genuine 8.3.4191.47, 3 attempts 125 s apart.**
+  The browser crashed in all three; the harness exited by itself in 29 to 34 s with code 1 and `The
+  browser exited: the connection closed`; `vivaldi.log` present and named (AC-13, AC-14 pass). Attempt 1:
+  macOS wrote `Vivaldi-2026-12-04-201137.ips` (pid 67186, the lab pid, `EXC_BREAKPOINT`, the frames of
+  issue #339) about 1 s before the harness exited; it was copied to `crashes/` and listed in
+  `report.md` (AC-15 passes). Attempts 2 and 3: macOS wrote no report, so there was nothing to keep
+  and nothing stale was copied. A temporary listing showed the lab profile never gets a `Crashpad/`
+  folder, so on macOS the `.ips` is the only crash report; the `.dmp` scan stays for Debian, where it
+  is not yet measured.
