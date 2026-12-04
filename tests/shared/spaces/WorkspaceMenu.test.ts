@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ElementGestures } from '../../../src/shared/spaces/ElementGestures.js';
 import type { ViewWindow } from '../../../src/shared/spaces/ElementGestures.js';
 import { Logger } from '../../../src/core/support/Logger.js';
+import { MenuWarnings } from '../../../src/shared/spaces/MenuWarnings.js';
 import { ReactEditorOpener } from '../../../src/shared/spaces/EditorOpener.js';
 import type { MenuParts } from '../../../src/shared/spaces/MenuCommand.js';
 import { Poll } from '../../../src/shared/spaces/Poll.js';
@@ -28,8 +29,9 @@ const setup = (renamingIndex: number | null = 2): { vivaldi: FakeVivaldiMenu; na
   const gestures = new ElementGestures(fakeView as unknown as ViewWindow);
   const document = vivaldi.document;
   const opener = new ReactEditorOpener(document, catalog, poll, internals as unknown as ReactInternals);
-  const menu = new WorkspaceMenu(document, catalog, { gestures, poll, editor: opener });
-  return { vivaldi, names, sink, internals, parts: { menu, quiet: new QuietMoment(document), names, poll, logger: new Logger('test', sink) } };
+  const warnings = new MenuWarnings(new Logger('test', sink));
+  const menu = new WorkspaceMenu(document, catalog, { gestures, poll, editor: opener, warnings });
+  return { vivaldi, names, sink, internals, parts: { menu, quiet: new QuietMoment(document), names, poll, warnings } };
 };
 
 test('creates a workspace missing here', async () => {
@@ -44,8 +46,7 @@ test('creates a workspace missing here', async () => {
   assert.equal(vivaldi.history.workspaceTitle?.typed, 'Riposino');
   assert.deepEqual(vivaldi.history.workspaceTitle?.types, ['input']);
   assert.deepEqual(vivaldi.history.workspaceTitle?.events.map(({ init }) => init.bubbles), [true]);
-  assert.deepEqual(vivaldi.body.types, ['keydown']);
-  assert.equal(vivaldi.body.events[0]?.init.key, 'Escape');
+  assert.deepEqual(vivaldi.body.types, []);
   assert.equal(vivaldi.closed, true);
 });
 
@@ -72,17 +73,53 @@ test('waits for a quiet moment before driving the menu', async () => {
   assert.equal(await creator.create('Riposino'), 'done');
 });
 
-test('stops after a failed step, closes the menu and does not try again', async () => {
+test('closes the popup and tries again after a failed step', async () => {
   const { vivaldi, names, sink, parts } = setup();
   vivaldi.acceptsSave = false;
   const creator = new WorkspaceCreator(parts);
   assert.equal(await creator.create('Riposino'), 'failed');
   assert.deepEqual(names.names, ['Casetta', 'Work']);
   assert.equal(vivaldi.closed, true);
-  assert.equal(vivaldi.body.events.length, 1);
-  const pressed = vivaldi.button.events.length;
-  assert.equal(await creator.create('Other'), 'failed');
-  assert.equal(vivaldi.button.events.length, pressed);
+  assert.equal(sink.warnings.length, 1);
+  vivaldi.acceptsSave = true;
+  assert.equal(await creator.create('Riposino'), 'done');
+  assert.deepEqual(names.names, ['Casetta', 'Work', 'Riposino']);
+  assert.equal(vivaldi.button.types.filter((type) => type === 'click').length, 2);
+  assert.equal(sink.warnings.length, 1);
+});
+
+test('checks the popup before pressing Escape', async () => {
+  const { vivaldi, parts } = setup();
+  await parts.menu.close();
+  assert.deepEqual(vivaldi.body.types, []);
+  assert.deepEqual(vivaldi.button.types, []);
+  await parts.menu.open();
+  await parts.menu.close();
+  assert.deepEqual(vivaldi.body.types, ['keydown']);
+  assert.equal(vivaldi.body.events[0]?.init.key, 'Escape');
+  assert.equal(vivaldi.closed, true);
+});
+
+test('closes the popup with the workspace button when Escape does not', async () => {
+  const { vivaldi, sink, parts } = setup();
+  vivaldi.escapeCloses = false;
+  await parts.menu.open();
+  await parts.menu.close();
+  assert.equal(vivaldi.closed, true);
+  assert.deepEqual(vivaldi.body.types, ['keydown']);
+  assert.equal(vivaldi.button.types.filter((type) => type === 'click').length, 2);
+  assert.equal(sink.warnings.length, 0);
+});
+
+test('warns once when the popup stays open', async () => {
+  const { vivaldi, sink, parts } = setup();
+  vivaldi.escapeCloses = false;
+  vivaldi.stuck = true;
+  await parts.menu.open();
+  await parts.menu.close();
+  assert.equal(vivaldi.closed, false);
+  await parts.menu.close();
+  assert.equal(vivaldi.closed, false);
   assert.equal(sink.warnings.length, 1);
 });
 

@@ -13,6 +13,7 @@ import { LabelSync } from './LabelSync.js';
 import { LocalPinned } from './LocalPinned.js';
 import { ReactEditorOpener } from '../../shared/spaces/EditorOpener.js';
 import type { MenuParts } from '../../shared/spaces/MenuCommand.js';
+import { MenuWarnings } from '../../shared/spaces/MenuWarnings.js';
 import { MissingSpaces } from './MissingSpaces.js';
 import { PinnedApplier } from './PinnedApplier.js';
 import { Poll } from '../../shared/spaces/Poll.js';
@@ -157,8 +158,9 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
     }
     const gestures = new ElementGestures(view);
     const poll = new Poll();
-    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)) });
-    return { menu, quiet: new QuietMoment(document), names, poll, logger };
+    const warnings = new MenuWarnings(logger);
+    const menu = new WorkspaceMenu(document, selectors, { gestures, poll, editor: new ReactEditorOpener(document, selectors, poll, new ReactInternals(shape)), warnings });
+    return { menu, quiet: new QuietMoment(document), names, poll, warnings };
   }
 
   static #renamerOf(renames: boolean, parts: MenuParts): SpaceRenamer {
