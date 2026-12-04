@@ -107,6 +107,15 @@ test('adds a tab dropped with an html5 drag at the position of the drop', async 
   assert.deepEqual(added, [[7, { index: 1 }]]);
 });
 
+test('keeps the mark of a tab over the folders while the drag crosses the rows', () => {
+  const { dom, row, press, html5 } = setup();
+  press(7);
+  html5('dragover', [TAB_ENTRIES_TYPE], 10, 10);
+  assert.equal(row.getAttribute('data-vivarcdi-drop'), 'before');
+  dom.emit('dragleave', { relatedTarget: dom.parent });
+  assert.equal(row.getAttribute('data-vivarcdi-drop'), 'before');
+});
+
 test('ignores html5 drags that carry no tab', async () => {
   const { added, press, html5 } = setup();
   press(7);

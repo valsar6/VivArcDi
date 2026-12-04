@@ -33,7 +33,7 @@ export class TabDragRelease<Target> {
   #handled: number | null = null;
   #onDragOver: DragHandler = (event) => this.#over(event as DragEvent);
   #onDrop: DragHandler = (event) => this.#drop(event as DragEvent);
-  #onLeave: DragHandler = () => this.#deps.place.clear();
+  #onLeave: DragHandler = (event) => this.#leave(event as DragEvent);
   #onDragEnd: DragHandler = () => this.#finish();
 
   /**
@@ -97,6 +97,12 @@ export class TabDragRelease<Target> {
   #finish(): void {
     this.#deps.place.clear();
     this.#deps.onEnd?.();
+  }
+
+  #leave(event: DragEvent): void {
+    if (event.relatedTarget === null) {
+      this.#deps.place.clear();
+    }
   }
 
   #over(event: DragEvent): void {
