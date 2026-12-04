@@ -82,6 +82,7 @@ export const savingStorage = (mode: StorageMode): SavingStorage => ({
   getItem: () => null,
   setItem: () => undefined,
   save: async (): Promise<SaveOutcome> => (mode === 'memory' ? 'memory' : 'saved'),
+  reload: () => Promise.resolve(),
 });
 
 export interface AppOptions {

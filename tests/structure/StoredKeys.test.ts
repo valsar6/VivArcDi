@@ -40,6 +40,10 @@ class ReadLog implements VersionedStorage {
     return 'memory';
   }
 
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
+
   public read<T>(key: string, format: StoredFormat<T>): StoredRead<T> {
     this.keys.push(key);
     return format.decode(null);

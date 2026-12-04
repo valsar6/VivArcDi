@@ -67,4 +67,14 @@ export class NoticedStorage implements SavingStorage {
     }
     return outcome;
   }
+
+  /**
+   * Takes the value of one key from the medium into memory.
+   *
+   * @param key A key.
+   * @returns Settles after the inner storage did it.
+   */
+  public reload(key: string): Promise<void> {
+    return this.#inner.reload(key);
+  }
 }

@@ -53,4 +53,13 @@ export class LocalSavingStorage implements SavingStorage {
       return Promise.resolve('failed');
     }
   }
+
+  /**
+   * Does nothing: every read already goes to `localStorage`.
+   *
+   * @returns A settled promise.
+   */
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
 }

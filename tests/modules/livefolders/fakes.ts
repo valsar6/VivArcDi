@@ -158,6 +158,10 @@ export class MemoryStorage {
     this.setItem(key, value);
     return Promise.resolve('saved');
   }
+
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 export class ManualTicker {
