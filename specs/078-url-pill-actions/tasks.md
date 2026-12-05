@@ -149,15 +149,15 @@ Design: [Amendment Q-9](design.md#amendment-q-9-only-a-pinned-extension-design-w
 approval: no task starts before it.** Branch `fix/pinned-extension-shortcut`, patch version change. T24, T25, T26 and
 T27 each run alone, in this order: T24 and T25 are one chain on the same feature, so nothing runs in parallel.
 
-- [ ] **T24. Unit tests (red).** `isOnToolbar?: boolean` in `ToolbarExtensionShape` of `fakes.ts`, then, as in the
+- [x] **T24. Unit tests (red).** `isOnToolbar?: boolean` in `ToolbarExtensionShape` of `fakes.ts`, then, as in the
   design: `extension shortcut skips an extension not pinned to the toolbar` and `extension shortcut is not drawn
   without a pinned extension` in `AddressActions.test.ts`, and `extension shortcut keeps its choice when pinning is
   not reported` in `ExtensionChoice.test.ts`. Done when the first two fail for the right reason, the third passes (it
   guards today's choice) and the type check is green.
-- [ ] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
+- [x] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
   `ExtensionChoice.pick`, `AddressActionBar.shows` in place of `actionIds`, and `AddressActions.#redraw`. Done when
   the three tests and every existing one pass and `make check` is green.
-- [ ] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in
+- [x] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; update `docs/` where the choice of the
   shortcut is described, if anywhere; run `npm run release -- check --base origin/main --branch
   fix/pinned-extension-shortcut` and `make check`. The PR says that `isOnToolbar` was read, not run.

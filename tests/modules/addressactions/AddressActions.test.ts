@@ -27,6 +27,7 @@ import {
   idsOf,
   toolbarExtension,
 } from './fakes.js';
+import type { ToolbarExtensionShape } from './fakes.js';
 
 class FakeObserver {
   public observe(): void {}
@@ -163,19 +164,35 @@ interface ExtensionSetup {
   box: AddressElement;
   native: ExtensionButton | null;
   extensions: FakeExtensions;
+  tabs: AddressTabs;
   sink: SilentSink;
   module: AddressActions;
 }
 
-async function startedWithExtension(
-  { priv = false, api = true, withButton = true }: { priv?: boolean; api?: boolean; withButton?: boolean } = {},
-): Promise<ExtensionSetup> {
-  const setup = setUp({ extensionShortcut: true });
-  const native = withButton ? new ExtensionButton('abc') : null;
+interface ExtensionStart {
+  priv?: boolean;
+  api?: boolean;
+  withButton?: boolean;
+  list?: ToolbarExtensionShape[];
+  extensionId?: string;
+}
+
+const PLAIN_START: Required<ExtensionStart> = {
+  priv: false,
+  api: true,
+  withButton: true,
+  list: [toolbarExtension('abc')],
+  extensionId: '',
+};
+
+async function startedWithExtension(start: ExtensionStart = {}): Promise<ExtensionSetup> {
+  const { priv, api, withButton, list, extensionId } = { ...PLAIN_START, ...start };
+  const setup = setUp({ extensionShortcut: true, extensionId });
+  const natives = withButton ? list.map(({ id }) => new ExtensionButton(id)) : [];
   const elements = { ...(setup.context.document as unknown as CopyDocument).elements };
   const clipboard = setup.clipboard;
-  const document = new ExtensionDocument(elements, clipboard, native === null ? [] : [native]);
-  const extensions = new FakeExtensions([toolbarExtension('abc')]);
+  const document = new ExtensionDocument(elements, clipboard, natives);
+  const extensions = new FakeExtensions(list);
   extensions.works = api;
   const windowId = 1;
   const context = {
@@ -188,7 +205,7 @@ async function startedWithExtension(
   const module = new AddressActions();
   await module.start(context);
   await settle();
-  return { box: setup.box, native, extensions, sink: setup.sink, module };
+  return { box: setup.box, native: natives[0] ?? null, extensions, tabs: setup.tabs, sink: setup.sink, module };
 }
 
 const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
@@ -215,6 +232,37 @@ test('extension shortcut is not drawn in a private window', async () => {
   assert.deepEqual(idsOf(priv.box), ['copyLink', 'siteControls']);
   assert.deepEqual(warningsOf(priv.sink), []);
   priv.module.stop();
+});
+
+const shownExtension = (box: AddressElement): string | null | undefined =>
+  buttonsOf(box)[0]?.getAttribute('data-extension-id');
+
+const pinnedPair = (first: boolean, second: boolean): ToolbarExtensionShape[] => [
+  toolbarExtension('abc', { isOnToolbar: first }),
+  toolbarExtension('def', { isOnToolbar: second }),
+];
+
+test('extension shortcut skips an extension not pinned to the toolbar', async () => {
+  for (const extensionId of ['', 'abc']) {
+    const unpinned = await startedWithExtension({ list: pinnedPair(false, true), extensionId });
+    assert.equal(shownExtension(unpinned.box), 'def');
+    unpinned.module.stop();
+  }
+  const running = await startedWithExtension({ list: pinnedPair(true, false) });
+  assert.equal(shownExtension(running.box), 'abc');
+  running.extensions.list = pinnedPair(false, true);
+  running.tabs.activateTab(2);
+  await settle();
+  assert.equal(shownExtension(running.box), 'def');
+  assert.deepEqual(idsOf(running.box), ['extensionShortcut', 'copyLink', 'siteControls']);
+  running.module.stop();
+});
+
+test('extension shortcut is not drawn without a pinned extension', async () => {
+  const { box, sink, module } = await startedWithExtension({ list: pinnedPair(false, false) });
+  assert.deepEqual(idsOf(box), ['copyLink', 'siteControls']);
+  assert.deepEqual(warningsOf(sink), []);
+  module.stop();
 });
 
 const REPLACED_GLOBALS = ['MutationObserver', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'];

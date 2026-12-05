@@ -29,3 +29,16 @@ test('extension shortcut shows the first visible extension', async () => {
   const plain = new ExtensionShortcutAction(second, extensions, () => null, async () => 1, logger, { toggle: (): void => undefined });
   assert.equal(plain.label, 'Extension second');
 });
+
+test('extension shortcut keeps its choice when pinning is not reported', async () => {
+  const { ExtensionChoice } = await loadSource<ExtensionChoiceSource>('modules/addressactions/ExtensionChoice');
+  const hidden = toolbarExtension('hidden', { visible: false });
+  const off = toolbarExtension('off', { enabled: false });
+  const first = toolbarExtension('first');
+  const second = toolbarExtension('second');
+  const list = [hidden, off, first, second];
+  assert.ok(list.every((extension) => !('isOnToolbar' in extension)));
+  assert.equal(ExtensionChoice.pick(list, 'second'), second);
+  assert.equal(ExtensionChoice.pick(list, ''), first);
+  assert.equal(ExtensionChoice.pick(list, 'hidden'), first);
+});
