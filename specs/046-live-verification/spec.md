@@ -6,6 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04 |
+| Amendment | Stop a Vivaldi that already ended, 2026-12-05: **Draft, not approved**. See [Amendment](#amendment-stopping-a-vivaldi-that-already-ended). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -165,6 +166,48 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 The deploy added by [083](../083-lab-extension-origin/spec.md) writes the `vivarcdi/` folder into the
 lab copy after `prepare` has verified it; its own criteria live in 083, and AC-4 stays the criterion
 of what `prepare` leaves behind.
+
+## Amendment: stopping a Vivaldi that already ended
+
+Amendment of 2026-12-05, **Draft, not approved**.
+
+### The problem
+
+A lab Vivaldi killed by a signal leaves the harness waiting for ever when it stops it.
+
+- Read in the code, not reproduced in a lab: `stop()` in
+  [VivaldiProcess.ts](../../scripts/live/VivaldiProcess.ts) returns early only when
+  `exitCode` is not null. A child ended by a signal keeps `exitCode` null and has `signalCode` set.
+  If its `exit` event has already fired, `stop()` waits for a second one, also after its `SIGKILL`.
+- Checked on Node 24.13 with a stand-in `sleep` process, not Vivaldi: after a `SIGKILL`, `stop()` was
+  still waiting after 8 s, past its 5 s grace.
+- Read in [LiveRun.ts](../../scripts/live/LiveRun.ts), not run: `stop()` is a cleanup step, so the
+  steps after it (crash reports, profile removal, closing the payload server) and the report are not
+  reached.
+- It is a possible, unproven cause of the snapshot-watch runs that were cancelled at the job time
+  limit ([047](../047-snapshot-watch/spec.md#amendment-q-6-a-run-that-does-not-finish-is-reported)).
+
+### Requirement
+
+- **FR-14.** WHEN the harness stops a lab Vivaldi that has already ended, by an exit code or by a
+  signal, THE harness SHALL return without waiting and the run SHALL go on to its report.
+
+What the report says about a Vivaldi that exited stays as in FR-12 and FR-13.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-18 | WHEN the harness stops a lab Vivaldi that has already ended, by an exit code or by a signal, THE harness SHALL return without waiting and the run SHALL go on to its report | auto: `harness does not wait to stop a Vivaldi that already ended` |
+
+### Open questions of this amendment
+
+- [ ] **Q-1.** Approve the amendment? Recommendation: yes. The defect is in the code whether or not
+  it caused the cancelled runs.
+- [ ] **Q-2.** Cover the start too? The wait for the debugging port also checks only `exitCode`, so a
+  Vivaldi killed by a signal before opening the port is noticed only at the 30-second limit and
+  reported as not opening the port. Recommendation: not in this amendment: that wait ends and the run
+  reports a failure.
 
 ## Out of scope
 
