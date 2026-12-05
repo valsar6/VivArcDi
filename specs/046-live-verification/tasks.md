@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04; T20 to T23 approved 2026-12-05 |
+| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04; T20 to T23 approved 2026-12-05; T24 and T25 **not approved** |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -174,3 +174,21 @@ T23 are the lead's, last.
   Result, 2026-12-05, #410 merged locally onto #411 (608bcdf0): the lab copy stayed 8.3.4191.52 and
   `SULastCheckTime` stayed `2026-12-05 10:57:13 +0000` before and after each of 5 runs; `ps` showed the
   lab process with the flag at the end of its arguments (cut at `-S`). Only "no change" is proven.
+
+## Amendment: stopping a Vivaldi that already ended (2026-12-05)
+
+**Not approved.** AC-18
+([design.md](design.md#amendment-stopping-a-vivaldi-that-already-ended-2026-12-05)). T24 is one
+`vivarcdi-implementer` task and runs alone; T25 is the lead's, last. There is no `manual` criterion
+and no lab run.
+
+- [ ] **T24. Return at once for an ended Vivaldi (AC-18, FR-14).** Files
+  `scripts/live/VivaldiProcess.ts` (`ChildHandle` gains `signalCode`, which it lacks today; `stop()`
+  returns when `exitCode` or `signalCode` is not null), `tests/live/fakes.ts` (`FakeChild`, which
+  lacks it too, gains `signalCode`, null by default) and `tests/live/LiveRun.test.ts`. Test first,
+  verbatim: `harness does not wait to stop a Vivaldi that already ended`. Runs alone. Done when
+  `tests/live/LiveRun.test.ts`, `tests/live/VivaldiProcess.test.ts` and `npm run typecheck` are
+  green.
+- [ ] **T25. Ship (lead).** Merge T24 and tick both tasks. No version change (tooling, spec 006) and
+  no docs change: the `VivaldiProcess` row of `docs/architecture.md` stays true. Done when
+  `make check` is green in CI.

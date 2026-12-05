@@ -5,8 +5,7 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04 |
-| Amendment | Stop a Vivaldi that already ended, 2026-12-05: **Draft, not approved**. See [Amendment](#amendment-stopping-a-vivaldi-that-already-ended). |
+| Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04; amendment ([stop a Vivaldi that already ended](#amendment-stopping-a-vivaldi-that-already-ended)) approved by Tore, 2026-12-05 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -169,7 +168,7 @@ of what `prepare` leaves behind.
 
 ## Amendment: stopping a Vivaldi that already ended
 
-Amendment of 2026-12-05, **Draft, not approved**.
+Amendment of 2026-12-05, approved by Tore, 2026-12-05.
 
 ### The problem
 
@@ -202,12 +201,12 @@ What the report says about a Vivaldi that exited stays as in FR-12 and FR-13.
 
 ### Open questions of this amendment
 
-- [ ] **Q-1.** Approve the amendment? Recommendation: yes. The defect is in the code whether or not
-  it caused the cancelled runs.
-- [ ] **Q-2.** Cover the start too? The wait for the debugging port also checks only `exitCode`, so a
+- [x] **Q-1.** Approve the amendment? Answered (Tore, 2026-12-05): yes. The defect is in the code
+  whether or not it caused the cancelled runs.
+- [x] **Q-2.** Cover the start too? The wait for the debugging port also checks only `exitCode`, so a
   Vivaldi killed by a signal before opening the port is noticed only at the 30-second limit and
-  reported as not opening the port. Recommendation: not in this amendment: that wait ends and the run
-  reports a failure.
+  reported as not opening the port. Answered (Tore, 2026-12-05): no, the start is not covered by this
+  amendment: that wait ends and the run reports a failure.
 
 ## Out of scope
 

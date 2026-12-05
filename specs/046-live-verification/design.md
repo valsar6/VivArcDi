@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18; amendment (browser diagnostics and fail-fast) approved 2026-12-04 |
+| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18; amendment (browser diagnostics and fail-fast) approved 2026-12-04; amendment (stop a Vivaldi that already ended) **not approved** |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -249,6 +249,42 @@ a run on a Mac would now fail. The three existing calls pass `'linux'` as third 
 The AC-16 test asserts that the flags for `'darwin'` end with `-SUEnableAutomaticChecks`, `NO` (also
 with `noSandbox` and an extension), and that the flags for `'linux'` contain neither word. No fake
 spawner is needed: `launchFlags` is what `cli.ts` hands to the spawner.
+
+## Amendment: stopping a Vivaldi that already ended (2026-12-05)
+
+**Not approved.** Spec FR-14 and AC-18. Only the harness changes, in
+`scripts/live/VivaldiProcess.ts`.
+
+**Change.** `ChildHandle` gains `readonly signalCode: NodeJS.Signals | null`, which it lacks today;
+Node's `ChildProcess` already has it, so `spawnVivaldi` does not change. `VivaldiProcess.stop` keeps
+setting `#stopping` first, then returns at once when the child has ended either way:
+
+```ts
+if (this.#child.exitCode !== null || this.#child.signalCode !== null) {
+  return;
+}
+```
+
+Node sets these fields before it fires `exit` (checked on Node 24.13 with a `sleep` stand-in), so
+when both are null the event is still to come and the wait that follows receives it. `stop()` is
+otherwise unchanged, `LiveRun` and `Cleanup` do not change, and the report keeps FR-12 and FR-13.
+The wait for the debugging port in `start` is not covered (spec, Q-2).
+
+**Fake.** `FakeChild` in `tests/live/fakes.ts` also lacks the field and gains
+`signalCode: NodeJS.Signals | null = null`. Its `kill` does not change.
+
+**Test of this amendment.**
+
+| ID | Test | File |
+|---|---|---|
+| AC-18 | `harness does not wait to stop a Vivaldi that already ended` | `tests/live/LiveRun.test.ts` |
+
+The test runs the harness twice with a `launch` that returns a real `VivaldiProcess` on a
+`FakeChild`, its `DevToolsActivePort` written in a temporary folder. After `start` has returned, the
+child is marked as ended: first with `exitCode = 1`, then with `signalCode = 'SIGKILL'` and a null
+`exitCode`. Each run must resolve, write `report.md`, record `profile removed` and `payload closed`,
+and leave `child.signals` empty. The empty list is what fails on today's code in the signal case,
+because `FakeChild.kill` fires `exit` and so would not hang the test.
 
 ## Vivaldi interface
 
