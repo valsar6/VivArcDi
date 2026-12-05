@@ -6,6 +6,8 @@ import { upstreamVersion } from './DebianVersion.js';
 import { IssueText } from './IssueText.js';
 import type { Channel, Failure, WatchResult } from './IssueText.js';
 
+const FIXTURE_EXTENSION = 'tests/live/fixtures/extension';
+
 export interface WatchParts {
   index(): Promise<AptIndex>;
   fetchPackage(entry: PackageEntry, folder: string): Promise<string>;
@@ -52,7 +54,7 @@ export class WatchRun {
       version = upstreamVersion(entry.version);
       const folder = join(this.#parts.workDir, channel);
       const root = await this.#stage('download', () => this.#parts.fetchPackage(entry, folder));
-      await this.#parts.runLive(['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox']);
+      await this.#parts.runLive(['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox', '--extension', FIXTURE_EXTENSION]);
       return this.#classify(channel, version, await this.#parts.readReport());
     } catch (error) {
       const failure = { name: error instanceof InfrastructureFailure ? 'setup' : RUN_FAILURE, detail: String(error) };
