@@ -3,10 +3,12 @@ import type { AddressInfo } from 'node:net';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { DUPLICATE_MS } from '../../../src/modules/settingspage/SettingsKeys.js';
 import { closeSettingsTabs, openTabs, SETTINGS_PATH, SETTINGS_SHORTCUT_KEY, settingsShortcutModifiers, waitForSettingsTab } from './settingsPage.js';
 
 const PAGE_PATH = '/focused-web-page.html';
 const PAGE = '<!doctype html><title>075</title><p>075</p>';
+const LATE_TAB_WAIT_MS = DUPLICATE_MS + 1_000;
 
 async function focusWebview(driver: Driver, id: number): Promise<void> {
   const webview = `${driver.selector('tabWebview')}[tab_id="${id}"]`;
@@ -26,6 +28,7 @@ async function pressInFocusedPage(driver: Driver, id: number): Promise<void> {
   await focusWebview(driver, id);
   await driver.pressInTab(PAGE_PATH, SETTINGS_SHORTCUT_KEY, await settingsShortcutModifiers(driver));
   await waitForSettingsTab(driver);
+  await new Promise((resolve) => setTimeout(resolve, LATE_TAB_WAIT_MS));
   const settings = (await openTabs(driver)).filter((tab) => tab.url.endsWith(SETTINGS_PATH));
   if (settings.length !== 1) {
     throw new Error(`one press opened ${settings.length} settings tabs`);

@@ -11,7 +11,7 @@ import { SETTINGS_PAGE_OPTIONS, type SettingsPageOptions } from '../../../src/mo
 import { OPEN_FAILED_TEXT } from '../../../src/modules/settingspage/SettingsOpener.js';
 import { SettingsPage } from '../../../src/modules/settingspage/SettingsPage.js';
 import { SETTINGS_BUTTON_ATTRIBUTE } from '../../../src/modules/settingspage/SettingsButton.js';
-import { RecordingToast, SilentSink } from '../../loader/fakes.js';
+import { FakeLoader, RecordingToast, SilentSink } from '../../loader/fakes.js';
 import { DomDocument } from '../../core/dom.js';
 
 const ORIGIN = 'chrome-extension://abc';
@@ -64,14 +64,16 @@ function setUp(
   const toast = new RecordingToast();
   const sink = new SilentSink();
   const created: unknown[] = [];
+  Object.assign(document.list, { querySelectorAll: (): never[] => [] });
   const context = {
     document,
-    selectors: new SelectorCatalog({ panelBar: '#panels #switch .toolbar-panel', browser: '#browser' }, 'test'),
+    selectors: new SelectorCatalog({ panelBar: '#panels #switch .toolbar-panel', browser: '#browser', webviewContainer: '#webviews', tabWebview: 'webview' }, 'test'),
     logger: new Logger('test', sink),
     options: { ...SETTINGS_PAGE_OPTIONS.defaults, ...optionValues },
     notices: new Notices(toast),
     runtime: new BrowserRuntime(fakeChrome),
     prefs: new BrowserPrefs(undefined),
+    payload: new FakeLoader({ 'page/settings-keys.js': 'code' }),
     tabs: { available: tabs.available, create: (properties: unknown): Promise<unknown> => (created.push(properties), tabs.create(properties)) },
   } as unknown as ModuleContext<SettingsPageOptions>;
   return { context, document, toast, sink, created };

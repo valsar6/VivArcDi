@@ -222,7 +222,7 @@ typecheck green; `make check` is green from the merge of T24.
   shortcut` in `tests/page/PageScripts.test.ts`, with `settings-keys` added to `CASES` and its key to
   `KEYS`. Then `SettingsKeyMessage.ts`, its type in `InterfaceMessage`, and
   `src/page/settings-keys.ts`. Done when `npm run build` writes `dist/page/settings-keys.js`.
-- [ ] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
+- [x] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
   `tests/modules/settingspage/SettingsKeys.test.ts`:
   `opens the settings page on a shortcut forwarded by a page`,
   `ignores a settings shortcut with a foreign token`,
