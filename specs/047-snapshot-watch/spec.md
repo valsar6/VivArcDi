@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-18; amendment (fixture extension, FR-8 and AC-12) approved by Tore, 2026-12-05 |
 | Amendment | Q-5 (pin the loaded extensions), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-5](#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). |
+| Amendment | Q-6 (a run that does not finish is reported), 2026-12-05: **Draft, not approved**. See [Amendment Q-6](#amendment-q-6-a-run-that-does-not-finish-is-reported). |
 | Implemented | 2026-11-18 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -144,6 +145,57 @@ and still fail on snapshot 8.4.4250.3
 - [x] **Q-5.** Approve the amendment? Recommendation: yes. The cause is inferred, and AC-15 is what
   confirms it.
   **Answered (Tore, 2026-12-05):** yes.
+
+## Amendment Q-6: a run that does not finish is reported
+
+Amendment of 2026-12-05, **Draft, not approved**.
+
+### The problem
+
+A run that reaches the job's `timeout-minutes: 20` is cancelled and nothing is reported.
+
+- Measured: seven scheduled runs in a row, 2026-11-27 to 2026-12-04
+  ([first](https://github.com/valsar6/VivArcDi/actions/runs/46013780256),
+  [last](https://github.com/valsar6/VivArcDi/actions/runs/47274271130)), ended `cancelled` in both
+  jobs, in the step `Check the newest Vivaldi <channel>`. No issue was opened or commented. The
+  runs of 2026-12-05 finished in about 8 minutes.
+- Read from `scripts/watch/`, not run: `WatchRun` updates the issue only after the harness exits, and
+  `cli.ts` waits for that exit with no limit.
+- Read from the harness, not run: `report.json` and `report.md` are written at the end of a run;
+  screenshots and `vivaldi.log` are written during it.
+- Not known: why those runs hung.
+
+### Requirement
+
+- **FR-11.** IF the check of a channel (apt index, download, live checks) does not finish within the
+  watch's time limit, shorter than the job timeout, THEN THE watch SHALL stop the harness and every
+  process it started and report an `infrastructure` failure that names the limit, as FR-5 and FR-7
+  describe, whatever a report already written says. A later passing run closes the issue (FR-6).
+- **FR-12.** WHEN the watch stops a check at the limit, THE files the harness already saved in
+  `build/live/` SHALL be kept and uploaded in the run's artifact.
+
+NFR-2, NFR-3 and NFR-4 still hold.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-16 | IF a check does not finish within the time limit, THEN THE watch SHALL report an infrastructure failure that names the limit | auto: `a check past the time limit is reported as infrastructure` |
+| AC-17 | IF the time limit is reached, THEN THE watch SHALL stop the harness and every process it started | auto: `stops the harness and its processes at the time limit` |
+| AC-18 | IF the time limit is reached, THEN THE watch SHALL keep the files the harness already saved | auto: `keeps the saved files at the time limit` |
+| AC-19 | WHEN Tore dispatches the watch from a branch with a one minute limit, BOTH jobs SHALL end without being cancelled, with the infrastructure failure on the issue of the channel and the artifact uploaded | manual |
+
+### Open questions of this amendment
+
+- [ ] **Q-6.** Approve the amendment? Recommendation: yes. It does not fix the hang, whose cause is
+  not known; it makes the next one visible.
+- [ ] **Q-7.** Which time limit? Recommendation: 13 minutes from the start of `watch run`. In the
+  runs measured, the steps before it took under a minute and a finished check about 8 minutes, so 13
+  stays within NFR-2 and leaves time to report and upload before the 20 minute job timeout. A hang
+  in the steps before the check stays unreported.
+- [ ] **Q-8.** Should the harness also write its report after each check, so the issue says where a
+  run stopped? Recommendation: not in this amendment. The artifact keeps the screenshots and
+  `vivaldi.log`; if a timeout is reported and they do not explain it, amend again.
 
 ## Out of scope
 
