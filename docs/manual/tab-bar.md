@@ -157,7 +157,8 @@ Pinned tabs are rows below the folders. Each workspace has its own.
 
 - A pinned tab remembers the page it was pinned with. Following a link inside it changes what it
   shows, not its own page; the favicon stays the same and there is no back arrow. Closing and
-  reopening the tab loads its own page again.
+  reopening the tab loads its own page again. A tab pinned while it is still loading, or pinned on
+  the start page, keeps the first web page it shows.
 - The **minus** at the right end of the row is a small rounded badge with a dash, shown on hover of
   the row or tile only; its badge and colors appear when you hover the button itself. It,
   Cmd/Ctrl+W and the close affordance unload a pinned tab instead of closing it. The row stays,

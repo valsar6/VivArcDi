@@ -21,13 +21,17 @@ class SavedAddresses {
     return tab.pinned && OwnPage.of(tab) === null && WEB_URL.test(tab.url ?? "");
   }
   /**
-   * Saves the page a tab shows as its own page.
+   * Saves the page a tab shows as its own page. A fresh read that finds the tab unpinned, or already
+   * holding an own page, saves nothing: the first page wins.
    *
    * @param tabId The tab.
    * @param url The address to save.
    */
   async save(tabId, url) {
-    await this.#rewrite(tabId, { pinnedUrl: url });
+    await this.#writer.write(
+      tabId,
+      (tab) => tab.pinned === true && OwnPage.of(tab) === null ? TabData.withOwn(tab, { pinnedUrl: url }) : null
+    );
   }
   /**
    * Forgets the own page of a tab and its link to a Favorite, so it is an ordinary tab again.
@@ -44,9 +48,6 @@ class SavedAddresses {
       const linked = favoriteId !== void 0 || pinnedUrl !== void 0;
       return linked ? TabData.withOwn(tab, { favoriteId: void 0, pinnedUrl: void 0 }) : null;
     });
-  }
-  async #rewrite(tabId, changes) {
-    await this.#writer.write(tabId, (tab) => TabData.withOwn(tab, changes));
   }
 }
 export {
