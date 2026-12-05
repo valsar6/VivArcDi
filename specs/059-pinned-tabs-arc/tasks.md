@@ -202,7 +202,7 @@ Design: [the amendment section of design.md](design.md#amendment-of-2026-12-05-t
 Branch `fix/059-save-after-load` from `origin/main`; a `fix/` branch, so a patch bump. T15 to T18
 approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
 
-- [ ] **T15. Save the page at complete** (implementer, alone). Tests first, in
+- [x] **T15. Save the page at complete** (implementer, alone). Tests first, in
   `tests/modules/pinned/PinnedTabs.test.ts`, with the verbatim names of AC-29 to AC-32:
   `saves the page of a tab pinned while loading when it completes`,
   `keeps the pinned page of a tab that loads another page`,
@@ -212,7 +212,7 @@ approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
   guard on the fresh read in `SavedAddresses.save` (`tab.pinned === true` and `OwnPage.of(tab) === null`,
   else `null`). Satisfies AC-29 to AC-32 and FR-21. Done when the four tests fail first, pass after the
   code, and `make check` is green.
-- [ ] **T16. Version and pull request** (the lead, after T15). Read the version on `origin/main` late,
+- [x] **T16. Version and pull request** (the lead, after T15). Read the version on `origin/main` late,
   bump the patch in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`, run
   `npm run release -- check --base origin/main --branch fix/059-save-after-load` and `make check`, then
   open the pull request. `docs/manual/tab-bar.md`, "Pinned tabs": one sentence saying a tab pinned while

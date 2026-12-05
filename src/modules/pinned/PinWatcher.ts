@@ -12,8 +12,9 @@ export class PinWatcher {
   #windowId: number | null = null;
 
   /**
-   * Gives pinned tabs their own page: the page they show when they are pinned, or when the
-   * module first sees them pinned. Unpinning forgets it.
+   * Gives pinned tabs their own page: the page they show when they are pinned, when the
+   * module first sees them pinned, or, for a pinned tab that has none yet, the first web page that
+   * finishes loading. Unpinning forgets it.
    *
    * @param tabs Tabs API.
    * @param addresses Where own pages are kept.
@@ -48,14 +49,18 @@ export class PinWatcher {
       return;
     }
     try {
-      if (change.pinned === true && SavedAddresses.needsAddress(tab)) {
-        await this.#save(tab);
-      } else if (change.pinned === false) {
+      if (change.pinned === false) {
         await this.#addresses.forget(tabId);
+      } else if (this.#readyToSave(change, tab)) {
+        await this.#save(tab);
       }
     } catch (error) {
       this.#logger.error(`Could not update the own page of tab ${tabId}`, error);
     }
+  }
+
+  #readyToSave(change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab): boolean {
+    return (change.pinned === true || change.status === 'complete') && SavedAddresses.needsAddress(tab);
   }
 
   async #save(tab: chrome.tabs.Tab): Promise<void> {

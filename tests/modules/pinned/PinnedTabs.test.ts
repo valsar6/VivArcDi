@@ -27,6 +27,18 @@ const staleUnpin = (tabs: LinkingTabs, tabId: number): void => {
   tabs.updated.forEach((listener) => listener(tabId, { pinned: false }, tab));
 };
 
+const emit = (tabs: LinkingTabs, tabId: number, change: chrome.tabs.OnUpdatedInfo, tab: Partial<chrome.tabs.Tab>): void => {
+  tabs.updated.forEach((listener) => listener(tabId, change, { ...tab, id: tabId } as chrome.tabs.Tab));
+};
+
+const complete = (tabs: LinkingTabs, tabId: number, url: string): void => {
+  const tab = { ...tabs.tabs.get(tabId), id: tabId, url };
+  tabs.tabs.set(tabId, tab);
+  emit(tabs, tabId, { status: 'complete' }, tab);
+};
+
+const updateCalls = (tabs: LinkingTabs): unknown[][] => tabs.actions().filter(([name]) => name === 'update');
+
 const watch = async (tabs: LinkingTabs): Promise<PinWatcher> => {
   const watcher = new PinWatcher(tabs, new SavedAddresses(tabs), silentLogger);
   await watcher.start();
@@ -113,6 +125,58 @@ test('keeps the favorite link when a stale unpin arrives', async () => {
   staleUnpin(tabs, 2);
   await settle();
   assert.deepEqual(tabs.extData(2), JSON.parse(data));
+});
+
+test('saves the page of a tab pinned while loading when it completes', async () => {
+  const tabs = new LinkingTabs([{ id: 4, pinned: false, vivExtData: JSON.stringify({ workspaceId: 7 }) }]);
+  await watch(tabs);
+  pin(tabs, 4, true);
+  await settle();
+  assert.deepEqual(updateCalls(tabs), []);
+  assert.deepEqual(tabs.extData(4), { workspaceId: 7 });
+  complete(tabs, 4, 'https://mail.example/inbox');
+  await settle();
+  assert.deepEqual(tabs.extData(4), { workspaceId: 7, vivarcdi: { pinnedUrl: 'https://mail.example/inbox' } });
+});
+
+test('keeps the pinned page of a tab that loads another page', async () => {
+  const data = own({}, undefined, 'https://docs.example/a');
+  const tabs = new LinkingTabs([{ id: 2, pinned: true, url: 'https://docs.example/a', vivExtData: data }]);
+  await watch(tabs);
+  complete(tabs, 2, 'https://docs.example/b');
+  await settle();
+  assert.deepEqual(updateCalls(tabs), []);
+  assert.deepEqual(tabs.extData(2), JSON.parse(data));
+  emit(tabs, 2, { status: 'complete' }, { pinned: true, url: 'https://docs.example/c' });
+  await settle();
+  assert.deepEqual(updateCalls(tabs), []);
+  assert.deepEqual(tabs.extData(2), JSON.parse(data));
+});
+
+test('saves no pinned page for a tab that is not pinned', async () => {
+  const tabs = new LinkingTabs([{ id: 3, pinned: false, url: 'https://news.example/' }]);
+  await watch(tabs);
+  complete(tabs, 3, 'https://news.example/today');
+  await settle();
+  assert.deepEqual(updateCalls(tabs), []);
+  emit(tabs, 3, { status: 'complete' }, { pinned: true, url: 'https://news.example/today' });
+  await settle();
+  assert.deepEqual(updateCalls(tabs), []);
+  assert.deepEqual(tabs.extData(3), {});
+});
+
+test('saves the first web page of a pinned tab that started on a vivaldi page', async () => {
+  const tabs = new LinkingTabs([{ id: 5, pinned: true, url: 'vivaldi://newtab' }]);
+  await watch(tabs);
+  complete(tabs, 5, 'vivaldi://newtab');
+  await settle();
+  assert.deepEqual(tabs.extData(5), {});
+  emit(tabs, 5, { url: 'https://short.example/x' }, { pinned: true, url: 'https://short.example/x' });
+  await settle();
+  assert.deepEqual(tabs.extData(5), {});
+  complete(tabs, 5, 'https://final.example/home');
+  await settle();
+  assert.deepEqual(tabs.extData(5), { vivarcdi: { pinnedUrl: 'https://final.example/home' } });
 });
 
 test('unloads a pinned tab on close shortcut', () => {
