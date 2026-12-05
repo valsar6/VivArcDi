@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
-import { closePanel, gridHits, highlight, openPanel, pageHasFocus, typeText, waitForDropdown, waitForHighlight, waitPanelGone } from './addressEdit.js';
+import { closePanel, gridHits, highlight, openPanel, pageHasFocus, settleTypedText, typeText, waitForDropdown, waitForHighlight, waitPanelGone } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import { MARGIN, readBounds, windowSize, writeBounds } from './popupWindows.js';
 
@@ -93,12 +93,7 @@ async function enterPart(driver: Driver): Promise<void> {
   await openPanel(driver);
   await driver.evaluate(`document.querySelector(${JSON.stringify(INPUT)})?.select()`);
   await typeText(driver, SUBMIT);
-  try {
-    await driver.waitFor(`document.querySelector(${JSON.stringify(INPUT)})?.value === ${JSON.stringify(SUBMIT)}`, 3000);
-  } catch {
-    const value = await driver.evaluate<string>(`document.querySelector(${JSON.stringify(INPUT)})?.value ?? ''`);
-    throw new Error(`the address field reads ${JSON.stringify(value)} instead of ${JSON.stringify(SUBMIT)}`);
-  }
+  await settleTypedText(driver, SUBMIT);
   await driver.press('Enter');
   const deadline = Date.now() + NAVIGATE_WAIT_MS;
   while (!onTarget(await activeUrl(driver))) {
