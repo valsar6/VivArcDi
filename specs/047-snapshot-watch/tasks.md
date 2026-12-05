@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05 |
+| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05; amendment Q-6 tasks approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -44,3 +44,27 @@ run one after the other, in this order; none runs in parallel.
   no failure says the address field has no extension shortcut, and read the pin log line (pinned on
   snapshot, expected unsupported on stable). The dispatch uses the real issue tracker, so it may
   open, comment on or close the watch issues.
+
+## Amendment Q-6
+
+See [the design](design.md#amendment-q-6-a-run-that-does-not-finish). Test first: write the named test, see it fail, then the code. Tooling, so no
+version bump. T14 to T18 run one after the other, in this order; none runs in parallel.
+
+- [ ] **T14.** `scripts/watch/LiveHarness.ts`: process group, stop on abort, forwarding of `SIGINT`
+  and `SIGTERM`, `reportDir` deleted only before the start. Satisfies AC-17 and AC-18. Done when
+  `stops the harness and its processes at the time limit` and `keeps the saved files at the time
+  limit` pass.
+- [ ] **T15.** `TIME_LIMIT_MINUTES`, the signal in `WatchParts` and the time limit result in
+  `WatchRun`; `dpkgUnpacker` in `PackageFetcher`; the wiring of `fetch`, the unpacker and
+  `LiveHarness` in `cli.ts`. Satisfies AC-16. Done when `a check past the time limit is reported as
+  infrastructure` and the other `tests/watch/` tests pass.
+- [ ] **T16.** Lead: add `LiveHarness` and the time limit to the snapshot watch section of
+  `docs/architecture.md`.
+- [ ] **T17.** With Tore's agreement, push the branch and a throwaway branch from it with
+  `TIME_LIMIT_MINUTES = 1`, for the checklist of T18. The throwaway branch is never merged.
+- [ ] **T18.** Write the manual verification checklist for Tore, in Italian, from AC-19: dispatch
+  `snapshot-watch` with `channel: both` from the throwaway branch; check that neither job is
+  `cancelled`, that the issue of each channel has the infrastructure failure naming 1 min and the
+  stage `live checks`, that each run has its artifact, and which orphan processes the job log lists.
+  The dispatch uses the real issue tracker; a later passing run of `main` closes the issues. Then
+  delete the throwaway branch.
