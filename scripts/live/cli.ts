@@ -10,6 +10,7 @@ import { BootCheck } from './checks/BootCheck.js';
 import { SelectorCheck } from './checks/SelectorCheck.js';
 import type { StateMap } from './checks/SelectorStates.js';
 import { Cleanup } from './Cleanup.js';
+import { ExtensionPinner } from './ExtensionPinner.js';
 import { LabVivaldi } from './LabVivaldi.js';
 import { LiveOptions } from './LiveOptions.js';
 import type { Options } from './LiveOptions.js';
@@ -58,6 +59,7 @@ function modulesOfNormalWindow(): string[] {
 function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
   const { version } = readJson<{ version: string }>(join(ROOT, 'package.json'));
   const lab = new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py'));
+  const pinner = new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions));
   return {
     prepareLab: () => lab.prepare(opts.lab),
     deployPayload: (build) =>
@@ -68,6 +70,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     launch: (executable, profile) => launch(executable, profile, opts),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
+    pinExtensions: (driver) => pinner.pin(driver),
     checks: (catalog) => [
       new BootCheck(modulesOfNormalWindow()),
       new SelectorCheck(catalog.selectors, readJson<StateMap>(join(LIVE_TESTS, 'selector-states.json'))),

@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Cleanup } from '../../scripts/live/Cleanup.js';
+import { ExtensionPinner } from '../../scripts/live/ExtensionPinner.js';
 import { LiveRun } from '../../scripts/live/LiveRun.js';
 import type { LabBuild } from '../../scripts/live/LabVivaldi.js';
 import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
@@ -12,7 +13,7 @@ import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import type { ExitListener } from '../../scripts/live/VivaldiProcess.js';
 import type { Check } from '../../scripts/live/Session.js';
-import { consoleEvent, fakeCdp, tempDir } from './fakes.js';
+import { consoleEvent, fakeCdp, fakePage, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
 
 const PNG = Buffer.from('fake png');
@@ -53,6 +54,7 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
       stop: async () => void events.push('vivaldi stopped'),
     }),
     attach: async () => cdp,
+    pinExtensions: async () => undefined,
     catalog: async () => ({ version: '8.1', selectors: { browser: '#browser' } }),
     checks: () => checks,
     report: new Report(dir),
@@ -335,4 +337,37 @@ test('waits for a crash report when the connection closed before the browser exi
   await made.run.run();
 
   assert.ok(sleeps.length > 0);
+});
+
+test('runs the checks when extensions cannot be pinned', async () => {
+  const sleeps: number[] = [];
+  const logs: string[] = [];
+  const order: string[] = [];
+  const page = fakePage({ extensionActionUtils: { getToolbarExtensions: (): void => undefined } });
+  let clock = 0;
+  const wait = {
+    now: (): number => clock,
+    sleep: async (ms: number): Promise<void> => {
+      sleeps.push(ms);
+      clock += ms;
+    },
+  };
+  const pinner = new ExtensionPinner(['VivArcDi fixture extension'], wait, (message) => void logs.push(message));
+  const checking: Check = {
+    run: async () => {
+      order.push('check');
+      return [];
+    },
+  };
+  const { run } = harness([checking], {
+    pinExtensions: async () => {
+      await pinner.pin(page);
+      order.push('pin');
+    },
+  });
+
+  assert.equal(await run.run(), 0);
+  assert.deepEqual(order, ['pin', 'check']);
+  assert.deepEqual(logs, ['Vivaldi has no setOnToolbar: the extensions are not pinned']);
+  assert.deepEqual(sleeps, []);
 });
