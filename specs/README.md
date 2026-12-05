@@ -59,7 +59,6 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [049 Review wait](049-review-wait/spec.md) | Tooling | Implemented |
 | [050 Tab strip gap](050-tab-strip-gap/spec.md) | 3 | Implemented |
 | [051 More Arc themes](051-more-themes/spec.md) | 3 | Implemented |
-| [052 Title bar](052-title-bar/spec.md) | 3 | Draft |
 | [053 Single scroll](053-single-scroll/spec.md) | 3 | Implemented |
 | [054 Call Picture in Picture](054-call-pip/spec.md) | 5 | Implemented |
 | [055 Open a tile as a web panel](055-tile-web-panel/spec.md) | 3 | Implemented |
@@ -79,7 +78,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [069 Clear like Arc](069-clear-like-arc/spec.md) | 3 | Implemented |
 | [070 Guards for the two couplings to Vivaldi's interface](070-vivaldi-coupling-guards/spec.md) | 3 | Implemented |
 | [071 Clear archives the active tab too](071-clear-active-tab/spec.md) | 3 | Implemented |
-| [072 Call Picture in Picture with the participants](072-call-pip-participants/spec.md) | 5 | Draft |
+| [072 Call Picture in Picture with the participants](072-call-pip-participants/spec.md) | 5 | Approved |
 | [073 Today titles aligned like the folder rows](073-today-title-style/spec.md) | 3 | Implemented |
 | [074 Toolbar waves](074-toolbar-waves/spec.md) | 3 | Approved |
 | [075 VivArcDi Settings](075-settings-page/spec.md) | 3 | Implemented |
@@ -91,9 +90,9 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [081 PopupWindow: popups of the address field live outside the sidebar](081-popup-window/spec.md) | 3 | Approved |
 | [082 Address edit popup](082-address-edit-popup/spec.md) | 3 | Implemented |
 | [083 The lab deploys the payload at the extension origin](083-lab-extension-origin/spec.md) | Tooling | Approved |
-| [084 Updates keep the hook registered](084-update-keeps-the-hook/spec.md) | 0 | Approved |
+| [084 Updates keep the hook registered](084-update-keeps-the-hook/spec.md) | 0 | Implemented |
 | [085 A VivArcDi Settings button in the panel bar](085-settings-button/spec.md) | 3 | Implemented |
-| [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Approved |
+| [086 brew upgrade applies the new payload](086-brew-upgrade-applies/spec.md) | 0 | Implemented |
 | [087 A dropped tab keeps its Favorite link](087-favorite-pin-link/spec.md) | 1 | Implemented |
 | [088 Workspace menu recovery](088-workspace-menu-recovery/spec.md) | 3 | Implemented |
 | [089 Website appearance and night wave artwork](089-website-appearance/spec.md) | 3 | Implemented |

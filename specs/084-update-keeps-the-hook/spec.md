@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 0 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-02 |
+| Implemented | 2026-12-05 (AC-12 confirmed by Tore) |
 | Related | [issue #367](https://github.com/valsar6/VivArcDi/issues/367); [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md); [017 Package managers](../017-package-managers/spec.md); [046 Live verification](../046-live-verification/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).

@@ -17,21 +17,21 @@ Order and parallel work: T1 and T2 touch different files and can run in parallel
 different files (T3 `ArchiveIcon.ts` and `ArchiveButton.ts`, T4 the stylesheets) and can run in parallel from
 the commit that has T1 and T2. T5 and T6 run alone, in that order, after T3 and T4.
 
-- [ ] **T1. Red tests for the button and the icon.** In `tests/modules/today/TodayParts.test.ts`:
+- [x] **T1. Red tests for the button and the icon.** In `tests/modules/today/TodayParts.test.ts`:
   `archive button holds an icon and no text`, `archive button keeps its tooltip and gets an accessible
   name`, `archive icon is a stroke svg colored with currentColor`, `archive icon button opens the archive
   on click`, `archive icon draws the box with the sparkle`. Add `createElementNS` to the `DomDocument`
   fake in `tests/core/dom.ts` if it lacks one. AC-1 to AC-4 and AC-13. They fail until T3.
-- [ ] **T2. Red tests for the styles, and the live scenarios.** Create `tests/styles/ArchiveIcon.test.ts`:
+- [x] **T2. Red tests for the styles, and the live scenarios.** Create `tests/styles/ArchiveIcon.test.ts`:
   `archive icon button uses size tokens`, `archive footer has no label rules`, `compact tab bar leaves the
   archive footer alone`, `archive icon button follows the theme`, `archive icon button is aligned to the
   start`. Create the two scenarios `the archive footer is only an icon` and `the archive icon opens the
   archive panel` under `tests/live/scenarios/`, with `spec: '077'`. AC-5 to AC-10 and AC-12. The style
   tests fail until T4; the scenarios are not run here (see T6).
-- [ ] **T3. Icon and button.** `src/modules/today/ArchiveIcon.ts` with `ARCHIVE_SHAPES` and
+- [x] **T3. Icon and button.** `src/modules/today/ArchiveIcon.ts` with `ARCHIVE_SHAPES` and
   `ArchiveIcon.create`; `ArchiveButton.ts` builds the button with `aria-label`, the same `title`, the icon
   and no text. T1 turns green.
-- [ ] **T4. Styles.** `_tokens.scss` (add `$archive-button-size`, remove `$archive-glyph`), `today.scss`
+- [x] **T4. Styles.** `_tokens.scss` (add `$archive-button-size`, remove `$archive-glyph`), `today.scss`
   footer block, `compact-tab-bar.scss` footer block removed. T2 style tests turn green, and the 032 tests
   edited in T5 stay green. `column-scroll.scss` is not touched.
 - [ ] **T5. Docs, 032 amendment and version (lead).** The edits to 032 of the design (`Amended by` row,
