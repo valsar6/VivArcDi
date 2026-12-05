@@ -116,9 +116,8 @@ export class AddressActions extends Module<AddressActionsOptions> {
   }
 
   #redraw(actions: readonly AddressAction[]): void {
-    const same = this.#bar?.actionIds().join() === actions.map((action) => action.id).join();
-    if (!same) {
-      this.#bar?.replaceActions(actions);
+    if (this.#bar?.shows(actions) === false) {
+      this.#bar.replaceActions(actions);
     }
   }
 }

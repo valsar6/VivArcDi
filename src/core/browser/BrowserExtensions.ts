@@ -6,6 +6,7 @@ export interface ToolbarExtension {
   visible: boolean;
   badgeText: string;
   badgeTooltip: string;
+  isOnToolbar?: boolean;
 }
 
 export interface ExecutedAction {

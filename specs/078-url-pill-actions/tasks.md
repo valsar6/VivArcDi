@@ -154,7 +154,7 @@ T27 each run alone, in this order: T24 and T25 are one chain on the same feature
   without a pinned extension` in `AddressActions.test.ts`, and `extension shortcut keeps its choice when pinning is
   not reported` in `ExtensionChoice.test.ts`. Done when the first two fail for the right reason, the third passes (it
   guards today's choice) and the type check is green.
-- [ ] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
+- [x] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
   `ExtensionChoice.pick`, `AddressActionBar.shows` in place of `actionIds`, and `AddressActions.#redraw`. Done when
   the three tests and every existing one pass and `make check` is green.
 - [ ] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in

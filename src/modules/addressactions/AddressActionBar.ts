@@ -6,6 +6,9 @@ import { AddressButton } from './AddressButton.js';
 
 export const GROUP_ATTRIBUTE = 'data-vivarcdi-address-actions';
 
+const drawingOf = (actions: readonly AddressAction[]): string =>
+  JSON.stringify(actions.map(({ id, attributes }) => [id, attributes ?? {}]));
+
 export interface AddressActionBarDependencies {
   document: Document;
   parent: () => Element | null;
@@ -56,10 +59,11 @@ export class AddressActionBar {
   }
 
   /**
-   * @returns The ids of the drawn actions, in order.
+   * @param actions The actions to compare with the drawn ones.
+   * @returns Whether the drawn actions have the same ids and attributes, in the same order.
    */
-  public actionIds(): string[] {
-    return this.#actions.map((action) => action.id);
+  public shows(actions: readonly AddressAction[]): boolean {
+    return drawingOf(actions) === drawingOf(this.#actions);
   }
 
   /**
