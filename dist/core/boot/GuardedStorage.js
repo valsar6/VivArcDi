@@ -69,6 +69,15 @@ class GuardedStorage {
     return this.#inner.save(key, value);
   }
   /**
+   * Takes the value of one key from the medium into memory.
+   *
+   * @param key A key.
+   * @returns Settles after the inner storage did it.
+   */
+  reload(key) {
+    return this.#inner.reload(key);
+  }
+  /**
    * Reads a JSON value. Writes nothing; a damaged or newer value is noted for the first write.
    *
    * @param key A key.

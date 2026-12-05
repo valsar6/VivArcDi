@@ -1,6 +1,10 @@
 import { StoredFormat } from "../../core/browser/StoredFormat.js";
+import { grantFromStored } from "./GithubGrant.js";
 const CONNECTION_STORAGE_KEY = "vivarcdi.liveFolders.github";
 const USER_URL = "https://api.github.com/user";
+const RENEWAL_MARGIN_MS = 36e5;
+const NONE = { answer: "none" };
+const using = (token) => ({ answer: "token", token });
 const FORMAT = new StoredFormat({
   empty: null,
   read: (data) => {
@@ -8,7 +12,8 @@ const FORMAT = new StoredFormat({
       return null;
     }
     const stored = data;
-    const value = typeof stored.token === "string" && stored.token !== "" ? { token: stored.token, login: typeof stored.login === "string" ? stored.login : "" } : null;
+    const grant = grantFromStored(stored);
+    const value = grant === null ? null : { ...grant, login: typeof stored["login"] === "string" ? stored["login"] : "" };
     return { value, skipped: false };
   }
 });
@@ -16,13 +21,15 @@ class GithubConnection {
   #deps;
   #listeners = /* @__PURE__ */ new Set();
   /**
-   * The connection of the browser profile to GitHub: the token that the device flow returned and
+   * The connection of the browser profile to GitHub: the grant that the device flow returned and
    * the login of its owner, kept in the interface's storage under its own key, apart from the live
    * folders. It is read from the storage each time, so that a connection made in another window
-   * is seen too. The token goes only into the `Authorization` header of a `GET` to `api.github.com`
-   * and is never logged.
+   * is seen too. The access token goes only into the `Authorization` header of a `GET` to
+   * `api.github.com`; neither it nor the refresh token is ever logged. It alone decides which
+   * access token a request uses, renewing it under a lock that all windows share, so that one
+   * refresh token is used for one renewal only.
    *
-   * @param dependencies The storage, the logger and how to send a request.
+   * @param dependencies The storage, the logger, how to send a request, the renewal, the lock and the clock.
    */
   constructor(dependencies) {
     this.#deps = dependencies;
@@ -46,15 +53,55 @@ class GithubConnection {
     return this.token !== null;
   }
   /**
-   * Stores a token, reads the login of its owner from GitHub and tells the listeners. When the
-   * login cannot be read the token is kept all the same.
+   * The access token to send now. It is renewed first when it expires within one hour; when that
+   * renewal gets no answer and the token is still valid, it is used. A connection whose refresh
+   * token has expired is discarded without sending it. A renewal tells no listener.
    *
-   * @param token The token that GitHub returned.
+   * @returns The token, or why there is none.
+   */
+  async access() {
+    const seen = this.#read();
+    if (seen === null) {
+      return NONE;
+    }
+    if (this.#passed(seen.refreshExpiresAt)) {
+      return this.#discard(seen);
+    }
+    const { refreshToken, expiresAt } = seen;
+    if (refreshToken === void 0 || expiresAt === void 0 || expiresAt - this.#now() > RENEWAL_MARGIN_MS) {
+      return using(seen.token);
+    }
+    const access = await this.#renew(seen, refreshToken);
+    return access.answer === "unavailable" && !this.#passed(expiresAt) ? using(seen.token) : access;
+  }
+  /**
+   * What to do after GitHub answered 401: use the token saved meanwhile, else renew once, else,
+   * without a usable refresh token, discard the connection.
+   *
+   * @param token The access token that was refused.
+   * @returns The token to repeat the request with, or why there is none.
+   */
+  async afterRefusal(token) {
+    const seen = this.#read();
+    if (seen === null) {
+      return NONE;
+    }
+    if (seen.token !== token) {
+      return using(seen.token);
+    }
+    const { refreshToken } = seen;
+    return refreshToken === void 0 || this.#passed(seen.refreshExpiresAt) ? this.#discard(seen) : this.#renew(seen, refreshToken);
+  }
+  /**
+   * Stores a grant, reads the login of its owner from GitHub and tells the listeners. When the
+   * login cannot be read the grant is kept all the same.
+   *
+   * @param grant What GitHub returned at the sign-in.
    * @returns The login of the user, or an empty text when it could not be read.
    */
-  async save(token) {
-    const login = await this.#loginOf(token);
-    this.#write({ token, login });
+  async save(grant) {
+    const login = await this.#loginOf(grant.token);
+    void this.#write({ ...grant, login });
     this.#notify();
     return login;
   }
@@ -62,7 +109,7 @@ class GithubConnection {
    * Forgets the token and tells the listeners.
    */
   forget() {
-    this.#write(null);
+    void this.#write(null);
     this.#notify();
   }
   /**
@@ -104,12 +151,54 @@ class GithubConnection {
   #read() {
     return this.#deps.storage.read(CONNECTION_STORAGE_KEY, FORMAT).value;
   }
-  #write(stored) {
-    try {
-      this.#deps.storage.setItem(CONNECTION_STORAGE_KEY, JSON.stringify(stored ?? {}));
-    } catch {
+  async #write(stored) {
+    const outcome = await this.#deps.storage.save(CONNECTION_STORAGE_KEY, JSON.stringify(stored ?? {}));
+    if (outcome === "failed") {
       this.#deps.logger.warn("the GitHub connection could not be stored");
     }
+  }
+  #now() {
+    return (this.#deps.now ?? Date.now)();
+  }
+  #passed(time) {
+    return time !== void 0 && time <= this.#now();
+  }
+  #discard(seen) {
+    return this.#deps.lock(CONNECTION_STORAGE_KEY, () => this.#whileSaved(seen, () => this.#refuse()));
+  }
+  #renew(seen, refreshToken) {
+    return this.#deps.lock(
+      CONNECTION_STORAGE_KEY,
+      () => this.#whileSaved(seen, async () => {
+        const renewal = await this.#deps.renewal.renew(refreshToken);
+        return this.#whileSaved(seen, () => this.#apply(renewal, seen.login));
+      })
+    );
+  }
+  async #whileSaved(seen, act) {
+    await this.#deps.storage.reload(CONNECTION_STORAGE_KEY);
+    const saved = this.#read();
+    if (saved === null) {
+      return NONE;
+    }
+    return saved.token === seen.token && saved.refreshToken === seen.refreshToken ? act() : using(saved.token);
+  }
+  async #apply(renewal, login) {
+    if (renewal.outcome === "refused") {
+      return this.#refuse();
+    }
+    if (renewal.outcome === "unavailable") {
+      this.#deps.logger.warn("could not renew the GitHub token", renewal.reason);
+      return { answer: "unavailable", reason: renewal.reason };
+    }
+    await this.#write({ ...renewal.grant, login });
+    return using(renewal.grant.token);
+  }
+  async #refuse() {
+    const written = this.#write(null);
+    this.#notify();
+    await written;
+    return { answer: "refused" };
   }
   #notify() {
     [...this.#listeners].forEach((listener) => listener());

@@ -46,6 +46,14 @@ class LocalSavingStorage {
       return Promise.resolve("failed");
     }
   }
+  /**
+   * Does nothing: every read already goes to `localStorage`.
+   *
+   * @returns A settled promise.
+   */
+  reload() {
+    return Promise.resolve();
+  }
 }
 export {
   LocalSavingStorage

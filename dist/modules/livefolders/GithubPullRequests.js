@@ -9,6 +9,12 @@ const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
 const REPOSITORY_PATH = /\/repos\/(.+)$/;
 const SUBTITLE_SEPARATOR = " \xB7 ";
+const reasonOfStatus = (status) => {
+  if (status === UNAUTHORIZED) {
+    return REFUSED_REASON;
+  }
+  return status === FORBIDDEN || status === TOO_MANY_REQUESTS ? RATE_LIMIT_REASON : `GitHub answered ${status}`;
+};
 class GithubFailure extends Error {
   /** Whether GitHub answered 401: the connection was revoked or is no longer valid. */
   refused;
@@ -69,7 +75,7 @@ class GithubPullRequests {
     const url = `${SEARCH_URL}?${new URLSearchParams({ q: query, sort: "updated", order: "desc", per_page: String(PAGE_SIZE) })}`;
     const response = await this.#send(url, token);
     if (!response.ok) {
-      throw new GithubFailure(GithubPullRequests.#reasonOf(response.status), response.status === UNAUTHORIZED);
+      throw new GithubFailure(reasonOfStatus(response.status), response.status === UNAUTHORIZED);
     }
     const body = await response.json();
     return (body.items ?? []).map((item) => GithubPullRequests.toRow(item));
@@ -84,12 +90,6 @@ class GithubPullRequests {
       throw new GithubFailure(UNREACHABLE_REASON);
     }
   }
-  static #reasonOf(status) {
-    if (status === UNAUTHORIZED) {
-      return REFUSED_REASON;
-    }
-    return status === FORBIDDEN || status === TOO_MANY_REQUESTS ? RATE_LIMIT_REASON : `GitHub answered ${status}`;
-  }
 }
 export {
   GithubFailure,
@@ -97,5 +97,6 @@ export {
   RATE_LIMIT_REASON,
   REFUSED_REASON,
   SEARCH_URL,
-  UNREACHABLE_REASON
+  UNREACHABLE_REASON,
+  reasonOfStatus
 };

@@ -107,6 +107,29 @@ class PersistentStorage {
       }
     });
   }
+  /**
+   * Reads one key of `chrome.storage.local` into memory; without an area it does nothing.
+   *
+   * @param key A key.
+   * @returns Settles after the read; never rejects, and a failed read leaves memory as it is.
+   */
+  async reload(key) {
+    const area = this.#area;
+    if (area === null) {
+      return;
+    }
+    try {
+      const items = await PersistentStorage.#read(area, this.#host, key);
+      const value = items.get(key);
+      if (value === void 0) {
+        this.#cache.delete(key);
+      } else {
+        this.#cache.set(key, value);
+      }
+    } catch (error) {
+      this.#logger.warn(`could not read ${key} from chrome.storage.local`, error);
+    }
+  }
   static #workingLocalStorage(document) {
     try {
       const storage = document.defaultView?.localStorage ?? null;
@@ -117,9 +140,9 @@ class PersistentStorage {
       return null;
     }
   }
-  static #read(area, host) {
+  static #read(area, host, key = null) {
     return new Promise((resolve, reject) => {
-      area.get(null, (items) => {
+      area.get(key, (items) => {
         const error = host?.runtime?.lastError;
         if (error) {
           reject(new Error(error.message));

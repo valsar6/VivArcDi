@@ -18,10 +18,12 @@ class LiveFolderRefresher {
   /**
    * Decides when the live folders refresh: at the start, every interval, and when the module asks
    * for one folder because the user opened it or changed its filters. Refreshes run one at a time,
-   * so a timer and a click never race. Without a connection a folder is emptied and no request is
-   * sent. A failed refresh keeps the rows and sets the warning to the reason, which is logged
-   * without any header; when GitHub refused the token it is forgotten, the folders show
-   * `Connect GitHub` and the window shows one notice. Pull requests the user archived stay hidden until GitHub says they changed.
+   * so a timer and a click never race. The connection says which token to send; without a
+   * connection a folder is emptied and no request is sent. A failed refresh, or a renewal that
+   * gets no token, keeps the rows and sets the warning to the reason, which is logged without any
+   * header. When GitHub refuses the token, the request is repeated once with the token the
+   * connection offers; when the connection is discarded, the folders show `Connect GitHub` and
+   * the window shows one notice. Pull requests the user archived stay hidden until GitHub says they changed.
    * A refresh changes only the rows, the archived rows, the warning and the refresh time, as saved
    * when GitHub answers, so a rename or an archive made in another window stays.
    *
@@ -89,39 +91,70 @@ class LiveFolderRefresher {
     if (folder === void 0) {
       return;
     }
-    const secret = connection.token;
-    if (secret === null) {
-      this.#empty(id);
+    const access = await connection.access();
+    if (access.answer === "token") {
+      await this.#load(folder, access.token);
     } else {
-      await this.#load(folder, secret);
+      this.#settle(id, access);
     }
     changed();
   }
-  async #load({ id, filters }, secret) {
-    const { store, github, logger, now = Date.now } = this.#deps;
+  async #load(folder, secret, repeated = false) {
+    const { id, filters } = folder;
+    const { store, github, now = Date.now } = this.#deps;
     try {
       const found = await github.list(filters, secret);
       const { rows, archived } = ArchivedPullRequests.apply(found, store.find(id)?.archived ?? {});
       store.update(id, { rows, archived, warning: null, needsReconnect: false, refreshedAt: now() });
     } catch (error) {
       if (error instanceof GithubFailure && error.refused) {
-        this.#refused(id, secret);
-        return;
+        await this.#unauthorized(folder, secret, repeated);
+      } else {
+        this.#warn(id, LiveFolderRefresher.#reasonOf(error));
       }
-      const reason = LiveFolderRefresher.#reasonOf(error);
-      store.update(id, { warning: reason, needsReconnect: false });
-      logger.warn("could not refresh a live folder", reason);
     }
+  }
+  async #unauthorized(folder, secret, repeated) {
+    if (repeated) {
+      this.#refused(folder.id, secret);
+    } else {
+      await this.#repeat(folder, secret);
+    }
+  }
+  async #repeat(folder, refused) {
+    const access = await this.#deps.connection.afterRefusal(refused);
+    if (access.answer === "token") {
+      await this.#load(folder, access.token, true);
+    } else {
+      this.#settle(folder.id, access);
+    }
+  }
+  #settle(id, access) {
+    if (access.answer === "unavailable") {
+      this.#warn(id, access.reason);
+      return;
+    }
+    this.#empty(id);
+    if (access.answer === "refused") {
+      this.#tellRefused();
+    }
+  }
+  #warn(id, reason) {
+    this.#deps.store.update(id, { warning: reason, needsReconnect: false });
+    this.#deps.logger.warn("could not refresh a live folder", reason);
+  }
+  #tellRefused() {
+    this.#deps.logger.warn("GitHub refused the connection: it was forgotten");
+    this.#deps.notices.show(REFUSED_NOTICE, "error");
   }
   #empty(id) {
     this.#deps.store.update(id, { rows: [], warning: null, needsReconnect: false, archived: {} });
   }
   #refused(id, secret) {
-    const { connection, notices, logger } = this.#deps;
+    const { connection, logger } = this.#deps;
     if (connection.forgetIf(secret)) {
       this.#empty(id);
-      logger.warn("GitHub refused the token: it was forgotten");
-      notices.show(REFUSED_NOTICE, "error");
+      this.#tellRefused();
     } else if (this.#active) {
       logger.warn("GitHub refused a token that is no longer the stored one: refreshing again");
       this.refresh(id);

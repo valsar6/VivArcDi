@@ -57,6 +57,15 @@ class NoticedStorage {
     }
     return outcome;
   }
+  /**
+   * Takes the value of one key from the medium into memory.
+   *
+   * @param key A key.
+   * @returns Settles after the inner storage did it.
+   */
+  reload(key) {
+    return this.#inner.reload(key);
+  }
 }
 export {
   NoticedStorage
