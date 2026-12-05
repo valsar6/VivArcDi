@@ -195,3 +195,33 @@ after T9.
   lead sets `specs/059-pinned-tabs-arc/spec.md` and its row in `specs/README.md` to `Implemented`,
   records AC-17 and AC-18 as follow-ups where T12 or T11 did not land, and bumps the version if T13
   did not.
+
+## Amendment of 2026-12-05: the pinned page after the load
+
+Design: [the amendment section of design.md](design.md#amendment-of-2026-12-05-the-pinned-page-after-the-load).
+Branch `fix/059-save-after-load` from `origin/main`; a `fix/` branch, so a patch bump. T15 to T18
+approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
+
+- [ ] **T15. Save the page at complete** (implementer, alone). Tests first, in
+  `tests/modules/pinned/PinnedTabs.test.ts`, with the verbatim names of AC-29 to AC-32:
+  `saves the page of a tab pinned while loading when it completes`,
+  `keeps the pinned page of a tab that loads another page`,
+  `saves no pinned page for a tab that is not pinned`,
+  `saves the first web page of a pinned tab that started on a vivaldi page`. Then the third branch of
+  `PinWatcher.#follow` (`change.status === 'complete'` and `SavedAddresses.needsAddress(tab)`) and the
+  guard on the fresh read in `SavedAddresses.save` (`tab.pinned === true` and `OwnPage.of(tab) === null`,
+  else `null`). Satisfies AC-29 to AC-32 and FR-21. Done when the four tests fail first, pass after the
+  code, and `make check` is green.
+- [ ] **T16. Version and pull request** (the lead, after T15). Read the version on `origin/main` late,
+  bump the patch in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`, run
+  `npm run release -- check --base origin/main --branch fix/059-save-after-load` and `make check`, then
+  open the pull request. `docs/manual/tab-bar.md`, "Pinned tabs": one sentence saying a tab pinned while
+  it loads keeps the first web page it shows. Done when the release check and `make check` pass.
+- [ ] **T17. Lab confirmation** (the lead, optional, only with Tore's agreement). Run the live scenario
+  of 058 in a variant that pins right after `tabs.create`, without waiting for `complete`, and check that
+  the reopen after the minus passes. It confirms the fix in Vivaldi; the scenario itself stays as it is
+  and is not changed by this amendment. Done when the variant passes, or the result is reported.
+- [ ] **T18. Manual checklist in Italian** (last, Tore; from AC-33, in
+  `~/Desktop/sonde-vivarcdi/verifica-059.md`). Riga: "Fissa una nuova scheda, scrivi un indirizzo, scarica
+  la scheda con il meno e riaprila: la scheda carica quell'indirizzo." Record the version and the result.
+  When Tore reports it green, the lead records it on the pull request.
