@@ -24,7 +24,7 @@ test('has no extension without the option', () => {
   const options = LiveOptions.parse([]);
 
   assert.deepEqual(options.extensions, []);
-  assert.deepEqual(LiveOptions.launchFlags(options, false), LAB_FLAGS);
+  assert.deepEqual(LiveOptions.launchFlags(options, false, 'linux'), LAB_FLAGS);
 });
 
 test('joins the extension directories in one --load-extension flag', () => {
@@ -32,14 +32,26 @@ test('joins the extension directories in one --load-extension flag', () => {
   const second = tempDir();
   const options = LiveOptions.parse(['--extension', first, '--extension', second]);
 
-  assert.deepEqual(LiveOptions.launchFlags(options, false), [...LAB_FLAGS, `--load-extension=${resolve(first)},${resolve(second)}`]);
+  assert.deepEqual(LiveOptions.launchFlags(options, false, 'linux'), [...LAB_FLAGS, `--load-extension=${resolve(first)},${resolve(second)}`]);
 });
 
 test('keeps the extension flag when the launch retries with --no-sandbox', () => {
   const directory = tempDir();
   const options = LiveOptions.parse(['--extension', directory]);
 
-  assert.deepEqual(LiveOptions.launchFlags(options, true), [...LAB_FLAGS, '--no-sandbox', `--load-extension=${resolve(directory)}`]);
+  assert.deepEqual(LiveOptions.launchFlags(options, true, 'linux'), [...LAB_FLAGS, '--no-sandbox', `--load-extension=${resolve(directory)}`]);
+});
+
+test('harness starts the lab Vivaldi with automatic updates off', () => {
+  const directory = tempDir();
+  const plain = LiveOptions.parse([]);
+  const extended = LiveOptions.parse(['--extension', directory]);
+  const off = ['-SUEnableAutomaticChecks', 'NO'];
+
+  assert.deepEqual(LiveOptions.launchFlags(plain, false, 'darwin'), [...LAB_FLAGS, ...off]);
+  assert.deepEqual(LiveOptions.launchFlags(extended, true, 'darwin'), [...LAB_FLAGS, '--no-sandbox', `--load-extension=${resolve(directory)}`, ...off]);
+  assert.deepEqual(LiveOptions.launchFlags(extended, false, 'darwin').slice(-2), off);
+  assert.equal(LiveOptions.launchFlags(extended, true, 'linux').some((flag) => off.includes(flag)), false);
 });
 
 test('rejects a missing extension directory before Vivaldi starts', () => {

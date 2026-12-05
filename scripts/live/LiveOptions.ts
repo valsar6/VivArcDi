@@ -51,9 +51,10 @@ export class LiveOptions {
    *
    * @param options The parsed options.
    * @param noSandbox Whether this launch runs without the sandbox, on top of the options.
+   * @param platform The platform to build the flags for; on macOS the Sparkle update check is switched off.
    * @returns The flags.
    */
-  public static launchFlags(options: Options, noSandbox: boolean): string[] {
+  public static launchFlags(options: Options, noSandbox: boolean, platform: NodeJS.Platform = process.platform): string[] {
     const flags = [
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',
@@ -63,7 +64,13 @@ export class LiveOptions {
     if (noSandbox) {
       flags.push('--no-sandbox');
     }
-    return options.extensions.length === 0 ? flags : [...flags, `--load-extension=${options.extensions.join(',')}`];
+    if (options.extensions.length > 0) {
+      flags.push(`--load-extension=${options.extensions.join(',')}`);
+    }
+    if (platform === 'darwin') {
+      flags.push('-SUEnableAutomaticChecks', 'NO');
+    }
+    return flags;
   }
 
   static #existing(directory: string): string {
