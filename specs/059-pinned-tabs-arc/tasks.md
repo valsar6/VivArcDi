@@ -202,7 +202,7 @@ Design: [the amendment section of design.md](design.md#amendment-of-2026-12-05-t
 Branch `fix/059-save-after-load` from `origin/main`; a `fix/` branch, so a patch bump. T15 to T18
 approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
 
-- [ ] **T15. Save the page at complete** (implementer, alone). Tests first, in
+- [x] **T15. Save the page at complete** (implementer, alone). Tests first, in
   `tests/modules/pinned/PinnedTabs.test.ts`, with the verbatim names of AC-29 to AC-32:
   `saves the page of a tab pinned while loading when it completes`,
   `keeps the pinned page of a tab that loads another page`,

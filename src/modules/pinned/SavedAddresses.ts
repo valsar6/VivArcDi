@@ -2,7 +2,6 @@ import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 import { OwnPage } from '../../shared/tabs/OwnPage.js';
 import { TabDataWriter } from '../../core/tabs/TabDataWriter.js';
 import { TabData } from '../../core/tabs/TabData.js';
-import type { OwnTabChanges } from '../../core/tabs/TabData.js';
 
 type SavedAddressTabs = Pick<BrowserTabs, 'get' | 'update'>;
 
@@ -30,13 +29,16 @@ export class SavedAddresses {
   }
 
   /**
-   * Saves the page a tab shows as its own page.
+   * Saves the page a tab shows as its own page. A fresh read that finds the tab unpinned, or already
+   * holding an own page, saves nothing: the first page wins.
    *
    * @param tabId The tab.
    * @param url The address to save.
    */
   public async save(tabId: number, url: string): Promise<void> {
-    await this.#rewrite(tabId, { pinnedUrl: url });
+    await this.#writer.write(tabId, (tab) =>
+      tab.pinned === true && OwnPage.of(tab) === null ? TabData.withOwn(tab, { pinnedUrl: url }) : null,
+    );
   }
 
   /**
@@ -54,9 +56,5 @@ export class SavedAddresses {
       const linked = favoriteId !== undefined || pinnedUrl !== undefined;
       return linked ? TabData.withOwn(tab, { favoriteId: undefined, pinnedUrl: undefined }) : null;
     });
-  }
-
-  async #rewrite(tabId: number, changes: OwnTabChanges): Promise<void> {
-    await this.#writer.write(tabId, (tab) => TabData.withOwn(tab, changes));
   }
 }
