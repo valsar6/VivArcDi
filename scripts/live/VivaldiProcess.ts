@@ -15,6 +15,7 @@ export type ExitListener = (code: number | null, signal: NodeJS.Signals | null) 
 
 export interface ChildHandle {
   readonly exitCode: number | null;
+  readonly signalCode: NodeJS.Signals | null;
   readonly pid?: number | undefined;
   kill(signal: NodeJS.Signals): boolean;
   once(event: 'exit', listener: ExitListener): unknown;
@@ -135,7 +136,7 @@ export class VivaldiProcess {
    */
   public async stop(): Promise<void> {
     this.#stopping = true;
-    if (this.#child.exitCode !== null) {
+    if (this.#child.exitCode !== null || this.#child.signalCode !== null) {
       return;
     }
     const exited = new Promise<void>((resolve) => this.#child.once('exit', () => resolve()));
