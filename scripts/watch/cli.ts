@@ -1,25 +1,22 @@
-import { spawn } from 'node:child_process';
-import { appendFile, readFile, rm } from 'node:fs/promises';
+import { appendFile, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { CheckResult } from '../live/Report.js';
 import { AptIndex } from './AptIndex.js';
+import type { Fetch } from './AptIndex.js';
 import type { Channel } from './IssueText.js';
 import { IssueTracker } from './IssueTracker.js';
-import { PackageFetcher } from './PackageFetcher.js';
+import { LiveHarness } from './LiveHarness.js';
+import { dpkgUnpacker, PackageFetcher } from './PackageFetcher.js';
 import { WatchRun } from './WatchRun.js';
 import type { WatchParts } from './WatchRun.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_REPORT = join(ROOT, 'build', 'live');
 
-function runLive(args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('npm', ['run', '-s', 'live', '--', ...args], { cwd: ROOT, stdio: 'inherit' });
-    child.once('error', reject);
-    child.once('exit', () => resolve());
-  });
+function fetchUntil(signal: AbortSignal): Fetch {
+  return (url) => fetch(url, { signal });
 }
 
 async function readReport(): Promise<{ results: CheckResult[] } | null> {
@@ -46,13 +43,11 @@ function reporter(env: NodeJS.ProcessEnv, issues: boolean): WatchParts['report']
 
 function parts(env: NodeJS.ProcessEnv, issues: boolean): WatchParts {
   const summaryFile = env['GITHUB_STEP_SUMMARY'];
+  const harness = new LiveHarness({ command: 'npm', args: ['run', '-s', 'live', '--'], cwd: ROOT, reportDir: LIVE_REPORT });
   return {
-    index: () => AptIndex.download(),
-    fetchPackage: (entry, folder) => new PackageFetcher().fetch(entry, folder),
-    runLive: async (args): Promise<void> => {
-      await rm(LIVE_REPORT, { recursive: true, force: true });
-      await runLive(args);
-    },
+    index: (signal) => AptIndex.download(fetchUntil(signal)),
+    fetchPackage: (entry, folder, signal) => new PackageFetcher(fetchUntil(signal), dpkgUnpacker(signal)).fetch(entry, folder),
+    runLive: (args, signal) => harness.run(args, signal),
     readReport,
     report: reporter(env, issues),
     summary: async (markdown) => (summaryFile ? appendFile(summaryFile, markdown) : console.log(markdown)),

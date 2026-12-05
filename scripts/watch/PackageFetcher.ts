@@ -8,9 +8,15 @@ import { VIVALDI_REPOSITORY } from './AptIndex.js';
 
 export type Unpacker = (deb: string, root: string) => Promise<void>;
 
-const unpackWithDpkg: Unpacker = async (deb, root) => {
-  await promisify(execFile)('dpkg-deb', ['-x', deb, root]);
-};
+/**
+ * @param signal Stops the unpacking when it aborts.
+ * @returns An unpacker that runs `dpkg-deb -x`.
+ */
+export function dpkgUnpacker(signal?: AbortSignal): Unpacker {
+  return async (deb, root) => {
+    await promisify(execFile)('dpkg-deb', ['-x', deb, root], signal === undefined ? {} : { signal });
+  };
+}
 
 export class PackageFetcher {
   #fetch: Fetch;
@@ -24,7 +30,7 @@ export class PackageFetcher {
    * @param unpack Unpacks a `.deb` into a folder; `dpkg-deb -x` by default.
    * @param repository Base URL of the apt repository, ending with a slash.
    */
-  constructor(fetchImpl: Fetch = fetch, unpack: Unpacker = unpackWithDpkg, repository = VIVALDI_REPOSITORY) {
+  constructor(fetchImpl: Fetch = fetch, unpack: Unpacker = dpkgUnpacker(), repository = VIVALDI_REPOSITORY) {
     this.#fetch = fetchImpl;
     this.#unpack = unpack;
     this.#repository = repository;

@@ -6,12 +6,15 @@ import { upstreamVersion } from './DebianVersion.js';
 import { IssueText } from './IssueText.js';
 import type { Channel, Failure, WatchResult } from './IssueText.js';
 
+export const TIME_LIMIT_MINUTES = 13;
+
+const MS_PER_MINUTE = 60_000;
 const FIXTURE_EXTENSION = 'tests/live/fixtures/extension';
 
 export interface WatchParts {
-  index(): Promise<AptIndex>;
-  fetchPackage(entry: PackageEntry, folder: string): Promise<string>;
-  runLive(args: string[]): Promise<void>;
+  index(signal: AbortSignal): Promise<AptIndex>;
+  fetchPackage(entry: PackageEntry, folder: string, signal: AbortSignal): Promise<string>;
+  runLive(args: string[], signal: AbortSignal): Promise<void>;
   readReport(): Promise<{ results: CheckResult[] } | null>;
   report(result: WatchResult): Promise<string>;
   summary(markdown: string): Promise<void>;
@@ -20,6 +23,13 @@ export interface WatchParts {
 }
 
 const UNKNOWN = 'unknown';
+
+type Stage = 'apt index' | 'download' | 'live checks';
+
+interface Progress {
+  version: string;
+  stage: Stage;
+}
 
 class InfrastructureFailure extends Error {}
 
@@ -48,26 +58,47 @@ export class WatchRun {
   }
 
   async #check(channel: Channel): Promise<WatchResult> {
-    let version = UNKNOWN;
+    const limit = new AbortController();
+    const timer = setTimeout(() => limit.abort(), TIME_LIMIT_MINUTES * MS_PER_MINUTE);
+    const progress: Progress = { version: UNKNOWN, stage: 'apt index' };
+    let result: WatchResult;
     try {
-      const entry = (await this.#stage('apt index', () => this.#parts.index())).newest(`vivaldi-${channel}`);
-      version = upstreamVersion(entry.version);
-      const folder = join(this.#parts.workDir, channel);
-      const root = await this.#stage('download', () => this.#parts.fetchPackage(entry, folder));
-      await this.#parts.runLive(['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox', '--extension', FIXTURE_EXTENSION]);
-      return this.#classify(channel, version, await this.#parts.readReport());
+      result = await this.#steps(channel, progress, limit.signal);
     } catch (error) {
       const failure = { name: error instanceof InfrastructureFailure ? 'setup' : RUN_FAILURE, detail: String(error) };
-      return this.#result(channel, version, 'infrastructure', [failure]);
+      result = this.#result(channel, progress.version, 'infrastructure', [failure]);
+    } finally {
+      clearTimeout(timer);
     }
+    return limit.signal.aborted ? this.#timedOut(channel, progress) : result;
   }
 
-  async #stage<T>(name: string, step: () => Promise<T>): Promise<T> {
+  async #steps(channel: Channel, progress: Progress, signal: AbortSignal): Promise<WatchResult> {
+    const index = await this.#stage(progress, 'apt index', () => this.#parts.index(signal));
+    const entry = index.newest(`vivaldi-${channel}`);
+    const version = upstreamVersion(entry.version);
+    progress.version = version;
+    const folder = join(this.#parts.workDir, channel);
+    const root = await this.#stage(progress, 'download', () => this.#parts.fetchPackage(entry, folder, signal));
+    signal.throwIfAborted();
+    progress.stage = 'live checks';
+    const args = ['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox', '--extension', FIXTURE_EXTENSION];
+    await this.#parts.runLive(args, signal);
+    return this.#classify(channel, version, await this.#parts.readReport());
+  }
+
+  async #stage<T>(progress: Progress, stage: Stage, step: () => Promise<T>): Promise<T> {
+    progress.stage = stage;
     try {
       return await step();
     } catch (error) {
-      throw new InfrastructureFailure(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+      throw new InfrastructureFailure(`${stage}: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  #timedOut(channel: Channel, { version, stage }: Progress): WatchResult {
+    const detail = `stopped at the time limit of ${TIME_LIMIT_MINUTES} min, during ${stage}`;
+    return this.#result(channel, version, 'infrastructure', [{ name: 'time limit', detail }]);
   }
 
   #classify(channel: Channel, version: string, report: { results: CheckResult[] } | null): WatchResult {

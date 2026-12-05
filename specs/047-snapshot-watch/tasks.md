@@ -54,7 +54,7 @@ version bump. T14 to T18 run one after the other, in this order; none runs in pa
   and `SIGTERM`, `reportDir` deleted only before the start. Satisfies AC-17 and AC-18. Done when
   `stops the harness and its processes at the time limit` and `keeps the saved files at the time
   limit` pass.
-- [ ] **T15.** `TIME_LIMIT_MINUTES`, the signal in `WatchParts` and the time limit result in
+- [x] **T15.** `TIME_LIMIT_MINUTES`, the signal in `WatchParts` and the time limit result in
   `WatchRun`; `dpkgUnpacker` in `PackageFetcher`; the wiring of `fetch`, the unpacker and
   `LiveHarness` in `cli.ts`. Satisfies AC-16. Done when `a check past the time limit is reported as
   infrastructure` and the other `tests/watch/` tests pass.
