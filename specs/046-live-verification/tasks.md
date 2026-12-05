@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04 |
+| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04; T20 to T23 approved 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -147,3 +147,27 @@ T15 CrashReports (AC-15)            ------+
   and nothing stale was copied. A temporary listing showed the lab profile never gets a `Crashpad/`
   folder, so on macOS the `.ips` is the only crash report; the `.dmp` scan stays for Debian, where it
   is not yet measured.
+
+## Amendment: no automatic update of the lab copy (2026-12-05)
+
+AC-16 and AC-17 ([design.md](design.md#amendment-no-automatic-update-of-the-lab-copy-2026-12-05)).
+T20 is one `vivarcdi-implementer` task and runs alone; T21 is the docs task, owned by the lead; T22 and
+T23 are the lead's, last.
+
+- [ ] **T20. Switch the update check off on macOS (AC-16).** Files `scripts/live/LiveOptions.ts`
+  (`launchFlags` gains `platform: NodeJS.Platform = process.platform` and appends
+  `-SUEnableAutomaticChecks`, `NO` on `'darwin'` only) and `tests/live/LiveOptions.test.ts` (the
+  existing calls pass `'linux'`). Test first, verbatim: `harness starts the lab Vivaldi with automatic
+  updates off` (darwin ends with the two arguments, with and without `noSandbox` and an extension;
+  linux carries neither). Runs alone. Done when `tests/live/LiveOptions.test.ts` and `npm run
+  typecheck` are green.
+- [ ] **T21. Docs (lead).** `docs/architecture.md`, the `VivaldiProcess` row of the Live verification
+  table (about line 249): name the macOS update flag, or add a short sentence if the launch flags are
+  not described there. No version change (`docs/` branch, spec 006). Done when the row is updated and
+  `make check` is green.
+- [ ] **T22. Ship the code (lead).** Merge T20 and T21 and bump the version per the branch type.
+- [ ] **T23. Lab run (lead, with Tore's agreement, last; AC-17 manual).** On Tore's Mac, first note
+  `CFBundleShortVersionString` in the lab copy's `Info.plist` and `defaults read com.vivaldi.Vivaldi
+  SULastCheckTime`; run `npm run live` twice; both values must be unchanged after each run. Record the
+  commit and the values in this file. Needs a lab copy that is still at an older build to prove more
+  than "no change": see the known limit in the spec.
