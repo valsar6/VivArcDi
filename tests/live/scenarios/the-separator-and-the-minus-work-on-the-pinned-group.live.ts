@@ -91,13 +91,17 @@ const scenario: Scenario = {
       }
       const before = await driver.evaluate<number[]>(DISCARDED);
       await driver.click(`${driver.selector('pinnedGroup')} ${LAST} ${MINUS}`);
-      const fresh = `${DISCARDED}.then((all) => all.filter((found) => !${JSON.stringify(before)}.includes(found)))`;
       try {
-        await driver.waitFor(`${fresh}.then((all) => all.length > 0)`);
+        await driver.waitFor(`chrome.tabs.query({ discarded: true }).then((all) => all.map((tab) => tab.id)).then((all) => all.length > 0)`);
       } catch {
         throw new Error('no tab was unloaded after the minus click');
       }
-      const unloaded = (await driver.evaluate<number[]>(fresh))[0] as number;
+      const fresh = await driver.evaluate<number[], number[]>(`async (before) => {
+        const all = await chrome.tabs.query({ discarded: true });
+        const ids = all.map((tab) => tab.id);
+        return ids.filter((found) => !before.includes(found));
+      }`, before);
+      const unloaded = fresh[0] as number;
       ids.push(unloaded);
       await driver.evaluate(`chrome.tabs.update(${unloaded}, { active: true })`);
       try {
