@@ -60,9 +60,9 @@ version bump. T14 to T18 run one after the other, in this order; none runs in pa
   infrastructure` and the other `tests/watch/` tests pass.
 - [x] **T16.** Lead: add `LiveHarness` and the time limit to the snapshot watch section of
   `docs/architecture.md`.
-- [ ] **T17.** With Tore's agreement, push the branch and a throwaway branch from it with
+- [x] **T17.** With Tore's agreement, push the branch and a throwaway branch from it with
   `TIME_LIMIT_MINUTES = 1`, for the checklist of T18. The throwaway branch is never merged.
-- [ ] **T18.** Write the manual verification checklist for Tore, in Italian, from AC-19: dispatch
+- [x] **T18.** Write the manual verification checklist for Tore, in Italian, from AC-19: dispatch
   `snapshot-watch` with `channel: both` from the throwaway branch; check that neither job is
   `cancelled`, that the issue of each channel has the infrastructure failure naming 1 min and the
   stage `live checks`, that each run has its artifact, and which orphan processes the job log lists.
