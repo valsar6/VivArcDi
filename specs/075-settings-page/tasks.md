@@ -213,7 +213,7 @@ typecheck green; `make check` is green from the merge of T24.
   `tests/live/scenarios/opens-the-settings-page-from-a-focused-web-page.live.ts` (name
   `opens the settings page from a focused web page`, `spec: '075'`). On the lab it fails until T27,
   which is the expected red. Done when `LiveChecks.test.ts` is green. Do not run the lab.
-- [ ] **T25. Shared forwarding (no new criterion).** Red first:
+- [x] **T25. Shared forwarding (no new criterion).** Red first:
   `forwarded keys inject nothing after stop` in `tests/core/browser/ForwardedKeys.test.ts`. Then
   `src/core/browser/ForwardedKeys.ts` and `src/page/lib/ForwardKeys.ts`, export `InterfaceMessage`,
   and move `ArchiveKeys` and `src/page/archive-keys.ts` onto them. The tests of the archive and of

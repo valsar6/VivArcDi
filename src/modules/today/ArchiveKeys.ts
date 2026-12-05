@@ -1,5 +1,5 @@
-import type { ModuleContext } from '../../core/boot/Module.js';
-import { PageScriptInjector } from '../../core/browser/PageScriptInjector.js';
+import { ForwardedKeys } from '../../core/browser/ForwardedKeys.js';
+import type { ForwardedKeysContext } from '../../core/browser/ForwardedKeys.js';
 import { ShortcutKeys } from '../../core/dom/ShortcutKeys.js';
 import { parseArchiveMessage } from './ArchiveMessage.js';
 
@@ -8,7 +8,7 @@ const KEYS_GLOBAL = 'VivArcDiArchiveKeys';
 const OPEN_LETTER = 'a';
 const CLEAR_LETTER = 'k';
 
-export type ArchiveKeysContext = Pick<ModuleContext, 'document' | 'selectors' | 'runtime' | 'payload' | 'logger'>;
+export type ArchiveKeysContext = ForwardedKeysContext;
 
 export interface ArchiveActions {
   /** Opens or closes the archive panel. */
@@ -21,8 +21,7 @@ export class ArchiveKeys {
   #context: ArchiveKeysContext;
   #actions: ArchiveActions;
   #token = crypto.randomUUID();
-  #injector: PageScriptInjector | null = null;
-  #unsubscribe: Array<() => void> = [];
+  #forwarded: ForwardedKeys | null = null;
   #onKey = (event: Event): void => this.#handleKey(event as KeyboardEvent);
 
   /**
@@ -55,30 +54,19 @@ export class ArchiveKeys {
    */
   public stop(): void {
     this.#context.document.removeEventListener('keydown', this.#onKey, true);
-    this.#unsubscribe.forEach((unsubscribe) => unsubscribe());
-    this.#unsubscribe = [];
-    this.#injector?.detach();
-    this.#injector = null;
+    this.#forwarded?.stop();
+    this.#forwarded = null;
   }
 
-  async #startPageScript(): Promise<void> {
-    const { document, selectors, runtime, payload, logger } = this.#context;
-    const script = await payload.text(KEYS_PATH);
-    const install = `${script}\n${KEYS_GLOBAL}.install(${JSON.stringify(this.#token)});`;
-    this.#injector = new PageScriptInjector({
-      container: document.querySelector(selectors.get('webviewContainer')) ?? document.body,
-      webviewSelector: selectors.get('tabWebview'),
-      scriptFor: (): Promise<string> => Promise.resolve(install),
-      uninstallScript: `globalThis.${KEYS_GLOBAL}?.uninstall();`,
+  #startPageScript(): Promise<void> {
+    this.#forwarded = new ForwardedKeys(this.#context, {
+      path: KEYS_PATH,
+      globalName: KEYS_GLOBAL,
+      argument: this.#token,
       purpose: 'archive shortcuts',
-      onConsoleMessage: (message): void => this.#receive(message),
-      errors: runtime,
-      logger,
+      onMessage: (value): void => this.#receive(value),
     });
-    if (runtime.messagesAvailable) {
-      this.#unsubscribe.push(runtime.onMessage((message) => this.#receive(message)));
-    }
-    this.#injector.attach();
+    return this.#forwarded.start();
   }
 
   #handleKey(event: KeyboardEvent): void {
