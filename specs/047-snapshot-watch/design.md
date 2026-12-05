@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18 |
+| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach

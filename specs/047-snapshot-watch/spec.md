@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-18 |
+| Approved | Tore, 2026-11-18; amendment (fixture extension, FR-8 and AC-12) approved by Tore, 2026-12-05 |
 | Implemented | 2026-11-18 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
