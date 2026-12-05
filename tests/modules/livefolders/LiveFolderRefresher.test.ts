@@ -5,11 +5,15 @@ import { Notices } from '../../../src/core/dom/Notices.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import { LiveEntries, CONNECT_TITLE, NOT_SET_UP_TITLE, RECONNECT_TITLE } from '../../../src/modules/livefolders/LiveEntries.js';
 import type { ConnectionState } from '../../../src/modules/livefolders/LiveEntries.js';
+import { CONNECTION_STORAGE_KEY } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
+import { TOKEN_URL } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
+import { GithubTokenRenewal } from '../../../src/modules/livefolders/GithubTokenRenewal.js';
 import { LiveFolderRefresher, REFUSED_NOTICE } from '../../../src/modules/livefolders/LiveFolderRefresher.js';
 import { LiveFolderStore } from '../../../src/modules/livefolders/LiveFolderStore.js';
 import type { LiveFolder } from '../../../src/modules/livefolders/LiveFolderStore.js';
 import { RecordingToast } from '../../loader/fakes.js';
-import { FakeConnection, FakeGithub, HeldGithub, ManualTicker, MemoryStorage, pullRequest, recordingLogger } from './fakes.js';
+import { connectionFor, FakeConnection, FakeGithub, FakeRenewalGithub, HeldGithub, ManualTicker, MemoryStorage, ME, pullRequest, recordingLogger } from './fakes.js';
 
 const TOKEN = 'ghp_never_stored_anywhere';
 const OTHER_TOKEN = 'ghp_renewed_elsewhere';
@@ -57,10 +61,42 @@ function setup(token: string | null = TOKEN, held?: Pick<GithubPullRequests, 'li
   return { connection, toasts, github, store, logger, storage, refresher, ticker, folder, changes: (): number => changed, logged: (): string => sink.lines.join('\n') };
 }
 
-const refreshed = async ({ refresher, folder }: Setup): Promise<void> => {
+const refreshed = async ({ refresher, folder }: Pick<Setup, 'refresher' | 'folder'>): Promise<void> => {
   refresher.refresh(folder.id);
   await refresher.idle();
 };
+
+const NOW = 1_000_000_000;
+const HOUR = 3_600_000;
+const REFRESH = 'ghr_never_logged';
+const SIGNED_IN = { token: TOKEN, refreshToken: REFRESH, expiresAt: NOW + 5 * HOUR, refreshExpiresAt: NOW + 1000 * HOUR, login: ME };
+
+interface Connected extends Omit<Setup, 'connection'> {
+  connection: GithubConnection;
+  renewals: FakeRenewalGithub;
+  refusedTokens: Set<string>;
+}
+
+/** A refresher over the real connection and renewal, with a GitHub that answers 401 to the refused tokens. */
+function connected(saved: Record<string, unknown> = SIGNED_IN): Connected {
+  const refusedTokens = new Set<string>();
+  const renewals = new FakeRenewalGithub();
+  const base = setup(null);
+  const { github, storage, logger, store } = base;
+  const send: FakeGithub['fetch'] = async (url, init) => {
+    const response = await github.fetch(url, init);
+    const refused = refusedTokens.has((init.headers['Authorization'] ?? '').replace('Bearer ', ''));
+    return refused ? { ok: false, status: 401, json: async () => ({}) } : response;
+  };
+  storage.setItem(CONNECTION_STORAGE_KEY, JSON.stringify(saved));
+  const now = (): number => NOW;
+  const connection = connectionFor({ storage, logger, send, renewal: new GithubTokenRenewal({ clientId: 'id', send: renewals.send, now }), now });
+  const toasts = new RecordingToast();
+  const refresher = new LiveFolderRefresher({ store, github: new GithubPullRequests(send), connection, notices: new Notices(toasts), changed: (): void => undefined, ticker: base.ticker, intervalMs: FIVE_MINUTES, logger });
+  return { ...base, refresher, toasts, connection, renewals, refusedTokens };
+}
+
+const authorizations = (github: FakeGithub): string[] => [...new Set(github.requests.map((request) => request.headers['Authorization'] ?? ''))];
 
 test('keeps rows when the refresh fails', async () => {
   const context = setup();
@@ -128,12 +164,14 @@ test('never logs the token', async () => {
 });
 
 test('forgets the token when GitHub refuses it', async () => {
-  const context = setup();
+  const context = connected({ token: TOKEN, login: ME });
   await refreshed(context);
   context.github.status = 401;
   await refreshed(context);
   const refused = context.store.find('f1') as LiveFolder;
   assert.equal(context.connection.token, null);
+  assert.deepEqual(context.renewals.requests, []);
+  assert.deepEqual(context.toasts.shown, [{ text: REFUSED_NOTICE, kind: 'error' }]);
   assert.deepEqual(refused.rows, []);
   assert.equal(refused.needsReconnect, false);
   assert.deepEqual(LiveEntries.folder(refused, NOT_CONNECTED).children.map((child) => child.title), [CONNECT_TITLE]);
@@ -342,4 +380,77 @@ test('a refresh keeps rows archived in another window', async () => {
   const saved = context.store.find('f1');
   assert.deepEqual(saved?.rows.map((row) => row.title), ['Second']);
   assert.deepEqual(Object.keys(saved?.archived ?? {}), [first.id]);
+});
+
+test('renews an expiring token before the request', async () => {
+  const context = connected({ ...SIGNED_IN, expiresAt: NOW + HOUR - 1 });
+  await refreshed(context);
+  assert.deepEqual(context.renewals.requests, [{ url: TOKEN_URL, fields: { client_id: 'id', grant_type: 'refresh_token', refresh_token: REFRESH } }]);
+  assert.deepEqual(authorizations(context.github), ['Bearer gho_renewed_1']);
+  assert.equal(context.store.find('f1')?.rows.length, 2);
+});
+
+test('renews and retries once after a refusal', async () => {
+  const context = connected();
+  context.refusedTokens.add(TOKEN);
+  await refreshed(context);
+  assert.equal(context.renewals.requests.length, 1);
+  assert.deepEqual(authorizations(context.github), [`Bearer ${TOKEN}`, 'Bearer gho_renewed_1']);
+  assert.equal(context.github.requests.length, 4);
+  assert.equal(context.store.find('f1')?.rows.length, 2);
+  assert.deepEqual(context.toasts.shown, []);
+});
+
+test('forgets the connection when the repeated request is refused too', async () => {
+  const context = connected();
+  context.github.status = 401;
+  await refreshed(context);
+  assert.deepEqual([context.renewals.requests.length, context.github.requests.length], [1, 4]);
+  assert.equal(context.connection.connected, false);
+  assert.deepEqual(context.toasts.shown, [{ text: REFUSED_NOTICE, kind: 'error' }]);
+});
+
+test('shows one notice and empties the folders when the renewal is refused', async () => {
+  const context = connected({ ...SIGNED_IN, expiresAt: NOW });
+  context.store.add('9');
+  context.renewals.answers.push({ error: 'bad_refresh_token' });
+  context.refresher.refreshAll();
+  await context.refresher.idle();
+  assert.deepEqual(context.toasts.shown, [{ text: REFUSED_NOTICE, kind: 'error' }]);
+  assert.deepEqual(context.store.all().map((folder) => folder.rows), [[], []]);
+  assert.deepEqual(context.github.requests, []);
+});
+
+test('keeps rows and warns when no token can be had', async () => {
+  const context = connected();
+  await refreshed(context);
+  context.storage.setItem(CONNECTION_STORAGE_KEY, JSON.stringify({ ...SIGNED_IN, expiresAt: NOW }));
+  context.renewals.unreachable = true;
+  await refreshed(context);
+  const folder = context.store.find('f1');
+  assert.deepEqual([folder?.rows.length, folder?.warning], [2, 'GitHub cannot be reached']);
+  assert.equal(context.toasts.shown.length, 0);
+});
+
+test('never logs the refresh token', async () => {
+  const context = connected({ ...SIGNED_IN, expiresAt: NOW });
+  context.renewals.unreachable = true;
+  await refreshed(context);
+  context.renewals.unreachable = false;
+  context.renewals.status = 500;
+  await refreshed(context);
+  context.renewals.status = 200;
+  await refreshed(context);
+  context.refusedTokens.add('gho_renewed_1');
+  context.renewals.answers.push({ error: 'bad_refresh_token' });
+  await refreshed(context);
+  const secrets = [REFRESH, 'ghr_renewed_1', TOKEN, 'gho_renewed_1'];
+  const shown = context.toasts.shown.map((toast) => toast.text).join('\n');
+  const warnings = context.store.all().map((folder) => folder.warning).join('\n');
+  assert.equal(context.toasts.shown.length, 1);
+  assert.ok(context.logged().length > 0);
+  assert.ok(secrets.every((secret) => ![context.logged(), shown, warnings].some((text) => text.includes(secret))));
+  assert.ok(context.renewals.requests.every((request) => request.url === TOKEN_URL));
+  assert.ok(context.renewals.requests.some((request) => request.fields['refresh_token'] === 'ghr_renewed_1'));
+  assert.ok(!JSON.stringify(context.github.requests).includes('ghr_'));
 });

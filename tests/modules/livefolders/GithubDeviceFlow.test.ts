@@ -40,7 +40,7 @@ test('polls at the interval github asks for', async () => {
   assert.equal(github.checks.length, 2);
   await timers.fire();
   await timers.fire();
-  assert.equal(await waiting, 'gho_secret');
+  assert.deepEqual(await waiting, { token: 'gho_secret' });
   assert.deepEqual(timers.delays, [5000, 5000, 10000, 10000]);
   assert.deepEqual(github.checks[0], { url: TOKEN_URL, fields: { client_id: CLIENT_ID, device_code: 'dev-123', grant_type: 'urn:ietf:params:oauth:grant-type:device_code' } });
   assert.equal(timers.pending.length, 0);
@@ -85,7 +85,7 @@ test('keeps waiting when a check cannot reach GitHub and fails when the code can
   github.unreachable = false;
   github.answers.push({ access_token: 'gho_later' });
   await timers.fire();
-  assert.equal(await waiting, 'gho_later');
+  assert.deepEqual(await waiting, { token: 'gho_later' });
   github.unreachable = true;
   assert.equal(await failureOf(flow.start()), 'unreachable');
 });

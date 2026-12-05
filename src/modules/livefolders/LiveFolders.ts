@@ -16,12 +16,14 @@ import { GithubConnection } from './GithubConnection.js';
 import type { DeviceFetch } from './GithubDeviceFlow.js';
 import { GithubPullRequests } from './GithubPullRequests.js';
 import type { GithubFetch } from './GithubPullRequests.js';
+import { GithubTokenRenewal } from './GithubTokenRenewal.js';
 import { LiveFolderHandlers } from './LiveFolderHandlers.js';
 import { LiveFolderMenu } from './LiveFolderMenu.js';
 import { LiveRowMenu } from './LiveRowMenu.js';
 import { LiveFolderPublisher } from './LiveFolderPublisher.js';
 import { defaultTicker, LiveFolderRefresher } from './LiveFolderRefresher.js';
 import { LiveFolderStore } from './LiveFolderStore.js';
+import { lockFor } from './RenewalLock.js';
 import { RepositoryEditor } from './RepositoryEditor.js';
 
 const MS_PER_MINUTE = 60_000;
@@ -29,9 +31,11 @@ const LIVE_FOLDERS_LABEL = 'Live Folders';
 const GITHUB_LABEL = 'GitHub';
 const TOAST_MS = 2000;
 const CONNECTED_MS = 2000;
+const RENEWAL_TIMEOUT_MS = 30_000;
 
 const sendWithFetch: GithubFetch = (url, init) => globalThis.fetch(url, init);
 const postWithFetch: DeviceFetch = (url, init) => globalThis.fetch(url, init);
+const renewWithFetch: DeviceFetch = (url, init) => globalThis.fetch(url, { ...init, signal: AbortSignal.timeout(RENEWAL_TIMEOUT_MS) });
 
 interface Parts {
   document: Document;
@@ -107,7 +111,9 @@ export class LiveFolders extends Module<LiveFoldersOptions> {
     const clientId = options.githubClientId;
     const virtual = VirtualFolders.of(document);
     const store = new LiveFolderStore(storage, logger);
-    const connection = new GithubConnection({ storage, logger, send: sendWithFetch });
+    const renewal = new GithubTokenRenewal({ clientId, send: renewWithFetch });
+    const lock = lockFor(document.defaultView?.navigator.locks);
+    const connection = new GithubConnection({ storage, logger, send: sendWithFetch, renewal, lock });
     const publisher = new LiveFolderPublisher(store, virtual, () => ({ configured: clientId !== '', connected: connection.connected }));
     const parent = (): Element => document.querySelector(selectors.get('browser')) ?? document.body;
     const menu = new ContextMenu({ document, parent });

@@ -24,4 +24,12 @@ export interface SavingStorage extends KeyValueStorage {
    * @returns The outcome of the write; never rejects.
    */
   save(key: string, value: string): Promise<SaveOutcome>;
+
+  /**
+   * Takes the value of one key from the medium into memory.
+   *
+   * @param key A key.
+   * @returns Settles when memory is up to date; never rejects, and a failed read leaves memory as it is.
+   */
+  reload(key: string): Promise<void>;
 }

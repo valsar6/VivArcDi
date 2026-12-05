@@ -3,23 +3,25 @@ import assert from 'node:assert/strict';
 import { silentNotices } from '../../loader/fakes.js';
 import { ConnectFlow } from '../../../src/modules/livefolders/ConnectFlow.js';
 import type { ConnectState } from '../../../src/modules/livefolders/ConnectFlow.js';
-import { CONNECTION_STORAGE_KEY, GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
+import { CONNECTION_STORAGE_KEY } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
 import { GithubDeviceFlow } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import { LiveFolderRefresher } from '../../../src/modules/livefolders/LiveFolderRefresher.js';
 import { LiveFolderStore } from '../../../src/modules/livefolders/LiveFolderStore.js';
-import { FakeDeviceGithub, FakeGithub, ManualTicker, ManualTimers, MemoryStorage, ME, pullRequest, recordingLogger } from './fakes.js';
+import { connectionFor, FakeDeviceGithub, FakeGithub, ManualTicker, ManualTimers, MemoryStorage, ME, pullRequest, recordingLogger } from './fakes.js';
 import { settle } from '../reopen/fakes.js';
 
 const TOKEN = 'gho_authorized';
+const NOW = 1_000_000;
 
 function setup(): { device: FakeDeviceGithub; timers: ManualTimers; storage: MemoryStorage; github: FakeGithub; connection: GithubConnection; connect: ConnectFlow; states: ConnectState[]; run: () => Promise<void> } {
   const device = new FakeDeviceGithub();
   const timers = new ManualTimers();
   const storage = new MemoryStorage();
   const github = new FakeGithub([pullRequest(1, { title: 'Mine' })]);
-  const connection = new GithubConnection({ storage, logger: recordingLogger().logger, send: github.fetch });
-  const connect = new ConnectFlow({ flow: new GithubDeviceFlow({ clientId: 'id', send: device.send, timers }), connection });
+  const connection = connectionFor({ storage, send: github.fetch });
+  const connect = new ConnectFlow({ flow: new GithubDeviceFlow({ clientId: 'id', send: device.send, timers, now: (): number => NOW }), connection });
   const states: ConnectState[] = [];
   return { device, timers, storage, github, connection, connect, states, run: (): Promise<void> => connect.run((state) => void states.push(state)) };
 }
@@ -44,6 +46,23 @@ test('stores the token and refreshes after authorization', async () => {
   assert.ok(storage.getItem(CONNECTION_STORAGE_KEY)?.includes(TOKEN));
   await refresher.idle();
   assert.deepEqual(store.find('f1')?.rows.map((row) => row.title), ['Mine']);
+});
+
+test('keeps the refresh token of the sign in', async () => {
+  const { device, timers, storage, connection, run } = setup();
+  device.answers.push({ access_token: TOKEN, expires_in: 28800, refresh_token: 'ghr_authorized', refresh_token_expires_in: 15897600, token_type: 'bearer' });
+  const running = run();
+  await settle();
+  await timers.fire();
+  await running;
+  assert.deepEqual(JSON.parse(storage.getItem(CONNECTION_STORAGE_KEY) ?? ''), {
+    token: TOKEN,
+    refreshToken: 'ghr_authorized',
+    expiresAt: NOW + 28_800_000,
+    refreshExpiresAt: NOW + 15_897_600_000,
+    login: ME,
+  });
+  assert.deepEqual([connection.token, connection.login], [TOKEN, ME]);
 });
 
 test('stores nothing when the code expires or is denied', async () => {

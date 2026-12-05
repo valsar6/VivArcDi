@@ -3,6 +3,10 @@ import { Logger } from '../../../src/core/support/Logger.js';
 import type { LogSink } from '../../../src/core/support/Logger.js';
 import { CODE_URL, TOKEN_URL } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
 import type { DeviceFetch } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
+import { GithubConnection } from '../../../src/modules/livefolders/GithubConnection.js';
+import type { Access, ConnectionDependencies } from '../../../src/modules/livefolders/GithubConnection.js';
+import { GithubTokenRenewal } from '../../../src/modules/livefolders/GithubTokenRenewal.js';
+import { lockFor } from '../../../src/modules/livefolders/RenewalLock.js';
 import { GithubPullRequests } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import type { GithubFetch, GithubResponse, SearchItem } from '../../../src/modules/livefolders/GithubPullRequests.js';
 import { settle } from '../reopen/fakes.js';
@@ -158,7 +162,46 @@ export class MemoryStorage {
     this.setItem(key, value);
     return Promise.resolve('saved');
   }
+
+  public reload(_key: string): Promise<void> {
+    return Promise.resolve();
+  }
 }
+
+/** One window's memory over a medium that windows share: it sees another window's write only after `reload`. */
+export class WindowStorage extends MemoryStorage {
+  #medium: Map<string, string>;
+
+  constructor(medium: Map<string, string>) {
+    super();
+    this.#medium = medium;
+    this.items = new Map(medium);
+  }
+
+  public override setItem(key: string, value: string): void {
+    super.setItem(key, value);
+    this.#medium.set(key, value);
+  }
+
+  public override reload(key: string): Promise<void> {
+    const value = this.#medium.get(key);
+    if (value === undefined) {
+      this.items.delete(key);
+    } else {
+      this.items.set(key, value);
+    }
+    return Promise.resolve();
+  }
+}
+
+/** A connection with its own renewal and lock unless the test gives others. */
+export const connectionFor = (dependencies: Pick<ConnectionDependencies, 'storage' | 'send'> & Partial<ConnectionDependencies>): GithubConnection =>
+  new GithubConnection({
+    logger: recordingLogger().logger,
+    renewal: new GithubTokenRenewal({ clientId: 'id', send: new FakeRenewalGithub().send }),
+    lock: lockFor(undefined),
+    ...dependencies,
+  });
 
 export class ManualTicker {
   public runs: Array<() => void> = [];
@@ -203,6 +246,49 @@ export class FakeDeviceGithub {
   }
 }
 
+/** GitHub's token endpoint for renewals: each refresh token works once and yields the next pair. */
+export class FakeRenewalGithub {
+  public requests: DeviceRequest[] = [];
+  public answers: Array<Record<string, unknown>> = [];
+  public status = 200;
+  public unreachable = false;
+  #used = new Set<string>();
+  #issued = 0;
+  #gate: Promise<void> = Promise.resolve();
+  #open: () => void = () => undefined;
+
+  public send: DeviceFetch = async (url, init) => {
+    const fields = Object.fromEntries(new URLSearchParams(init.body));
+    this.requests.push({ url, fields });
+    await this.#gate;
+    if (this.unreachable) {
+      throw new TypeError('network down');
+    }
+    const { status } = this;
+    const body = this.answers.shift() ?? (status === 200 ? this.#pair(fields['refresh_token'] ?? '') : {});
+    return { ok: status === 200, status, json: async () => body };
+  };
+
+  public hold(): void {
+    this.#gate = new Promise((resolve) => {
+      this.#open = resolve;
+    });
+  }
+
+  public release(): void {
+    this.#open();
+  }
+
+  #pair(refreshToken: string): Record<string, unknown> {
+    if (this.#used.has(refreshToken)) {
+      return { error: 'bad_refresh_token' };
+    }
+    this.#used.add(refreshToken);
+    this.#issued += 1;
+    return { access_token: `gho_renewed_${this.#issued}`, refresh_token: `ghr_renewed_${this.#issued}`, expires_in: 28800, refresh_token_expires_in: 15897600 };
+  }
+}
+
 /** Timers that run only when the test says so, and remember the delay of each. */
 export class ManualTimers {
   public delays: number[] = [];
@@ -227,13 +313,21 @@ export class ManualTimers {
   }
 }
 
-/** A connection that holds a token and forgets it only when asked for that very token. */
+/** A connection without a refresh token: it holds a token and forgets it only when asked for that very token. */
 export class FakeConnection {
   public token: string | null;
   public forgets = 0;
 
   constructor(token: string | null) {
     this.token = token;
+  }
+
+  public access(): Promise<Access> {
+    return Promise.resolve(this.token === null ? { answer: 'none' } : { answer: 'token', token: this.token });
+  }
+
+  public afterRefusal(token: string): Promise<Access> {
+    return this.forgetIf(token) ? Promise.resolve({ answer: 'refused' }) : this.access();
   }
 
   public forgetIf(token: string): boolean {

@@ -108,4 +108,8 @@ export class OutcomeStorage {
     await this.hold;
     return this.outcome;
   }
+
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
 }

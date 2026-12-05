@@ -30,6 +30,10 @@ class FailingStorage implements VersionedStorage {
   public async save(): Promise<SaveOutcome> {
     return 'failed';
   }
+
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 const saved = (storage: MemoryStorage): unknown => JSON.parse(storage.items.get(LABELS_STORAGE_KEY) ?? 'null');

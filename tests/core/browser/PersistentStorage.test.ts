@@ -188,3 +188,40 @@ test('resolves writes in memory as memory', async () => {
   assert.equal(await storage.save('vivarcdi.a', '1'), 'memory');
   assert.equal(storage.getItem('vivarcdi.a'), '1');
 });
+
+test('takes the value of a reloaded key from chrome.storage.local', async () => {
+  const area = new FakeArea({ 'vivarcdi.a': '1', 'vivarcdi.b': '2' });
+  const storage = await openOnArea(area);
+  area.items = { 'vivarcdi.a': '10', 'vivarcdi.b': '20' };
+  await storage.reload('vivarcdi.a');
+  assert.equal(storage.getItem('vivarcdi.a'), '10');
+  assert.equal(storage.getItem('vivarcdi.b'), '2');
+  area.items = {};
+  await storage.reload('vivarcdi.a');
+  assert.equal(storage.getItem('vivarcdi.a'), null);
+});
+
+test('keeps the value in memory when a reload fails', async () => {
+  const area = new FakeArea({ 'vivarcdi.a': '1' });
+  const storage = await openOnArea(area);
+  area.items = {};
+  area.failing = true;
+  await storage.reload('vivarcdi.a');
+  assert.equal(storage.getItem('vivarcdi.a'), '1');
+  area.get = (): void => {
+    throw new Error('gone');
+  };
+  await storage.reload('vivarcdi.a');
+  assert.equal(storage.getItem('vivarcdi.a'), '1');
+});
+
+test('reloads nothing without a chrome.storage.local area', async () => {
+  const memory = await openWithoutLocal(undefined);
+  memory.setItem('vivarcdi.a', '1');
+  await memory.reload('vivarcdi.a');
+  assert.equal(memory.getItem('vivarcdi.a'), '1');
+  const items = new Map([['vivarcdi.b', '2']]);
+  const local = await PersistentStorage.open(asDocument(localDocument(items)), undefined, silentLogger());
+  await local.reload('vivarcdi.b');
+  assert.equal(local.getItem('vivarcdi.b'), '2');
+});

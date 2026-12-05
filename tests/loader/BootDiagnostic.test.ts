@@ -24,6 +24,10 @@ class Keeping implements SavingStorage {
     this.items.set(key, value);
     return 'saved';
   }
+
+  public reload(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 test('saves the boot summary for the settings page', async () => {
