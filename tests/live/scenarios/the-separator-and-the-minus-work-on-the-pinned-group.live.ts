@@ -19,6 +19,25 @@ interface Seen {
   lastMarked: boolean;
 }
 
+const UNSAFE_CHAR_MAP: Record<string, string> = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\\': '\\\\',
+  '\b': '\\b',
+  '\f': '\\f',
+  '\n': '\\n',
+  '\r': '\\r',
+  '\t': '\\t',
+  '\0': '\\0',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+function escapeUnsafeChars(value: string): string {
+  return value.replace(/[<>/\\\b\f\n\r\t\0\u2028\u2029]/g, (char) => UNSAFE_CHAR_MAP[char] ?? char);
+}
+
 function maxTiles(): number {
   const config = JSON.parse(readFileSync(join(ROOT, 'src', 'config.json'), 'utf8')) as PayloadConfig;
   return config.modules['favorites-grid'].maxTiles;
@@ -42,7 +61,7 @@ const scenario: Scenario = {
     const count = maxTiles() + 1;
     const rows = `${driver.selector('pinnedGroup')} ${driver.selector('pinnedTab')}`;
     const ids: number[] = [];
-    const page = JSON.stringify(`about:blank#058-${count - 1}`);
+    const page = escapeUnsafeChars(JSON.stringify(`about:blank#058-${count - 1}`));
     try {
       await pinTabs(driver, count, ids);
       await driver.waitForElement(rows);
