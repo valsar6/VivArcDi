@@ -30,10 +30,11 @@ const CASES: Case[] = [
   { name: 'pinned-keys', event: 'keydown', argument: KEYED },
   { name: 'copy-keys', event: 'keydown', argument: KEYED },
   { name: 'archive-keys', event: 'keydown', argument: (token) => token },
+  { name: 'settings-keys', event: 'keydown', argument: (token) => ({ token, shortcut: 'Mod+Alt+,' }) },
   { name: 'call-pip', event: 'keydown', argument: (token) => ({ token, tabId: 1, letter: 'p', maxTiles: 9, selectors: { inCall: '.in-call', tile: '.tile', avatar: '.avatar', microphone: '.mic', camera: '.cam' } }) },
 ];
 
-const KEYS = ['vivarcdi.peek.links', 'vivarcdi.little-arc.links', 'vivarcdi.peek.keys', 'vivarcdi.pinned.keys', 'vivarcdi.copy.keys', 'vivarcdi.archive.keys', 'vivarcdi.call.pip'];
+const KEYS = ['vivarcdi.peek.links', 'vivarcdi.little-arc.links', 'vivarcdi.peek.keys', 'vivarcdi.pinned.keys', 'vivarcdi.copy.keys', 'vivarcdi.archive.keys', 'vivarcdi.settings.keys', 'vivarcdi.call.pip'];
 const SCRIPT_FOLDER = fileURLToPath(new URL('../../src/page/', import.meta.url));
 
 let live: Registered[] = [];
@@ -166,5 +167,51 @@ test('archive keys send open for Cmd/Ctrl+Shift+A and clear for Cmd/Ctrl+Shift+K
     sent.map((message) => (message as { action: string }).action),
     ['open', 'clear'],
   );
+  script.uninstall();
+});
+
+test('forwards only the configured settings shortcut', async () => {
+  const script = await load('settings-keys');
+  const press = (changes: Record<string, unknown>): string[] => {
+    const calls: string[] = [];
+    live[0]?.listener({
+      key: '\u2264',
+      code: 'Comma',
+      metaKey: true,
+      ctrlKey: false,
+      altKey: true,
+      shiftKey: false,
+      defaultPrevented: false,
+      isTrusted: true,
+      preventDefault: (): void => void calls.push('prevent'),
+      stopImmediatePropagation: (): void => void calls.push('stop'),
+      ...changes,
+    });
+    return calls;
+  };
+  const left = (changes: Record<string, unknown>): void => {
+    assert.deepEqual(press(changes), [], JSON.stringify(changes));
+  };
+
+  script.install({ token: 't', shortcut: 'Mod+Alt+,' } as never);
+  left({ metaKey: false });
+  left({ altKey: false });
+  left({ shiftKey: true });
+  left({ code: 'Period' });
+  left({ defaultPrevented: true });
+  left({ isTrusted: false });
+  assert.deepEqual(sent, []);
+  assert.deepEqual(press({}), ['prevent', 'stop']);
+  assert.deepEqual(press({ metaKey: false, ctrlKey: true }), ['prevent', 'stop']);
+  assert.deepEqual(sent, [{ type: 'vivarcdi-settings-key', token: 't' }, { type: 'vivarcdi-settings-key', token: 't' }]);
+
+  sent = [];
+  script.install({ token: 'u', shortcut: 'Alt+Shift+s' } as never);
+  left({});
+  assert.deepEqual(press({ code: 'KeyS', metaKey: false, shiftKey: true }), ['prevent', 'stop']);
+  assert.deepEqual(sent, [{ type: 'vivarcdi-settings-key', token: 'u' }]);
+
+  script.install({ token: 'v', shortcut: 'nonsense+' } as never);
+  assert.equal(live.length, 0);
   script.uninstall();
 });

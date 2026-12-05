@@ -218,7 +218,7 @@ typecheck green; `make check` is green from the merge of T24.
   `src/core/browser/ForwardedKeys.ts` and `src/page/lib/ForwardKeys.ts`, export `InterfaceMessage`,
   and move `ArchiveKeys` and `src/page/archive-keys.ts` onto them. The tests of the archive and of
   the page scripts pass unchanged.
-- [ ] **T26. Message and page script (AC-42).** Red first: `forwards only the configured settings
+- [x] **T26. Message and page script (AC-42).** Red first: `forwards only the configured settings
   shortcut` in `tests/page/PageScripts.test.ts`, with `settings-keys` added to `CASES` and its key to
   `KEYS`. Then `SettingsKeyMessage.ts`, its type in `InterfaceMessage`, and
   `src/page/settings-keys.ts`. Done when `npm run build` writes `dist/page/settings-keys.js`.
