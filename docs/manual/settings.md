@@ -13,6 +13,11 @@ Press **Cmd+Alt+,** on macOS or **Ctrl+Alt+,** on Linux. The page opens in a tab
 **VivArcDi Settings**. The same page opens when you click the notice that VivArcDi shows at start when
 two or more of its features failed.
 
+The shortcut works inside web pages too, and the website does not receive the key press. It does not on
+the Start Page and on the other pages that refuse scripts, nor while the focus is in a frame embedded
+in a page, in a web panel or in another view that is not a tab. A shortcut without `Mod` or `Alt`
+works only while Vivaldi's interface has the focus.
+
 To change the shortcut, edit the `shortcut` option of `settings-page` in `config.json`; the default is
 `Mod+Alt+,`, where `Mod` is Cmd on macOS and Ctrl elsewhere. A value that is not valid is ignored and
 the default is used.

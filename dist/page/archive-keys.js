@@ -131,18 +131,26 @@ var VivArcDiArchiveKeys = (() => {
     }
   };
 
+  // src/page/lib/ForwardKeys.ts
+  function forwardKeys(messageFor, consolePrefix) {
+    return new PageListener("keydown", (event) => {
+      const message = event.defaultPrevented ? null : messageFor(event);
+      if (message !== null) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        sendToInterface(message, consolePrefix);
+      }
+    });
+  }
+
   // src/page/archive-keys.ts
   var INSTALL = new PageInstall("vivarcdi.archive.keys");
   function install(token) {
     INSTALL.replace(
-      new PageListener("keydown", (event) => {
+      forwardKeys((event) => {
         const action = ShortcutKeys.isCommandShift(event, "a") ? "open" : ShortcutKeys.isCommandShift(event, "k") ? "clear" : null;
-        if (!event.defaultPrevented && action !== null) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          sendToInterface({ type: ARCHIVE_MESSAGE_TYPE, token, action }, ARCHIVE_CONSOLE_PREFIX);
-        }
-      })
+        return action === null ? null : { type: ARCHIVE_MESSAGE_TYPE, token, action };
+      }, ARCHIVE_CONSOLE_PREFIX)
     );
   }
   function uninstall() {

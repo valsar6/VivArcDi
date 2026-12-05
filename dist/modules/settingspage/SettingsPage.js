@@ -1,7 +1,7 @@
 import { Module } from "../../core/boot/Module.js";
-import { WindowKeys } from "../../core/dom/WindowKeys.js";
 import { BridgeListener } from "./BridgeListener.js";
 import { SettingsButton } from "./SettingsButton.js";
+import { SettingsKeys } from "./SettingsKeys.js";
 import { SettingsOpener } from "./SettingsOpener.js";
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from "./SettingsPageOptions.js";
 import { ShortcutPattern } from "./ShortcutPattern.js";
@@ -16,17 +16,17 @@ class SettingsPage extends Module {
   #listener = null;
   #waves = null;
   /**
-   * Opens the VivArcDi Settings page in a tab on the `shortcut` option. A shortcut that is not a
-   * combination falls back to the default, with a warning. The module stores nothing.
+   * Opens the VivArcDi Settings page in a tab on the `shortcut` option, pressed in the interface or in
+   * a web page. A shortcut that is not a combination falls back to the default, with a warning. The
+   * module stores nothing.
    *
    * @param context What the module may use.
    */
   start(context) {
     const { document, selectors, tabs, notices, logger, options } = context;
     const opener = new SettingsOpener({ tabs, notices, logger, origin: document.location.origin });
-    const pattern = this.#pattern(options.shortcut, context);
-    this.#keys = new WindowKeys(document, (event) => pattern.matches(event) ? "open" : null, () => void opener.open());
-    this.#keys.attach();
+    this.#keys = new SettingsKeys(context, { ...this.#shortcut(options.shortcut, context), open: () => void opener.open() });
+    void this.#keys.start();
     if (options.button) {
       this.#button = new SettingsButton({ document, selectors, opener, logger });
       this.#button.start();
@@ -37,7 +37,7 @@ class SettingsPage extends Module {
    * Stops listening for the shortcut and removes the panel bar button.
    */
   stop() {
-    this.#keys?.detach();
+    this.#keys?.stop();
     this.#keys = null;
     this.#button?.stop();
     this.#button = null;
@@ -72,13 +72,13 @@ class SettingsPage extends Module {
       onConnect: event((listener) => runtime.onConnect(listener))
     };
   }
-  #pattern(text, { logger }) {
+  #shortcut(text, { logger }) {
     const parsed = ShortcutPattern.parse(text);
     if (parsed !== null) {
-      return parsed;
+      return { pattern: parsed, shortcut: text };
     }
     logger.warn(`option "shortcut" is "${text}", not a combination such as ${DEFAULT_SHORTCUT}: using ${DEFAULT_SHORTCUT}`);
-    return ShortcutPattern.parse(DEFAULT_SHORTCUT);
+    return { pattern: ShortcutPattern.parse(DEFAULT_SHORTCUT), shortcut: DEFAULT_SHORTCUT };
   }
 }
 export {

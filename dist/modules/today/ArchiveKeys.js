@@ -1,4 +1,4 @@
-import { PageScriptInjector } from "../../core/browser/PageScriptInjector.js";
+import { ForwardedKeys } from "../../core/browser/ForwardedKeys.js";
 import { ShortcutKeys } from "../../core/dom/ShortcutKeys.js";
 import { parseArchiveMessage } from "./ArchiveMessage.js";
 const KEYS_PATH = "page/archive-keys.js";
@@ -9,8 +9,7 @@ class ArchiveKeys {
   #context;
   #actions;
   #token = crypto.randomUUID();
-  #injector = null;
-  #unsubscribe = [];
+  #forwarded = null;
   #onKey = (event) => this.#handleKey(event);
   /**
    * Catches Cmd/Ctrl+Shift+A and Cmd/Ctrl+Shift+K in the interface, in the capture phase, and in every tab's page
@@ -40,30 +39,18 @@ class ArchiveKeys {
    */
   stop() {
     this.#context.document.removeEventListener("keydown", this.#onKey, true);
-    this.#unsubscribe.forEach((unsubscribe) => unsubscribe());
-    this.#unsubscribe = [];
-    this.#injector?.detach();
-    this.#injector = null;
+    this.#forwarded?.stop();
+    this.#forwarded = null;
   }
-  async #startPageScript() {
-    const { document, selectors, runtime, payload, logger } = this.#context;
-    const script = await payload.text(KEYS_PATH);
-    const install = `${script}
-${KEYS_GLOBAL}.install(${JSON.stringify(this.#token)});`;
-    this.#injector = new PageScriptInjector({
-      container: document.querySelector(selectors.get("webviewContainer")) ?? document.body,
-      webviewSelector: selectors.get("tabWebview"),
-      scriptFor: () => Promise.resolve(install),
-      uninstallScript: `globalThis.${KEYS_GLOBAL}?.uninstall();`,
+  #startPageScript() {
+    this.#forwarded = new ForwardedKeys(this.#context, {
+      path: KEYS_PATH,
+      globalName: KEYS_GLOBAL,
+      argument: this.#token,
       purpose: "archive shortcuts",
-      onConsoleMessage: (message) => this.#receive(message),
-      errors: runtime,
-      logger
+      onMessage: (value) => this.#receive(value)
     });
-    if (runtime.messagesAvailable) {
-      this.#unsubscribe.push(runtime.onMessage((message) => this.#receive(message)));
-    }
-    this.#injector.attach();
+    return this.#forwarded.start();
   }
   #handleKey(event) {
     if (event.defaultPrevented) {

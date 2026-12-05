@@ -43,6 +43,12 @@ class ShortcutPattern {
     return new ShortcutPattern(code, new Set(modifiers));
   }
   /**
+   * @returns Whether the combination has `Mod` or `Alt`, so that it cannot be plain typing.
+   */
+  get hasModOrAlt() {
+    return this.#modifiers.has("mod") || this.#modifiers.has("alt");
+  }
+  /**
    * The key is matched by its physical code, because Option changes the character a key gives on macOS.
    *
    * @param event A key press, with its `code`.
