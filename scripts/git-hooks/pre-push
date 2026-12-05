@@ -1,0 +1,31 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel) || exit 1
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+checked=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  commit=$(git rev-parse --verify --quiet "$local_sha^{commit}") || continue
+  case " $checked " in *" $commit "*) continue ;; esac
+  checked="$checked $commit"
+  git cat-file -e "$commit:package.json" 2>/dev/null || continue
+
+  if [ ! -d "$root/node_modules" ]; then
+    echo "pre-push: no node_modules in $root, run 'npm ci' and push again" >&2
+    exit 1
+  fi
+  tree="$work/$commit"
+  mkdir "$tree" || exit 1
+  git archive "$commit" | tar -x -C "$tree" || exit 1
+  ln -s "$root/node_modules" "$tree/node_modules" || exit 1
+
+  for script in lint typecheck; do
+    echo "pre-push: npm run $script on ${local_ref} ($(git rev-parse --short "$commit"))" >&2
+    if ! (cd "$tree" && npm run --silent --if-present "$script" </dev/null >&2); then
+      echo "pre-push: $script failed, push refused. Fix the code, commit and push again." >&2
+      exit 1
+    fi
+  done
+done
+exit 0
