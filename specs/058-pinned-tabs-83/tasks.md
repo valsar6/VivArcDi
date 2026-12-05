@@ -68,7 +68,7 @@ T9 and T7 own separate files and run in parallel from the same base commit. T8 r
 - [x] **T6. Scenario rewrite** (AC-5, FR-6, first version). Done on PR #411 with `about:blank`
   pages; it failed in the lab 5 of 5 on 2026-12-05 (no crash): `pinnedUrl` is saved only for http
   pages, so the reopen check cannot pass. Superseded by T9.
-- [ ] **T9. Scenario with http pages** (AC-5, FR-6; replaces the scenario logic of T6; option A, Tore,
+- [x] **T9. Scenario with http pages** (AC-5, FR-6; replaces the scenario logic of T6; option A, Tore,
   2026-12-05). Rewrite the run of the scenario as the design section "The scenario setup after the
   amendment of 2026-12-05" says: own `node:http` server, `maxTiles + 1` http tabs pinned once
   `complete`, wait for `pinnedUrl`, type `${base}/away.html`, wait for the URL change, click the minus,
