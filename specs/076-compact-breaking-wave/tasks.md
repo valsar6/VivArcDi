@@ -32,7 +32,7 @@ after T11.
   `toolbarAfter` and `nestedButtons` are added to `src/selectors/8.1.json` by 074 T6 and are read through the
   `SelectorCatalog`; 076 adds `workspaceButtonName`. Done when the live check test passes in CI and `npm run live -- 076` runs
   the eleven scenarios red (Tore agrees to the run first).
-- [ ] **T2. Unit tests, red.** `tests/styles/CompactBreakingWave.test.ts` with `compact rules apply
+- [x] **T2. Unit tests, red.** `tests/styles/CompactBreakingWave.test.ts` with `compact rules apply
   only under the breaking wave attribute`, `without the breaking wave attribute the bottom bar is
   unchanged`, `compact breaking wave uses tokens`, `compact breaking wave needs the archive, workspace and
   new-tab buttons`; and `compact breaking wave never writes preferences` next to it. Done when they fail
