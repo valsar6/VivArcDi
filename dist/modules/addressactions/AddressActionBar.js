@@ -1,6 +1,7 @@
 import { KeptElement } from "../../core/dom/KeptElement.js";
 import { AddressButton } from "./AddressButton.js";
 const GROUP_ATTRIBUTE = "data-vivarcdi-address-actions";
+const drawingOf = (actions) => JSON.stringify(actions.map(({ id, attributes }) => [id, attributes ?? {}]));
 class AddressActionBar {
   #document;
   #group;
@@ -39,10 +40,11 @@ class AddressActionBar {
     this.setAddressAvailable(this.#available);
   }
   /**
-   * @returns The ids of the drawn actions, in order.
+   * @param actions The actions to compare with the drawn ones.
+   * @returns Whether the drawn actions have the same ids and attributes, in the same order.
    */
-  actionIds() {
-    return this.#actions.map((action) => action.id);
+  shows(actions) {
+    return drawingOf(actions) === drawingOf(this.#actions);
   }
   /**
    * Draws the group and keeps it in the field.

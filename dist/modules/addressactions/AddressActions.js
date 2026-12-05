@@ -103,9 +103,8 @@ class AddressActions extends Module {
     this.#redraw(set.current());
   }
   #redraw(actions) {
-    const same = this.#bar?.actionIds().join() === actions.map((action) => action.id).join();
-    if (!same) {
-      this.#bar?.replaceActions(actions);
+    if (this.#bar?.shows(actions) === false) {
+      this.#bar.replaceActions(actions);
     }
   }
 }
