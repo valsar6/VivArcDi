@@ -157,7 +157,7 @@ T27 each run alone, in this order: T24 and T25 are one chain on the same feature
 - [x] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
   `ExtensionChoice.pick`, `AddressActionBar.shows` in place of `actionIds`, and `AddressActions.#redraw`. Done when
   the three tests and every existing one pass and `make check` is green.
-- [ ] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in
+- [x] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; update `docs/` where the choice of the
   shortcut is described, if anywhere; run `npm run release -- check --base origin/main --branch
   fix/pinned-extension-shortcut` and `make check`. The PR says that `isOnToolbar` was read, not run.
