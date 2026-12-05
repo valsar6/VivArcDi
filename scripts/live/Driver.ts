@@ -1,77 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
+import { pressKey } from './KeyPress.js';
+import type { Modifier } from './KeyPress.js';
+
+export type { Modifier };
 
 export interface Point {
   x: number;
   y: number;
 }
 
-export type Modifier = 'Alt' | 'Control' | 'Meta' | 'Shift';
-
-const MODIFIER_BITS: Record<Modifier, number> = { Alt: 1, Control: 2, Meta: 4, Shift: 8 };
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const DRAG_STEPS = 8;
-
-interface KeyDefinition {
-  code: string;
-  virtualKeyCode: number;
-  text?: string;
-}
-
-const PUNCTUATION_KEYS: Readonly<Record<string, KeyDefinition>> = {
-  ',': { code: 'Comma', virtualKeyCode: 188 },
-  '.': { code: 'Period', virtualKeyCode: 190 },
-  ';': { code: 'Semicolon', virtualKeyCode: 186 },
-  '/': { code: 'Slash', virtualKeyCode: 191 },
-  '[': { code: 'BracketLeft', virtualKeyCode: 219 },
-  ']': { code: 'BracketRight', virtualKeyCode: 221 },
-  '\\': { code: 'Backslash', virtualKeyCode: 220 },
-  "'": { code: 'Quote', virtualKeyCode: 222 },
-  '`': { code: 'Backquote', virtualKeyCode: 192 },
-  '-': { code: 'Minus', virtualKeyCode: 189 },
-  '=': { code: 'Equal', virtualKeyCode: 187 },
-};
-
-const NAMED_KEYS: Readonly<Record<string, KeyDefinition>> = {
-  Enter: { code: 'Enter', virtualKeyCode: 13, text: '\r' },
-  Tab: { code: 'Tab', virtualKeyCode: 9 },
-  Escape: { code: 'Escape', virtualKeyCode: 27 },
-  Backspace: { code: 'Backspace', virtualKeyCode: 8 },
-  Delete: { code: 'Delete', virtualKeyCode: 46 },
-  Home: { code: 'Home', virtualKeyCode: 36 },
-  End: { code: 'End', virtualKeyCode: 35 },
-  PageUp: { code: 'PageUp', virtualKeyCode: 33 },
-  PageDown: { code: 'PageDown', virtualKeyCode: 34 },
-  ArrowLeft: { code: 'ArrowLeft', virtualKeyCode: 37 },
-  ArrowUp: { code: 'ArrowUp', virtualKeyCode: 38 },
-  ArrowRight: { code: 'ArrowRight', virtualKeyCode: 39 },
-  ArrowDown: { code: 'ArrowDown', virtualKeyCode: 40 },
-  ' ': { code: 'Space', virtualKeyCode: 32, text: ' ' },
-};
-
-/**
- * @param key Key name, e.g. `Enter`, or one character, e.g. `t`.
- * @returns The physical code, the virtual key code and the text of the key.
- * @throws {Error} When the driver has no definition for a named key.
- */
-function keyDefinition(key: string): KeyDefinition {
-  const named = NAMED_KEYS[key];
-  if (named !== undefined) {
-    return named;
-  }
-  if (key.length !== 1) {
-    throw new Error(`The key ${JSON.stringify(key)} has no definition in the driver`);
-  }
-  const punctuation = PUNCTUATION_KEYS[key];
-  if (punctuation !== undefined) {
-    return { ...punctuation, text: key };
-  }
-  const upper = key.toUpperCase();
-  const code = /^[0-9]$/.test(key) ? `Digit${key}` : `Key${upper}`;
-  return { code, virtualKeyCode: upper.charCodeAt(0), text: key };
-}
 
 export interface TabTargets {
   /**
@@ -268,15 +210,24 @@ export class Driver {
    * @throws {Error} When the driver has no definition for a named key.
    */
   public async press(key: string, modifiers: Modifier[] = []): Promise<void> {
-    const bits = modifiers.reduce((sum, modifier) => sum | MODIFIER_BITS[modifier], 0);
-    const { code, virtualKeyCode, text } = keyDefinition(key);
-    const common = { key, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode, modifiers: bits };
-    await this.#cdp.send('Input.dispatchKeyEvent', {
-      type: text === undefined ? 'rawKeyDown' : 'keyDown',
-      ...common,
-      ...(text === undefined ? {} : { text, unmodifiedText: text }),
-    });
-    await this.#cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+    await pressKey(this.#cdp, key, modifiers);
+  }
+
+  /**
+   * Presses and releases one key inside a page tab, as `press` does in window.html.
+   *
+   * @param urlSuffix The end of the address of the tab.
+   * @param key Key name, e.g. `Enter`, or one character, e.g. `t`.
+   * @param modifiers Keys held down meanwhile.
+   * @throws {Error} When the tab has no target or the driver has no definition for a named key.
+   */
+  public async pressInTab(urlSuffix: string, key: string, modifiers: Modifier[] = []): Promise<void> {
+    const tab = await this.#tabs.connect(urlSuffix);
+    try {
+      await pressKey(tab, key, modifiers);
+    } finally {
+      tab.close();
+    }
   }
 
   /**

@@ -116,6 +116,28 @@ test('evaluateInTab throws what the page throws and says when there is no tab', 
   await assert.rejects(new Driver(fakeCdp().cdp, {}).evaluateInTab(SETTINGS, 'x'), /No tab targets/);
 });
 
+test('pressInTab sends the key to the tab and not to the window', async () => {
+  const window = fakeCdp();
+  const tab = fakeCdp();
+  const suffixes: string[] = [];
+  const driver = new Driver(window.cdp, {}, {
+    connect: async (suffix): Promise<CdpConnection> => {
+      suffixes.push(suffix);
+      return tab.cdp;
+    },
+  });
+
+  await driver.pressInTab(SETTINGS, ',', ['Control', 'Alt']);
+
+  assert.deepEqual(suffixes, [SETTINGS]);
+  assert.deepEqual(keyEvents(tab.socket).map(({ type, code, modifiers, text }) => [type, code, modifiers, text]), [
+    ['keyDown', 'Comma', 3, ','],
+    ['keyUp', 'Comma', 3, undefined],
+  ]);
+  assert.deepEqual(window.socket.sent, []);
+  assert.equal(tab.socket.closed, true);
+});
+
 test('clickInTab presses the centre of the element inside the tab', async () => {
   const tab = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
   const driver = new Driver(fakeCdp().cdp, {}, { connect: async (): Promise<CdpConnection> => tab.cdp });

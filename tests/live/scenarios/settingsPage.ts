@@ -1,9 +1,9 @@
-import type { Driver } from '../../../scripts/live/Driver.js';
+import type { Driver, Modifier } from '../../../scripts/live/Driver.js';
 
 export const SETTINGS_PATH = '/vivarcdi/settings/settings.html';
 export const SETTINGS_KEY = 'vivarcdi.settings';
 const TAB_WAIT_MS = 10_000;
-const SHORTCUT_KEY = ',';
+export const SETTINGS_SHORTCUT_KEY = ',';
 
 export interface PageTab {
   id: number;
@@ -56,14 +56,24 @@ export async function openTabs(driver: Driver): Promise<PageTab[]> {
 }
 
 /**
- * Presses the entry point of the settings page, Mod+Alt+, with Mod as Command on a Mac and Control elsewhere.
+ * @param driver The lab driver.
+ * @returns The modifiers of the settings shortcut, Mod+Alt with Mod as Command on a Mac and Control elsewhere.
+ */
+export async function settingsShortcutModifiers(driver: Driver): Promise<Modifier[]> {
+  const mac = await driver.evaluate<boolean>(`navigator.platform.startsWith('Mac')`);
+  return [mac ? 'Meta' : 'Control', 'Alt'];
+}
+
+/**
+ * Presses the entry point of the settings page, Mod+Alt+, with the focus on the address field, so that
+ * the press reaches the interface.
  *
  * @param driver The lab driver.
  */
 export async function pressSettingsShortcut(driver: Driver): Promise<void> {
-  const mac = await driver.evaluate<boolean>(`navigator.platform.startsWith('Mac')`);
-  await driver.evaluate(`document.querySelector(${JSON.stringify(driver.selector('addressField'))})?.blur()`);
-  await driver.press(SHORTCUT_KEY, [mac ? 'Meta' : 'Control', 'Alt']);
+  const modifiers = await settingsShortcutModifiers(driver);
+  await driver.evaluate(`document.querySelector(${JSON.stringify(driver.selector('addressField'))})?.focus()`);
+  await driver.press(SETTINGS_SHORTCUT_KEY, modifiers);
 }
 
 /**
