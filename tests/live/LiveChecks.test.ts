@@ -10,6 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_CHECK = /live: `([^`]+)`/g;
 const DRAFT_STATUS = /^\| Status \| Draft \|/m;
 const SETTINGS_SPEC = '075';
+const PINNED_SPEC = '058';
+const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
 
 function liveChecks(): Map<string, string> {
@@ -53,4 +55,11 @@ test('the settings scenarios keep the name and spec of 075', async () => {
     assert.ok(scenario, `${name} has no scenario`);
     assert.equal(scenario.spec, SETTINGS_SPEC, `${name} proves spec ${scenario.spec}, not ${SETTINGS_SPEC}`);
   }
+});
+
+test('the pinned group scenario keeps the name and spec of 058', async () => {
+  const scenarios = await ScenarioCatalog.load(join(ROOT, 'tests', 'live', 'scenarios'));
+  const scenario = scenarios.find((item) => item.name === PINNED_SCENARIO);
+  assert.ok(scenario, `${PINNED_SCENARIO} has no scenario`);
+  assert.equal(scenario.spec, PINNED_SPEC, `${PINNED_SCENARIO} proves spec ${scenario.spec}, not ${PINNED_SPEC}`);
 });
