@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18; amendment (browser diagnostics and fail-fast) approved 2026-12-04; amendment (stop a Vivaldi that already ended) **not approved** |
+| Status | Approved, Tore, 2026-11-17; amendment approved 2026-11-18; amendment (browser diagnostics and fail-fast) approved 2026-12-04; amendment (stop a Vivaldi that already ended) approved 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -252,7 +252,7 @@ spawner is needed: `launchFlags` is what `cli.ts` hands to the spawner.
 
 ## Amendment: stopping a Vivaldi that already ended (2026-12-05)
 
-**Not approved.** Spec FR-14 and AC-18. Only the harness changes, in
+Approved, Tore, 2026-12-05. Spec FR-14 and AC-18. Only the harness changes, in
 `scripts/live/VivaldiProcess.ts`.
 
 **Change.** `ChildHandle` gains `readonly signalCode: NodeJS.Signals | null`, which it lacks today;

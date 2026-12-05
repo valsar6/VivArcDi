@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04; T20 to T23 approved 2026-12-05; T24 and T25 **not approved** |
+| Status | Approved, Tore, 2026-11-17; T11 and T12 approved 2026-11-18; T13 to T18 approved 2026-12-04; T20 to T23 approved 2026-12-05; T24 and T25 approved 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -177,7 +177,7 @@ T23 are the lead's, last.
 
 ## Amendment: stopping a Vivaldi that already ended (2026-12-05)
 
-**Not approved.** AC-18
+Approved, Tore, 2026-12-05. AC-18
 ([design.md](design.md#amendment-stopping-a-vivaldi-that-already-ended-2026-12-05)). T24 is one
 `vivarcdi-implementer` task and runs alone; T25 is the lead's, last. There is no `manual` criterion
 and no lab run.
