@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
 | Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **approved by Tore, 2026-11-30** (Q-7 yes, option A; Q-8 option 1, the keyboard is not covered). See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
+| Amendment 2 | Q-9 (extensions not pinned to the toolbar), 2026-12-05: **Draft, not approved**. See [Amendment Q-9](#amendment-q-9-only-a-pinned-extension-gets-the-shortcut). |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -240,6 +241,44 @@ Recommendation: A. It is the smallest change, it is measured, and it keeps the c
   in its own change. Alternative: widen the amendment to the keyboard now (more work, more unknowns).
   **Answered (Tore, 2026-11-30):** option 1, as recommended: the keyboard path is a known limit, a separate follow-up
   issue measures Enter and Space with real key events, and this amendment does NOT cover the keyboard.
+
+## Amendment Q-9: only a pinned extension gets the shortcut
+
+Amendment of 2026-12-05, **Draft**. It changes FR-4a.
+
+### The problem
+
+Read from the Vivaldi 8.4.4250.3 package, not run: Vivaldi draws the button of an extension only when
+`isOnToolbar` is true. FR-4a looks at `visible` alone, so it can choose an extension that has no native
+button. FR-5 then draws no shortcut, even when a later extension is pinned.
+
+### Requirement
+
+- **FR-11.** WHERE `getToolbarExtensions` reports `isOnToolbar` false for an extension, THE module
+  SHALL NOT choose it, even when `extensionId` names it: the choice falls to the first extension that
+  is visible, enabled and not reported as unpinned.
+- **FR-12.** WHERE `getToolbarExtensions` reports no `isOnToolbar`, THE module SHALL choose as FR-4a
+  says.
+- **FR-13.** THE module SHALL NOT pin or unpin an extension.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-26 | WHEN the first or the named extension is reported as not pinned, THE shortcut SHALL show the first pinned one | auto: `extension shortcut skips an extension not pinned to the toolbar` |
+| AC-27 | IF every extension is reported as not pinned, THEN THE shortcut SHALL NOT be drawn | auto: `extension shortcut is not drawn without a pinned extension` |
+| AC-28 | WHEN Vivaldi does not report pinning, THE choice SHALL be the one of FR-4a | auto: `extension shortcut keeps its choice when pinning is not reported` |
+| AC-29 | WHEN Tore unpins the first extension on Vivaldi 8.4 and keeps another pinned, THE shortcut SHALL show the pinned one | manual |
+
+### Alternatives
+
+- Keep an unpinned extension as the choice and run it with `executeExtensionAction`: FR-4b says that
+  opens no popup, so the button would do nothing for most extensions.
+
+### Open questions of this amendment
+
+- [ ] **Q-9.** Approve the amendment? Recommendation: yes. Not measured: whether 8.4 pins by itself
+  the extensions a user already had in the toolbar.
 
 ## Out of scope
 
