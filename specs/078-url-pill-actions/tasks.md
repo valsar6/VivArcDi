@@ -149,7 +149,7 @@ Design: [Amendment Q-9](design.md#amendment-q-9-only-a-pinned-extension-design-w
 approval: no task starts before it.** Branch `fix/pinned-extension-shortcut`, patch version change. T24, T25, T26 and
 T27 each run alone, in this order: T24 and T25 are one chain on the same feature, so nothing runs in parallel.
 
-- [ ] **T24. Unit tests (red).** `isOnToolbar?: boolean` in `ToolbarExtensionShape` of `fakes.ts`, then, as in the
+- [x] **T24. Unit tests (red).** `isOnToolbar?: boolean` in `ToolbarExtensionShape` of `fakes.ts`, then, as in the
   design: `extension shortcut skips an extension not pinned to the toolbar` and `extension shortcut is not drawn
   without a pinned extension` in `AddressActions.test.ts`, and `extension shortcut keeps its choice when pinning is
   not reported` in `ExtensionChoice.test.ts`. Done when the first two fail for the right reason, the third passes (it

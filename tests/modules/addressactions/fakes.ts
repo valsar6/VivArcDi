@@ -124,6 +124,7 @@ export interface ToolbarExtensionShape {
   visible: boolean;
   badgeText: string;
   badgeTooltip: string;
+  isOnToolbar?: boolean;
 }
 
 export interface ExtensionsShape {
