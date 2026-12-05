@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05; amendment Q-6 tasks NOT approved |
+| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05; amendment Q-6 tasks approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -47,8 +47,7 @@ run one after the other, in this order; none runs in parallel.
 
 ## Amendment Q-6
 
-See [the design](design.md#amendment-q-6-a-run-that-does-not-finish). Not to be started until Tore
-approves that design. Test first: write the named test, see it fail, then the code. Tooling, so no
+See [the design](design.md#amendment-q-6-a-run-that-does-not-finish). Test first: write the named test, see it fail, then the code. Tooling, so no
 version bump. T14 to T18 run one after the other, in this order; none runs in parallel.
 
 - [ ] **T14.** `scripts/watch/LiveHarness.ts`: process group, stop on abort, forwarding of `SIGINT`

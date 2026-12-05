@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design approved by Tore, 2026-12-05; amendment Q-6 design NOT approved |
+| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design approved by Tore, 2026-12-05; amendment Q-6 design approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -220,7 +220,7 @@ a fake `vivaldi` without `setOnToolbar`, and expects the checks to run after the
 ## Amendment Q-6: a run that does not finish
 
 Spec: [Amendment Q-6](spec.md#amendment-q-6-a-run-that-does-not-finish-is-reported). The
-requirements are approved; this design is not.
+requirements and this design are approved.
 
 The watch gets one time limit for the apt index, the download and the live checks, and runs the
 harness in its own process group, so that it can stop all of it. The harness, the workflow and the
@@ -349,13 +349,13 @@ AC-17 and AC-18 start real processes, only `node`, offline (NFR-3). The wiring o
 
 ### Open questions of this design
 
-- [ ] **D-1.** How is the one minute limit of AC-19 set? Recommendation: edit the constant on a
+- [x] **D-1.** Decided by Tore, 2026-12-05: the recommendation. How is the one minute limit of AC-19 set? Recommendation: edit the constant on a
   throwaway branch. Alternative: an environment variable or a `workflow_dispatch` input, which can
   be used from `main` but adds a setting only the test needs.
-- [ ] **D-2.** `SIGTERM` and then `SIGKILL`, or `SIGKILL` at once? Recommendation: `SIGTERM` with
+- [x] **D-2.** Decided by Tore, 2026-12-05: the recommendation. `SIGTERM` and then `SIGKILL`, or `SIGKILL` at once? Recommendation: `SIGTERM` with
   10 s of grace, which lets the harness save crash reports of a hung run. `SIGKILL` at once is
   shorter code and loses them.
-- [ ] **D-3.** A process that leaves the group is not stopped. Chromium's crash handler is expected
+- [x] **D-3.** Decided by Tore, 2026-12-05: the recommendation. A process that leaves the group is not stopped. Chromium's crash handler is expected
   to do so (not verified) and to exit once Vivaldi is gone. Recommendation: stop the group only and
   check the job log at AC-19, where the runner lists the orphan processes it ends. Alternative:
   also search `/proc` for processes started from the lab folder and kill them; more code, Linux
