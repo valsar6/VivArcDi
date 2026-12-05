@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: see [Amendment](#amendment-of-2026-11-29) and [commands](#amendment-commands) |
-| Amendment Q-13 | Design **waiting for approval** (the requirements are approved, 2026-12-05): see [Amendment Q-13](#amendment-q-13-the-shortcut-in-web-pages) |
+| Amendment Q-13 | Design approved by Tore, 2026-12-05: see [Amendment Q-13](#amendment-q-13-the-shortcut-in-web-pages) |
 
 ## Approach
 
@@ -561,7 +561,7 @@ purpose.
 
 ## Amendment Q-13: the shortcut in web pages
 
-Status: **waiting for approval**. Covers FR-23 to FR-26, AC-40 to AC-46 and the sentence on the
+Status: approved by Tore, 2026-12-05. Covers FR-23 to FR-27, AC-40 to AC-47 and the sentence on the
 scenarios of AC-1 and AC-9 ([spec](spec.md#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus)).
 
 ### Approach
@@ -690,6 +690,8 @@ export class SettingsKeys {
   runtime or the console, never both (`PageChannel.ts`). As a guard, a request from one source
   (`interface` or `page`) that follows an opening asked by the **other** source within
   `DUPLICATE_MS` is dropped. Two presses from the same source behave as today.
+- A pattern with neither `Mod` nor `Alt` starts no `ForwardedKeys`: only the `WindowKeys` is attached
+  (FR-27).
 - If `ForwardedKeys.start` rejects, one `warn` with `SCRIPT_MISSING_WARNING` and the error; the
   `WindowKeys` stays (FR-25). A refused `executeScript` is already warned once by `ScriptRunner`.
 - `SettingsPage` replaces its `#keys: WindowKeys` with a `SettingsKeys`, built in `start` and stopped
@@ -722,8 +724,7 @@ loader and the two webview selectors, so that they still see the warnings they a
   reach as the other page shortcuts.
 - The script runs from `loadcommit`: a capture listener that the page put on `window` earlier still
   sees the key.
-- A `shortcut` without modifiers (accepted by `ShortcutPattern.parse`) would now be taken from every
-  web page too.
+- A `shortcut` with neither `Mod` nor `Alt` is not forwarded (FR-27).
 - Not proven until the lab run: that focusing the address field does not leave the edit popup of 082
   in the way of the press, and that a key sent to the tab target reaches the injected script.
 
@@ -740,6 +741,7 @@ A defect fix: branch `fix/settings-shortcut-in-pages`, **patch** bump over the v
 | FR-24 | AC-41 |
 | FR-25 | AC-43 |
 | FR-26 | AC-44 |
+| FR-27 | AC-47 |
 
 | AC | Check | File |
 |---|---|---|
@@ -750,6 +752,7 @@ A defect fix: branch `fix/settings-shortcut-in-pages`, **patch** bump over the v
 | AC-44 | auto: `removes the settings page script on stop` | `tests/modules/settingspage/SettingsKeys.test.ts` |
 | AC-45 | live: `opens the settings page from a focused web page` | `tests/live/scenarios/opens-the-settings-page-from-a-focused-web-page.live.ts` |
 | AC-46 | manual | checklist T29 |
+| AC-47 | auto: `does not forward a shortcut without Mod or Alt` | `tests/modules/settingspage/SettingsKeys.test.ts` |
 
 Tests with no criterion, named after the behavior:
 

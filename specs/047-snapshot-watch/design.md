@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design waiting for approval |
+| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -103,7 +103,7 @@ knows.
 | The apt index moves or changes format | `AptIndex` fails with a clear message, labelled `infrastructure` |
 | The CSP bypass or the CDP injection behaves differently on Linux | The first dispatched run (AC-9) proves it; the spec 046 run on Debian (046/AC-11) covers the same path |
 
-## Amendment Q-5: pin the loaded extensions (waiting for approval, not approved)
+## Amendment Q-5: pin the loaded extensions
 
 Spec: [Amendment Q-5](spec.md#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). The
 requirements are approved; this design is not.

@@ -5,7 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-28 (parts A and B); part C added the same day after the spike of Q-2 proved it feasible |
 | Spec | [spec.md](spec.md) |
-| Amendment Q-9 | [Design](#amendment-q-9-only-a-pinned-extension-design-waiting-for-approval) waiting for approval (spec approved by Tore, 2026-12-05) |
+| Amendment Q-9 | [Design](#amendment-q-9-only-a-pinned-extension) approved by Tore, 2026-12-05 |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. It covers the site
 controls (part A), the copy link (part B) and the extension shortcut (part C, see
@@ -350,10 +350,10 @@ Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-witho
 - **Risk.** Keyboard focus still widens the field (Q-8); `preventDefault` on `mousedown` also stops a text selection
   start on the button, which a button does not need.
 
-## Amendment Q-9: only a pinned extension (design waiting for approval)
+## Amendment Q-9: only a pinned extension
 
 Spec: [Amendment Q-9](spec.md#amendment-q-9-only-a-pinned-extension-gets-the-shortcut) (FR-11 to FR-13, AC-26 to
-AC-29), approved by Tore on 2026-12-05. **This design section is not approved yet.** That Vivaldi draws a button only
+AC-29), approved by Tore on 2026-12-05. This design was approved by Tore on 2026-12-05. That Vivaldi draws a button only
 when `isOnToolbar` is true was read from the 8.4.4250.3 package, not run.
 
 ### Choice

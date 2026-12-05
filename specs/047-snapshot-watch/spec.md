@@ -124,7 +124,7 @@ and still fail on snapshot 8.4.4250.3
   `vivaldi.extensionActionUtils.setOnToolbar`, THE harness SHALL pin each of them to the toolbar of
   the lab profile before the first check. It SHALL pin no other extension.
 - **FR-10.** IF Vivaldi does not offer `setOnToolbar`, THEN THE harness SHALL run the checks without
-  pinning.
+  pinning. IF an extension cannot be pinned, THEN THE harness SHALL log it and run the checks.
 
 ### Acceptance criteria
 

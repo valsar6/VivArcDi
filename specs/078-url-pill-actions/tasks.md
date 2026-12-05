@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
-| Amendment Q-9 | T24 to T27, waiting for approval with their design |
+| Amendment Q-9 | T24 to T27, approved by Tore, 2026-12-05 with their design |
 
 Branch `features/address-actions`, with a minor version change. Parts A and B first; part C (T13 to T19) follows the spike of Q-2, which proved it feasible. Tore asked for test-first work: the red tests and scenarios come first,
 each later task ends green on its own tests. Priority of Tore (Q-1): site controls first, then the
@@ -143,7 +143,7 @@ the lead with Tore.
   barra laterale stretta (circa 243 px) cliccare con il mouse i controlli del sito e il collegamento
   all'estensione, vedere che i popup si aprano; provare anche con Tab e Invio e dire se il campo si allarga (Q-8).
 
-## Amendment Q-9: only a pinned extension (tasks waiting for approval)
+## Amendment Q-9: only a pinned extension
 
 Design: [Amendment Q-9](design.md#amendment-q-9-only-a-pinned-extension-design-waiting-for-approval). **Waiting for
 approval: no task starts before it.** Branch `fix/pinned-extension-shortcut`, patch version change. T24, T25, T26 and

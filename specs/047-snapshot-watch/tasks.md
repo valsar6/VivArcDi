@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks waiting for approval |
+| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -27,7 +27,7 @@ and is done when its check passes. Starts after #184 is merged.
 - [x] **T8.** `docs/architecture.md`, `CONTRIBUTING.md` and the skill notes on the watch.
 - [x] **T9.** Write the manual verification checklist for Tore from AC-9, AC-10 and AC-11.
 
-## Amendment Q-5 (waiting for approval, not approved)
+## Amendment Q-5
 
 See [the design](design.md#amendment-q-5-pin-the-loaded-extensions-waiting-for-approval-not-approved).
 Test first: write the named test, see it fail, then the code. Tooling, so no version bump. T10 to T13

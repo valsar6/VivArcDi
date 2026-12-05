@@ -6,7 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 | Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: T20 to T22 added after T19 |
-| Amendment Q-13 | T24 to T29, **waiting for approval** of its [design](design.md#amendment-q-13-the-shortcut-in-web-pages) |
+| Amendment Q-13 | T24 to T29, approved by Tore, 2026-12-05 with its [design](design.md#amendment-q-13-the-shortcut-in-web-pages) |
 
 Branch `features/settings-page`, with a minor version change (NFR-6). Strictly test first: in every
 task the named tests or scenarios are written and seen red before the code that makes them pass.
@@ -193,7 +193,7 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
 
 ## Amendment Q-13: the shortcut in web pages
 
-Status: **waiting for approval**. Design:
+Status: approved by Tore, 2026-12-05. Design:
 [Amendment Q-13](design.md#amendment-q-13-the-shortcut-in-web-pages). Branch
 `fix/settings-shortcut-in-pages`, patch version change (not the `features/` branch above). Test
 first: every named test or scenario is written and seen red before the code.
@@ -222,12 +222,13 @@ typecheck green; `make check` is green from the merge of T24.
   shortcut` in `tests/page/PageScripts.test.ts`, with `settings-keys` added to `CASES` and its key to
   `KEYS`. Then `SettingsKeyMessage.ts`, its type in `InterfaceMessage`, and
   `src/page/settings-keys.ts`. Done when `npm run build` writes `dist/page/settings-keys.js`.
-- [ ] **T27. The window side (AC-40, AC-41, AC-43, AC-44).** Red first in
+- [ ] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
   `tests/modules/settingspage/SettingsKeys.test.ts`:
   `opens the settings page on a shortcut forwarded by a page`,
   `ignores a settings shortcut with a foreign token`,
   `keeps the settings shortcut when page scripts are missing`,
   `removes the settings page script on stop`,
+  `does not forward a shortcut without Mod or Alt`,
   `opens once when the interface and a page report the same press`. Then `SettingsKeys.ts` and its
   use in `SettingsPage`; update only the fake context of `SettingsPage.test.ts`.
 - [ ] **T28. Docs, version, lab (lead).** `docs/architecture.md` (row of `settings-page`: the page
