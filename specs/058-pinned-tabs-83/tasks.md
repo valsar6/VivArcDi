@@ -68,7 +68,7 @@ T9 and T7 own separate files and run in parallel from the same base commit. T8 r
 - [x] **T6. Scenario rewrite** (AC-5, FR-6, first version). Done on PR #411 with `about:blank`
   pages; it failed in the lab 5 of 5 on 2026-12-05 (no crash): `pinnedUrl` is saved only for http
   pages, so the reopen check cannot pass. Superseded by T9.
-- [ ] **T9. Scenario with http pages** (AC-5, FR-6; replaces the scenario logic of T6; option A, Tore,
+- [x] **T9. Scenario with http pages** (AC-5, FR-6; replaces the scenario logic of T6; option A, Tore,
   2026-12-05). Rewrite the run of the scenario as the design section "The scenario setup after the
   amendment of 2026-12-05" says: own `node:http` server, `maxTiles + 1` http tabs pinned once
   `complete`, wait for `pinnedUrl`, type `${base}/away.html`, wait for the URL change, click the minus,
@@ -79,10 +79,12 @@ T9 and T7 own separate files and run in parallel from the same base commit. T8 r
 - [x] **T7. The scenario keeps its name and spec** (AC-8). Add
   `the pinned group scenario keeps the name and spec of 058` to `tests/live/LiveChecks.test.ts`.
   Done when `make check` is green.
-- [ ] **T8. Five lab runs** (lead; after T9 and T7). With Tore's agreement, run
+- [x] **T8. Five lab runs** (lead; after T9 and T7). With Tore's agreement, run
   `npm run live -- --only 058` five times on the lab Vivaldi 8.3.4191.52. Expect 5 of 5 passes and no
   crash report; record the counts here. If one run fails, classify it (product, scenario, lab) and
   report before changing the scenario again.
+  Result, 2026-12-05, commit 762a5573: 5 of 5 passes, no crash report, the harness exited cleanly
+  every run (8 to 11 s each).
 - [ ] **T5. Tore's manual check** (last). On Vivaldi 8.3, macOS and Debian, with the Favorites grid
   on and then off: pin a tab, browse away and unload it from its minus; confirm the row keeps its
   favicon, the separator sits below the last pinned row, and the dimmed row looks as a pinned row of

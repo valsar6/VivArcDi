@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Driver } from '../../../scripts/live/Driver.js';
@@ -7,7 +9,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const LAST = '[data-vivarcdi-pinned-last]';
 const MINUS = '[data-vivarcdi-pinned-minus]';
-const AWAY = 'about:blank#058-away';
+const PAGE = '<!doctype html><title>058</title><p>058</p>';
 const DISCARDED = 'chrome.tabs.query({ discarded: true }).then((all) => all.map((tab) => tab.id))';
 
 interface PayloadConfig {
@@ -43,14 +45,20 @@ function maxTiles(): number {
   return config.modules['favorites-grid'].maxTiles;
 }
 
-async function pinTabs(driver: Driver, count: number, ids: number[]): Promise<void> {
+function quote(value: string): string {
+  return escapeUnsafeChars(JSON.stringify(value));
+}
+
+async function pinTabs(driver: Driver, base: string, count: number, ids: number[]): Promise<void> {
   for (let index = 0; index < count; index += 1) {
-    const id = await driver.evaluate<number>(`(async () => {
-      const tab = await chrome.tabs.create({ url: ${JSON.stringify(`about:blank#058-${index}`)} });
-      await chrome.tabs.update(tab.id, { pinned: true });
-      return tab.id;
-    })()`);
-    ids.push(id);
+    const created = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quote(`${base}/p/${index}.html`)} }).then((tab) => tab.id)`);
+    ids.push(created);
+    try {
+      await driver.waitFor(`chrome.tabs.get(${created}).then((tab) => tab.status === 'complete' && tab.url.startsWith('http'))`);
+    } catch {
+      throw new Error('a tab did not finish loading its page');
+    }
+    await driver.evaluate(`chrome.tabs.update(${created}, { pinned: true })`);
   }
 }
 
@@ -61,9 +69,19 @@ const scenario: Scenario = {
     const count = maxTiles() + 1;
     const rows = `${driver.selector('pinnedGroup')} ${driver.selector('pinnedTab')}`;
     const ids: number[] = [];
-    const page = escapeUnsafeChars(JSON.stringify(`about:blank#058-${count - 1}`));
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'text/html' }).end(PAGE);
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const page = quote(`${base}/p/${count - 1}.html`);
     try {
-      await pinTabs(driver, count, ids);
+      await pinTabs(driver, base, count, ids);
+      try {
+        await driver.waitFor(`Promise.all(${escapeUnsafeChars(JSON.stringify(ids))}.map((found) => chrome.tabs.get(found))).then((all) => all.every((tab) => tab.vivExtData && tab.vivExtData.includes('pinnedUrl')))`);
+      } catch {
+        throw new Error('the pinned pages were never saved');
+      }
       await driver.waitForElement(rows);
       const id = ids[count - 1] as number;
       await driver.evaluate(`chrome.tabs.update(${id}, { active: true })`);
@@ -71,7 +89,7 @@ const scenario: Scenario = {
         const field = document.querySelector(${JSON.stringify(driver.selector('addressField'))});
         field.focus();
         field.select();
-        document.execCommand('insertText', false, ${JSON.stringify(AWAY)});
+        document.execCommand('insertText', false, ${quote(`${base}/away.html`)});
       })()`);
       await driver.press('Enter');
       try {
@@ -91,17 +109,13 @@ const scenario: Scenario = {
       }
       const before = await driver.evaluate<number[]>(DISCARDED);
       await driver.click(`${driver.selector('pinnedGroup')} ${LAST} ${MINUS}`);
+      const fresh = `${DISCARDED}.then((all) => all.filter((found) => !${escapeUnsafeChars(JSON.stringify(before))}.includes(found)))`;
       try {
-        await driver.waitFor(`chrome.tabs.query({ discarded: true }).then((all) => all.map((tab) => tab.id)).then((all) => all.length > 0)`);
+        await driver.waitFor(`${fresh}.then((all) => all.length > 0)`);
       } catch {
         throw new Error('no tab was unloaded after the minus click');
       }
-      const fresh = await driver.evaluate<number[], number[]>(`async (before) => {
-        const all = await chrome.tabs.query({ discarded: true });
-        const ids = all.map((tab) => tab.id);
-        return ids.filter((found) => !before.includes(found));
-      }`, before);
-      const unloaded = fresh[0] as number;
+      const unloaded = (await driver.evaluate<number[]>(fresh))[0] as number;
       ids.push(unloaded);
       await driver.evaluate(`chrome.tabs.update(${unloaded}, { active: true })`);
       try {
@@ -113,6 +127,8 @@ const scenario: Scenario = {
       for (const id of ids) {
         await driver.evaluate(`chrome.tabs.remove(${id}).catch(() => undefined)`);
       }
+      server.closeAllConnections();
+      server.close();
     }
   },
 };

@@ -165,9 +165,12 @@ T23 are the lead's, last.
   table (about line 249): name the macOS update flag, or add a short sentence if the launch flags are
   not described there. No version change (`docs/` branch, spec 006). Done when the row is updated and
   `make check` is green.
-- [ ] **T22. Ship the code (lead).** Merge T20 and T21 and bump the version per the branch type.
-- [ ] **T23. Lab run (lead, with Tore's agreement, last; AC-17 manual).** On Tore's Mac, first note
+- [x] **T22. Ship the code (lead).** Merge T20 and T21 and bump the version per the branch type.
+- [x] **T23. Lab run (lead, with Tore's agreement, last; AC-17 manual).** On Tore's Mac, first note
   `CFBundleShortVersionString` in the lab copy's `Info.plist` and `defaults read com.vivaldi.Vivaldi
   SULastCheckTime`; run `npm run live` twice; both values must be unchanged after each run. Record the
   commit and the values in this file. Needs a lab copy that is still at an older build to prove more
   than "no change": see the known limit in the spec.
+  Result, 2026-12-05, #410 merged locally onto #411 (608bcdf0): the lab copy stayed 8.3.4191.52 and
+  `SULastCheckTime` stayed `2026-12-05 10:57:13 +0000` before and after each of 5 runs; `ps` showed the
+  lab process with the flag at the end of its arguments (cut at `-S`). Only "no change" is proven.
