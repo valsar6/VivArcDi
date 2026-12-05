@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05 |
+| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design waiting for approval |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -102,3 +102,117 @@ knows.
 | Flapping infrastructure floods the issue with comments | One comment per run, and at most one run per night per channel |
 | The apt index moves or changes format | `AptIndex` fails with a clear message, labelled `infrastructure` |
 | The CSP bypass or the CDP injection behaves differently on Linux | The first dispatched run (AC-9) proves it; the spec 046 run on Debian (046/AC-11) covers the same path |
+
+## Amendment Q-5: pin the loaded extensions (waiting for approval, not approved)
+
+Spec: [Amendment Q-5](spec.md#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). The
+requirements are approved; this design is not.
+
+`vivaldi.extensionActionUtils.setOnToolbar(id, bool)` and `isOnToolbar` were read statically in the
+8.4 package and never run: the name, the arguments and the effect are **unverified** until AC-15.
+
+### Which extensions are the loaded ones
+
+`LiveOptions.parse` keeps each `--extension` directory as an absolute path (`options.extensions`) and
+`launchFlags` hands them to Vivaldi with `--load-extension`. Chromium returns no id to the harness.
+
+`getToolbarExtensions` entries carry `id` and `name` (`ToolbarExtension`,
+`src/core/browser/BrowserExtensions.ts`), and the live scenario `extension shortcut opens the
+extension action` already finds the fixture there by the `name` of its `manifest.json`. The harness
+does the same: it reads `name` from `<directory>/manifest.json` and pins the entries with exactly
+that name. The lab profile is new on every run, so only `--load-extension` and Vivaldi add
+extensions to it.
+
+Limits: a localized name (`__MSG_...__`) matches no entry and ends in the warning below. The fixture
+has a plain name.
+
+### `scripts/live/ExtensionPinner.ts` (new)
+
+```ts
+export interface PageEvaluator {
+  evaluate<T>(expression: string): Promise<T>;
+}
+
+export interface PinWait {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+  limitMs?: number;
+}
+
+export class ExtensionPinner {
+  constructor(names: string[], wait?: PinWait, log?: (message: string) => void);
+  public static namesOf(directories: string[]): string[];
+  public pin(page: PageEvaluator): Promise<void>;
+}
+```
+
+`namesOf` throws when a `manifest.json` cannot be read or has no `name`. `log` defaults to
+`console.warn`, so the standard output of `--probe` stays JSON only. `Driver` is a `PageEvaluator`.
+
+`pin` returns at once, evaluating nothing, when `names` is empty. Otherwise it evaluates one
+expression in `window.html`, with the names quoted by `quoteForJavaScriptSource`, every 100 ms for at
+most 10 seconds (`limitMs`):
+
+| In `window.html` | State | The harness |
+|---|---|---|
+| no `vivaldi.extensionActionUtils` | waiting | retries |
+| `setOnToolbar` is not a function | unsupported | stops, pins nothing |
+| a loaded name is not in `getToolbarExtensions` | waiting | retries, pins nothing yet |
+| every loaded name is listed | pinned | calls `setOnToolbar(id, true)` per match, stops |
+| the evaluation throws | waiting | retries |
+
+The order matters: `unsupported` is decided before looking for the names, so a Vivaldi without
+`setOnToolbar` costs no wait. The retries cover the reload that `PayloadInjector` has just asked for
+and the late registration of an unpacked extension.
+
+`pin` never throws. When the time is over it logs and the checks run; the extension scenarios then
+fail with their own message. `isOnToolbar` is not read back: AC-15 confirms the effect.
+
+### Log lines
+
+| When | Text |
+|---|---|
+| pinned | `Pinned to the toolbar: <names>` |
+| unsupported | `Vivaldi has no setOnToolbar: the extensions are not pinned` |
+| time over | `Could not pin to the toolbar <names>: <reason>; the checks run anyway` |
+
+`<names>` is joined by `, `. `<reason>` is `not listed by Vivaldi`, `no extensionActionUtils` or the
+message of the last error; in the first case `<names>` holds only the missing ones.
+
+### Call sites
+
+- `LiveRunParts` gains `pinExtensions(driver: Driver): Promise<void>`.
+- `LiveRun.#open` builds the `Driver`, awaits `parts.pinExtensions(driver)` after `parts.catalog`,
+  then returns the session. So the pin comes before the first check, and also before a `--probe`.
+- `cli.ts` `parts()` creates `new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions))` and
+  passes `pinExtensions: (driver) => pinner.pin(driver)`.
+- `LiveOptions`, `WatchRun` and the workflow do not change.
+
+The address actions redraw on changes below `#browser` (`AddressActions`, `watchSubtree`), so a
+button that Vivaldi adds after the payload booted should be picked up; unverified until AC-15.
+
+### Tests
+
+| AC | Test | File |
+|---|---|---|
+| AC-13 | `pins the loaded extensions to the toolbar` | `tests/live/ExtensionPinner.test.ts` (new) |
+| AC-14 | `runs the checks when extensions cannot be pinned` | `tests/live/LiveRun.test.ts` |
+| AC-15 | manual: dispatch of the watch | |
+
+Both automated tests run the page expression with `node:vm` against a fake `vivaldi`. AC-13 reads the
+fixture name with `namesOf`, lists the fixture and one other extension, and expects the single call
+`setOnToolbar(<fixture id>, true)`; with no names it expects no evaluation. AC-14 runs `LiveRun` with
+a fake `vivaldi` without `setOnToolbar`, and expects the checks to run after the pin step, exit code
+0 and no wait.
+
+### Alternatives
+
+- Compute the id of an unpacked extension from its path: depends on Chromium internals and on how
+  the path is resolved on each platform.
+- Pin every entry of `getToolbarExtensions`: against FR-9.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| 8.4 differs from the static reading (signature, or unpinned extensions not listed) | The log line says what happened; AC-15 shows it; the run is never aborted |
