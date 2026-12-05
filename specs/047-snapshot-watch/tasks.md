@@ -50,7 +50,7 @@ run one after the other, in this order; none runs in parallel.
 See [the design](design.md#amendment-q-6-a-run-that-does-not-finish). Test first: write the named test, see it fail, then the code. Tooling, so no
 version bump. T14 to T18 run one after the other, in this order; none runs in parallel.
 
-- [ ] **T14.** `scripts/watch/LiveHarness.ts`: process group, stop on abort, forwarding of `SIGINT`
+- [x] **T14.** `scripts/watch/LiveHarness.ts`: process group, stop on abort, forwarding of `SIGINT`
   and `SIGTERM`, `reportDir` deleted only before the start. Satisfies AC-17 and AC-18. Done when
   `stops the harness and its processes at the time limit` and `keeps the saved files at the time
   limit` pass.
