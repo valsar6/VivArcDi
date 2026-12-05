@@ -95,30 +95,38 @@ selector on 8.3.
 
 The amendment replaces steps 1, 3 and 4 above; steps 2 and 5 stay. The scenario file keeps its name,
 `spec: '058'` and its helpers `maxTiles` and `pinTabs`. Measured in the lab on 2026-12-05 (Vivaldi
-8.3.4191.52): the variant of steps 1 to 6 passed 4 of 5 runs with no crash; step 3 is new and not yet
-measured, and T8 confirms it.
+8.3.4191.52): with `about:blank` pages the reopen check failed 5 of 5, because `PinWatcher` saves
+`pinnedUrl` only for `^https?://` pages and `PinnedPageLoader` reloads only from it; with the setup
+below 6 of 6 runs passed and none crashed. T8 confirms it again.
 
-1. Pin `maxTiles + 1` tabs as now (`about:blank#058-<n>`), wait for the rows of `pinnedGroup`.
-2. Activate the last pinned tab with `chrome.tabs.update(id, { active: true })` (activation is safe;
-   only a `url` change crashes). Focus `driver.selector('addressField')` with `driver.click`, insert
-   the text with `document.execCommand('insertText', false, 'about:blank#058-away')` through
-   `driver.evaluate`, then `driver.press('Enter')`. Vivaldi drops the fragment, so the tab shows
-   `about:blank`; that still differs from the pinned page `about:blank#058-<last>`.
-3. New: `driver.waitFor` until `chrome.tabs.get(id)` reports a `url` or `pendingUrl` that is not the
-   pinned page. On timeout throw `the pinned tab never left its pinned page after the typed address`.
-4. Wait for `[data-vivarcdi-pinned-last]` as now, then click `[data-vivarcdi-pinned-minus]` inside it.
-5. The unload gives the tab a new id and `chrome.tabs.get(oldId)` fails with "No tab with id". Wait
-   with `driver.waitFor` until `chrome.tabs.query({ discarded: true })` returns a tab, keep its id and
-   read it again with `driver.evaluate`. On timeout throw `no tab was unloaded after the minus click`.
-6. Activate that tab and `driver.waitFor` its `url` or `pendingUrl` to equal `about:blank#058-<last>`.
-   On timeout throw `the unloaded tab did not reload its pinned page`.
-7. In `finally`, remove the opened tabs: the ids from `pinTabs` plus the id found in step 5, ignoring
-   the error of an id that no longer exists.
+1. Start a `node:http` server on `127.0.0.1`, port 0, answering any path with a small HTML page;
+   `base` is its address. Close it in `finally`.
+2. Create `maxTiles + 1` tabs on `${base}/p/<i>.html`. `driver.waitFor` until each has
+   `status === 'complete'` and an http url, then pin it. On timeout throw
+   `a tab did not finish loading its page`. Then wait until every pinned tab's `vivExtData` holds
+   `pinnedUrl`; on timeout throw `the pinned pages were never saved`. Wait for the rows of `pinnedGroup`.
+3. Activate the last pinned tab with `chrome.tabs.update(id, { active: true })`. Focus
+   `driver.selector('addressField')` with `driver.click`, select its text, insert
+   `${base}/away.html` with `document.execCommand('insertText', false, ...)` through `driver.evaluate`,
+   then `driver.press('Enter')`.
+4. `driver.waitFor` until `chrome.tabs.get(id)` reports a `url` that is not the pinned page. On timeout
+   throw `the pinned tab never left its pinned page after the typed address`.
+5. Wait for `[data-vivarcdi-pinned-last]`, record the discarded ids, click
+   `[data-vivarcdi-pinned-minus]` inside it, and wait with `driver.waitFor` until
+   `chrome.tabs.query({ discarded: true })` returns a tab that was not recorded; keep its id. On timeout
+   throw `no tab was unloaded after the minus click`.
+6. Activate that tab and `driver.waitFor` its `url` to equal its saved `pinnedUrl`. On timeout throw
+   `the unloaded tab did not reload its pinned page`.
+7. In `finally`, remove the opened tabs (the ids from `pinTabs` plus the id of step 5, ignoring ids that
+   no longer exist) and close the server.
+
+Reference variant: the measured 6/6 variant is the scenario draft of the 2026-12-05 session
+(`variant2.ts`); the implementer rewrites it in the style of the scenario file.
 
 Rules. Every wait uses `driver.waitFor` with its default bound and a caught, rephrased failure
 message, as the separator wait does today. The scenario never calls `chrome.tabs.update` with `url`
-on a pinned tab (issue #339); the code carries no line comments, so the reason lives here
-and in the spec Risks. Only the discarded tab that was not there before step 4 counts, so the
+on a pinned tab (issue #339), and the pinned pages are http pages; the code carries no line comments, so the reason lives here
+and in the spec Risks. Only the discarded tab that was not there before the click counts, so the
 scenario records the discarded ids before the click and picks one that is new.
 
 Test for AC-8. In `tests/live/LiveChecks.test.ts`, next to
@@ -129,7 +137,7 @@ assert it exists and that its `spec` is `'058'`, with the same messages as the 0
 
 | AC | Test or scenario |
 |---|---|
-| AC-5 | live: `the separator and the minus work on the pinned group` (T6, run in T8) |
+| AC-5 | live: `the separator and the minus work on the pinned group` (T9, run in T8) |
 | AC-8 | `the pinned group scenario keeps the name and spec of 058` in `tests/live/LiveChecks.test.ts` (T7) |
 
 Branch and version for the amendment: the work changes only `tests/live/` and `specs/`, so the branch

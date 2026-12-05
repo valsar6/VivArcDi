@@ -17,12 +17,13 @@ T1 ──┐
 T2 ──┼──> T4 (lead: live run, spec, branch and version) ──> T5 (Tore: manual)
 T3 ──┘
 
-Amendment of 2026-12-05 (FR-6, AC-8), T6 to T8 approved by Tore on 2026-12-05:
-T6 ──┐
+Amendment of 2026-12-05 (FR-6, AC-8), T6 to T8 approved by Tore on 2026-12-05;
+second part (http pages, T9), option A approved by Tore on 2026-12-05:
+T9 ──┐ (replaces T6)
 T7 ──┴──> T8 (lead: five lab runs, with Tore's agreement) ──> T5 (Tore: manual, last)
 ```
 
-T6 and T7 own separate files and run in parallel from the same base commit. T8 runs alone.
+T9 and T7 own separate files and run in parallel from the same base commit. T8 runs alone.
 
 ## Files each task owns
 
@@ -32,7 +33,7 @@ T6 and T7 own separate files and run in parallel from the same base commit. T8 r
 | T2 | `tests/modules/pinned/PinnedTabs.test.ts`, `tests/modules/pinned/fakes.ts`, `tests/modules/pinned/Marking.test.ts`, and `src/modules/pinned/` only if a test fails |
 | T3 | `tests/live/scenarios/the-separator-and-the-minus-work-on-the-pinned-group.live.ts` |
 | T4 | `specs/058-pinned-tabs-83/spec.md`, `specs/058-pinned-tabs-83/tasks.md`, `specs/README.md`, and the version files if T2 changed `src/` |
-| T6 | `tests/live/scenarios/the-separator-and-the-minus-work-on-the-pinned-group.live.ts` |
+| T6, T9 | `tests/live/scenarios/the-separator-and-the-minus-work-on-the-pinned-group.live.ts` |
 | T7 | `tests/live/LiveChecks.test.ts` |
 | T8 | `specs/058-pinned-tabs-83/tasks.md` |
 | T5 | Nothing in the repository; the checklist comes from AC-6 |
@@ -64,16 +65,21 @@ T6 and T7 own separate files and run in parallel from the same base commit. T8 r
   reports no failed selector. Change AC-5 of the spec to
   `live: the separator and the minus work on the pinned group`, tick T1 to T4, and name the branch
   and version as the design says. Done when `make check` is green and the live run passes.
-- [x] **T6. Scenario rewrite** (AC-5, FR-6). Rewrite the run of the scenario as the design section
-  "The scenario setup after the amendment of 2026-12-05" says: type `about:blank#058-away` in the
-  address field and press Enter, wait until the tab leaves its pinned page, click the minus, find the
-  unloaded tab with `chrome.tabs.query({ discarded: true })`, activate it and wait for its pinned page.
-  Every wait bounded with its own message; no `chrome.tabs.update` with `url`. Keep name and `spec`.
-  Do not run `npm run live`. Done when `make check` is green.
+- [x] **T6. Scenario rewrite** (AC-5, FR-6, first version). Done on PR #411 with `about:blank`
+  pages; it failed in the lab 5 of 5 on 2026-12-05 (no crash): `pinnedUrl` is saved only for http
+  pages, so the reopen check cannot pass. Superseded by T9.
+- [ ] **T9. Scenario with http pages** (AC-5, FR-6; replaces the scenario logic of T6; option A, Tore,
+  2026-12-05). Rewrite the run of the scenario as the design section "The scenario setup after the
+  amendment of 2026-12-05" says: own `node:http` server, `maxTiles + 1` http tabs pinned once
+  `complete`, wait for `pinnedUrl`, type `${base}/away.html`, wait for the URL change, click the minus,
+  find the new discarded tab, activate it, wait for its `pinnedUrl`. Every wait bounded with its own
+  message (including `the pinned pages were never saved`); no `chrome.tabs.update` with `url`; close the
+  server and the tabs in `finally`. Keep name and `spec`. Do not run `npm run live`. Done when
+  `make check` is green.
 - [x] **T7. The scenario keeps its name and spec** (AC-8). Add
   `the pinned group scenario keeps the name and spec of 058` to `tests/live/LiveChecks.test.ts`.
   Done when `make check` is green.
-- [ ] **T8. Five lab runs** (lead; after T6 and T7). With Tore's agreement, run
+- [ ] **T8. Five lab runs** (lead; after T9 and T7). With Tore's agreement, run
   `npm run live -- --only 058` five times on the lab Vivaldi 8.3.4191.52. Expect 5 of 5 passes and no
   crash report; record the counts here. If one run fails, classify it (product, scenario, lab) and
   report before changing the scenario again.

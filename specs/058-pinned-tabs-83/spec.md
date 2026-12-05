@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-11-26 (PR #297) |
 | Implemented | 2026-11-26 |
-| Amendment | 2026-12-05 (FR-6 rewritten, scenario setup of AC-5, issue #339): approved by Tore, 2026-12-05 |
+| Amendment | 2026-12-05 (FR-6 rewritten twice, scenario setup of AC-5, issue #339): option A approved by Tore, 2026-12-05 |
 | Amended by | [059](../059-pinned-tabs-arc/spec.md) (2026-11-23): AC-1 and the away-arrow parts of AC-4 to AC-6 are superseded; the pinned-group layout and the separator stay. [060](../060-clear-bar-and-pinned-unload/spec.md) (2026-11-24): the pinned rows with the grid on are tiles up to `maxTiles`. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -75,6 +75,16 @@ the full scenario with that navigation had 0 crashes in 15 runs. It is a Vivaldi
 defect; a report to Vivaldi is prepared separately. AC-5 and the product behavior do not change; only how
 the scenario browses the tab away.
 
+**Amendment of 2026-12-05, second part (http pages), option A approved by Tore on 2026-12-05.** The
+first version of the scenario (pins `about:blank#058-<n>`, types `about:blank#058-away`) never crashed but
+failed the reopen check 5 of 5 in the lab (8.3.4191.52). VivArcDi saves the own page of a pinned tab
+(`pinnedUrl` in `vivExtData`, `src/modules/pinned/PinWatcher.ts`, `SavedAddresses.needsAddress`) only for
+`^https?://` pages, and `PinnedPageLoader` reloads only from it, so an `about:blank` page can never prove
+that opening the tab loads its pinned page. The product behaves as designed. The scenario therefore uses
+http pages served by its own local server. Measured with that setup: 6 of 6 passes, 0 crashes; navigation
+through `chrome.tabs.update` with http pages also passed 3 of 3, and the crash of #339 needs a pinned
+`about:blank` tab.
+
 ## Requirements
 
 ### Functional
@@ -90,11 +100,15 @@ the scenario browses the tab away.
 - **FR-5.** Vivaldi 8.1 and 8.2 SHALL keep their current behavior; the change may add a selector or a
   catalog file, but SHALL NOT change how the strip of those versions is read.
 
-- **FR-6.** The live check of AC-5 SHALL browse the last pinned tab away the way a user does, by
-  typing an address in the address field and pressing Enter, never through `chrome.tabs.update`. It
-  SHALL wait until the tab reports a URL other than its pinned page before it clicks the minus. After
-  the minus it SHALL find the unloaded tab by its discarded state (or its position), not by its old id,
-  because Vivaldi gives the tab a new id when it unloads. Each wait SHALL be bounded and fail with a
+- **FR-6.** The live check of AC-5 SHALL use http pages from its own `node:http` server on
+  `127.0.0.1` (port 0, answering any path with a small HTML page, closed in `finally`), because
+  VivArcDi saves a pinned page only for http and https addresses. It SHALL create `maxTiles + 1` tabs on
+  `${base}/p/<i>.html`, wait until each is `complete` with an http URL, pin it, and wait until every
+  pinned tab holds a saved `pinnedUrl` in its `vivExtData`. It SHALL browse the last pinned tab away the
+  way a user does, by typing `${base}/away.html` in the address field and pressing Enter, and wait until
+  the tab reports another URL before it clicks the minus. After the minus it SHALL find the unloaded tab
+  by its discarded state, not by its old id, because Vivaldi gives the tab a new id when it unloads,
+  activate it and wait until its URL equals its `pinnedUrl`. Each wait SHALL be bounded and fail with a
   clear message. The scenario keeps its name and `spec: '058'` and proves the same as before. It needs
   `maxTiles + 1` pinned tabs with the Favorites grid on, because the first `maxTiles` become tiles
   ([060](../060-clear-bar-and-pinned-unload/spec.md)) and only the last keeps a row in the pinned group;
@@ -156,8 +170,11 @@ All answered by Tore on 2026-11-26 (PR #297).
 ## Risks
 
 - FR-6 avoids a Vivaldi defect (issue #339): a pinned `about:blank` tab navigated through `chrome.tabs.update` crashes
-  Vivaldi 8.3.4191.52. It is not a product requirement; remove it once a Vivaldi build no longer crashes
-  on the tabs-API navigation.
+  Vivaldi 8.3.4191.52. It is not a product requirement; the typed navigation may be reconsidered once a
+  Vivaldi build no longer crashes on the tabs-API navigation.
+- Possible product gap, separate from this spec and to raise as an issue: a tab pinned right after
+  `tabs.create` gets no `pinnedUrl` (6 of 6 in the lab), because PinWatcher saves only on the pin change,
+  before the URL is known. The scenario waits for `complete` before it pins to avoid it.
 - The reopen check passed 4 of 5 runs in the lab; the failure is unexplained (the reopened tab still
   showed `about:blank`). Waiting for the typed navigation to finish before the minus is the expected fix,
   to confirm in the lab after implementation.
