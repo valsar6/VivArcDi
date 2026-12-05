@@ -1,7 +1,7 @@
 import { ShortcutKeys } from '../core/dom/ShortcutKeys.js';
 import { ARCHIVE_CONSOLE_PREFIX, ARCHIVE_MESSAGE_TYPE } from '../modules/today/ArchiveMessage.js';
-import { sendToInterface } from './lib/PageChannel.js';
-import { PageInstall, PageListener } from './lib/PageInstall.js';
+import { forwardKeys } from './lib/ForwardKeys.js';
+import { PageInstall } from './lib/PageInstall.js';
 
 const INSTALL = new PageInstall('vivarcdi.archive.keys');
 
@@ -13,14 +13,10 @@ const INSTALL = new PageInstall('vivarcdi.archive.keys');
  */
 export function install(token: string): void {
   INSTALL.replace(
-    new PageListener('keydown', (event) => {
+    forwardKeys((event) => {
       const action = ShortcutKeys.isCommandShift(event, 'a') ? 'open' : ShortcutKeys.isCommandShift(event, 'k') ? 'clear' : null;
-      if (!event.defaultPrevented && action !== null) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        sendToInterface({ type: ARCHIVE_MESSAGE_TYPE, token, action }, ARCHIVE_CONSOLE_PREFIX);
-      }
-    }),
+      return action === null ? null : { type: ARCHIVE_MESSAGE_TYPE, token, action };
+    }, ARCHIVE_CONSOLE_PREFIX),
   );
 }
 

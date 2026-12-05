@@ -1,10 +1,10 @@
 import { Module } from '../../core/boot/Module.js';
 import type { ModuleContext, PrivateWindowPolicy } from '../../core/boot/Module.js';
-import { WindowKeys } from '../../core/dom/WindowKeys.js';
 import type { BrowserRuntime } from '../../core/browser/BrowserRuntime.js';
 import { BridgeListener } from './BridgeListener.js';
 import type { WindowRuntime } from './BridgeListener.js';
 import { SettingsButton } from './SettingsButton.js';
+import { SettingsKeys } from './SettingsKeys.js';
 import { SettingsOpener } from './SettingsOpener.js';
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from './SettingsPageOptions.js';
 import type { SettingsPageOptions } from './SettingsPageOptions.js';
@@ -18,23 +18,23 @@ export class SettingsPage extends Module<SettingsPageOptions> {
 
   public static override options = SETTINGS_PAGE_OPTIONS;
 
-  #keys: WindowKeys<'open'> | null = null;
+  #keys: SettingsKeys | null = null;
   #button: SettingsButton | null = null;
   #listener: BridgeListener | null = null;
   #waves: WavesBridge | null = null;
 
   /**
-   * Opens the VivArcDi Settings page in a tab on the `shortcut` option. A shortcut that is not a
-   * combination falls back to the default, with a warning. The module stores nothing.
+   * Opens the VivArcDi Settings page in a tab on the `shortcut` option, pressed in the interface or in
+   * a web page. A shortcut that is not a combination falls back to the default, with a warning. The
+   * module stores nothing.
    *
    * @param context What the module may use.
    */
   public override start(context: ModuleContext<SettingsPageOptions>): void {
     const { document, selectors, tabs, notices, logger, options } = context;
     const opener = new SettingsOpener({ tabs, notices, logger, origin: document.location.origin });
-    const pattern = this.#pattern(options.shortcut, context);
-    this.#keys = new WindowKeys<'open'>(document, (event) => (pattern.matches(event) ? 'open' : null), () => void opener.open());
-    this.#keys.attach();
+    this.#keys = new SettingsKeys(context, { ...this.#shortcut(options.shortcut, context), open: (): void => void opener.open() });
+    void this.#keys.start();
     if (options.button) {
       this.#button = new SettingsButton({ document, selectors, opener, logger });
       this.#button.start();
@@ -46,7 +46,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
    * Stops listening for the shortcut and removes the panel bar button.
    */
   public override stop(): void {
-    this.#keys?.detach();
+    this.#keys?.stop();
     this.#keys = null;
     this.#button?.stop();
     this.#button = null;
@@ -84,12 +84,12 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     };
   }
 
-  #pattern(text: string, { logger }: ModuleContext<SettingsPageOptions>): ShortcutPattern {
+  #shortcut(text: string, { logger }: ModuleContext<SettingsPageOptions>): { pattern: ShortcutPattern; shortcut: string } {
     const parsed = ShortcutPattern.parse(text);
     if (parsed !== null) {
-      return parsed;
+      return { pattern: parsed, shortcut: text };
     }
     logger.warn(`option "shortcut" is "${text}", not a combination such as ${DEFAULT_SHORTCUT}: using ${DEFAULT_SHORTCUT}`);
-    return ShortcutPattern.parse(DEFAULT_SHORTCUT) as ShortcutPattern;
+    return { pattern: ShortcutPattern.parse(DEFAULT_SHORTCUT) as ShortcutPattern, shortcut: DEFAULT_SHORTCUT };
   }
 }

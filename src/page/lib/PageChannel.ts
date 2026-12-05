@@ -4,11 +4,12 @@ import type { PageLinkMessage } from '../../modules/littlearc/LittleArcMessage.j
 import { CONSOLE_PREFIX } from '../../modules/peek/PeekMessage.js';
 import type { PeekMessage } from '../../modules/peek/PeekMessage.js';
 import type { PinnedMessage } from '../../modules/pinned/PinnedMessage.js';
+import type { SettingsKeyMessage } from '../../modules/settingspage/SettingsKeyMessage.js';
 import type { ArchiveMessage } from '../../modules/today/ArchiveMessage.js';
 
 type SendMessage = (value: unknown) => void;
 
-type InterfaceMessage = PeekMessage | PinnedMessage | CopyMessage | ArchiveMessage | CallMessage | PageLinkMessage;
+export type InterfaceMessage = PeekMessage | PinnedMessage | CopyMessage | ArchiveMessage | CallMessage | PageLinkMessage | SettingsKeyMessage;
 
 /**
  * Sends a message from a script injected into a page to Vivaldi's interface.

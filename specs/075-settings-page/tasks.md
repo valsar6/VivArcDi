@@ -213,16 +213,16 @@ typecheck green; `make check` is green from the merge of T24.
   `tests/live/scenarios/opens-the-settings-page-from-a-focused-web-page.live.ts` (name
   `opens the settings page from a focused web page`, `spec: '075'`). On the lab it fails until T27,
   which is the expected red. Done when `LiveChecks.test.ts` is green. Do not run the lab.
-- [ ] **T25. Shared forwarding (no new criterion).** Red first:
+- [x] **T25. Shared forwarding (no new criterion).** Red first:
   `forwarded keys inject nothing after stop` in `tests/core/browser/ForwardedKeys.test.ts`. Then
   `src/core/browser/ForwardedKeys.ts` and `src/page/lib/ForwardKeys.ts`, export `InterfaceMessage`,
   and move `ArchiveKeys` and `src/page/archive-keys.ts` onto them. The tests of the archive and of
   the page scripts pass unchanged.
-- [ ] **T26. Message and page script (AC-42).** Red first: `forwards only the configured settings
+- [x] **T26. Message and page script (AC-42).** Red first: `forwards only the configured settings
   shortcut` in `tests/page/PageScripts.test.ts`, with `settings-keys` added to `CASES` and its key to
   `KEYS`. Then `SettingsKeyMessage.ts`, its type in `InterfaceMessage`, and
   `src/page/settings-keys.ts`. Done when `npm run build` writes `dist/page/settings-keys.js`.
-- [ ] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
+- [x] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
   `tests/modules/settingspage/SettingsKeys.test.ts`:
   `opens the settings page on a shortcut forwarded by a page`,
   `ignores a settings shortcut with a foreign token`,
