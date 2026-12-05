@@ -1,6 +1,8 @@
+import { POPUP_WAIT_MS as GIVE_UP_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
+import { SETTLE_MS } from './column.js';
 import { barWidth, dragBarTo } from './compactBar.js';
 
 const WIDTHS = [243, 330];
@@ -9,7 +11,6 @@ const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
 const EXTENSION_POPUP = 'div.extension-popup';
 const NATIVE_SITE_BUTTON = `${TAB_BAR_FIELD} .SiteInfoButton button`;
 const POPUP_WAIT_MS = 3000;
-const SETTLE_MS = 1500;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -44,7 +45,7 @@ async function checkExtensionShortcut(driver: Driver, width: number): Promise<vo
   try {
     await driver.waitFor(popup, POPUP_WAIT_MS);
   } catch {
-    await pause(SETTLE_MS);
+    await pause(GIVE_UP_MS + SETTLE_MS);
     await leaveFocus(driver);
     await driver.click(button);
     try {

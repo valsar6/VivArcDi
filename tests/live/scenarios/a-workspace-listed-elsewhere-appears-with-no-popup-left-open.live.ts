@@ -15,6 +15,7 @@ const TAB_ADDRESS = 'about:blank';
 const FOCUS_WAIT_MS = 10_000;
 const LISTED_WAIT_MS = 25_000;
 const CLOSE_WAIT_MS = 1_000;
+const QUIET_WAIT_MS = 10_000;
 const CLOSE_FAILED = 'the workspace popup did not close with Escape or the workspace button';
 const CREATE_LEFT_POPUP = 'the workspace menu was left open after creating the workspace';
 
@@ -23,10 +24,20 @@ const WORKSPACE_NAMES = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.wor
   resolve((list ?? []).map((entry) => entry.name));
 }))`;
 
+const QUIET = `document.hasFocus() && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)
+  && !document.activeElement?.isContentEditable`;
+
 async function waitForFocus(driver: Driver): Promise<void> {
   const focused = await driver.waitFor('document.hasFocus()', FOCUS_WAIT_MS).then(() => true, () => false);
   if (!focused) {
     throw new Error('the lab window has no focus: the workspace sync waits for a quiet moment');
+  }
+}
+
+async function waitForQuiet(driver: Driver): Promise<void> {
+  const quiet = await driver.waitFor(QUIET, QUIET_WAIT_MS).then(() => true, () => false);
+  if (!quiet) {
+    throw new Error('a text field keeps the focus: the workspace sync waits for a quiet moment');
   }
 }
 
@@ -81,9 +92,12 @@ async function closePopup(driver: Driver): Promise<void> {
   }
 }
 
+function createTab(driver: Driver): Promise<number> {
+  return driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(TAB_ADDRESS)}, active: true }).then((tab) => tab.id)`);
+}
+
 async function openAndCloseTab(driver: Driver): Promise<void> {
-  const created = `chrome.tabs.create({ url: ${JSON.stringify(TAB_ADDRESS)} }).then((tab) => tab.id)`;
-  const id = await driver.evaluate<number>(created);
+  const id = await createTab(driver);
   try {
     await driver.waitForElement(`${driver.selector('tabWrapper')}[data-id="tab-${id}"]`);
   } finally {
@@ -107,13 +121,19 @@ const scenario: Scenario = {
     const toolbars = new Toolbars(driver);
     await toolbars.ready();
     const original = await toolbars.read();
+    let quietTab: number | null = null;
     try {
       await showWorkspaceButton(driver, toolbars, original);
+      quietTab = await createTab(driver);
+      await waitForQuiet(driver);
       await seedSpace(driver, SEED_NAME, SEED_SYNC_ID);
       await waitForWorkspace(driver, SEED_NAME);
       await expectPopupGone(driver, CREATE_LEFT_POPUP);
       await driveWindow(driver);
     } finally {
+      if (quietTab !== null) {
+        await driver.evaluate(`chrome.tabs.remove(${quietTab}).catch(() => undefined)`);
+      }
       await toolbars.write(original);
     }
   },

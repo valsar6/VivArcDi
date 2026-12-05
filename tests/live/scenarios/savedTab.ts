@@ -90,14 +90,14 @@ export function waitForSplit(driver: Driver, saved: SavedTab): Promise<void> {
   })`);
 }
 
-export async function markAsTile(driver: Driver, tabId: number): Promise<void> {
+export async function markAsTile(driver: Driver, tabId: number, favoriteId: string): Promise<void> {
   await waitUntil(driver, `(async () => {
     const tab = await chrome.tabs.get(${tabId});
     const data = JSON.parse(tab.vivExtData || '{}');
-    if (data.vivarcdi?.favoriteId === '056-tile') {
+    if (data.vivarcdi?.favoriteId === ${JSON.stringify(favoriteId)}) {
       return true;
     }
-    await chrome.tabs.update(${tabId}, { vivExtData: JSON.stringify({ ...data, vivarcdi: { ...data.vivarcdi, favoriteId: '056-tile' } }) });
+    await chrome.tabs.update(${tabId}, { vivExtData: JSON.stringify({ ...data, vivarcdi: { ...data.vivarcdi, favoriteId: ${JSON.stringify(favoriteId)} } }) });
     return false;
   })()`);
 }

@@ -12,6 +12,9 @@ const OPEN_PANEL = '[data-vivarcdi-popup="address"][data-vivarcdi-popup-state="o
 const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
 const ANIMATION_MS = 300;
+const TYPED_WAIT_MS = 3000;
+const TYPED_STEADY_MS = 500;
+const TYPED_POLL_MS = 100;
 const GRID = 5;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -85,6 +88,49 @@ export async function panelPlace(driver: Driver, pill: Rect): Promise<PanelPlace
 export async function typeText(driver: Driver, text: string): Promise<void> {
   for (const character of text) {
     await driver.press(character);
+  }
+}
+
+interface TypedField {
+  value: string;
+  start: number;
+  end: number;
+}
+
+function typedField(driver: Driver): Promise<TypedField> {
+  return driver.evaluate<TypedField>(`(() => {
+    const input = document.querySelector(${JSON.stringify(TAB_BAR_INPUT)});
+    return { value: input?.value ?? '', start: input?.selectionStart ?? 0, end: input?.selectionEnd ?? 0 };
+  })()`);
+}
+
+function hasSelectedSuffix({ value, start, end }: TypedField, text: string): boolean {
+  return start < end && end === value.length && value.slice(0, start) === text;
+}
+
+/**
+ * Waits until the address field reads exactly the typed text. Vivaldi's inline autocomplete may append, from
+ * the history of the profile, a suffix that stays selected; Delete drops it. The text must then hold, because
+ * the suffix can arrive after the last key.
+ *
+ * @param driver The lab driver.
+ * @param text The text typed into the field.
+ * @throws {Error} When the field does not settle on the text.
+ */
+export async function settleTypedText(driver: Driver, text: string): Promise<void> {
+  const deadline = Date.now() + TYPED_WAIT_MS;
+  let steadySince: number | null = null;
+  while (steadySince === null || Date.now() - steadySince < TYPED_STEADY_MS) {
+    const field = await typedField(driver);
+    const { value } = field;
+    if (hasSelectedSuffix(field, text)) {
+      await driver.press('Delete');
+    }
+    steadySince = value === text ? (steadySince ?? Date.now()) : null;
+    if (steadySince === null && Date.now() > deadline) {
+      throw new Error(`the address field reads ${JSON.stringify(value)} instead of ${JSON.stringify(text)}`);
+    }
+    await pause(TYPED_POLL_MS);
   }
 }
 

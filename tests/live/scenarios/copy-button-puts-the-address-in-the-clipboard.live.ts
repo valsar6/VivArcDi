@@ -15,7 +15,7 @@ const scenario: Scenario = {
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
       await waitForButtons(driver, 'the copy button cannot be clicked');
-      await driver.click(`${TAB_BAR_FIELD} input`);
+      await driver.evaluate('document.activeElement?.blur?.()');
       const address = await activeUrl(driver);
       const saved = await readClipboard(driver);
       try {
