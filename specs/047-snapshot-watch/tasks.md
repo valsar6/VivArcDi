@@ -58,7 +58,7 @@ version bump. T14 to T18 run one after the other, in this order; none runs in pa
   `WatchRun`; `dpkgUnpacker` in `PackageFetcher`; the wiring of `fetch`, the unpacker and
   `LiveHarness` in `cli.ts`. Satisfies AC-16. Done when `a check past the time limit is reported as
   infrastructure` and the other `tests/watch/` tests pass.
-- [ ] **T16.** Lead: add `LiveHarness` and the time limit to the snapshot watch section of
+- [x] **T16.** Lead: add `LiveHarness` and the time limit to the snapshot watch section of
   `docs/architecture.md`.
 - [ ] **T17.** With Tore's agreement, push the branch and a throwaway branch from it with
   `TIME_LIMIT_MINUTES = 1`, for the checklist of T18. The throwaway branch is never merged.
