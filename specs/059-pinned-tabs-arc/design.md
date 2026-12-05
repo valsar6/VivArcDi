@@ -622,3 +622,112 @@ Logs:
 | The 8.1 and 8.2 builds are not on the machine | T1 records which versions ran; the manual T14 covers the rest |
 | AC-17 stays out | T12 is closed by the probe; AC-17 is recorded as a follow-up. The indicator is implemented in T11 |
 | The version bump does not match the branch type | CONTRIBUTING requires a minor bump for `features/` and a patch bump for `fix/`; T13 uses the one the release check accepts |
+
+## Amendment of 2026-12-05: the pinned page after the load
+
+For [FR-21](spec.md) and AC-29 to AC-33 (issue #414). Branch `fix/059-save-after-load`, a `fix/` branch, so a
+patch bump. The spec stays `Implemented`. Code touched: `src/modules/pinned/PinWatcher.ts` and
+`src/modules/pinned/SavedAddresses.ts`; no new class, no new file, no option, no selector.
+
+### What the code does today
+
+- `PinWatcher.#follow` reacts to `change.pinned === true` (saves when `SavedAddresses.needsAddress(tab)`)
+  and to `change.pinned === false` (forgets). A tab pinned while it loads reports no web address yet, so
+  `needsAddress` fails and nothing is saved; no later event is read.
+- `SavedAddresses.needsAddress(tab)` is already the test FR-21 needs: pinned, `OwnPage.of(tab) === null`
+  and an `http(s)` URL. It reads the tab of the event.
+- `SavedAddresses.save(tabId, url)` goes through `TabDataWriter.write`, which already reads the tab
+  again (`tabs.get`) and runs the change on that fresh copy, one write at a time for each tab, and skips
+  a tab of another window. But `save` ignores the fresh copy: it writes `{ pinnedUrl: url }` whatever the
+  tab holds, so a second event would overwrite the page. The fresh check is the part that is missing.
+- Private windows: `PinnedTabs` keeps the default `static privateWindows = 'never'` of `Module`, so the
+  boot never starts it, and so never `PinWatcher`, in a private window. Nothing to add.
+
+### Change
+
+1. `PinWatcher.#follow` gets a third branch, after the unpin branch:
+
+```ts
+} else if (change.status === 'complete' && SavedAddresses.needsAddress(tab)) {
+  await this.#save(tab);
+}
+```
+
+   The pin branch stays first and unchanged, so a tab already on a web page is saved at the pin as
+   today (AC-1). `#save` is unchanged and writes `tab.url` of the event; at `complete` that is the address
+   the load ended on, so a redirect chain saves its end (Q-8) and the intermediate `url` change events,
+   which carry no `status: 'complete'`, save nothing. The own-window check at the top of `#follow` applies
+   to the new branch too (042 FR-5). `PinWatcherTabs` and the constructor do not change.
+
+2. `SavedAddresses.save` re-checks on the fresh read, inside the writer's change:
+
+```ts
+public async save(tabId: number, url: string): Promise<void> {
+  await this.#writer.write(tabId, (tab) =>
+    tab.pinned === true && OwnPage.of(tab) === null ? TabData.withOwn(tab, { pinnedUrl: url }) : null,
+  );
+}
+```
+
+   `null` writes nothing (the `TabDataChange` contract). A tab that was unpinned, or that got its page
+   from an earlier event or from 087's `pinnedUrl`, since the event was built is left as it is, and the
+   other `vivExtData` keys stay because `TabData.withOwn` rebuilds from the fresh text (042). The first
+   event wins, so the saved page is the first web page. The three callers (`start`, the pin branch, the
+   complete branch) all go through `save`; the guard is harmless for the first two because they call it
+   only when `needsAddress` held. The fresh copy is checked for pin state and own page only: the URL
+   written is the one of the event, which is what the tab reported at `complete`.
+
+3. `OwnPage` is imported already in `SavedAddresses.ts`; no other import changes.
+
+Cost: a `tabs.get` per `complete` event of a pinned tab with a web page and no own page, so at most one
+write per pinned tab, once. `needsAddress` fails first for every other `complete`, so unpinned tabs and
+pinned tabs with a page cost nothing.
+
+Rejected: saving on the first `http` URL change (saves an intermediate redirect; Q-8); a second
+listener in a new class (the watcher is the only writer of `pinnedUrl`); putting the guard in
+`TabDataWriter` (it is generic and does not know pinned pages).
+
+### Mapping of the criteria to tests
+
+Tests use `LinkingTabs` and `own` from `tests/modules/favorites/linked.ts` and `PinWatcher` with
+`SavedAddresses`, as `PinnedTabs.test.ts` does. A local helper `complete(tabs, tabId, url)` sets the
+stored tab's `url` and fires `onUpdated` with `{ status: 'complete' }` and that tab, as in
+`PinnedPage.test.ts`; a stale event is a listener call with a tab that differs from the stored one.
+
+| AC | Check | File |
+|---|---|---|
+| AC-29 | `saves the page of a tab pinned while loading when it completes` | `tests/modules/pinned/PinnedTabs.test.ts` |
+| AC-30 | `keeps the pinned page of a tab that loads another page` | `tests/modules/pinned/PinnedTabs.test.ts` |
+| AC-31 | `saves no pinned page for a tab that is not pinned` | `tests/modules/pinned/PinnedTabs.test.ts` |
+| AC-32 | `saves the first web page of a pinned tab that started on a vivaldi page` | `tests/modules/pinned/PinnedTabs.test.ts` |
+| AC-33 | `manual` | checklist of T18 |
+
+What each test asserts:
+
+- AC-29: a tab with no URL yet is pinned (no `update` call, no `pinnedUrl`); then `complete` on
+  `https://mail.example/inbox` leaves `{ vivarcdi: { pinnedUrl: 'https://mail.example/inbox' } }` and the
+  other keys of its `vivExtData`.
+- AC-30: a pinned tab with page A completes on B: no `update` call, the data is unchanged. In the same
+  test, a stale `complete` event whose tab shows no own page, while the stored tab has one, writes
+  nothing (the fresh read).
+- AC-31: an unpinned tab completes on an `http` page: no `update` call. A stale event that says
+  `pinned: true` for a stored unpinned tab writes nothing.
+- AC-32: a tab pinned on `vivaldi://newtab` at start has no page; `complete` on `vivaldi://newtab` saves
+  nothing; an intermediate `url` change to `https://short.example/x` saves nothing; `complete` on
+  `https://final.example/home` saves that address.
+
+### Texts and logs
+
+None new. A failed write is logged by the existing `Could not update the own page of tab <id>`
+(`error`, `pinned-tabs`).
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| Two events for one tab overwrite the page | The guard in `save` runs on the fresh read, queued per tab by `TabDataWriter` |
+| Another window's watcher writes the tab | `#follow` returns for another window, and the writer skips a tab of another window |
+| A tab linked to a Favorite is written again | It has `pinnedUrl` (087), so `needsAddress` and the guard both refuse |
+| A page that never completes saves nothing | Decided in Q-8: the page is saved at `complete` |
+| A tab that navigates fast completes on a later page than the first one | `complete` is the rule of Q-8; the first `complete` after pinning wins |
+| Vivaldi drops VivArcDi's key on pin (`PinDroppingTabs`) | The fresh read sees no page and the complete branch saves it; covered by the existing repair path and the guard |
