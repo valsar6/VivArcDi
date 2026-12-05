@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: see [Amendment](#amendment-of-2026-11-29) and [commands](#amendment-commands) |
+| Amendment Q-13 | Design **waiting for approval** (the requirements are approved, 2026-12-05): see [Amendment Q-13](#amendment-q-13-the-shortcut-in-web-pages) |
 
 ## Approach
 
@@ -557,3 +558,212 @@ purpose.
   until Tore answers, T20 and T20b keep the classes. *Open (Tore).*
 
 *Answer (Tore, 2026-11-29):* attributes, `data-vivarcdi-*`. T21 replaces the classes of T20 and writes the new rules on attributes.
+
+## Amendment Q-13: the shortcut in web pages
+
+Status: **waiting for approval**. Covers FR-23 to FR-26, AC-40 to AC-46 and the sentence on the
+scenarios of AC-1 and AC-9 ([spec](spec.md#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus)).
+
+### Approach
+
+Today `SettingsPage.start` attaches only a `WindowKeys` to the document of `window.html`
+(`SettingsPage.ts:36-37`), and a web page in a webview keeps its keys. The fix follows
+`ArchiveKeys`: a page script, `src/page/settings-keys.ts`, is kept in the tab pages by
+`PageScriptInjector` and forwards the shortcut with the token of the window. The interface path stays
+as it is.
+
+```text
+focus in the interface: window.html keydown ── WindowKeys ───────────────┐
+focus in a web page:    settings-keys.js ── runtime message or console ──┴▶ SettingsKeys ──▶ SettingsOpener.open
+```
+
+`scripts/build.mjs` needs no change: `PageScriptBuilder` bundles every `src/page/*.ts`, so the file
+becomes `dist/page/settings-keys.js` with the global `VivArcDiSettingsKeys`. No new selector: the
+injector uses `webviewContainer` and `tabWebview` of the catalog. No new option, style or stored
+value. The module stays `privateWindows = 'allowed'`: the script and the token live in memory only,
+and each window forwards to itself.
+
+### Shared pieces
+
+`ArchiveKeys` holds the wiring that the settings shortcut needs (load the bundle, build the
+injector, listen to runtime messages and console lines, remove all on stop; `ArchiveKeys.ts:46-82`),
+and `archive-keys.ts` holds the matching page side. Both move to `core/` and `page/lib/` and gain a
+second user; modules still do not import each other.
+
+```ts
+// src/core/browser/ForwardedKeys.ts
+export type ForwardedKeysContext = Pick<ModuleContext, 'document' | 'selectors' | 'runtime' | 'payload' | 'logger'>;
+
+export interface ForwardedKeysScript {
+  readonly path: string;          // 'page/settings-keys.js'
+  readonly globalName: string;    // 'VivArcDiSettingsKeys'
+  readonly argument: unknown;     // passed to install() as JSON
+  readonly purpose: string;       // for the logs of ScriptRunner
+  readonly onMessage: (value: unknown) => void;
+}
+
+export class ForwardedKeys {
+  constructor(context: ForwardedKeysContext, script: ForwardedKeysScript);
+  start(): Promise<void>;         // rejects when the script cannot be set up
+  stop(): void;                   // unsubscribes and detaches; the injector uninstalls
+}
+```
+
+```ts
+// src/page/lib/ForwardKeys.ts
+export function forwardKeys(messageFor: (event: KeyboardEvent) => InterfaceMessage | null, consolePrefix: string): PageHook;
+```
+
+- `ForwardedKeys.start` injects `` `${bundle}\n${globalName}.install(${JSON.stringify(argument)});` `` and
+  uninstalls with `` `globalThis.${globalName}?.uninstall();` ``, as `ArchiveKeys` does today.
+- If `stop` runs while the bundle is still loading, `start` attaches nothing. `ArchiveKeys` lacks
+  this check today (`ArchiveKeys.ts:64-82`), the late install of 038 F-2 one level up; moving it
+  closes the gap there too.
+- `forwardKeys` returns the capture `PageListener` for `keydown`: when `defaultPrevented` is false
+  and `messageFor` gives a message, it calls `preventDefault`, `stopImmediatePropagation` and
+  `sendToInterface(message, consolePrefix)`. Every other key is left alone.
+- `InterfaceMessage` in `PageChannel.ts` is exported and gains `SettingsKeyMessage`.
+- `ArchiveKeys` and `archive-keys.ts` use both pieces, with no change of their texts or messages.
+  `copy-url`, `pinned-tabs` and `peek` are not moved here (their scripts depend on the tab).
+
+### Message and page script
+
+```ts
+// src/modules/settingspage/SettingsKeyMessage.ts
+export const SETTINGS_KEY_MESSAGE_TYPE = 'vivarcdi-settings-key';
+export const SETTINGS_KEY_CONSOLE_PREFIX = 'vivarcdi-settings-key:';
+
+export interface SettingsKeyMessage extends Record<string, unknown> {
+  type: typeof SETTINGS_KEY_MESSAGE_TYPE;
+  token: string;
+}
+
+export function parseSettingsKeyMessage(value: unknown): SettingsKeyMessage | null; // parsePageMessage + hasEnvelope
+```
+
+```ts
+// src/page/settings-keys.ts
+export function install({ token, shortcut }: { token: string; shortcut: string }): void;
+export function uninstall(): void;
+```
+
+- The script gets the configured text and parses it with the module's `ShortcutPattern`, bundled by
+  esbuild as `ShortcutKeys` is in the other scripts. Interface and page therefore share one rule.
+- `ShortcutPattern.matches` compares the physical `code` and the exact modifiers
+  (`ShortcutPattern.ts:61-66`). This is what macOS needs: Option changes `event.key`, never
+  `event.code`.
+- A text that does not parse installs nothing and removes an earlier install. The module only passes
+  a text that parses.
+- An event with `isTrusted === false` is ignored, so a page cannot open the settings with a key
+  event it makes itself: FR-23 speaks of the user's press.
+- The kept install is `new PageInstall('vivarcdi.settings.keys')`; a second install replaces it.
+
+The bridge listener ignores this message: it has no `vivarcdi` field (`BridgeListener.ts`,
+`asBridgeRequest`).
+
+### The window side
+
+```ts
+// src/modules/settingspage/SettingsKeys.ts
+export const DUPLICATE_MS = 500;
+export const SCRIPT_MISSING_WARNING = 'the settings page shortcut works only while the interface has the focus';
+
+export interface SettingsKeysSetup {
+  readonly pattern: ShortcutPattern;
+  readonly shortcut: string;            // the text of the same pattern, for the page
+  readonly open: () => void;
+  readonly now?: () => number;          // Date.now
+}
+
+export class SettingsKeys {
+  constructor(context: ForwardedKeysContext, setup: SettingsKeysSetup);
+  start(): Promise<void>;               // never rejects
+  stop(): void;
+}
+```
+
+- `start` attaches the `WindowKeys` first and without waiting, then a `ForwardedKeys` with
+  `path: 'page/settings-keys.js'`, `argument: { token, shortcut }` and
+  `purpose: 'settings page shortcut'`. The token is `crypto.randomUUID()`, one per instance.
+- A received value opens the page only when `parseSettingsKeyMessage(value)?.token` equals the token.
+- **Once.** Page and interface do not normally see the same press, and the script sends through the
+  runtime or the console, never both (`PageChannel.ts`). As a guard, a request from one source
+  (`interface` or `page`) that follows an opening asked by the **other** source within
+  `DUPLICATE_MS` is dropped. Two presses from the same source behave as today.
+- If `ForwardedKeys.start` rejects, one `warn` with `SCRIPT_MISSING_WARNING` and the error; the
+  `WindowKeys` stays (FR-25). A refused `executeScript` is already warned once by `ScriptRunner`.
+- `SettingsPage` replaces its `#keys: WindowKeys` with a `SettingsKeys`, built in `start` and stopped
+  in `stop`. `start` stays synchronous (`void keys.start()`), so button and bridge do not wait.
+- The fallback of an invalid option stays one warning, and gives both `pattern` and `shortcut` the
+  default `DEFAULT_SHORTCUT`.
+
+The existing tests of `SettingsPage.test.ts` keep their names. Their fake context gains a `payload`
+loader and the two webview selectors, so that they still see the warnings they assert.
+
+### Scenarios and harness
+
+- `pressSettingsShortcut` (`tests/live/scenarios/settingsPage.ts:63-67`) blurs the address field
+  today, which leaves the focus where it was. It focuses the address field instead, so the press
+  reaches the interface. This covers the scenarios of AC-1 and AC-9, and the others that use the
+  helper (the website appearance ones of 089).
+- `Driver.pressInTab(urlSuffix, key, modifiers)` sends the key to the debugging target of a tab, with
+  the same key definitions as `press` (`scripts/live/Driver.ts`). `press` sends to `window.html`
+  only.
+- The scenario of AC-45 serves one page from `127.0.0.1` (as the 058 pinned group scenario does),
+  opens it active, focuses its webview, checks that `document.activeElement` in `window.html` is that
+  webview (else it fails with a clear message), presses the shortcut in the tab and waits with
+  `waitForSettingsTab`. It asserts exactly one settings tab, then closes both tabs and the server.
+
+### Limits and risks
+
+- Pages that refuse page scripts, the Start Page among them, keep today's behavior (spec, Limits).
+- `executeScript` reaches the top frame only: with the focus inside an embedded frame the shortcut is
+  not forwarded. Web panels and other webviews outside `tabWebview` are not reached either. Same
+  reach as the other page shortcuts.
+- The script runs from `loadcommit`: a capture listener that the page put on `window` earlier still
+  sees the key.
+- A `shortcut` without modifiers (accepted by `ShortcutPattern.parse`) would now be taken from every
+  web page too.
+- Not proven until the lab run: that focusing the address field does not leave the edit popup of 082
+  in the way of the press, and that a key sent to the tab target reaches the injected script.
+
+### Version
+
+A defect fix: branch `fix/settings-shortcut-in-pages`, **patch** bump over the version on `main`
+(`0.81.2` at the base of this design, so `0.81.3`).
+
+### Tests
+
+| Requirement | AC |
+|---|---|
+| FR-23 | AC-40, AC-42, AC-45, AC-46 |
+| FR-24 | AC-41 |
+| FR-25 | AC-43 |
+| FR-26 | AC-44 |
+
+| AC | Check | File |
+|---|---|---|
+| AC-40 | auto: `opens the settings page on a shortcut forwarded by a page` | `tests/modules/settingspage/SettingsKeys.test.ts` |
+| AC-41 | auto: `ignores a settings shortcut with a foreign token` | `tests/modules/settingspage/SettingsKeys.test.ts` |
+| AC-42 | auto: `forwards only the configured settings shortcut` | `tests/page/PageScripts.test.ts` |
+| AC-43 | auto: `keeps the settings shortcut when page scripts are missing` | `tests/modules/settingspage/SettingsKeys.test.ts` |
+| AC-44 | auto: `removes the settings page script on stop` | `tests/modules/settingspage/SettingsKeys.test.ts` |
+| AC-45 | live: `opens the settings page from a focused web page` | `tests/live/scenarios/opens-the-settings-page-from-a-focused-web-page.live.ts` |
+| AC-46 | manual | checklist T29 |
+
+Tests with no criterion, named after the behavior:
+
+| Test name | File |
+|---|---|
+| `presses the settings shortcut with the focus on the interface` | `tests/live/SettingsShortcut.test.ts` |
+| `pressInTab sends the key to the tab and not to the window` | `tests/live/Driver.test.ts` |
+| `forwarded keys inject nothing after stop` | `tests/core/browser/ForwardedKeys.test.ts` |
+| `opens once when the interface and a page report the same press` | `tests/modules/settingspage/SettingsKeys.test.ts` |
+
+- AC-42 uses the default and a second combination, presses with the `key` macOS gives under Option
+  (`code: 'Comma'`), and checks that a wrong modifier, another code, a handled event and an untrusted
+  one are neither cancelled nor sent.
+- `PageScripts.test.ts` lists every file of `src/page/`: `settings-keys` joins `CASES` and
+  `vivarcdi.settings.keys` joins `KEYS`.
+- The sentence on AC-1 and AC-9 is covered by `presses the settings shortcut with the focus on the
+  interface` and by the two scenarios themselves, whose names do not change.
