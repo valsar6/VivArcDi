@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-18; amendment (fixture extension, FR-8 and AC-12) approved by Tore, 2026-12-05 |
 | Amendment | Q-5 (pin the loaded extensions), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-5](#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). |
-| Amendment | Q-6 (a run that does not finish is reported), 2026-12-05: **Draft, not approved**. See [Amendment Q-6](#amendment-q-6-a-run-that-does-not-finish-is-reported). |
+| Amendment | Q-6 (a run that does not finish is reported), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-6](#amendment-q-6-a-run-that-does-not-finish-is-reported). |
 | Implemented | 2026-11-18 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -148,7 +148,7 @@ and still fail on snapshot 8.4.4250.3
 
 ## Amendment Q-6: a run that does not finish is reported
 
-Amendment of 2026-12-05, **Draft, not approved**.
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**.
 
 ### The problem
 
@@ -187,15 +187,18 @@ NFR-2, NFR-3 and NFR-4 still hold.
 
 ### Open questions of this amendment
 
-- [ ] **Q-6.** Approve the amendment? Recommendation: yes. It does not fix the hang, whose cause is
+- [x] **Q-6.** Approve the amendment? Recommendation: yes. It does not fix the hang, whose cause is
   not known; it makes the next one visible.
-- [ ] **Q-7.** Which time limit? Recommendation: 13 minutes from the start of `watch run`. In the
+  **Answered (Tore, 2026-12-05):** yes.
+- [x] **Q-7.** Which time limit? Recommendation: 13 minutes from the start of `watch run`. In the
   runs measured, the steps before it took under a minute and a finished check about 8 minutes, so 13
   stays within NFR-2 and leaves time to report and upload before the 20 minute job timeout. A hang
   in the steps before the check stays unreported.
-- [ ] **Q-8.** Should the harness also write its report after each check, so the issue says where a
+  **Answered (Tore, 2026-12-05):** 13 minutes.
+- [x] **Q-8.** Should the harness also write its report after each check, so the issue says where a
   run stopped? Recommendation: not in this amendment. The artifact keeps the screenshots and
   `vivaldi.log`; if a timeout is reported and they do not explain it, amend again.
+  **Answered (Tore, 2026-12-05):** not in this amendment.
 
 ## Out of scope
 
