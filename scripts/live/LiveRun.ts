@@ -38,6 +38,7 @@ export interface LiveRunParts {
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
   catalog(vivaldiVersion: string): Promise<CatalogFile>;
+  pinExtensions(driver: Driver): Promise<void>;
   checks(catalog: CatalogFile): Check[];
   report: Report;
   payloadVersion: string;
@@ -157,7 +158,9 @@ export class LiveRun {
     await new PayloadInjector(cdp).inject(payload.url);
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;
-    return { session: { driver: new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint)), console }, catalog };
+    const driver = new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint));
+    await parts.pinExtensions(driver);
+    return { session: { driver, console }, catalog };
   }
 
   #collectCrashReports(executable: string, profileDir: string, windowStart: number): void {
