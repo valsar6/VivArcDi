@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-11-23 |
 | Implemented | 2026-11-23, after Tore's checks (T14); follow-ups #263 (Little Arc placement) and #264 (pinned minus UI) |
+| Amendment | 2026-12-05 (FR-1, FR-21, AC-29 to AC-33, issue #414): approved by Tore, 2026-12-05 |
 | Amended | 2026-11-23: the 8.3 probe found no close button on a pinned row, so the minus is a VivArcDi control; the pinned-row menu is a VivArcDi custom menu (Tore's decision). |
 | Supersedes | [003](../003-pinned-tabs-and-folders/spec.md) FR-5, AC-9, AC-10 and AC-16 (fully; they cover Favorites and pinned tabs); the away-arrow parts of [058](../058-pinned-tabs-83/spec.md) AC-1 and AC-4 to AC-6, whose pinned-group layout and separator stay |
 
@@ -146,7 +147,7 @@ in the `span.pinned-group` layout that 058 reads on 8.3.
 |---|---|---|
 | A pinned tab shows another address | Its slot gets `data-vivarcdi-away`, the stylesheet hides the favicon and draws a back arrow, and a click on the favicon navigates back | `AwayTabs.ts`, `TabBarMarker.ts` (`AWAY_ATTRIBUTE`, line 6), `ResetClick.ts`, `styles/pinned.scss` lines 3-18, `PinnedTabs.ts` (`resetButton`) |
 | A Favorite's tab shows another address | Its state is `away` and its tile gets `data-vivarcdi-away`; a click on the active tile navigates back to the bookmark's address | `FavoriteStates.ts` line 32, `FavoritesView.ts` line 111 (`AWAY_ATTRIBUTE`), `FavoriteOpener.ts` lines 46 and 78-83 |
-| Pinned page stored | Saved on pin or first sight into `vivExtData.pinnedUrl`; forgotten on unpin | `PinWatcher.ts`, `SavedAddresses.ts` lines 40-67, `OwnPage.ts` |
+| Pinned page stored | Saved on pin or first sight into `vivExtData.pinnedUrl`; forgotten on unpin. A tab pinned before its page loads is saved at no later moment (issue #414, 6 of 6 in the lab) | `PinWatcher.ts` lines 33-35 and 46-59, `SavedAddresses.ts` lines 40-67, `OwnPage.ts` |
 | Favorite page stored | The bookmark's address, also copied into `vivExtData.pinnedUrl` when the tab is linked | `LinkedTabs.ts` `link` and `sync` |
 | Unload of a pinned tab | Cmd/Ctrl+W and Vivaldi's close button discard the tab; reopening loads the URL the tab last showed | `PinnedClosing.ts`, `CloseShortcut.ts`, `TabUnloader.ts` |
 | Unload of a Favorite | Middle click, Cmd/Ctrl+W and the close affordance discard the tab; reopening reloads the URL the tab last showed, not necessarily the bookmark | `FavoriteOpener.ts` `unload` and `#activate` lines 85-90, `MiddleClickUnload.ts`, `PinnedClosing.ts`, `TabUnloader.ts` |
@@ -165,7 +166,7 @@ in the `span.pinned-group` layout that 058 reads on 8.3.
 | A pinned tab shows another address | No away mark, no arrow; the favicon stays; the pinned page is unchanged | Remove `AwayTabs.ts`, `ResetClick.ts` and the arrow from `styles/pinned.scss`; keep `TabBarMarker.ts` for the separator |
 | A Favorite's tab shows another address | No away mark, no back arrow; the favicon stays; the bookmark and the Favorite's page are unchanged | Drop `away` from `FavoriteStates.ts` line 32 and `AWAY_ATTRIBUTE` from `FavoritesView.ts` line 111; remove `#reset` from `FavoriteOpener.ts`; keep the grid, the tile and its menu |
 | Click on a Favorite tile | Activates its tab and never resets the page it shows, also when the tab shows another address | `FavoriteOpener.ts` `open`: no `#reset` branch |
-| Pinned page stored | Unchanged: saved on pin or first sight, forgotten on unpin | `PinWatcher.ts`, `SavedAddresses.ts` (kept) |
+| Pinned page stored | Saved on pin or first sight; a pinned tab still without one is saved when its load completes on a web page; forgotten on unpin | `PinWatcher.ts` `#follow` reacts to `change.status === 'complete'` with `SavedAddresses.needsAddress`; `SavedAddresses.ts` (kept) |
 | Favorite page stored | Unchanged: the bookmark's address, and its copy in the linked tab | `LinkedTabs.ts` (kept) |
 | Unload of a pinned tab | The minus, Cmd/Ctrl+W and the close affordance unload; reopening loads the pinned page | `CloseShortcut.ts`, `PinnedClosing.ts`, `SavedAddresses.ts` |
 | Unload of a Favorite | Middle click, Cmd/Ctrl+W and the close affordance unload; the tile stays dimmed; opening loads the bookmark's address | `FavoriteOpener.ts` `#activate` loads the Favorite's page, `MiddleClickUnload.ts` (kept) |
@@ -182,7 +183,15 @@ in the `span.pinned-group` layout that 058 reads on 8.3.
 ### Functional
 
 - **FR-1.** Each pinned tab SHALL keep a pinned page: the address it had when pinned, or the one it
-  showed when VivArcDi first saw it pinned without one. Unpinning SHALL forget it.
+  showed when VivArcDi first saw it pinned without one, or, FR-21 says, the first web page it showed
+  after that. Unpinning SHALL forget it.
+- **FR-21.** WHEN a pinned tab that has no pinned page completes a load whose address is an `http` or
+  `https` page, THE module SHALL save that address as its pinned page. It SHALL NOT overwrite an
+  existing pinned page, so a tab that browses away keeps its first page; it SHALL save only web pages,
+  so a tab on a `vivaldi://` page or `about:blank` waits for its first web page; it SHALL leave private
+  windows as today; and unpinning SHALL still forget the page. "First shows" is the address the tab
+  reports when its status becomes `complete`, not each URL change, so a redirect chain saves the page
+  it ends on and not an intermediate address.
 - **FR-2.** WHEN a pinned tab navigates to another address, THE pinned page SHALL stay unchanged.
 - **FR-3.** WHEN an unloaded pinned tab is opened, THE tab SHALL load its pinned page.
 - **FR-4.** THE tab bar SHALL NOT mark a pinned tab as away and a pinned row SHALL show no reset arrow
@@ -276,6 +285,11 @@ it adds no live scenario, so it names none.
 | AC-26 | WHEN `Replace Pinned URL with Current` is chosen on a Favorite tile, THE bookmark's address SHALL become the address its open tab shows. | auto: `replaces the pinned url of a tile with the current one` |
 | AC-27 | WHEN Clear is clicked, THE Favorite tabs SHALL stay open. | auto: `the tab of a Favorite is not archivable` |
 | AC-28 | WHEN Tore compares a Favorite tile with Arc, THE tile SHALL show no away mark and no back arrow, SHALL keep its favicon and stay in the grid when its tab is unloaded, a click SHALL activate the tab and SHALL NOT reset it, and middle click and Cmd/Ctrl+W SHALL unload the tab, after which a click SHALL load the bookmark's address again. | manual |
+| AC-29 | WHEN a tab is pinned while it still loads and its load then completes on an `http` page, THE module SHALL save that address as its pinned page. | auto: `saves the page of a tab pinned while loading when it completes` |
+| AC-30 | WHEN a pinned tab that has a pinned page completes a load on another address, THE module SHALL keep its pinned page. | auto: `keeps the pinned page of a tab that loads another page` |
+| AC-31 | WHEN a tab that is not pinned completes a load on an `http` page, THE module SHALL save no pinned page. | auto: `saves no pinned page for a tab that is not pinned` |
+| AC-32 | WHEN a pinned tab on a `vivaldi://` page completes a load on a web page, THE module SHALL save that page, and WHEN its first load ends on a redirect, THE module SHALL save the address the load ended on. | auto: `saves the first web page of a pinned tab that started on a vivaldi page` |
+| AC-33 | WHEN Tore pins a new tab, types an address, unloads the tab with its minus and opens it again, THE tab SHALL load that address. | manual |
 
 ## Out of scope
 
@@ -340,12 +354,39 @@ it adds no live scenario, so it names none.
   Peek trigger applies only where Little Arc cannot open; 015 then gets an amendment. Answered (Tore,
   2026-11-23): Little Arc wins; 015 gets an amendment, and its Peek trigger applies only where Little
   Arc cannot open.
+- [x] **Q-8. Redirects and a slow page.** Decided by Tore, 2026-12-05: save at `complete`. "First shows" is the address at `status === 'complete'`, so
+  a redirect saves where it ended; a page that never completes saves nothing until it does.
+  Recommendation: keep it. Alternative: save on the first `http` URL change, which also saves an
+  intermediate redirect address; rejected.
+- [x] **Q-9. Start page then typed address.** Decided by Tore, 2026-12-05: yes. A pinned tab on `vivaldi://newtab` that the user types an
+  address into gets that address on completion (AC-32). Recommendation: yes, it is the case to cover;
+  no separate setting.
 - [x] **Q-7. A same-window cross-site link in a pinned or Favorite page.** In a pinned or Favorite
   page, does a link to another site that opens in the same window navigate that tab or open a new tab
   or Little Arc? Tore did not test it. Recommendation: probe it in Arc before the design and write
   the answer here; do not guess. Answered (Tore, 2026-11-23): deferred to a probe in Arc made by
   Tore, with the exact question and steps in the design. If the behavior is not measured before the
   implementation, it stays out of the first implementation and is recorded as a follow-up.
+
+## Amendment of 2026-12-05 (issue #414): the pinned page after the load
+
+Approved by Tore on 2026-12-05. 059 owns the pinned page (FR-1, AC-1, AC-2); `PinWatcher` saved it only
+on the pin change or at start, and only for an `http(s)` address (`SavedAddresses.needsAddress`). A tab
+pinned before its page loaded had none, and the minus then left nothing to reload (6 of 6 in the lab,
+Vivaldi 8.3.4191.52; pinned after load: saved 6 of 6). FR-21 closes the gap; the saved page is still the
+first web page, never overwritten.
+
+Risks:
+
+- [042](../042-vivextdata-owner/spec.md): every window's `PinWatcher` follows only its own window
+  (FR-5) and `needsAddress` reads the event's tab, which may be stale. The design SHALL check for an
+  existing own page again on a fresh read inside `TabDataWriter.write`, so two events never overwrite a
+  page and the other `vivExtData` keys stay.
+- [030](../030-workspace-sync/spec.md) and [087](../087-favorite-pin-link/spec.md): a tab linked to a
+  Favorite already carries `pinnedUrl`, so FR-21 does not touch it. The write adds one `vivExtData`
+  write per pinned tab, once.
+- [058](../058-pinned-tabs-83/spec.md): its live scenario waits for `complete` before pinning to avoid this
+  gap; it may keep doing so, and a later change may pin at once (not part of this amendment).
 
 ## References
 
