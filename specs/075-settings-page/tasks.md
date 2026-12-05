@@ -205,7 +205,7 @@ Until T24 lands, `every live check has a scenario` (`tests/live/LiveChecks.test.
 spec names the scenario of AC-45 and no file provides it. Each task ends with its own tests, lint and
 typecheck green; `make check` is green from the merge of T24.
 
-- [ ] **T24. Scenarios and harness first (AC-45; AC-1, AC-9).** Red first:
+- [x] **T24. Scenarios and harness first (AC-45; AC-1, AC-9).** Red first:
   `pressInTab sends the key to the tab and not to the window` in `tests/live/Driver.test.ts`, and
   `presses the settings shortcut with the focus on the interface` in
   `tests/live/SettingsShortcut.test.ts` (fake driver: the address field gets the focus before the

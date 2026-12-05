@@ -709,7 +709,8 @@ loader and the two webview selectors, so that they still see the warnings they a
   reaches the interface. This covers the scenarios of AC-1 and AC-9, and the others that use the
   helper (the website appearance ones of 089).
 - `Driver.pressInTab(urlSuffix, key, modifiers)` sends the key to the debugging target of a tab, with
-  the same key definitions as `press` (`scripts/live/Driver.ts`). `press` sends to `window.html`
+  the same key definitions as `press`; both live in `scripts/live/KeyPress.ts`, which keeps `Driver.ts`
+  within its line limit. `press` sends to `window.html`
   only.
 - The scenario of AC-45 serves one page from `127.0.0.1` (as the 058 pinned group scenario does),
   opens it active, focuses its webview, checks that `document.activeElement` in `window.html` is that
