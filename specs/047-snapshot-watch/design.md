@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design approved by Tore, 2026-12-05 |
+| Status | Approved, Tore, 2026-11-18; fixture extension amendment approved by Tore, 2026-12-05; amendment Q-5 design approved by Tore, 2026-12-05; amendment Q-6 design NOT approved |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -216,3 +216,160 @@ a fake `vivaldi` without `setOnToolbar`, and expects the checks to run after the
 | Risk | Mitigation |
 |---|---|
 | 8.4 differs from the static reading (signature, or unpinned extensions not listed) | The log line says what happened; AC-15 shows it; the run is never aborted |
+
+## Amendment Q-6: a run that does not finish
+
+Spec: [Amendment Q-6](spec.md#amendment-q-6-a-run-that-does-not-finish-is-reported). The
+requirements are approved; this design is not.
+
+The watch gets one time limit for the apt index, the download and the live checks, and runs the
+harness in its own process group, so that it can stop all of it. The harness, the workflow and the
+issue rules do not change.
+
+### The time limit (`scripts/watch/WatchRun.ts`)
+
+```ts
+export const TIME_LIMIT_MINUTES = 13;
+
+export interface WatchParts {
+  index(signal: AbortSignal): Promise<AptIndex>;
+  fetchPackage(entry: PackageEntry, folder: string, signal: AbortSignal): Promise<string>;
+  runLive(args: string[], signal: AbortSignal): Promise<void>;
+}
+```
+
+The other members of `WatchParts` do not change. `#check` creates an `AbortController`, aborts it
+with a `setTimeout` of `TIME_LIMIT_MINUTES`, and clears the timer when the check ends, so the watch
+process can exit. It does not use `AbortSignal.timeout`, whose timer does not keep Node running.
+It calls `signal.throwIfAborted()` before `runLive`, and tracks the current stage: `apt index`,
+`download` or `live checks`.
+
+If the signal is aborted when the check ends, by an error or not, the result is `infrastructure`
+with this single failure, and `report.json` is ignored. The version is the one already read, or
+`unknown`.
+
+| Failure | Text |
+|---|---|
+| name | `time limit` |
+| detail | `stopped at the time limit of 13 min, during <stage>` |
+
+`13` is `TIME_LIMIT_MINUTES`. `IssueText` and `IssueTracker` take this result as any other
+infrastructure failure (FR-5, FR-6, FR-7), and `$GITHUB_OUTPUT` still gets `version`, which names
+the artifact.
+
+### Stopping the download
+
+A pending `fetch` or child would keep the watch process alive after its report, up to the job
+timeout. So `parts()` in `scripts/watch/cli.ts` hands the signal to each of them:
+
+- `AptIndex.download` and `PackageFetcher` get `(url) => fetch(url, { signal })`, which also aborts
+  the reading of the body.
+- `PackageFetcher.ts` replaces `unpackWithDpkg` with an exported
+  `dpkgUnpacker(signal?: AbortSignal): Unpacker`, which passes the signal to `execFile`. It stays
+  the default of the constructor.
+
+### `scripts/watch/LiveHarness.ts` (new)
+
+```ts
+export interface HarnessCommand {
+  command: string;
+  args: string[];
+  cwd: string;
+  reportDir: string;
+  graceMs?: number;
+}
+
+export class LiveHarness {
+  constructor(command: HarnessCommand);
+  public run(args: string[], signal: AbortSignal): Promise<void>;
+}
+```
+
+`cli.ts` builds it with `npm`, `['run', '-s', 'live', '--']`, the repository root and
+`build/live`; it replaces the functions `runLive` and the `rm` in `parts()`. `graceMs` defaults to
+10 000.
+
+`run` deletes `reportDir`, as today before the start and never after, then spawns the command with
+`stdio: 'inherit'` and `detached: true`, which makes it the leader of a new process group. npm,
+`tsx`, the build, `lab.py`, Vivaldi and its children inherit the group. It resolves when the
+command exits.
+
+When the signal aborts:
+
+1. `process.kill(-pid, 'SIGTERM')` to the group. The harness then runs its own cleanup
+   (`Cleanup.onSignals`), which can add crash reports to `build/live/crashes/`.
+2. Every 100 ms `process.kill(-pid, 0)`, until it throws (the group is empty) or `graceMs` passed.
+   The exit of npm alone is not enough: the others may outlive it.
+3. If the group is not empty, `process.kill(-pid, 'SIGKILL')`.
+4. `run` resolves after the group is empty or killed, and after npm exited.
+
+A detached group does not get the Ctrl-C of the terminal. So while `run` waits, a `SIGINT` or
+`SIGTERM` of the watch stops the group the same way, and the watch then sends itself that signal.
+
+### Files in `build/live/` (FR-12)
+
+| File | Written | At the limit |
+|---|---|---|
+| `vivaldi.log` | from the start of Vivaldi | kept |
+| `screenshots/` | after each failed check | kept |
+| `crashes/` | during the cleanup of the harness | kept if written |
+| `report.json`, `report.md`, `window.html` | at the end of a run | may be missing; kept, and ignored by the watch |
+
+Nothing deletes `build/live/` after the harness starts. The harness removes only its temporary
+profile, outside that folder. The upload step has `if: always()` and runs because the check step
+now ends by itself. If the limit comes before Vivaldi starts, the folder does not exist and the
+upload only warns.
+
+### The one minute limit of AC-19
+
+A throwaway branch changes `TIME_LIMIT_MINUTES` to `1` and the watch is dispatched with
+`--ref <branch>`, as AC-10 does with a renamed selector (D-1). Nothing configurable is added. The
+tests use the constant, not the number 13.
+
+### Tests
+
+| AC | Test | File |
+|---|---|---|
+| AC-16 | `a check past the time limit is reported as infrastructure` | `tests/watch/WatchRun.test.ts` |
+| AC-17 | `stops the harness and its processes at the time limit` | `tests/watch/LiveHarness.test.ts` (new) |
+| AC-18 | `keeps the saved files at the time limit` | `tests/watch/LiveHarness.test.ts` |
+| AC-19 | manual: dispatch of the watch with a one minute limit | |
+
+- AC-16 enables `mock.timers` for `setTimeout`, gives fake parts that settle only when the signal
+  aborts, and ticks `TIME_LIMIT_MINUTES`. It covers a hang in the apt index, in the download and in
+  the live checks, the last with a passing report already written: always `infrastructure`, with
+  the limit and the stage in the detail, and reported.
+- AC-17 runs `LiveHarness` on a `node` command that starts a grandchild ignoring `SIGTERM`, both
+  hanging, with a short `graceMs`; it aborts and expects both process ids gone.
+- AC-18 runs it on a command that writes a screenshot and `vivaldi.log` into `reportDir` and hangs;
+  it aborts and expects both files with their content.
+
+AC-17 and AC-18 start real processes, only `node`, offline (NFR-3). The wiring of the signal in
+`cli.ts` has no unit test; AC-19 covers the one of the harness.
+
+### Open questions of this design
+
+- [ ] **D-1.** How is the one minute limit of AC-19 set? Recommendation: edit the constant on a
+  throwaway branch. Alternative: an environment variable or a `workflow_dispatch` input, which can
+  be used from `main` but adds a setting only the test needs.
+- [ ] **D-2.** `SIGTERM` and then `SIGKILL`, or `SIGKILL` at once? Recommendation: `SIGTERM` with
+  10 s of grace, which lets the harness save crash reports of a hung run. `SIGKILL` at once is
+  shorter code and loses them.
+- [ ] **D-3.** A process that leaves the group is not stopped. Chromium's crash handler is expected
+  to do so (not verified) and to exit once Vivaldi is gone. Recommendation: stop the group only and
+  check the job log at AC-19, where the runner lists the orphan processes it ends. Alternative:
+  also search `/proc` for processes started from the lab folder and kill them; more code, Linux
+  only.
+
+### Rejected alternatives
+
+- `timeout 13m` around the step in the workflow: it would stop the watch too, before it reports.
+- A limit inside the harness: a hung harness is what must be stopped, and the download is outside it.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| The cleanup of a hung harness hangs too | `SIGKILL` after the grace. `VivaldiProcess.stop` can wait forever when Vivaldi already died from a signal (read from the code, not run in the harness) |
+| One minute passes before `build/live/` exists, so AC-19 has no artifact | The detail names the stage; the checklist expects `live checks` |
+| The hang is before `watch run`, or in the GitHub calls after it | Not covered, as Q-7 accepts for the steps before |
