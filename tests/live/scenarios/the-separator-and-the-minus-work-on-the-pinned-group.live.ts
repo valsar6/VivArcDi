@@ -8,6 +8,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const LAST = '[data-vivarcdi-pinned-last]';
 const MINUS = '[data-vivarcdi-pinned-minus]';
 const AWAY = 'about:blank#058-away';
+const DISCARDED = 'chrome.tabs.query({ discarded: true }).then((all) => all.map((tab) => tab.id))';
 
 interface PayloadConfig {
   modules: { 'favorites-grid': { maxTiles: number } };
@@ -41,11 +42,24 @@ const scenario: Scenario = {
     const count = maxTiles() + 1;
     const rows = `${driver.selector('pinnedGroup')} ${driver.selector('pinnedTab')}`;
     const ids: number[] = [];
+    const page = JSON.stringify(`about:blank#058-${count - 1}`);
     try {
       await pinTabs(driver, count, ids);
       await driver.waitForElement(rows);
       const id = ids[count - 1] as number;
-      await driver.evaluate(`chrome.tabs.update(${id}, { url: ${JSON.stringify(AWAY)} })`);
+      await driver.evaluate(`chrome.tabs.update(${id}, { active: true })`);
+      await driver.evaluate(`(() => {
+        const field = document.querySelector(${JSON.stringify(driver.selector('addressField'))});
+        field.focus();
+        field.select();
+        document.execCommand('insertText', false, ${JSON.stringify(AWAY)});
+      })()`);
+      await driver.press('Enter');
+      try {
+        await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => (tab.url || tab.pendingUrl) !== ${page})`);
+      } catch {
+        throw new Error('the pinned tab never left its pinned page after the typed address');
+      }
       const lastMarked = `(() => {
         const all = [...document.querySelectorAll(${JSON.stringify(rows)})];
         return { rows: all.length, lastMarked: all.at(-1)?.closest(${JSON.stringify(LAST)}) != null };
@@ -56,13 +70,26 @@ const scenario: Scenario = {
         const seen = await driver.evaluate<Seen>(lastMarked);
         throw new Error(`the last of ${seen.rows} pinned rows has no separator mark`);
       }
+      const before = await driver.evaluate<number[]>(DISCARDED);
       await driver.click(`${driver.selector('pinnedGroup')} ${LAST} ${MINUS}`);
-      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.discarded)`);
-      await driver.evaluate(`chrome.tabs.update(${id}, { active: true })`);
-      const page = JSON.stringify(`about:blank#058-${count - 1}`);
-      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => (tab.url || tab.pendingUrl) === ${page})`);
+      const fresh = `${DISCARDED}.then((all) => all.filter((found) => !${JSON.stringify(before)}.includes(found)))`;
+      try {
+        await driver.waitFor(`${fresh}.then((all) => all.length > 0)`);
+      } catch {
+        throw new Error('no tab was unloaded after the minus click');
+      }
+      const unloaded = (await driver.evaluate<number[]>(fresh))[0] as number;
+      ids.push(unloaded);
+      await driver.evaluate(`chrome.tabs.update(${unloaded}, { active: true })`);
+      try {
+        await driver.waitFor(`chrome.tabs.get(${unloaded}).then((tab) => (tab.url || tab.pendingUrl) === ${page})`);
+      } catch {
+        throw new Error('the unloaded tab did not reload its pinned page');
+      }
     } finally {
-      await driver.evaluate(`chrome.tabs.remove(${JSON.stringify(ids)}).catch(() => undefined)`);
+      for (const id of ids) {
+        await driver.evaluate(`chrome.tabs.remove(${id}).catch(() => undefined)`);
+      }
     }
   },
 };
