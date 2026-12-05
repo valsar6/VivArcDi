@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-11-26 (PR #297) |
 | Implemented | 2026-11-26 |
-| Amendment | 2026-12-04 (FR-6, AC-8, scenario setup of AC-5, issue #339): approved by Tore, 2026-12-04 |
+| Amendment | 2026-12-05 (FR-6 rewritten, scenario setup of AC-5, issue #339): approved by Tore, 2026-12-05 |
 | Amended by | [059](../059-pinned-tabs-arc/spec.md) (2026-11-23): AC-1 and the away-arrow parts of AC-4 to AC-6 are superseded; the pinned-group layout and the separator stay. [060](../060-clear-bar-and-pinned-unload/spec.md) (2026-11-24): the pinned rows with the grid on are tiles up to `maxTiles`. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -64,12 +64,16 @@ pinned group of 8.3. The catalog in use on 8.3 keeps every name the 8.1 catalog 
 module loses a selector on the newer Vivaldi, and the [046](../046-live-verification/spec.md)
 selector check on 8.3 reports no failed selector.
 
-**Amendment of 2026-12-04 (scenario setup), approved by Tore on 2026-12-04.** The scenario of AC-5 crashed the lab
-Vivaldi in its first step (issue #339, measured 2026-12-04): `EXC_BREAKPOINT` on `CrBrowserMain`. Its
-setup created `maxTiles + 1` (13) tabs in quick succession with `chrome.tabs.create` and pinned each
-at once. The crash also happens with no VivArcDi payload (3 of 5 runs on 8.3.4191.52) and with it
-(19 of 19), so it is a Vivaldi defect and not a product defect; a report to Vivaldi is prepared
-separately. AC-5 and the product behavior do not change; only how the scenario sets up its tabs.
+**Amendment of 2026-12-05 (scenario setup), approved by Tore on 2026-12-05.** The scenario of AC-5 crashed the lab
+Vivaldi (issue #339): `EXC_BREAKPOINT` on `CrBrowserMain`. The amendment of 2026-12-04 blamed the rapid
+creation of `maxTiles + 1` tabs; that premise was wrong. Measured on 2026-12-05 on 8.3.4191.52, fresh
+profile, no VivArcDi code: Vivaldi crashes when a pinned `about:blank` tab whose row shows in the pinned
+group is navigated through `chrome.tabs.update` (1 tab 3/3, 2 tabs 3/3, 5 tabs 5/5, 12 tabs 5/5, 13 tabs
+17/17). Without the URL change, or before the pinned row renders, it never crashes; the creation rate does
+not matter. Typing the address in the address field and pressing Enter does not crash (0 of 11 runs), and
+the full scenario with that navigation had 0 crashes in 15 runs. It is a Vivaldi defect, not a product
+defect; a report to Vivaldi is prepared separately. AC-5 and the product behavior do not change; only how
+the scenario browses the tab away.
 
 ## Requirements
 
@@ -86,14 +90,16 @@ separately. AC-5 and the product behavior do not change; only how the scenario s
 - **FR-5.** Vivaldi 8.1 and 8.2 SHALL keep their current behavior; the change may add a selector or a
   catalog file, but SHALL NOT change how the strip of those versions is read.
 
-- **FR-6.** The live check of AC-5 SHALL set up its pinned tabs one at a time: it creates one tab,
-  waits until Vivaldi reports it, pins it, and waits until the tab is pinned and its pinned row
-  exists in the DOM before it creates the next. The whole setup SHALL finish within a bounded total
-  time and fail with a clear message when it does not. The scenario keeps its name and `spec: '058'`
-  and proves the same as before. It needs `maxTiles + 1` pinned tabs with the Favorites grid on,
-  because the first `maxTiles` become tiles ([060](../060-clear-bar-and-pinned-unload/spec.md)) and
-  only the last keeps a row in the pinned group; fewer tabs cannot prove AC-5 unless the scenario
-  turns the grid off, which this amendment does not ask for (Q-4).
+- **FR-6.** The live check of AC-5 SHALL browse the last pinned tab away the way a user does, by
+  typing an address in the address field and pressing Enter, never through `chrome.tabs.update`. It
+  SHALL wait until the tab reports a URL other than its pinned page before it clicks the minus. After
+  the minus it SHALL find the unloaded tab by its discarded state (or its position), not by its old id,
+  because Vivaldi gives the tab a new id when it unloads. Each wait SHALL be bounded and fail with a
+  clear message. The scenario keeps its name and `spec: '058'` and proves the same as before. It needs
+  `maxTiles + 1` pinned tabs with the Favorites grid on, because the first `maxTiles` become tiles
+  ([060](../060-clear-bar-and-pinned-unload/spec.md)) and only the last keeps a row in the pinned group;
+  fewer tabs cannot prove AC-5 unless the scenario turns the grid off, which this amendment does not ask
+  for (Q-4).
 
 ### Non-functional
 
@@ -141,15 +147,20 @@ All answered by Tore on 2026-11-26 (PR #297).
   the DOM and `chrome.tabs` on the lab Vivaldi 8.3; only the look stays manual (AC-6).
 - [x] **Q-3. Which Vivaldi build Tore still has.** Neither 8.1 nor 8.2. The 8.1 and 8.2 layout is
   covered by the automated tests (AC-7 and the existing strip tests) and the 8.3 layout by the lab.
-- [x] **Q-4. Fewer tabs in the scenario.** Decided by Tore, 2026-12-04: keep `maxTiles + 1` tabs, one at a time. Recommendation: keep `maxTiles + 1` tabs, one at a time:
-  it proves AC-5 on the real default configuration. Turning the grid off would need one row only but
-  changes what the scenario exercises.
+- [x] **Q-4. Fewer tabs in the scenario.** Decided by Tore, 2026-12-04, reasoned again 2026-12-05: keep
+  `maxTiles + 1` tabs. Fewer tabs do not avoid the crash (even one tab crashes through the tabs API), and
+  only the last row past `maxTiles` carries the separator, so the scenario needs that many tabs to prove
+  AC-5 on the real default configuration. Turning the grid off would need one row only but changes what
+  the scenario exercises.
 
 ## Risks
 
-- The old setup of the scenario crashed Vivaldi (issue #339). The slower, one-tab-at-a-time setup of
-  FR-6 is a workaround for a Vivaldi defect, not a product requirement; remove it if a Vivaldi build
-  fixes the crash.
+- FR-6 avoids a Vivaldi defect (issue #339): a pinned `about:blank` tab navigated through `chrome.tabs.update` crashes
+  Vivaldi 8.3.4191.52. It is not a product requirement; remove it once a Vivaldi build no longer crashes
+  on the tabs-API navigation.
+- The reopen check passed 4 of 5 runs in the lab; the failure is unexplained (the reopened tab still
+  showed `about:blank`). Waiting for the typed navigation to finish before the minus is the expected fix,
+  to confirm in the lab after implementation.
 
 ## References
 
