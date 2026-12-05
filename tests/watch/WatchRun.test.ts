@@ -42,13 +42,21 @@ test('checks the newest build of the channel with the live harness', async () =>
 
   const { result, action } = await run.run('snapshot');
 
-  assert.deepEqual(seen.live, [
-    ['--channel', 'snapshot', '--vivaldi', '/work/snapshot/root', '--vivaldi-version', '8.4.4226.10', '--no-sandbox'],
+  assert.deepEqual(seen.live[0]?.slice(0, 7), [
+    '--channel', 'snapshot', '--vivaldi', '/work/snapshot/root', '--vivaldi-version', '8.4.4226.10', '--no-sandbox',
   ]);
   assert.equal(result.outcome, 'pass');
   assert.equal(result.version, '8.4.4226.10');
   assert.equal(action, 'opened #1');
   assert.match(seen.summaries[0] ?? '', /Vivaldi snapshot 8\.4\.4226\.10 passes the live checks[\s\S]*Issues: opened #1/);
+});
+
+test('loads the fixture extension in the lab', async () => {
+  const { run, seen } = watch({});
+
+  await run.run('stable');
+
+  assert.deepEqual(seen.live[0]?.slice(-2), ['--extension', 'tests/live/fixtures/extension']);
 });
 
 test('a failed check is a broken build', async () => {

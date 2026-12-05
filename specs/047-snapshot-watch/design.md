@@ -24,7 +24,7 @@ One channel, one job of the workflow matrix:
 3. `PackageFetcher` downloads the `.deb`, checks its SHA256 and unpacks it with `dpkg-deb -x` into
    `build/watch/<channel>/root/`.
 4. `WatchRun` starts `npm run live -- --channel <channel> --vivaldi <root> --vivaldi-version
-   <version> --no-sandbox` under `xvfb-run -a` and reads `build/live/report.json`.
+   <version> --no-sandbox --extension tests/live/fixtures/extension` under `xvfb-run -a` and reads `build/live/report.json`.
 5. `IssueTracker` opens, comments on or closes the issue of the channel through the GitHub REST API
    with the workflow's `GITHUB_TOKEN`, and `WatchRun` writes the job summary.
 6. The workflow uploads `build/live/` (report, screenshots, DOM dump) as the artifact

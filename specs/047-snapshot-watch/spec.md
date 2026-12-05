@@ -68,6 +68,8 @@ opens pull requests: drafting a fix is a later step.
 - **FR-6.** A passing run closes the open issue of its channel with a comment naming the version.
 - **FR-7.** An error before the checks run (download, checksum, unpack, start) is labelled
   `infrastructure` in the issue and in the job summary.
+- **FR-8.** The checks run with the fixture extension (`tests/live/fixtures/extension`) loaded, which
+  the extension shortcut scenarios need.
 
 ### Non-functional
 
@@ -96,6 +98,7 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-9 | WHEN Tore dispatches the workflow for snapshot and stable, BOTH jobs SHALL finish within 15 minutes with a result in the job summary | manual |
 | AC-10 | WHEN Tore dispatches the workflow from a branch with one selector renamed, THE watch SHALL open an issue that names that selector and links the artifact | manual |
 | AC-11 | WHEN the run of AC-10 is repeated from main, THE watch SHALL close that issue | manual |
+| AC-12 | WHEN the watch runs the live checks, THE watch SHALL load the fixture extension | auto: `loads the fixture extension in the lab` |
 
 ## Out of scope
 
