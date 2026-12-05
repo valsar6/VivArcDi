@@ -24,6 +24,12 @@ const WORKSPACE_NAMES = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.wor
   resolve((list ?? []).map((entry) => entry.name));
 }))`;
 
+const FOCUSED = `(() => {
+  const element = document.activeElement;
+  return JSON.stringify({ hasFocus: document.hasFocus(), tag: element?.tagName, id: element?.id,
+    className: String(element?.className), placeholder: element?.getAttribute('placeholder') });
+})()`;
+
 const QUIET = `document.hasFocus() && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)
   && !document.activeElement?.isContentEditable`;
 
@@ -37,8 +43,14 @@ async function waitForFocus(driver: Driver): Promise<void> {
 async function waitForQuiet(driver: Driver): Promise<void> {
   const quiet = await driver.waitFor(QUIET, QUIET_WAIT_MS).then(() => true, () => false);
   if (!quiet) {
-    throw new Error('a text field keeps the focus: the workspace sync waits for a quiet moment');
+    const focused = await driver.evaluate<string>(FOCUSED);
+    throw new Error(`no quiet moment, the workspace sync waits: ${focused}`);
   }
+}
+
+async function leaveTextField(driver: Driver): Promise<void> {
+  await driver.waitFor(`document.activeElement?.tagName === 'INPUT'`, CLOSE_WAIT_MS).catch(() => undefined);
+  await driver.evaluate('document.activeElement?.blur()');
 }
 
 async function showWorkspaceButton(driver: Driver, toolbars: Toolbars, original: ToolbarLists): Promise<void> {
@@ -125,6 +137,7 @@ const scenario: Scenario = {
     try {
       await showWorkspaceButton(driver, toolbars, original);
       quietTab = await createTab(driver);
+      await leaveTextField(driver);
       await waitForQuiet(driver);
       await seedSpace(driver, SEED_NAME, SEED_SYNC_ID);
       await waitForWorkspace(driver, SEED_NAME);
