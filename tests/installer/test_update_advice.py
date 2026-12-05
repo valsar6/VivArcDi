@@ -27,14 +27,14 @@ class UpdateAdviceCase(unittest.TestCase):
 
 class UpdateAdviceTest(UpdateAdviceCase):
     def test_update_notice_names_the_package_manager_command(self):
-        self.with_homebrew()
-        with self.subTest("a Homebrew install names the brew command"):
-            self.assertIn("brew upgrade --cask vivarcdi", self.advisor(MacAppMode()).advise(RELEASE))
         with self.subTest("the Debian package names the software updater and apt"):
-            advice = UpdateAdvisor.for_mode(DebPackageMode()).advise(RELEASE)
+            advice = self.advisor(DebPackageMode()).advise(RELEASE)
             self.assertEqual(advice, APT_ADVICE)
             self.assertIn("software updater", advice)
             self.assertIn("sudo apt update && sudo apt upgrade", advice)
+        self.with_homebrew()
+        with self.subTest("a Homebrew install names the brew command"):
+            self.assertIn("brew upgrade --cask vivarcdi", self.advisor(MacAppMode()).advise(RELEASE))
 
     def test_a_direct_install_points_to_the_release_page(self):
         self.assertEqual(self.advisor(CommandLineMode()).advise(RELEASE), DIRECT_ADVICE)
