@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { CdpConnection } from '../../scripts/live/cdp/CdpConnection.js';
 import type { CdpParams, CdpSocket } from '../../scripts/live/cdp/CdpConnection.js';
+import type { PageEvaluator } from '../../scripts/live/ExtensionPinner.js';
 import type { ChildHandle, ExitListener } from '../../scripts/live/VivaldiProcess.js';
 
 export type Responder = (method: string, params: CdpParams) => CdpParams | { error: string };
@@ -97,4 +99,20 @@ export function tempDir(): string {
 
 export function writeJson(path: string, value: unknown): void {
   writeFileSync(path, JSON.stringify(value));
+}
+
+export interface FakePage extends PageEvaluator {
+  expressions: string[];
+}
+
+export function fakePage(vivaldi: object): FakePage {
+  const expressions: string[] = [];
+  return {
+    expressions,
+    evaluate: async <T>(expression: string): Promise<T> => {
+      expressions.push(expression);
+      const value: unknown = await runInNewContext(expression, { vivaldi });
+      return JSON.parse(JSON.stringify(value)) as T;
+    },
+  };
 }

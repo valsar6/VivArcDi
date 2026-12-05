@@ -33,7 +33,7 @@ See [the design](design.md#amendment-q-5-pin-the-loaded-extensions-waiting-for-a
 Test first: write the named test, see it fail, then the code. Tooling, so no version bump. T10 to T13
 run one after the other, in this order; none runs in parallel.
 
-- [ ] **T10.** `scripts/live/ExtensionPinner.ts` with `namesOf` and `pin`, the page states and the
+- [x] **T10.** `scripts/live/ExtensionPinner.ts` with `namesOf` and `pin`, the page states and the
   log lines. Satisfies AC-13. Done when `pins the loaded extensions to the toolbar` passes.
 - [ ] **T11.** `LiveRunParts.pinExtensions`, the call in `LiveRun.#open` and the wiring in `cli.ts`;
   the `harness` of `tests/live/LiveRun.test.ts` gets a no-op default. Satisfies AC-13 and AC-14. Done
