@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-11-28 (in chat) |
 | Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): the allow-list of FR-13 also holds `vivaldi.PreferredColorScheme` |
+| Amendment | Q-13 (the shortcut from a web page), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-13](#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus). |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -270,6 +271,64 @@ AC-18 is the manual step for the look: whether a page "looks like Vivaldi's" can
 test; the variables and structure are covered by AC-5 to AC-7. AC-21 is the second manual step and
 answers a different behavior, the reach of the page: the lab copy cannot hold a new file under
 `vivarcdi/` (see Q-1), so it is proven on Tore's install until the harness change below lands.
+
+## Amendment Q-13: the shortcut works while a web page has the focus
+
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**.
+
+### The problem
+
+- Measured by Tore on 2026-12-05, on their install: the shortcut opens the page only while the
+  address field has the focus.
+- Read from the code: `SettingsPage` listens for `keydown` on `window.html` only, and a web page in a
+  webview keeps its keys. `ArchiveKeys` solves the same case with a page script that forwards them.
+- The watch fails the scenarios that press the shortcut without focusing the interface
+  ([run](https://github.com/valsar6/VivArcDi/actions/runs/47531638175)). That this is their cause is
+  inferred.
+
+### Requirement
+
+- **FR-23.** WHILE the focus is in a web page that accepts page scripts, WHEN the user presses the
+  `shortcut` combination, THE module SHALL open the page "VivArcDi Settings" once, and the web page
+  SHALL NOT receive that key press as its own.
+- **FR-24.** THE module SHALL open the page only on a message that carries the token of this window.
+- **FR-25.** IF page scripts are not available, THEN THE shortcut SHALL keep working while the
+  interface has the focus and one warning SHALL be logged.
+- **FR-26.** WHEN the module stops, THE page script SHALL be removed from the pages that hold it.
+- **FR-27.** WHERE the `shortcut` combination has neither `Mod` nor `Alt`, THE module SHALL NOT forward
+  it from web pages; it SHALL keep working while the interface has the focus.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-40 | WHEN a page forwards the shortcut with the token of the window, THE module SHALL open the page once | auto: `opens the settings page on a shortcut forwarded by a page` |
+| AC-41 | IF a message carries another token, THEN THE module SHALL open nothing | auto: `ignores a settings shortcut with a foreign token` |
+| AC-42 | WHEN the configured combination is pressed in a page, THE page script SHALL cancel it and forward it, and SHALL leave every other key alone | auto: `forwards only the configured settings shortcut` |
+| AC-43 | IF page scripts are not available, THEN THE shortcut SHALL still work from the interface and one warning SHALL be logged | auto: `keeps the settings shortcut when page scripts are missing` |
+| AC-44 | WHEN the module stops, THE page script SHALL be removed | auto: `removes the settings page script on stop` |
+| AC-45 | WHEN the shortcut is pressed while a web page has the focus, THE window SHALL open the page | live: `opens the settings page from a focused web page` |
+| AC-46 | WHEN Tore presses the shortcut inside a website on macOS and Debian, THE page SHALL open | manual |
+| AC-47 | WHERE the combination has neither `Mod` nor `Alt`, THE module SHALL put no page script in the pages | auto: `does not forward a shortcut without Mod or Alt` |
+
+The scenarios of AC-1 and AC-9 SHALL give the focus to the interface before they press the shortcut:
+on the Start Page no page script can run.
+
+### Limits
+
+The Start Page and the other pages that refuse page scripts keep today's behavior. So does a focus
+inside an embedded frame, a web panel or another webview that is not a tab.
+
+### Alternatives
+
+- A shortcut event of Vivaldi itself: it might cover every page, and needs a spike.
+- Only focus the interface in the scenarios: the watch passes and the defect stays.
+
+### Open questions of this amendment
+
+- [x] **Q-13.** Approve the amendment? Recommendation: yes, with the limit on pages that refuse
+  scripts.
+  **Answered (Tore, 2026-12-05):** yes.
 
 ## Out of scope
 

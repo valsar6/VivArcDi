@@ -6,6 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 | Amended | 2026-11-29, confirmed by Tore; T20b added 2026-11-29: T20 to T22 added after T19 |
+| Amendment Q-13 | T24 to T29, approved by Tore, 2026-12-05 with its [design](design.md#amendment-q-13-the-shortcut-in-web-pages) |
 
 Branch `features/settings-page`, with a minor version change (NFR-6). Strictly test first: in every
 task the named tests or scenarios are written and seen red before the code that makes them pass.
@@ -189,3 +190,56 @@ preview data). T11 to T14 (the workspace icon option, added later) follow the sa
   the grouped cards and the Icon section (with the pointer to 079); the Italian checklist of T10 gains,
   under AC-18, the look of the switches, the grouped cards, the feature icons and the Icon section.
   No new `manual` criterion.
+
+## Amendment Q-13: the shortcut in web pages
+
+Status: approved by Tore, 2026-12-05. Design:
+[Amendment Q-13](design.md#amendment-q-13-the-shortcut-in-web-pages). Branch
+`fix/settings-shortcut-in-pages`, patch version change (not the `features/` branch above). Test
+first: every named test or scenario is written and seen red before the code.
+
+Order: T24 and T25 are independent and run in parallel (own worktree, same base commit). T26 needs
+T25, then T27 needs T26; each runs alone. T28 and T29 are the lead's.
+
+Until T24 lands, `every live check has a scenario` (`tests/live/LiveChecks.test.ts`) is red: the
+spec names the scenario of AC-45 and no file provides it. Each task ends with its own tests, lint and
+typecheck green; `make check` is green from the merge of T24.
+
+- [x] **T24. Scenarios and harness first (AC-45; AC-1, AC-9).** Red first:
+  `pressInTab sends the key to the tab and not to the window` in `tests/live/Driver.test.ts`, and
+  `presses the settings shortcut with the focus on the interface` in
+  `tests/live/SettingsShortcut.test.ts` (fake driver: the address field gets the focus before the
+  press, nothing is blurred). Then `Driver.pressInTab`, the change of `pressSettingsShortcut`, and
+  `tests/live/scenarios/opens-the-settings-page-from-a-focused-web-page.live.ts` (name
+  `opens the settings page from a focused web page`, `spec: '075'`). On the lab it fails until T27,
+  which is the expected red. Done when `LiveChecks.test.ts` is green. Do not run the lab.
+- [ ] **T25. Shared forwarding (no new criterion).** Red first:
+  `forwarded keys inject nothing after stop` in `tests/core/browser/ForwardedKeys.test.ts`. Then
+  `src/core/browser/ForwardedKeys.ts` and `src/page/lib/ForwardKeys.ts`, export `InterfaceMessage`,
+  and move `ArchiveKeys` and `src/page/archive-keys.ts` onto them. The tests of the archive and of
+  the page scripts pass unchanged.
+- [ ] **T26. Message and page script (AC-42).** Red first: `forwards only the configured settings
+  shortcut` in `tests/page/PageScripts.test.ts`, with `settings-keys` added to `CASES` and its key to
+  `KEYS`. Then `SettingsKeyMessage.ts`, its type in `InterfaceMessage`, and
+  `src/page/settings-keys.ts`. Done when `npm run build` writes `dist/page/settings-keys.js`.
+- [ ] **T27. The window side (AC-40, AC-41, AC-43, AC-44, AC-47).** Red first in
+  `tests/modules/settingspage/SettingsKeys.test.ts`:
+  `opens the settings page on a shortcut forwarded by a page`,
+  `ignores a settings shortcut with a foreign token`,
+  `keeps the settings shortcut when page scripts are missing`,
+  `removes the settings page script on stop`,
+  `does not forward a shortcut without Mod or Alt`,
+  `opens once when the interface and a page report the same press`. Then `SettingsKeys.ts` and its
+  use in `SettingsPage`; update only the fake context of `SettingsPage.test.ts`.
+- [ ] **T28. Docs, version, lab (lead).** `docs/architecture.md` (row of `settings-page`: the page
+  script and the token; `ForwardedKeys` where page scripts are described) and
+  `docs/manual/settings.md` (Open it: the shortcut works inside web pages too, not on the Start Page
+  or other pages that refuse scripts). Bump the patch version in `package.json`, `package-lock.json`
+  and `installer/vivarcdi/__init__.py`; run `npm run release -- check --base origin/main --branch
+  fix/settings-shortcut-in-pages` and `make check`. With Tore's agreement, run on the lab only the
+  scenarios of AC-45, AC-1 and AC-9, the website appearance ones (089) and
+  `the Clear shortcut archives the active Today tab` (T25 touches its module).
+- [ ] **T29. Manual checklist (lead, last).** Italian checklist under
+  `~/Desktop/sonde-vivarci/075-settings-page/`, for AC-46, on macOS and on Debian: apri un sito, fai
+  clic nella pagina, premi la scorciatoia (`Cmd+Alt+,` su macOS, `Ctrl+Alt+,` su Debian) e verifica
+  che si apra una sola scheda "VivArcDi Settings" e che il sito non riceva il tasto.

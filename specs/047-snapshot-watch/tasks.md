@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved, Tore, 2026-11-18 |
+| Status | Approved, Tore, 2026-11-18; amendment Q-5 tasks approved by Tore, 2026-12-05 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -26,3 +26,21 @@ and is done when its check passes. Starts after #184 is merged.
   channels and fix what the runner reveals. Then enable the schedule. Satisfies AC-9.
 - [x] **T8.** `docs/architecture.md`, `CONTRIBUTING.md` and the skill notes on the watch.
 - [x] **T9.** Write the manual verification checklist for Tore from AC-9, AC-10 and AC-11.
+
+## Amendment Q-5
+
+See [the design](design.md#amendment-q-5-pin-the-loaded-extensions-waiting-for-approval-not-approved).
+Test first: write the named test, see it fail, then the code. Tooling, so no version bump. T10 to T13
+run one after the other, in this order; none runs in parallel.
+
+- [ ] **T10.** `scripts/live/ExtensionPinner.ts` with `namesOf` and `pin`, the page states and the
+  log lines. Satisfies AC-13. Done when `pins the loaded extensions to the toolbar` passes.
+- [ ] **T11.** `LiveRunParts.pinExtensions`, the call in `LiveRun.#open` and the wiring in `cli.ts`;
+  the `harness` of `tests/live/LiveRun.test.ts` gets a no-op default. Satisfies AC-13 and AC-14. Done
+  when `runs the checks when extensions cannot be pinned` passes.
+- [ ] **T12.** Lead: add `ExtensionPinner` to the live harness table of `docs/architecture.md`.
+- [ ] **T13.** Write the manual verification checklist for Tore, in Italian, from AC-15: dispatch
+  `snapshot-watch` with `channel: both` from the branch, then check in both job logs and reports that
+  no failure says the address field has no extension shortcut, and read the pin log line (pinned on
+  snapshot, expected unsupported on stable). The dispatch uses the real issue tracker, so it may
+  open, comment on or close the watch issues.

@@ -5,7 +5,8 @@
 | Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | Tore, 2026-11-18 |
+| Approved | Tore, 2026-11-18; amendment (fixture extension, FR-8 and AC-12) approved by Tore, 2026-12-05 |
+| Amendment | Q-5 (pin the loaded extensions), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-5](#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). |
 | Implemented | 2026-11-18 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -99,6 +100,50 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-10 | WHEN Tore dispatches the workflow from a branch with one selector renamed, THE watch SHALL open an issue that names that selector and links the artifact | manual |
 | AC-11 | WHEN the run of AC-10 is repeated from main, THE watch SHALL close that issue | manual |
 | AC-12 | WHEN the watch runs the live checks, THE watch SHALL load the fixture extension | auto: `loads the fixture extension in the lab` |
+
+## Amendment Q-5: the loaded extensions are pinned to the toolbar
+
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**. It changes the live harness of [046](../046-live-verification/spec.md),
+which the watch runs.
+
+### The problem
+
+With the fixture extension loaded (FR-8), the extension shortcut scenarios pass on stable 8.3.4191.52
+and still fail on snapshot 8.4.4250.3
+([run](https://github.com/valsar6/VivArcDi/actions/runs/47531638175)).
+
+- Measured: the DOM of `window.html` has the button of the fixture on stable and only "Toggle
+  extensions" on the snapshot.
+- Read from the 8.4 package, not run: Vivaldi draws an extension button only when
+  `isOnToolbar` is true, and `vivaldi.extensionActionUtils` gains `setOnToolbar(id, bool)`.
+- Inferred: the fixture loads and is not pinned.
+
+### Requirement
+
+- **FR-9.** WHERE extensions are loaded with `--extension` and Vivaldi offers
+  `vivaldi.extensionActionUtils.setOnToolbar`, THE harness SHALL pin each of them to the toolbar of
+  the lab profile before the first check. It SHALL pin no other extension.
+- **FR-10.** IF Vivaldi does not offer `setOnToolbar`, THEN THE harness SHALL run the checks without
+  pinning. IF an extension cannot be pinned, THEN THE harness SHALL log it and run the checks.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-13 | WHEN extensions are loaded and Vivaldi offers `setOnToolbar`, THE harness SHALL pin those extensions and no other | auto: `pins the loaded extensions to the toolbar` |
+| AC-14 | IF Vivaldi does not offer `setOnToolbar`, THEN THE harness SHALL run the checks without pinning | auto: `runs the checks when extensions cannot be pinned` |
+| AC-15 | WHEN Tore dispatches the watch with this change, NO failure on snapshot or stable SHALL say that the address field has no extension shortcut | manual |
+
+### Alternatives
+
+- Seed `extensions.pinned_extensions` in the lab preferences: needs a fixed extension id (a manifest
+  `key`) and is untested.
+
+### Open questions of this amendment
+
+- [x] **Q-5.** Approve the amendment? Recommendation: yes. The cause is inferred, and AC-15 is what
+  confirms it.
+  **Answered (Tore, 2026-12-05):** yes.
 
 ## Out of scope
 
