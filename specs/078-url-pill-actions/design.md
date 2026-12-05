@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-28 (parts A and B); part C added the same day after the spike of Q-2 proved it feasible |
 | Spec | [spec.md](spec.md) |
+| Amendment Q-9 | [Design](#amendment-q-9-only-a-pinned-extension-design-waiting-for-approval) waiting for approval (spec approved by Tore, 2026-12-05) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. It covers the site
 controls (part A), the copy link (part B) and the extension shortcut (part C, see
@@ -348,6 +349,75 @@ Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-witho
   scenario of AC-17. It helps itself with `addressActions.ts` and `addressPopups.ts`.
 - **Risk.** Keyboard focus still widens the field (Q-8); `preventDefault` on `mousedown` also stops a text selection
   start on the button, which a button does not need.
+
+## Amendment Q-9: only a pinned extension (design waiting for approval)
+
+Spec: [Amendment Q-9](spec.md#amendment-q-9-only-a-pinned-extension-gets-the-shortcut) (FR-11 to FR-13, AC-26 to
+AC-29), approved by Tore on 2026-12-05. **This design section is not approved yet.** That Vivaldi draws a button only
+when `isOnToolbar` is true was read from the 8.4.4250.3 package, not run.
+
+### Choice
+
+- `ToolbarExtension` (`src/core/browser/BrowserExtensions.ts`) gains `isOnToolbar?: boolean`, optional because FR-12
+  covers a Vivaldi that does not report it. `toolbarExtensions()` already passes Vivaldi's entries through unchanged,
+  so no method changes.
+- `ExtensionChoice.pick` (`src/modules/addressactions/ExtensionChoice.ts`) keeps its signature. A usable entry is
+  `visible && enabled && isOnToolbar !== false`: only an explicit `false` excludes, also for `wantedId` (FR-11,
+  FR-12). Its JSDoc says so.
+- `AddressActionSet.#buildExtension` does not change. With every extension unpinned, `pick` returns `null`: nothing
+  is drawn and nothing is logged (AC-27), as for an empty list. Where the unpinned first entry used to end in the
+  "toolbar button not found" warning, a pinned one is now chosen.
+- FR-13: nothing is added to `BrowserExtensions`. The existing test `browser extensions has no method that writes`
+  keeps its method list; no `setOnToolbar` in `src/`.
+
+### Redraw after a pin change
+
+A pin change must redraw the shortcut, or AC-29 holds only after the module starts again. FR-11 to FR-13 do not say
+so; AC-29 implies it, and [Part C](#part-c-extension-shortcut) already says the shortcut is rebuilt from the current
+list at the next redraw.
+
+The code does not do that when only the chosen extension changes. `AddressActions.#redraw` compares the action ids
+(`AddressActions.ts`, line 119), and the id is `extensionShortcut` for every extension: the bar keeps the old icon,
+label and action, while `AddressActionSet` already points its popup window at the new extension.
+
+- `AddressActionBar` replaces `actionIds()` (used only by `#redraw`) with
+  `shows(actions: readonly AddressAction[]): boolean`: true when the drawn actions have the same `id` and the same
+  `attributes`, in the same order. The shortcut carries `data-extension-id`, so another extension is another drawing.
+- `AddressActions.#redraw` calls `replaceActions(actions)` when `shows(actions)` is false. An unchanged list is not
+  redrawn, which matters: a redraw is itself a DOM change that asks for a refresh.
+- No new trigger and no timer. The refresh already follows DOM changes below `#browser` and tab activation. Inferred,
+  not measured: pinning or unpinning adds or removes a native button there.
+- A change of the tooltip alone still does not redraw, as today.
+
+### Tests
+
+| AC | Test | File |
+|---|---|---|
+| AC-26 | `extension shortcut skips an extension not pinned to the toolbar` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-27 | `extension shortcut is not drawn without a pinned extension` | same |
+| AC-28 | `extension shortcut keeps its choice when pinning is not reported` | `tests/modules/addressactions/ExtensionChoice.test.ts` |
+
+AC-29 is `manual`. `ToolbarExtensionShape` in `fakes.ts` gains `isOnToolbar?: boolean`; `toolbarExtension()` still
+leaves it out by default. The module tests use two extensions, each with its native button in `ExtensionDocument`.
+
+- AC-26: with the first one unpinned, the drawn `data-extension-id` is the second; the same with `extensionId` naming
+  the unpinned one. Then, in a running module, the shown extension is unpinned and the other pinned, a tab is
+  activated, and the button shows the other.
+- AC-27: all unpinned, the buttons are `copyLink` and `siteControls`, with no warning.
+- AC-28: on entries without `isOnToolbar`, `pick` gives the named one, else the first visible and enabled one. It
+  passes before the change too: it guards the behavior that stays, so NFR-5's "seen to fail" cannot apply to it.
+
+No new live scenario. On a Vivaldi that reports pinning, `extension shortcut opens the extension action` needs the
+fixture pinned, which is [047 Amendment Q-5](../047-snapshot-watch/spec.md#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar);
+without it the shortcut is rightly not drawn.
+
+### Risks
+
+- `isOnToolbar` was not run. If a Vivaldi reports `false` for an extension whose button it draws, the shortcut skips
+  it. Whether 8.3 reports the property, and whether 8.4 pins by itself the extensions a user already had, are not
+  measured; AC-29 is the first real check.
+- If the list changes before the new native button is drawn, one refresh logs the "toolbar button not found" warning
+  and draws no shortcut; the next DOM change draws it.
 
 ## Risks
 

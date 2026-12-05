@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
+| Amendment Q-9 | T24 to T27, waiting for approval with their design |
 
 Branch `features/address-actions`, with a minor version change. Parts A and B first; part C (T13 to T19) follows the spike of Q-2, which proved it feasible. Tore asked for test-first work: the red tests and scenarios come first,
 each later task ends green on its own tests. Priority of Tore (Q-1): site controls first, then the
@@ -141,3 +142,30 @@ the lead with Tore.
   `make check`. Italian checklist for AC-25 under `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: con la
   barra laterale stretta (circa 243 px) cliccare con il mouse i controlli del sito e il collegamento
   all'estensione, vedere che i popup si aprano; provare anche con Tab e Invio e dire se il campo si allarga (Q-8).
+
+## Amendment Q-9: only a pinned extension (tasks waiting for approval)
+
+Design: [Amendment Q-9](design.md#amendment-q-9-only-a-pinned-extension-design-waiting-for-approval). **Waiting for
+approval: no task starts before it.** Branch `fix/pinned-extension-shortcut`, patch version change. T24, T25, T26 and
+T27 each run alone, in this order: T24 and T25 are one chain on the same feature, so nothing runs in parallel.
+
+- [ ] **T24. Unit tests (red).** `isOnToolbar?: boolean` in `ToolbarExtensionShape` of `fakes.ts`, then, as in the
+  design: `extension shortcut skips an extension not pinned to the toolbar` and `extension shortcut is not drawn
+  without a pinned extension` in `AddressActions.test.ts`, and `extension shortcut keeps its choice when pinning is
+  not reported` in `ExtensionChoice.test.ts`. Done when the first two fail for the right reason, the third passes (it
+  guards today's choice) and the type check is green.
+- [ ] **T25. Choice and redraw.** From the commit of T24: `isOnToolbar` in `ToolbarExtension`, the filter and JSDoc of
+  `ExtensionChoice.pick`, `AddressActionBar.shows` in place of `actionIds`, and `AddressActions.#redraw`. Done when
+  the three tests and every existing one pass and `make check` is green.
+- [ ] **T26. Docs, version, check.** Lead only. Read the version on `origin/main` right before, bump the patch in
+  `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; update `docs/` where the choice of the
+  shortcut is described, if anywhere; run `npm run release -- check --base origin/main --branch
+  fix/pinned-extension-shortcut` and `make check`. The PR says that `isOnToolbar` was read, not run.
+- [ ] **T27. Manual check.** Lead with Tore. Italian checklist for AC-29, added as a section of
+  `~/Desktop/sonde-vivarci/078-url-pill-actions/verifica.md`: su Vivaldi 8.4, con almeno due estensioni fissate nella
+  barra degli strumenti e `extensionId` vuoto, vedere che il campo indirizzo mostra la prima; toglierla dalla barra
+  (senza disattivarla) e vedere che il collegamento passa alla successiva fissata, senza riavviare Vivaldi, e che il
+  click apre quella; se cambia solo dopo un cambio di scheda o un riavvio, annotarlo; togliere tutte le estensioni
+  dalla barra e vedere che il collegamento sparisce; rimetterne una e vedere che torna; controllare che VivArcDi non
+  abbia fissato o tolto estensioni da solo. Annotare anche se, dopo l'aggiornamento a 8.4, le estensioni che erano
+  nella barra risultano ancora fissate.
