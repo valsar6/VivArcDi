@@ -217,10 +217,13 @@ approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
   `npm run release -- check --base origin/main --branch fix/059-save-after-load` and `make check`, then
   open the pull request. `docs/manual/tab-bar.md`, "Pinned tabs": one sentence saying a tab pinned while
   it loads keeps the first web page it shows. Done when the release check and `make check` pass.
-- [ ] **T17. Lab confirmation** (the lead, optional, only with Tore's agreement). Run the live scenario
+- [x] **T17. Lab confirmation** (the lead, optional, only with Tore's agreement). Run the live scenario
   of 058 in a variant that pins right after `tabs.create`, without waiting for `complete`, and check that
   the reopen after the minus passes. It confirms the fix in Vivaldi; the scenario itself stays as it is
   and is not changed by this amendment. Done when the variant passes, or the result is reported.
+  Result, 2026-12-05, commit f5ace653 (0.81.1), Vivaldi 8.3.4191.52: the variant without the wait
+  for `complete` passed 3 of 3, no crash report, clean exit; before the fix it got no `pinnedUrl` in
+  6 of 6 runs.
 - [ ] **T18. Manual checklist in Italian** (last, Tore; from AC-33, in
   `~/Desktop/sonde-vivarcdi/verifica-059.md`). Riga: "Fissa una nuova scheda, scrivi un indirizzo, scarica
   la scheda con il meno e riaprila: la scheda carica quell'indirizzo." Record the version and the result.
