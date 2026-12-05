@@ -6,7 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-11-18; amendment (fixture extension, FR-8 and AC-12) approved by Tore, 2026-12-05 |
-| Amendment | Q-5 (pin the loaded extensions), 2026-12-05: **Draft, not approved**. See [Amendment Q-5](#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). |
+| Amendment | Q-5 (pin the loaded extensions), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-5](#amendment-q-5-the-loaded-extensions-are-pinned-to-the-toolbar). |
 | Implemented | 2026-11-18 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -103,7 +103,7 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 
 ## Amendment Q-5: the loaded extensions are pinned to the toolbar
 
-Amendment of 2026-12-05, **Draft**. It changes the live harness of [046](../046-live-verification/spec.md),
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**. It changes the live harness of [046](../046-live-verification/spec.md),
 which the watch runs.
 
 ### The problem
@@ -141,8 +141,9 @@ and still fail on snapshot 8.4.4250.3
 
 ### Open questions of this amendment
 
-- [ ] **Q-5.** Approve the amendment? Recommendation: yes. The cause is inferred, and AC-15 is what
+- [x] **Q-5.** Approve the amendment? Recommendation: yes. The cause is inferred, and AC-15 is what
   confirms it.
+  **Answered (Tore, 2026-12-05):** yes.
 
 ## Out of scope
 

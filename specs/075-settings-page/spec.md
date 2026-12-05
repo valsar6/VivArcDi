@@ -8,7 +8,7 @@
 | Approved | Tore, 2026-11-28 (in chat) |
 | Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): the allow-list of FR-13 also holds `vivaldi.PreferredColorScheme` |
-| Amendment | Q-13 (the shortcut from a web page), 2026-12-05: **Draft, not approved**. See [Amendment Q-13](#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus). |
+| Amendment | Q-13 (the shortcut from a web page), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-13](#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus). |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -274,7 +274,7 @@ answers a different behavior, the reach of the page: the lab copy cannot hold a 
 
 ## Amendment Q-13: the shortcut works while a web page has the focus
 
-Amendment of 2026-12-05, **Draft**.
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**.
 
 ### The problem
 
@@ -322,8 +322,9 @@ The Start Page and the other pages that refuse page scripts keep today's behavio
 
 ### Open questions of this amendment
 
-- [ ] **Q-13.** Approve the amendment? Recommendation: yes, with the limit on pages that refuse
+- [x] **Q-13.** Approve the amendment? Recommendation: yes, with the limit on pages that refuse
   scripts.
+  **Answered (Tore, 2026-12-05):** yes.
 
 ## Out of scope
 

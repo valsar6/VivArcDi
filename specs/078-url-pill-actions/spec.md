@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
 | Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **approved by Tore, 2026-11-30** (Q-7 yes, option A; Q-8 option 1, the keyboard is not covered). See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
-| Amendment 2 | Q-9 (extensions not pinned to the toolbar), 2026-12-05: **Draft, not approved**. See [Amendment Q-9](#amendment-q-9-only-a-pinned-extension-gets-the-shortcut). |
+| Amendment 2 | Q-9 (extensions not pinned to the toolbar), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-9](#amendment-q-9-only-a-pinned-extension-gets-the-shortcut). |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -244,7 +244,7 @@ Recommendation: A. It is the smallest change, it is measured, and it keeps the c
 
 ## Amendment Q-9: only a pinned extension gets the shortcut
 
-Amendment of 2026-12-05, **Draft**. It changes FR-4a.
+Amendment of 2026-12-05, **approved by Tore, 2026-12-05**. It changes FR-4a.
 
 ### The problem
 
@@ -277,8 +277,9 @@ button. FR-5 then draws no shortcut, even when a later extension is pinned.
 
 ### Open questions of this amendment
 
-- [ ] **Q-9.** Approve the amendment? Recommendation: yes. Not measured: whether 8.4 pins by itself
+- [x] **Q-9.** Approve the amendment? Recommendation: yes. Not measured: whether 8.4 pins by itself
   the extensions a user already had in the toolbar.
+  **Answered (Tore, 2026-12-05):** yes.
 
 ## Out of scope
 
