@@ -13,7 +13,8 @@ export class PinWatcher {
 
   /**
    * Gives pinned tabs their own page: the page they show when they are pinned, when the
-   * module first sees them pinned, or when a load that began at the pin completes. Unpinning forgets it.
+   * module first sees them pinned, or, for a pinned tab that has none yet, the first web page that
+   * finishes loading. Unpinning forgets it.
    *
    * @param tabs Tabs API.
    * @param addresses Where own pages are kept.
