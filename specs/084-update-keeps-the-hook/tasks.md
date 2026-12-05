@@ -20,7 +20,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
 `tests/packaging/test_cask.py`) and runs in parallel with T2 and T3 from the same base commit. T5
 (docs and version, lead) runs once T2, T3 and T4 are integrated. T6 is last.
 
-- [ ] **T1. Add the launchd state query and the checked registration.** Files: `installer/vivarcdi/hooks.py`
+- [x] **T1. Add the launchd state query and the checked registration.** Files: `installer/vivarcdi/hooks.py`
   (`UpdateHook.is_loaded`, `LaunchAgentHook.is_loaded`, `_launchctl`, `refresh`, `_unload`,
   `remove`, `install`), `installer/vivarcdi/errors.py` (`HookRegistrationError`),
   `installer/vivarcdi/system.py` (`CommandRunner.run(timeout=None)`, timeout as
@@ -44,7 +44,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
     `launchctl print` to a non-zero result; `test_reinstall_unloads_the_previous_agent_first` now
     expects the leading `launchctl print` and then `bootstrap, bootout, bootstrap`.
 
-- [ ] **T2. Report a failed install and name the three status states.** Files:
+- [x] **T2. Report a failed install and name the three status states.** Files:
   `installer/vivarcdi/commands.py` (`InstallCommand.execute`, `StatusCommand._hook_status`),
   `tests/installer/test_commands.py` (a macOS command case with `make_macos_vivaldi` and a fake
   runner). Depends on T1 and runs after it. Satisfies FR-4, FR-5; AC-4 to AC-8. Done when these
@@ -61,7 +61,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
     `launchctl` call.
   - The existing Debian `test_status_reports_each_state` still prints `Update hook: active`.
 
-- [ ] **T3. Repair the agent on every app start.** Files:
+- [x] **T3. Repair the agent on every app start.** Files:
   `installer/vivarcdi/window/presenter.py` (`_register_hook_again`, `AGENT_NOT_REGISTERED`),
   `tests/installer/test_window.py` (macOS app cases, and the `QuitConfirmationTest` runner
   replacement must accept the `timeout` keyword). Depends on T1 and runs in parallel with T2 and T4
@@ -82,7 +82,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
   - The existing `test_a_package_build_with_no_patch_and_no_payload_needs_reapplying` and the
     Debian window tests still pass, because `PackageTriggerHook.refresh` returns `False`.
 
-- [ ] **T4. Move the cask's agent removal to `zap`.** Files:
+- [x] **T4. Move the cask's agent removal to `zap`.** Files:
   `packaging/homebrew/templates/vivarcdi.rb`, `tests/packaging/test_cask.py`. Independent of T1 to
   T3 and runs in parallel with them from the same base (disjoint files). Satisfies FR-6; AC-11 and
   the amended 017/AC-2. Done when these tests pass:
@@ -94,7 +94,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
   - `test_cask_caveats_explain_the_automatic_update` still passes, and the last caveat says
     `brew uninstall` leaves the agent and `--zap` removes it.
 
-- [ ] **T5. Docs and version, owned by the lead.** Files: `README.md` (the Homebrew Uninstall row and
+- [x] **T5. Docs and version, owned by the lead.** Files: `README.md` (the Homebrew Uninstall row and
   section: click Uninstall in the app, then `brew uninstall --cask vivarcdi`, add `--zap` to remove
   the agent and the logs; the `installer status` line names `present but not loaded`),
   `docs/package-managers-setup.md` if it repeats the old cask behavior, `package.json`,
@@ -102,7 +102,7 @@ either of them (it touches only `packaging/homebrew/templates/vivarcdi.rb` and
   bumping). Runs after T2, T3 and T4 are integrated. Satisfies FR-6, NFR-5 for the user-facing text.
   Done when `make check` passes.
 
-- [ ] **T6. Write the manual verification checklist for Tore, in Italian, from AC-12**
+- [x] **T6. Write the manual verification checklist for Tore, in Italian, from AC-12**
   (`update-keeps-the-hook/verifica-aggiornamento-hook.md` in the project files): upgrade with
   `brew upgrade --cask vivarcdi`, check `launchctl list | grep io.github.valsar6.vivarcdi.reapply`,
   open the app, run `installer status` and read `Update hook: active`, then restore Vivaldi.
