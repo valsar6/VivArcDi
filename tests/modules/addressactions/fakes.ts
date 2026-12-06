@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { SubtreeWatcher } from '../../../src/core/dom/KeptElement.js';
 import type { Logger } from '../../../src/core/support/Logger.js';
 import { CopyDocument } from '../copyurl/fakes.js';
@@ -575,4 +577,27 @@ export class QuietResizeObserver {
   public unobserve(): void {}
 
   public disconnect(): void {}
+}
+
+const SELECTORS_URL = new URL('../../../src/selectors/8.1.json', import.meta.url);
+const SUPPORTED = new Set(['is', 'not', 'first-child']);
+
+export const addressFieldBoxSelector = (): string => {
+  const parsed = JSON.parse(readFileSync(SELECTORS_URL, 'utf8')) as Record<string, string>;
+  const selector = parsed['addressFieldBox'];
+  assert.equal(typeof selector, 'string');
+  return selector as string;
+};
+
+/**
+ * Evaluates the two pseudo-classes of the real selector, `:not(:first-child)` (the `:is` scope is not evaluated), and throws on
+ * any other one, so that a later change of the selector fails the test instead of passing unchecked.
+ */
+export function matchesRightBox(selector: string, node: FakeElement): boolean {
+  const used = [...selector.matchAll(/:([a-z-]+)/g)].map((match) => match[1] as string);
+  const unknown = used.filter((name) => !SUPPORTED.has(name));
+  assert.deepEqual(unknown, [], `the test cannot evaluate :${unknown.join(', :')}`);
+  const siblings = node.parent?.children ?? [];
+  const isFirst = siblings[0] === node;
+  return node.className === 'toolbar-insideinput' && !isFirst;
 }

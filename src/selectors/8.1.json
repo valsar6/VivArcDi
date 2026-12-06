@@ -43,7 +43,7 @@
   "toolbarAfter": ".toolbar-tabbar-after",
   "nestedButtons": ".tabbar-nested-buttons",
   "trashButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"TabsTrash\"]",
-  "addressFieldBox": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child",
+  "addressFieldBox": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:not(:first-child)",
   "addressPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup",
   "siteInfoPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup",
   "bookmarkPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup",

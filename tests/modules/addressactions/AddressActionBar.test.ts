@@ -4,7 +4,7 @@ import { immediateFrames } from '../folders/fakes.js';
 import { CopyDocument, asDocument } from '../copyurl/fakes.js';
 import { AddressActionBar } from '../../../src/modules/addressactions/AddressActionBar.js';
 import type { AddressAction } from '../../../src/modules/addressactions/AddressAction.js';
-import { AddressElement, action, buttonsOf, groupsOf, idsOf, isDisabled, watched } from './fakes.js';
+import { AddressElement, action, addressFieldBoxSelector, buttonsOf, groupsOf, idsOf, isDisabled, matchesRightBox, watched } from './fakes.js';
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -127,5 +127,36 @@ test('address buttons still run their action after a mouse press and from the ke
   assert.deepEqual(runs(), [1, 0]);
   second.dispatch('click');
   assert.deepEqual(runs(), [1, 1]);
+  bar.stop();
+});
+
+test('address actions group stays in the dom while the address panel is open', async () => {
+  const selector = addressFieldBoxSelector();
+  const field = new AddressElement('div');
+  const left = new AddressElement('div');
+  const right = new AddressElement('div');
+  left.className = 'toolbar-insideinput';
+  right.className = 'toolbar-insideinput';
+  field.append(left, new AddressElement('div'), right);
+  const find = (): Element | null =>
+    (field.children.find((child) => matchesRightBox(selector, child)) ?? null) as unknown as Element | null;
+  const change = watched();
+  const bar = new AddressActionBar({
+    document: asDocument(new CopyDocument()),
+    parent: find,
+    root: new AddressElement('div') as unknown as Node,
+    actions: [action('copyLink'), action('siteControls')],
+    timing: immediateFrames,
+    watch: change.watch,
+  });
+  bar.start();
+  const [group] = groupsOf(right);
+  assert.ok(group);
+  field.append(new AddressElement('button'));
+  change.change();
+  await settle();
+  assert.equal(groupsOf(right).length, 1);
+  assert.equal(groupsOf(right)[0], group);
+  assert.equal(group.parent, right);
   bar.stop();
 });
