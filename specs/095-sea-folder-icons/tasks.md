@@ -46,7 +46,7 @@ lead's.
   `starfish`, `whale`, `dolphin`, `octopus`, `crab`, `seahorse`, `swordfish`, `shark`, `turtle`,
   `seagull`, each one path in the 24 by 24 box in the line style of `IconSymbols`, drawn anew. Satisfies
   AC-1, AC-2 (with T3). Done when the file is lint clean and its ids are unique.
-- [ ] **T3. The 14 things** (parallel with T2, after T1). `SeaThings.ts`: `anchor`, `wave`, `shell`,
+- [x] **T3. The 14 things** (parallel with T2, after T1). `SeaThings.ts`: `anchor`, `wave`, `shell`,
   `sailboat`, `lighthouse`, `helm`, `trident`, `coral`, `pearl`, `lifebuoy`, `compass`, `submarine`,
   `treasure-map`, `pirate` (a tricorn hat, not a second skull), the same way. Satisfies AC-1, AC-2
   (with T2). Done when the tests of AC-1 and AC-2 are green with T2 merged.
