@@ -44,7 +44,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
   change), `IconSync` (`icon:uuid:<uuid>`, `{ v: 1, symbol }`, folders only), and `LabelSync`
   starting, stopping and applying it. Satisfies AC-21, AC-22 (sync side). Done when the sync tests are
   green and `WorkspaceSync` has no change.
-- [ ] **T3. New Nested Folder** (parallel with T1 and T2). Tests first: AC-1, AC-3, AC-4 and the
+- [x] **T3. New Nested Folder** (parallel with T1 and T2). Tests first: AC-1, AC-3, AC-4 and the
   scroll test, AC-5, AC-6, AC-8, AC-12, and AC-9, AC-10, AC-11, AC-13, AC-14, AC-15 (these prove what
   already works at depth, and may be green at once; each is kept as a regression test). Then
   `addFolder({ parentId, index })`, `OpenFolders.open`, `NestedFolders`, the depth in `FolderMenu`, the

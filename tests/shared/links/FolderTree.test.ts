@@ -51,3 +51,15 @@ test('skips separators, non-web links and folders beyond the depth limit', () =>
   );
   assert.deepEqual((one.children[1] as FolderEntry).children, []);
 });
+
+test('leaves folders deeper than the maximum depth hidden and in the bookmarks', () => {
+  const nodes = [folder('1', 'One', [folder('2', 'Two', [folder('3', 'Three', [link('4', 'Deep', 'https://deep.example/')])])])];
+  const shown = (maxDepth: number): string[] => {
+    const names = (entries: ReturnType<typeof FolderTree.build>): string[] => entries.flatMap((entry) => (entry.kind === 'folder' ? [`${entry.depth}:${entry.title}`, ...names(entry.children)] : [entry.title]));
+    return names(FolderTree.build(nodes, maxDepth));
+  };
+  assert.deepEqual(shown(3), ['0:One', '1:Two', '2:Three', 'Deep']);
+  assert.deepEqual(shown(2), ['0:One', '1:Two']);
+  assert.deepEqual(shown(1), ['0:One']);
+  assert.equal(nodes[0]?.children?.[0]?.children?.[0]?.children?.[0]?.title, 'Deep');
+});

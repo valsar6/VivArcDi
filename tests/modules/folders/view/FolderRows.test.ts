@@ -105,3 +105,15 @@ test('carries the live mark, the warning and the subtitle to the rows', () => {
   const plain = FolderRows.build(entries, { isOpen: (): boolean => false, tabFor: (): undefined => undefined });
   assert.equal(Object.keys(plain[0] ?? {}).includes('live'), false);
 });
+
+test('opens and closes a nested folder and keeps its open links when closed', () => {
+  const nested = FolderTree.build(
+    [folder('10', 'Hobbies', [folder('12', 'Nix', [link('13', 'Nix manual', 'https://nixos.org/manual'), link('14', 'Nix wiki', 'https://wiki.nixos.org/'), folder('15', 'Deep', [])])])],
+    3,
+  );
+  const open = (...ids: string[]) => (id: string): boolean => ids.includes(id);
+  assert.deepEqual(describe(FolderRows.build(nested, { isOpen: open('10', '12'), tabFor: tabFor() })), ['0:Hobbies', '1:Nix', '2:Nix manual', '2:Nix wiki', '2:Deep']);
+  assert.deepEqual(describe(FolderRows.build(nested, { isOpen: open('10'), tabFor: tabFor() })), ['0:Hobbies', '1:Nix']);
+  assert.deepEqual(describe(FolderRows.build(nested, { isOpen: open('10'), tabFor: tabFor('wiki.nixos.org') })), ['0:Hobbies', '1:Nix', '2:Nix wiki*']);
+  assert.deepEqual(describe(FolderRows.build(nested, { isOpen: open(), tabFor: tabFor('wiki.nixos.org') })), ['0:Hobbies', '1:Nix wiki*']);
+});

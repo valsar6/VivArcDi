@@ -70,6 +70,18 @@ export class OpenFolders {
   }
 
   /**
+   * Opens a folder and saves the result; an open folder stays as it is.
+   *
+   * @param id A folder id.
+   */
+  public open(id: string): void {
+    if (!this.#ids.has(id)) {
+      this.#ids.add(id);
+      this.#save();
+    }
+  }
+
+  /**
    * Drops a folder that no longer exists, so that it comes back closed if it is restored.
    *
    * @param id A folder id.

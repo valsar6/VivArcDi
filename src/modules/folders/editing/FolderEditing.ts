@@ -46,6 +46,8 @@ export interface EditingSources {
   active: Pick<ActiveWorkspace, 'current'>;
   /** The root folder of each workspace. */
   roots: Pick<WorkspaceRoots, 'rootFor'>;
+  /** How many levels of folders the section draws. */
+  maxDepth: number;
 }
 
 const TOAST_MS = 2000;
@@ -169,7 +171,7 @@ export class FolderEditing {
       section: (): HTMLElement => this.#view.element,
       header: (): HTMLElement | null => document.querySelector<HTMLElement>(HEADER_SELECTOR),
       linkActions: this.#saved.create(notify),
-      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, notify }),
+      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, favorites: this.#favorites, notify }),
       tabs,
       writer: bookmarkWriter,
       tabLinks: this.#sources.tabLinks,

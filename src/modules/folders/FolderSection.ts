@@ -106,7 +106,7 @@ export class FolderSection {
         onMenu: (id, x, y): void => this.#virtual.openMenu(id, x, y),
       },
     );
-    this.#editing = this.#createEditing();
+    this.#editing = this.#createEditing(maxDepth);
   }
 
   /**
@@ -152,12 +152,12 @@ export class FolderSection {
     this.#stops = [];
   }
 
-  #createEditing(): FolderEditing {
+  #createEditing(maxDepth: number): FolderEditing {
     return new FolderEditing(this.#context, this.#view, {
       root: (): string[] => this.#roots.rootFor(this.#names.nameOf(this.#workspace ?? null)),
       base: (): string[] => this.#roots.base, childIds: (): readonly string[] => this.#source.childIds,
       redraw: (): void => this.#redraw.request(),
-      tabLinks: this.#tabLinks,
+      tabLinks: this.#tabLinks, maxDepth,
       openFolders: this.#openFolders, closing: this.#closing, names: this.#names, active: this.#active, roots: this.#roots,
     });
   }

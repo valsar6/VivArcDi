@@ -40,6 +40,23 @@ test('creates an Untitled folder at the end of the root', async () => {
   assert.deepEqual(chrome.calls.filter((call) => call.startsWith('create')), ['create Untitled']);
 });
 
+test('keeps the plus button creating a top-level folder', async () => {
+  const { chrome, favorites } = setup(bookmarkTree([folder('30', 'VivArcDi', [folder('31', 'Casetta', [folder('32', 'Hobbies', [folder('34', 'Nix')])])])]));
+  assert.notEqual(await favorites.addFolder(), null);
+  assert.notEqual(await favorites.addFolder({}), null);
+  assert.deepEqual(childrenOf(chrome, 'Casetta'), ['Hobbies', 'Untitled', 'Untitled']);
+  assert.deepEqual(childrenOf(chrome, 'Hobbies'), ['Nix']);
+});
+
+test('creates an Untitled folder inside the folder it is given, at the end or at an index', async () => {
+  const { chrome, favorites } = setup(bookmarkTree([folder('30', 'VivArcDi', [folder('31', 'Casetta', [folder('32', 'Hobbies', [link('33', 'Chess', 'https://chess.com/'), folder('34', 'Nix')])])])]));
+  assert.notEqual(await favorites.addFolder({ parentId: '32' }), null);
+  assert.deepEqual(childrenOf(chrome, 'Hobbies'), ['Chess', 'Nix', 'Untitled']);
+  assert.notEqual(await favorites.addFolder({ parentId: '34', index: 0 }), null);
+  assert.deepEqual(childrenOf(chrome, 'Nix'), ['Untitled']);
+  assert.deepEqual(childrenOf(chrome, 'Casetta'), ['Hobbies']);
+});
+
 test('creates the base and workspace folders for the first folder', async () => {
   const { chrome, favorites } = setup();
   assert.notEqual(await favorites.addFolder(), null);

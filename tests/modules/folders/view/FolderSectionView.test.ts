@@ -311,3 +311,15 @@ test('draws rows at once when no folder was clicked', async () => {
   view.render([openFolder(false)]);
   assert.equal(childrenOf(view).length, 1);
 });
+
+test('scrolls the field of a new folder into view', async () => {
+  const { view } = await setup(new FolderTabs());
+  view.render([]);
+  view.edit('10');
+  view.render([folderRow('10', 'Untitled')]);
+  const input = inputOf(view);
+  assert.deepEqual(input?.scrolled, [{ block: 'nearest' }]);
+  assert.equal(input?.selected, true);
+  view.render([folderRow('10', 'Untitled')]);
+  assert.deepEqual(inputOf(view)?.scrolled, []);
+});
