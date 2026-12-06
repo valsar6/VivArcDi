@@ -58,7 +58,7 @@ lead's.
   scenario on the lab with Tore's agreement (`vivarcdi-lab-runner`); if eight do not fit, the token goes
   back to 6, the scenario to six to a row, and the spec is amended in the same commit with the measure.
   Satisfies AC-8. Done when the styles test passes and the scenario passes on the lab.
-- [ ] **T5. Documentation and version** (the lead). Bump `package.json` and
+- [x] **T5. Documentation and version** (the lead). Bump `package.json` and
   `installer/vivarcdi/__init__.py` to the next minor; a line on the sea symbols in `docs/manual` next to
   the folder icons of 094; tick this file; set the spec and the design to `Implemented` and the index row
   with it. Done when `make check` is green.
