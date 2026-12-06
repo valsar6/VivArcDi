@@ -42,7 +42,7 @@ lead's.
   `SeaAnimals.ts` and `SeaThings.ts`, the heading in `SymbolGrid` and its style. Satisfies AC-3 to
   AC-5; AC-1 and AC-2 stay red until T2 and T3. Done when the tests of AC-3 to AC-5 are green and the
   rest fail only for the missing symbols.
-- [ ] **T2. The 12 animals** (parallel with T3, after T1). `SeaAnimals.ts`: `fish`, `jellyfish`,
+- [x] **T2. The 12 animals** (parallel with T3, after T1). `SeaAnimals.ts`: `fish`, `jellyfish`,
   `starfish`, `whale`, `dolphin`, `octopus`, `crab`, `seahorse`, `swordfish`, `shark`, `turtle`,
   `seagull`, each one path in the 24 by 24 box in the line style of `IconSymbols`, drawn anew. Satisfies
   AC-1, AC-2 (with T3). Done when the file is lint clean and its ids are unique.

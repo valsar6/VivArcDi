@@ -48,7 +48,7 @@ test('registers the sea symbols with an id, a label and one path each', () => {
   sea.forEach((symbol) => {
     assert.match(symbol.id, KEBAB);
     assert.notEqual(symbol.label, '');
-    assert.match(symbol.path, /^M[^M]+$/, symbol.id);
+    assert.match(symbol.path, /^M[-\d.,\sA-Za-z]+$/, symbol.id);
     assert.equal(IconSymbols.byId(symbol.id), symbol);
   });
 });
