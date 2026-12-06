@@ -1,4 +1,5 @@
 import { systemTimers } from "../../../core/support/Timers.js";
+const IGNORE_FOCUS_MS = 300;
 class AddressEditTrigger {
   /**
    * @param dependencies The document, the field, the window state, how to open it, the controls to ignore and
@@ -34,8 +35,7 @@ class AddressEditTrigger {
     this.#started = false;
     this.dependencies.document.removeEventListener("pointerdown", this.#onPress, true);
     this.dependencies.document.removeEventListener("focusin", this.#onFocus);
-    this.#cancel();
-    this.#ignored = false;
+    this.#clearMark();
   }
   #onPress = (event) => {
     if (!event.isTrusted) {
@@ -49,6 +49,7 @@ class AddressEditTrigger {
       this.#markIgnored();
       return;
     }
+    this.#clearMark();
     this.dependencies.open(field);
   };
   #onFocus = (event) => {
@@ -62,6 +63,7 @@ class AddressEditTrigger {
     if (this.#ignored) {
       return;
     }
+    this.#clearMark();
     this.dependencies.open(field);
   };
   #inside(field, target) {
@@ -79,9 +81,12 @@ class AddressEditTrigger {
     this.#cancel();
     this.#ignored = true;
     this.#handle = this.#timers.set(() => {
-      this.#handle = null;
-      this.#ignored = false;
-    }, 0);
+      this.#clearMark();
+    }, IGNORE_FOCUS_MS);
+  }
+  #clearMark() {
+    this.#cancel();
+    this.#ignored = false;
   }
   #cancel() {
     if (this.#handle !== null) {
@@ -91,5 +96,6 @@ class AddressEditTrigger {
   }
 }
 export {
-  AddressEditTrigger
+  AddressEditTrigger,
+  IGNORE_FOCUS_MS
 };
