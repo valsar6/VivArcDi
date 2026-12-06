@@ -271,7 +271,14 @@ index, on an Ubuntu runner under `xvfb`, in `scripts/watch/`:
 | `AptIndex`, `DebianVersion` | Reads the apt index and picks the newest package of a channel by Debian version order |
 | `PackageFetcher` | Downloads the `.deb`, checks its SHA256 and unpacks it with `dpkg-deb -x`; Vivaldi is never installed |
 | `WatchRun` | Runs `npm run live -- --vivaldi <root> --vivaldi-version <v> --no-sandbox` and classifies the result as pass, fail or infrastructure |
+| `LiveHarness` | Empties `build/live/` and runs `npm run live` in its own process group; at the time limit, or on `SIGINT` or `SIGTERM`, stops the whole group with `SIGTERM`, then `SIGKILL` after 10 s |
 | `IssueTracker` | One issue per broken channel and version, labelled `snapshot-watch` and `channel:<channel>`; comments on repeats, closes on a later pass |
+
+One time limit of 13 minutes (`TIME_LIMIT_MINUTES` in `WatchRun`), shorter than the job timeout of
+20, covers the apt index, the download and the live checks. A check that reaches it is stopped and
+reported as an infrastructure failure naming the limit and the stage, whatever report was already
+written; the files the harness saved in `build/live/` are kept. A process that leaves the group is not
+stopped.
 
 The artifact `live-<channel>-<version>` of each run holds the report, the screenshots and, on a
 failure, the DOM of `window.html`.
