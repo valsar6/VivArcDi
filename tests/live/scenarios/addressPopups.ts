@@ -2,6 +2,8 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { closeBy } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
+import { classifyHidden, popupFactsSource } from './popupVisibility.js';
+import type { PopupFacts } from './popupVisibility.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
 import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
@@ -278,32 +280,15 @@ export function reachesPage(popup: Rect, column: Rect, placement: Placement): bo
 }
 
 /**
- * Tells whether a popup can be seen: it has a size, no ancestor hides it, and the element at its centre is
- * the popup or one of its children.
+ * Tells whether a popup can be seen: it has a size, no ancestor hides it, its centre is inside the window, and
+ * the element at its centre is the popup or one of its children.
  *
  * @param driver The lab driver.
  * @param css Selector of the popup.
  * @returns Why it cannot be seen, or null when it can.
  */
 export async function hiddenReason(driver: Driver, css: string): Promise<string | null> {
-  return driver.evaluate<string | null>(`(() => {
-    const popup = document.querySelector(${JSON.stringify(css)});
-    if (!popup) return 'the popup is not in the DOM';
-    const box = popup.getBoundingClientRect();
-    if (box.width < 1 || box.height < 1) return 'the popup has no size: ' + Math.round(box.width) + 'x' + Math.round(box.height);
-    for (let node = popup; node && node !== document.body; node = node.parentElement) {
-      const style = getComputedStyle(node);
-      const own = node === popup;
-      if ((own && style.visibility === 'hidden') || Number(style.opacity) === 0 || style.display === 'none') {
-        return 'the popup is hidden by ' + (node.className || node.tagName) + ' (visibility ' + style.visibility + ', opacity ' + style.opacity + ')';
-      }
-    }
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const hit = document.elementFromPoint(x, y);
-    if (!hit || !popup.contains(hit)) return 'the centre of the popup (' + Math.round(x) + ',' + Math.round(y) + ') shows ' + (hit ? (hit.className || hit.tagName) : 'nothing') + ', so a clip hides it';
-    return null;
-  })()`);
+  return classifyHidden(await driver.evaluate<PopupFacts>(popupFactsSource(css)));
 }
 
 async function waitForPopup(driver: Driver, css: string): Promise<boolean> {

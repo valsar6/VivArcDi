@@ -33,7 +33,7 @@ Order and parallel work:
   `tests/live/PopupClose.test.ts`: `closePopup reports the gesture that closed the popup`,
   `closeWindow reports a popup that stays open`, `a popup that would not close is named in the error`.
   Satisfies AC-1, AC-2, AC-3. Done when the three pass and no existing caller needs a change.
-- [ ] **T2. Hidden reason.** Add `tests/live/scenarios/popupVisibility.ts` (`PopupFacts`,
+- [x] **T2. Hidden reason.** Add `tests/live/scenarios/popupVisibility.ts` (`PopupFacts`,
   `popupFactsSource`, `classifyHidden`) and make `hiddenReason` use it. Tests in
   `tests/live/PopupVisibility.test.ts`: `hiddenReason tells outside the window from a clip`,
   `hiddenReason names the element that covers the popup`. Satisfies AC-4, AC-5. Done when both pass.
