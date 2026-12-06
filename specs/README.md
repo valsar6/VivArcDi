@@ -99,8 +99,8 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [090 GitHub token refresh](090-github-token-refresh/spec.md) | 3 | Approved |
 | [091 A test that keeps the spec index true](091-spec-index-test/spec.md) | Tooling | Implemented |
 | [092 Deterministic live checks for popups, strip and compact bar](092-live-determinism/spec.md) | Tooling | Approved |
+| [093 Site controls open the site info, not the address panel](093-site-controls-focus/spec.md) | 3 | Implemented |
 | [094 Nested folders and folder icons](094-nested-folders/spec.md) | 3 | Draft |
-
 
 ## Layout
 
