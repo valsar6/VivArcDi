@@ -21,7 +21,7 @@ Ordered, small and independently reviewable. No version bump: nothing in `src/`,
   holds the test `the spec folders and the index agree`. Satisfies AC-1. Done when it passes on the
   current `main` with no problem listed (89 specs, measured on 2026-12-06), and a spec header changed
   by hand makes it fail with the folder name (check by hand, then restore).
-- [ ] **T4. Documentation and status.** One sentence in the Status section of `specs/README.md`: the
+- [x] **T4. Documentation and status.** One sentence in the Status section of `specs/README.md`: the
   index is checked against the headers by `tests/structure/SpecIndex.test.ts`. Tick this file, set the
   spec and the design to `Implemented`, and update the index row. Done when `npm test` is green on the
   branch. There is no `manual` criterion, so no verification checklist.

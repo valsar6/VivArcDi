@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-06 (in chat) |
 | Covers | The whole spec: FR-1 to FR-6 and AC-1 to AC-10, with the four answers Q-1 to Q-4 |
