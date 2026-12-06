@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-06 (in chat) |
+| Amended | Tore, 2026-12-06 (in chat, "vai con la correzione A"): the section "Amendment: a reference that settles" covers FR-8, AC-13 and AC-14 (Q-8) |
 | Covers | The whole spec: FR-1 to FR-7, NFR-1 to NFR-3 and AC-1 to AC-11, with the answers Q-1 to Q-5. Implementation may start |
 
 The change is in the lab harness and its scenarios only (NFR-1): `scripts/live/Report.ts`,
@@ -268,6 +269,94 @@ leftover" error for both scenarios; it was not named in the first version of thi
 | Reference per placement | The reference is taken at the start of each placement run, not once per scenario, because the left, right and compact strips differ by design |
 | Wave other than Still water | `keepingToolbars` puts the wave back through the service before the lists, so a lab started on another wave is not changed |
 | Time | AC-9 is 3 rounds of 3 popups, about 30 s; AC-10 is 3 entries, about 15 s. Within NFR-2 |
+
+## Amendment: a reference that settles
+
+Measured cause and decision are in the [spec](spec.md#amendment-of-2026-12-06-vivaldi-changes-the-strip-late).
+The reference of AC-8 is read after `settle(driver)`, about 350 ms, and Vivaldi changes the frame of the
+strip about 3 s later. The reading waits for it instead. The final comparison does not change.
+
+### What the code does today (verified on `5d04d06a`)
+
+| Question | Finding | Where |
+|---|---|---|
+| Who takes a reference? | Four calls: the three scenarios of AC-8 and the strip scenario of AC-9, each after `settle(driver)` or `scrollColumn` | `bookmark-popup-floats-above-the-page.live.ts:22`, `popup-window-keeps-the-sidebar-still.live.ts:52`, `nothing-is-left-over-after-a-popup-closes.live.ts:23`, `the-strip-returns-to-its-size-after-each-popup-closes.live.ts:62` |
+| Is the frame in the catalog? | Yes, `tabStripFrame` is `#tabs-container .resize:has(> .tab-strip)` | `src/selectors/8.1.json:10` |
+| Can a scenario reach the report? | No. `Report.addNote` exists (AC-11) but only `ExtensionPinner` gets a callback; `Driver` does not know the report, and `LiveRun` builds it with `parts.report` at hand | `scripts/live/cli.ts:63`, `scripts/live/LiveRun.ts:161` |
+| Is a fake clock possible? | `ExtensionPinner` already takes a `PinWait`; the same shape serves here | `scripts/live/ExtensionPinner.ts:61` |
+
+### `tests/live/scenarios/stripReading.ts` (changed)
+
+```ts
+export const SETTLE_INTERVAL_MS = 1000;
+export const SETTLE_LIMIT_MS = 5000;
+
+export interface StripSample extends StripReading {
+  maxHeight: number | null;
+}
+
+export interface SettleSteps {
+  sample: () => Promise<StripSample>;
+  wait: (ms: number) => Promise<void>;
+}
+
+export async function settledStripReading(driver: Driver, steps?: SettleSteps): Promise<StripReading>;
+```
+
+- `StripReading` and `stripReading` do not change, so the test of AC-8 stays as it is.
+- `sample` (default) is `{ ...(await stripReading(driver)), maxHeight }`, where `maxHeight` is
+  `parseFloat(getComputedStyle(frame).maxHeight)` of `driver.selector('tabStripFrame')`, `null` when the
+  frame is missing or the value is `none`. `wait` (default) is a `setTimeout` promise.
+- The loop: take a sample; then, until `SETTLE_LIMIT_MS` of waiting has been spent, `wait(SETTLE_INTERVAL_MS)`
+  and take the next. Two samples agree when `stripDiffers(a, b)` is empty (bottom, edges and overflow,
+  `TOLERANCE`) and `maxHeight` is equal within `TOLERANCE` (both `null` counts as equal). On the first
+  agreement it returns the second sample. After five waits without agreement it calls
+  `driver.note('the strip reference did not settle within 5 s: <stripDiffers lines of the last two samples>')`
+  and returns the last sample. It never throws for a reading that does not settle (AC-14).
+- The limit is counted in the waits requested (`5 x 1000 ms`), not read from a clock, so a fake `wait` makes
+  the test instant and exact.
+- No new helper file: the function lives beside `stripReading`, which it calls, and four scenarios use it.
+- The note text names the lines, so the report says which number moved; the same text is added once
+  (`addNote` drops duplicates), so five scenarios leave one note per distinct difference.
+
+### `Driver` and `LiveRun` (changed)
+
+- `Driver` gets a fourth constructor parameter `note: (text: string) => void = () => undefined` and
+  `public note(text: string): void`. Tests that build a `Driver` with three arguments stay as they are.
+- `LiveRun` passes `(text) => this.#parts.report.addNote(text)`. The note goes under the table and does
+  not change `failed` (AC-14), as in AC-11.
+
+### The four scenarios (amended)
+
+In each of the four calls, `await stripReading(driver)` for the reference becomes
+`await settledStripReading(driver)`; nothing else changes: the comparison with `stripDiffers` after the
+popup (or after the close) stays against that reference, and `before` rectangles stay where they are,
+read after `settle(driver)`. In `bookmark popup floats above the page` and `popup window keeps the sidebar
+still`, the reference is read first and `before` after it, so the rectangles and the reference come from
+the same settled layout. Names, `spec` and the problems they collect do not change.
+
+### Option C (recorded, not designed)
+
+Reset the workspaces and the wave in `driver.reset()` after the workspace scenario, so the late change
+never happens. Taken only if the lab shows A is not enough; it needs its own spec amendment first.
+
+### Acceptance criteria to tests (amendment)
+
+| AC | Name (identical to the check) | File | Kind |
+|---|---|---|---|
+| AC-13 | `a strip reference waits until two readings agree` | `tests/live/StripReading.test.ts` | auto |
+| AC-14 | `a strip reference that does not settle adds a note to the report` | `tests/live/StripReading.test.ts` | auto |
+
+- AC-13: fake `sample` answers bottom 882, max-height 625, overflow 695 twice, then bottom 802,
+  max-height 545, overflow 775 for every later call, and a fake `wait` that records its arguments. First
+  case: the first two samples agree, so the result is the second, one `wait(1000)`. Second case: the
+  sequence changes after two samples and agrees on the third and fourth; the result is the fourth
+  (802, 545, 775) with three waits, and no note. Third case: a change of the max-height alone, with equal
+  bottom and overflow, is not agreement.
+- AC-14: `sample` never agrees (the bottom grows by 1 px each call). The call does not throw, the result
+  is the last sample, `wait` was called five times with 1000, and the fake `driver.note` got one text with
+  `did not settle` and the numbers of the last two samples. A real `Report` in `tempDir()` fed through the
+  callback shows `Note: ...` after the table and `failed` is `false`.
 
 ## Evidenza del run lab
 
