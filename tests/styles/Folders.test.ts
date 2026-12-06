@@ -57,3 +57,13 @@ test('draws a nested folder without a transition under reduced motion', () => {
   assert.match(reduced, /\[data-vivarcdi-entering\][^{]*\{[^}]*animation: none/);
   assert.match(reduced, /\[data-vivarcdi-leaving\][^{]*\{[^}]*display: none/);
 });
+
+test('draws the symbol of a folder on the front of its icon', () => {
+  const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
+  assert.match(tokens, /\$folders-glyph-size: 10px;/);
+  const glyph = /\.vivarcdi-folders-folder-glyph \{([^}]*)\}/.exec(css())?.[1] ?? '';
+  assert.match(glyph, /position: absolute;/);
+  assert.match(glyph, /inset: 0;/);
+  assert.equal(/transform/.test(glyph), false);
+  assert.match(css(), /\.vivarcdi-folders-folder-glyph svg \{[^}]*width: 10px;/);
+});

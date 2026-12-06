@@ -8,6 +8,7 @@ export const FOLDER_MINUS_ATTRIBUTE = 'data-vivarcdi-folder-minus';
 export const LIVE_FOLDER_ATTRIBUTE = 'data-vivarcdi-live-folder';
 export const LIVE_WARNING_ATTRIBUTE = 'data-vivarcdi-live-warning';
 export const ICON_CLASS = 'vivarcdi-folders-icon';
+const FOLDER_GLYPH_CLASS = 'vivarcdi-folders-folder-glyph';
 
 const LINK_LABEL = 'Close tab';
 const FOLDER_LABEL = 'Close tabs';
@@ -62,7 +63,7 @@ export class FolderRowElement {
     const name = this.#editor.isEditing(row.id) ? this.#editor.field() : this.#title(row.title);
     const warning = row.warning === undefined ? [] : [this.#warningMark(row.warning)];
     const minus = hasOpenLinks ? [this.#minusButton(FOLDER_MINUS_ATTRIBUTE, FOLDER_LABEL)] : [];
-    element.append(this.#folderIcon(row.live === true), name, ...warning, ...minus);
+    element.append(this.#folderIcon(row), name, ...warning, ...minus);
   }
 
   #fillLink(element: HTMLElement, row: LinkRow): void {
@@ -88,10 +89,17 @@ export class FolderRowElement {
     return label;
   }
 
-  #folderIcon(live: boolean): HTMLElement {
-    const icon = this.#document.createElement('span');
-    icon.className = live ? 'vivarcdi-folders-live-icon' : 'vivarcdi-folders-folder-icon';
-    return icon;
+  #folderIcon({ live, icon }: FolderRow): HTMLElement {
+    const frame = this.#document.createElement('span');
+    frame.className = live === true ? 'vivarcdi-folders-live-icon' : 'vivarcdi-folders-folder-icon';
+    const glyph = live === true || icon === undefined || !('symbol' in icon) ? null : LabelIcon.create(this.#document, icon, FOLDER_GLYPH_CLASS);
+    if (glyph === null) {
+      return frame;
+    }
+    const holder = this.#document.createElement('span');
+    holder.className = 'vivarcdi-folders-folder-frame';
+    holder.append(frame, glyph);
+    return holder;
   }
 
   #warningMark(reason: string): HTMLElement {

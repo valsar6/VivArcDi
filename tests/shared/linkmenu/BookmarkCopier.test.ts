@@ -89,3 +89,11 @@ test('copies a folder of 500 bookmarks in under two seconds', async () => {
   assert.ok(performance.now() - started < 2000);
   assert.equal(find(chrome.tree, id ?? '')?.children?.length, 500);
 });
+
+test('tells each node it makes to the callback with the node it copies', async () => {
+  const chrome = new WritableChrome(TREE);
+  const pairs: string[] = [];
+  const [made] = await new BookmarkCopier(chrome.writer).copy(['20'], '40', undefined, (from, toId) => void pairs.push(`${from.id}>${find(chrome.tree, toId)?.title}`));
+  assert.ok(made);
+  assert.deepEqual(pairs, ['20>Music', '21>Radio', '23>Jazz', '24>Blue', '25>Mix']);
+});

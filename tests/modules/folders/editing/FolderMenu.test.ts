@@ -9,6 +9,7 @@ import { asDocument, DomDocument } from '../../../core/dom.js';
 const MAX_DEPTH = 3;
 
 const actionsOf = (calls: string[]): FolderActions => ({
+  changeIcon: (id): void => void calls.push(`icon ${id}`),
   newNested: (id): void => void calls.push(`nested ${id}`),
   canNest: (depth): boolean => depth + 1 < MAX_DEPTH,
   rename: (id): void => void calls.push(`rename ${id}`),
@@ -48,9 +49,9 @@ test('opens the folder menu on a right click of a folder row', () => {
   const { dom, opened, calls } = setup();
   const seen = rightClick(dom, folderRow(dom));
   assert.deepEqual(seen, { prevented: 1, stopped: 1 });
-  assert.deepEqual(shape(opened[0] ?? []), ['New Nested Folder…', '---', 'Rename…', '---', 'Duplicate', 'Move to', '---', 'Delete']);
+  assert.deepEqual(shape(opened[0] ?? []), ['New Nested Folder…', '---', 'Change Icon…', 'Rename…', '---', 'Duplicate', 'Move to', '---', 'Delete']);
   opened[0]?.forEach((item) => ('run' in item ? item.run() : undefined));
-  assert.deepEqual(calls, ['nested 12', 'rename 12', 'duplicate 12', 'remove 12']);
+  assert.deepEqual(calls, ['nested 12', 'icon 12', 'rename 12', 'duplicate 12', 'remove 12']);
 });
 
 test('offers New Nested Folder on a folder row of any depth', () => {
@@ -74,7 +75,7 @@ test('disables New Nested Folder on a folder of the last level', () => {
   assert.ok(first !== undefined && 'label' in first);
   assert.equal(first.label, 'New Nested Folder…');
   assert.equal('disabled' in first && first.disabled, true);
-  assert.deepEqual(shape(opened[0] ?? []).slice(1), ['---', 'Rename…', '---', 'Duplicate', 'Move to', '---', 'Delete']);
+  assert.deepEqual(shape(opened[0] ?? []).slice(1), ['---', 'Change Icon…', 'Rename…', '---', 'Duplicate', 'Move to', '---', 'Delete']);
 });
 
 test('runs the folder menu items on a nested folder row', () => {
@@ -84,7 +85,7 @@ test('runs the folder menu items on a nested folder row', () => {
   items.forEach((item) => ('run' in item && item.disabled !== true ? item.run() : undefined));
   const moveTo = items.find((item): item is SubmenuItem => 'items' in item);
   moveTo?.items.forEach((item) => ('run' in item ? item.run() : undefined));
-  assert.deepEqual(calls, ['rename 12', 'duplicate 12', 'remove 12', 'move 12']);
+  assert.deepEqual(calls, ['icon 12', 'rename 12', 'duplicate 12', 'remove 12', 'move 12']);
 });
 
 test('leaves live folder rows to their own menu', () => {
@@ -114,5 +115,14 @@ test('stops listening on detach', () => {
 
 test('leaves Move to out when there is no workspace', () => {
   const items = new FolderMenuItems({ ...actionsOf([]), moveTo: (): null => null });
-  assert.deepEqual(shape(items.for('12', 0)), ['New Nested Folder…', '---', 'Rename…', '---', 'Duplicate', '---', 'Delete']);
+  assert.deepEqual(shape(items.for('12', 0)), ['New Nested Folder…', '---', 'Change Icon…', 'Rename…', '---', 'Duplicate', '---', 'Delete']);
+});
+
+test('leaves live folder rows without the nested folder and icon items', () => {
+  const { dom, opened } = setup();
+  rightClick(dom, folderRow(dom, true));
+  assert.deepEqual(opened, []);
+  const bookmark = (): MenuItem[] => opened[0] ?? [];
+  rightClick(dom, folderRow(dom));
+  assert.deepEqual(shape(bookmark()).filter((label) => label === 'New Nested Folder…' || label === 'Change Icon…').length, 2);
 });

@@ -51,7 +51,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
   `New Nested Folder…` item with `canNest`, the split of `FolderActionsFactory.create`, `maxDepth` in
   `EditingSources`, and the scroll in `FolderNameEditor.focus`. The `Change Icon…` item is T4's.
   Satisfies AC-1, AC-3 to AC-6, AC-8 to AC-15. Done when its tests are green.
-- [ ] **T4. Change Icon and the icon on the row** (after T1 and T3, alone). Tests first: AC-2 (neither the nested
+- [x] **T4. Change Icon and the icon on the row** (after T1 and T3, alone). Tests first: AC-2 (neither the nested
   nor the icon item on live rows), AC-16, AC-17, AC-18, AC-19, AC-20, AC-22 (row side). Then `FolderIcons`,
   the `Change Icon…` item and its place before `Rename…`, `FolderRows` and `FolderRowElement` with the
   glyph and its styles, and `BookmarkCopier` with `onCopy` and `FolderDuplication` copying the labels.

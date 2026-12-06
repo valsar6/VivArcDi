@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import type { LinkLabel } from '../../../../src/core/browser/LinkLabels.js';
 import { FolderRowElement, ICON_CLASS } from '../../../../src/modules/folders/view/FolderRowElement.js';
 import { FolderRows } from '../../../../src/modules/folders/view/FolderRows.js';
-import type { LinkRow, RowSources } from '../../../../src/modules/folders/view/FolderRows.js';
+import type { FolderRow, LinkRow, Row, RowSources } from '../../../../src/modules/folders/view/FolderRows.js';
 import { FolderTree } from '../../../../src/shared/links/FolderTree.js';
 import type { LinkRef, OpenTab } from '../../../../src/shared/links/OpenLinks.js';
 import { asDocument } from '../../../core/dom.js';
 import type { DomNode } from '../../../core/dom.js';
 import { SvgDocument } from '../../../shared/icons/fakes.js';
-import { link } from '../fakes.js';
+import { folder, link } from '../fakes.js';
 
 const URL = 'https://mahjongsoul.game.yo-star.com/';
 const entries = FolderTree.build([link('11', 'Mahjong Soul', URL)], 3);
@@ -70,4 +70,56 @@ test('a stored favicon is drawn instead of the one of the service', () => {
 test('the icon of a label wins over its favicon', () => {
   const [icon] = elementOf(rowOf({ '11': { icon: { emoji: '🎮' }, favicon: 'https://x.example/a.png' } })).children;
   assert.equal(icon?.textContent, '🎮');
+});
+
+const nodes = [folder('10', 'Hobbies', [folder('12', 'Nix', [link('13', 'Manual', 'https://nixos.org/manual')])]), folder('20', 'Music')];
+
+const folderRows = (labels: Record<string, LinkLabel>, open: string[] = []): FolderRow[] => {
+  const sources: RowSources = { isOpen: (id) => open.includes(id), tabFor: noTab, labels: (id) => labels[id] };
+  return FolderRows.build(FolderTree.build(nodes, 3), sources).filter((row): row is FolderRow => row.kind === 'folder');
+};
+
+const folderElement = (row: Row): DomNode => {
+  const document = new SvgDocument();
+  const editor = { isEditing: (): boolean => false, field: (): HTMLElement => asDocument(document).createElement('input') };
+  return new FolderRowElement(asDocument(document), editor).create(row) as unknown as DomNode;
+};
+
+const frameOf = (element: DomNode): DomNode | undefined => element.children[0];
+const glyphOf = (element: DomNode): DomNode | undefined => frameOf(element)?.children.find((child) => child.className === 'vivarcdi-folders-folder-glyph');
+
+test('shows the chosen icon on a closed and an open folder row', () => {
+  const [closed] = folderRows({ '10': { icon: { symbol: 'star' } } });
+  const [open] = folderRows({ '10': { icon: { symbol: 'star' } } }, ['10']);
+  assert.deepEqual([closed?.icon, open?.icon], [{ symbol: 'star' }, { symbol: 'star' }]);
+  [closed, open].forEach((row) => {
+    assert.ok(row);
+    const element = folderElement(row);
+    assert.equal(glyphOf(element)?.children[0]?.tagName, 'SVG');
+    assert.equal(frameOf(element)?.children[0]?.className, 'vivarcdi-folders-folder-icon');
+    assert.equal(element.hasAttribute('data-vivarcdi-open'), row.open);
+  });
+});
+
+test('keeps the icon of a folder through a redraw and a move', () => {
+  const labels = { '12': { icon: { symbol: 'moon' } } } satisfies Record<string, LinkLabel>;
+  const first = folderRows(labels, ['10']);
+  const again = folderRows(labels, ['10']);
+  assert.deepEqual(again.map((row) => row.icon), first.map((row) => row.icon));
+  assert.deepEqual(first.map((row) => [row.id, row.icon]), [['10', undefined], ['12', { symbol: 'moon' }], ['20', undefined]]);
+  const moved = FolderRows.build(FolderTree.build([folder('12', 'Nix', [link('13', 'Manual', 'https://nixos.org/manual')])], 3), { isOpen: () => false, tabFor: noTab, labels: (id) => labels[id as '12'] });
+  assert.deepEqual(moved.map((row) => [row.id, row.kind === 'folder' ? row.icon : undefined, row.depth]), [['12', { symbol: 'moon' }, 0]]);
+});
+
+test('shows the default folder icon when the icon cannot be used', () => {
+  const cases: Array<LinkLabel | undefined> = [undefined, { name: 'Only a name' }, { icon: { emoji: '🎮' } }, { icon: { symbol: 'nothing' } }];
+  cases.forEach((label) => {
+    const [row] = folderRows(label === undefined ? {} : { '10': label });
+    assert.ok(row);
+    const element = folderElement(row);
+    assert.equal(element.children[0]?.className, 'vivarcdi-folders-folder-icon');
+    assert.equal(element.children[0]?.children.length, 0);
+  });
+  const live = folderElement({ kind: 'folder', id: 'live', title: 'PRs', depth: 0, open: false, live: true, icon: { symbol: 'star' } });
+  assert.equal(live.children[0]?.className, 'vivarcdi-folders-live-icon');
 });

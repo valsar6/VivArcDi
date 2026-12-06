@@ -1,4 +1,5 @@
 import type { MenuItem, SubmenuItem } from '../../../core/dom/ContextMenu.js';
+import { CHANGE_ICON_LABEL } from '../../../shared/tabs/CommandLabels.js';
 
 export const NEW_NESTED_LABEL = 'New Nested Folder…';
 export const RENAME_LABEL = 'Rename…';
@@ -8,6 +9,8 @@ export const DELETE_LABEL = 'Delete';
 export interface FolderActions {
   /** Creates a folder inside a folder and starts editing its name. */
   newNested: (folderId: string) => void;
+  /** Opens the icon picker beside a folder row. */
+  changeIcon: (folderId: string) => void;
   /** Whether a folder at a depth can hold a folder that is drawn. */
   canNest: (depth: number) => boolean;
   /** Starts editing the name of a folder row. */
@@ -49,7 +52,10 @@ export class FolderMenuItems {
     const moveTo = this.#actions.moveTo(folderId);
     return [
       [{ label: NEW_NESTED_LABEL, run: (): void => this.#actions.newNested(folderId), disabled: !this.#actions.canNest(depth) }],
-      [{ label: RENAME_LABEL, run: (): void => this.#actions.rename(folderId) }],
+      [
+        { label: CHANGE_ICON_LABEL, run: (): void => this.#actions.changeIcon(folderId) },
+        { label: RENAME_LABEL, run: (): void => this.#actions.rename(folderId) },
+      ],
       [{ label: DUPLICATE_LABEL, run: (): void => this.#actions.duplicate(folderId) }, ...(moveTo === null ? [] : [moveTo])],
       [{ label: DELETE_LABEL, run: (): void => this.#actions.remove(folderId) }],
     ];
