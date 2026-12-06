@@ -6,6 +6,7 @@ import type { LabelEvent, LinkLabels } from '../../core/browser/LinkLabels.js';
 import type { Logger } from '../../core/support/Logger.js';
 import { TabData } from '../../core/tabs/TabData.js';
 import type { WorkspaceNames } from '../../core/workspaces/WorkspaceNames.js';
+import { IconSync } from './IconSync.js';
 import { LabelPlaces, PAGE_TOKEN } from './LabelPlaces.js';
 import type { Place } from './LabelPlaces.js';
 import type { WorkspaceSettings } from './WorkspaceSettings.js';
@@ -26,6 +27,7 @@ const NAME_ENTRY = 'name:';
 export class LabelSync {
   #parts: LabelSyncParts;
   #places: LabelPlaces;
+  #icons: IconSync;
   #known = new Map<string, string | undefined>();
   #later = new Set<string>();
   #queue: Promise<void> = Promise.resolve();
@@ -35,14 +37,16 @@ export class LabelSync {
   /**
    * Carries the custom names of saved rows and tiles through Vivaldi Sync, in the workspace settings
    * of 030: `name:uuid:<uuid>` for a link from a bookmark and `name:page:<address key>` for a tile
-   * made from a pinned tab, with the name as the value and null for a removed name. Only names
-   * travel; icons and favicons stay on this computer. A name applied from the store is not written back.
+   * made from a pinned tab, with the name as the value and null for a removed name. The icons of folders
+   * travel through `IconSync`; the icons of rows and the favicons stay on this computer. A name
+   * applied from the store is not written back.
    *
    * @param parts The labels, the settings and what places a link in a workspace.
    */
   constructor(parts: LabelSyncParts) {
     this.#parts = parts;
     this.#places = new LabelPlaces(parts.names, parts.folders);
+    this.#icons = new IconSync({ ...parts, places: this.#places });
   }
 
   /**
@@ -51,6 +55,7 @@ export class LabelSync {
   public start(): void {
     this.#known = new Map([...this.#parts.labels.all()].map(([key, label]) => [key, label.name]));
     this.#stopListening = this.#parts.labels.onChange((event) => this.#changed(event));
+    this.#icons.start();
   }
 
   /**
@@ -59,13 +64,14 @@ export class LabelSync {
   public stop(): void {
     this.#stopListening?.();
     this.#stopListening = null;
+    this.#icons.stop();
   }
 
   /**
    * @returns A promise that settles when the names written so far reached the store; never rejects.
    */
   public settled(): Promise<void> {
-    return this.#queue;
+    return this.#queue.then(() => this.#icons.settled());
   }
 
   /**
@@ -83,6 +89,7 @@ export class LabelSync {
     } catch (error) {
       this.#warn(error);
     }
+    await this.#icons.apply();
   }
 
   #changed({ key, fromSync }: LabelEvent): void {

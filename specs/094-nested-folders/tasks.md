@@ -38,7 +38,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
   The live scenario `the icon picker keeps its grid inside the popover` expects 35 cells. Satisfies
   AC-25 and prepares AC-16, AC-18. Done when the shared icon tests are green and the link picker is
   unchanged for its callers.
-- [ ] **T2. The icon in the sync** (parallel, no dependency). Tests first: `carries the icon of a folder
+- [x] **T2. The icon in the sync** (parallel, no dependency). Tests first: `carries the icon of a folder
   through the sync by uuid` (AC-21) and `keeps a value it cannot read`; `LabelSync.test.ts` untouched
   and green after the move of `LabelPlaces`. Then `LabelPlaces` (a commit of its own, no behavior
   change), `IconSync` (`icon:uuid:<uuid>`, `{ v: 1, symbol }`, folders only), and `LabelSync`
