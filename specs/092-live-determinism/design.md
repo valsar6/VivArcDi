@@ -269,6 +269,21 @@ leftover" error for both scenarios; it was not named in the first version of thi
 | Wave other than Still water | `keepingToolbars` puts the wave back through the service before the lists, so a lab started on another wave is not changed |
 | Time | AC-9 is 3 rounds of 3 popups, about 30 s; AC-10 is 3 entries, about 15 s. Within NFR-2 |
 
+## Evidenza del run lab
+
+Two full `npm run live` runs, on 2026-12-06, with the lab copy of Vivaldi.
+
+- Run 1 and run 2 on `7a28033d`: 18 scenarios pass and 9 fail in each run.
+- On `2281091f`: 9 and 10 fail out of 28.
+- AC-9 and AC-10 pass 3 of 3 repetitions.
+- The new diagnostic messages (close outcome, hidden reason, missing address action group, strip reading
+  with both numbers) appear in the failures.
+- AC-2: in the probe, the real click of the driver on the page does not close the popup (open 3 of 3); the
+  click on the strip does (3 of 3), but the synthetic press on the strip was always enough. AC-2 is left
+  unchanged; see Q-6.
+- The failures that remain belong to the scenarios of 080 and 081: compact with `siteControls` off, and the
+  strip of -80px that depends on the order. They are product defects for a new spec (Q-1).
+
 ## Acceptance criteria to tests
 
 | AC | Name (identical to the check) | File | Kind |

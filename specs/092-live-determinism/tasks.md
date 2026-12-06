@@ -51,17 +51,22 @@ Order and parallel work:
   callback. Test in `tests/live/LabNotes.test.ts`:
   `a lab without setOnToolbar adds a note to the report`. Satisfies AC-11. Done when it passes and the
   existing `ExtensionPinner` and `Report` tests still pass unchanged.
-- [ ] **T6. The three scenarios.** Amend `bookmark-popup-floats-above-the-page.live.ts`,
+- [x] **T6. The three scenarios.** Amend `bookmark-popup-floats-above-the-page.live.ts`,
   `popup-window-keeps-the-sidebar-still.live.ts` and `nothing-is-left-over-after-a-popup-closes.live.ts`:
   `settle`, a `stripReading` reference per placement, `stripDiffers` in the problems,
   `expectClosed` after the `finally`. Names and `spec` stay as they are. Satisfies AC-8 (in the
   scenarios), AC-3 (in use), FR-2, FR-5. Done when `npx tsc --noEmit` and the lint pass and a lab run
   of `--only 080,081` (with Tore's agreement) shows them green or failing with the new messages.
-- [ ] **T7. Two new scenarios.** Add
+  Lab evidence: two full runs, on `7a28033d` and on `2281091f`; the scenarios of 080 and 081 are not all
+  green (failures remain in compact with `siteControls` off and in the strip of -80px that depends on the
+  order), and they fail with the new messages. Both causes go to a new product spec (Q-1).
+- [x] **T7. Two new scenarios.** Add
   `the-strip-returns-to-its-size-after-each-popup-closes.live.ts` and
   `the-compact-bar-shows-the-address-actions-on-every-entry.live.ts`, each `spec: '092'`, three
   repetitions, the "product defect" wording of the design. Satisfies AC-9, AC-10, FR-6. Done when
   `every live check has a scenario` passes and `make check` is green.
+  Lab evidence: AC-9 and AC-10 pass 3 of 3 on both runs. `npm test`, lint, typecheck and build are green
+  (the Python tests were not run).
 - [ ] **T8. Lead: documents, version and the lab run.** Patch version in `package.json` and
   `installer/vivarcdi/__init__.py` per the branch type; `specs/README.md` and the status of the spec
   to `Implemented` after the merge; one full `npm run live` with Tore's agreement, with
