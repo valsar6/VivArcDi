@@ -6,7 +6,10 @@ export interface GridSymbol {
   id: string;
   label: string;
   path: string;
+  group?: string;
 }
+
+export const HEADING_ATTRIBUTE = 'data-vivarcdi-picker-heading';
 
 export class SymbolGrid {
   /**
@@ -19,13 +22,16 @@ export class SymbolGrid {
    */
   public static create(document: Document, symbols: readonly GridSymbol[], choose: Choose): HTMLElement {
     const grid = make(document, 'div', { [GRID_ATTRIBUTE]: 'icons' });
-    grid.append(
-      ...symbols.map(({ id, label, path }) => {
-        const cell = button(document, label, { [CELL_ATTRIBUTE]: id }, () => choose({ icon: { symbol: id } }));
-        cell.append(LabelIcon.glyph(document, path));
-        return cell;
-      }),
-    );
+    let group: string | undefined;
+    symbols.forEach(({ id, label, path, group: next }) => {
+      if (next !== undefined && next !== group) {
+        grid.append(Object.assign(make(document, 'div', { [HEADING_ATTRIBUTE]: '' }), { textContent: next }));
+      }
+      group = next;
+      const cell = button(document, label, { [CELL_ATTRIBUTE]: id }, () => choose({ icon: { symbol: id } }));
+      cell.append(LabelIcon.glyph(document, path));
+      grid.append(cell);
+    });
     return grid;
   }
 }

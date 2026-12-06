@@ -7,6 +7,7 @@ import {
   CELL_ATTRIBUTE,
   GRID_ATTRIBUTE,
   HEADER_ATTRIBUTE,
+  HEADING_ATTRIBUTE,
   IconPicker,
   PANE_ATTRIBUTE,
   PICKER_ATTRIBUTE,
@@ -324,4 +325,24 @@ test('opens the icons without a catalog and says the emoji are not available', a
   assert.equal(inside(setup.dom, PANE_ATTRIBUTE).find((node) => node.getAttribute(PANE_ATTRIBUTE) === 'emoji')?.textContent, 'Emoji are not available');
   setup.picker.close();
   assert.equal(await result, null);
+});
+
+test('shows the sea symbols under a Sea heading after the base symbols', async () => {
+  const dom = new PickerDocument();
+  dom.defaultView = { innerWidth: 800, innerHeight: 600 };
+  const anchor = dom.createElement('div');
+  const symbols = [
+    ...SYMBOLS.slice(0, 2),
+    { id: 'fish', label: 'Fish', path: 'M1 1', group: 'Sea' },
+    { id: 'wave', label: 'Wave', path: 'M2 2', group: 'Sea' },
+  ];
+  const picker = new IconPicker({ document: asDocument(dom), parent: (): Element => dom.parent as unknown as Element, symbols });
+  const result = picker.pick({ anchor: asElement(anchor), tabs: ['icons'] });
+  await settle();
+  const grid = inside(dom, GRID_ATTRIBUTE)[0];
+  assert.ok(grid);
+  const order = grid.children.map((node) => (node.hasAttribute(HEADING_ATTRIBUTE) ? `#${node.textContent}` : node.getAttribute(CELL_ATTRIBUTE)));
+  assert.deepEqual(order, ['symbol-0', 'symbol-1', '#Sea', 'fish', 'wave']);
+  picker.close();
+  await result;
 });

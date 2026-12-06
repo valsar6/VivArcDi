@@ -143,6 +143,13 @@
     align-content: start;
   }
 
+  [data-vivarcdi-picker-heading] {
+    grid-column: 1 / -1;
+    padding-top: $picker-section-gap;
+    font-size: $picker-heading-font-size;
+    opacity: $picker-heading-opacity;
+  }
+
   [data-vivarcdi-picker-bar] {
     display: flex;
     flex: none;

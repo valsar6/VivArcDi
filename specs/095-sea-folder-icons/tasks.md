@@ -33,7 +33,7 @@ lead's.
 
 ## Tasks
 
-- [ ] **T1. The group, the heading and the skeleton of the set** (after 094 T1, T2 and T4, alone). Tests first:
+- [x] **T1. The group, the heading and the skeleton of the set** (after 094 T1, T2 and T4, alone). Tests first:
   `registers the sea symbols with an id, a label and one path each` (AC-1),
   `keeps every symbol id unique across the sets` (AC-2), `lists the sea symbols after the base
   symbols`, `shows the sea symbols under a Sea heading after the base symbols` (AC-3),

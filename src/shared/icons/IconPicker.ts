@@ -12,7 +12,8 @@ import {
   SEARCH_ATTRIBUTE,
 } from './PickerDom.js';
 import type { Choose, PickerTab, PickResult } from './PickerDom.js';
-import { SymbolGrid } from './SymbolGrid.js';
+import { HEADING_ATTRIBUTE, SymbolGrid } from './SymbolGrid.js';
+import type { GridSymbol } from './SymbolGrid.js';
 
 export {
   BAR_ATTRIBUTE,
@@ -29,6 +30,7 @@ export {
   TAB_ATTRIBUTE,
   TITLE_ATTRIBUTE,
 } from './PickerDom.js';
+export { HEADING_ATTRIBUTE };
 export type { PickerTab, PickResult } from './PickerDom.js';
 
 export interface PickerEmoji {
@@ -50,7 +52,7 @@ export interface IconPickerDependencies {
   /** Loads the emoji data, the first time the emoji tab is drawn; absent for a picker with no emoji. */
   catalog?: () => Promise<PickerCatalog>;
   /** The symbols of the `Icons` tab. */
-  symbols: ReadonlyArray<{ id: string; label: string; path: string }>;
+  symbols: readonly GridSymbol[];
 }
 
 export interface PickOptions {
