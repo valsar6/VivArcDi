@@ -1,6 +1,8 @@
 import { systemTimers } from '../../../core/support/Timers.js';
 import type { Timers } from '../../../core/support/Timers.js';
 
+export const IGNORE_FOCUS_MS = 300;
+
 export interface AddressEditTriggerDependencies {
   document: Document;
   field: () => HTMLElement | null;
@@ -14,7 +16,7 @@ export interface AddressEditTriggerDependencies {
  * Notices that the resting address pill was activated and asks the address edit window to open over it.
  *
  * A trusted press on the field is the activation; the `focusin` of Vivaldi's focus shortcut is the fallback
- * only, and a press on a control inside the field is left to that control for the next task.
+ * only, and a press on a control inside the field is left to that control for `IGNORE_FOCUS_MS`.
  */
 export class AddressEditTrigger {
   #timers: Timers;
@@ -52,8 +54,7 @@ export class AddressEditTrigger {
     this.#started = false;
     this.dependencies.document.removeEventListener('pointerdown', this.#onPress, true);
     this.dependencies.document.removeEventListener('focusin', this.#onFocus);
-    this.#cancel();
-    this.#ignored = false;
+    this.#clearMark();
   }
 
   readonly #onPress = (event: Event): void => {
@@ -68,6 +69,7 @@ export class AddressEditTrigger {
       this.#markIgnored();
       return;
     }
+    this.#clearMark();
     this.dependencies.open(field);
   };
 
@@ -82,6 +84,7 @@ export class AddressEditTrigger {
     if (this.#ignored) {
       return;
     }
+    this.#clearMark();
     this.dependencies.open(field);
   };
 
@@ -102,9 +105,13 @@ export class AddressEditTrigger {
     this.#cancel();
     this.#ignored = true;
     this.#handle = this.#timers.set(() => {
-      this.#handle = null;
-      this.#ignored = false;
-    }, 0);
+      this.#clearMark();
+    }, IGNORE_FOCUS_MS);
+  }
+
+  #clearMark(): void {
+    this.#cancel();
+    this.#ignored = false;
   }
 
   #cancel(): void {

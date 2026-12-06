@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-28 (parts A and B); part C added the same day after the spike of Q-2 proved it feasible |
 | Spec | [spec.md](spec.md) |
+| Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the `addressFieldBox` guess in the Selectors table is superseded in part. |
 | Amendment Q-9 | [Design](#amendment-q-9-only-a-pinned-extension) approved by Tore, 2026-12-05 |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. It covers the site
@@ -197,7 +198,7 @@ not match:
 
 | Key | First guess | Used by |
 |---|---|---|
-| `addressFieldBox` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child` | the `KeptElement` parent, the scenarios |
+| `addressFieldBox` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField > .toolbar-insideinput:last-child` (SUPERSEDED by 093/FR-4: `:not(:first-child)`) | the `KeptElement` parent, the scenarios |
 | `siteInfoButton` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button` | `SiteControlsAction`, the collapse rule |
 
 `tests/live/selector-states.json`: in the default state the address field is in the main bar, so neither
