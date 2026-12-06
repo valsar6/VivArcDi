@@ -182,13 +182,13 @@ Approved, Tore, 2026-12-05. AC-18
 `vivarcdi-implementer` task and runs alone; T25 is the lead's, last. There is no `manual` criterion
 and no lab run.
 
-- [ ] **T24. Return at once for an ended Vivaldi (AC-18, FR-14).** Files
+- [x] **T24. Return at once for an ended Vivaldi (AC-18, FR-14).** Files
   `scripts/live/VivaldiProcess.ts` (`ChildHandle` gains `signalCode`, which it lacks today; `stop()`
   returns when `exitCode` or `signalCode` is not null), `tests/live/fakes.ts` (`FakeChild`, which
   lacks it too, gains `signalCode`, null by default) and `tests/live/LiveRun.test.ts`. Test first,
   verbatim: `harness does not wait to stop a Vivaldi that already ended`. Runs alone. Done when
   `tests/live/LiveRun.test.ts`, `tests/live/VivaldiProcess.test.ts` and `npm run typecheck` are
   green.
-- [ ] **T25. Ship (lead).** Merge T24 and tick both tasks. No version change (tooling, spec 006) and
+- [x] **T25. Ship (lead).** Merge T24 and tick both tasks. No version change (tooling, spec 006) and
   no docs change: the `VivaldiProcess` row of `docs/architecture.md` stays true. Done when
   `make check` is green in CI.

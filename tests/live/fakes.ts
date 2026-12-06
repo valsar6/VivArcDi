@@ -66,6 +66,7 @@ export function consoleEvent(type: string, ...words: string[]): CdpParams {
 
 export class FakeChild implements ChildHandle {
   exitCode: number | null = null;
+  signalCode: NodeJS.Signals | null = null;
   pid: number | undefined = 4242;
   signals: NodeJS.Signals[] = [];
   #exit: ExitListener[] = [];

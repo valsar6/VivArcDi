@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Cleanup } from '../../scripts/live/Cleanup.js';
@@ -11,9 +11,10 @@ import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
 import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
+import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import type { ExitListener } from '../../scripts/live/VivaldiProcess.js';
 import type { Check } from '../../scripts/live/Session.js';
-import { consoleEvent, fakeCdp, fakePage, tempDir } from './fakes.js';
+import { consoleEvent, FakeChild, fakeCdp, fakePage, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
 
 const PNG = Buffer.from('fake png');
@@ -370,4 +371,27 @@ test('runs the checks when extensions cannot be pinned', async () => {
   assert.deepEqual(order, ['pin', 'check']);
   assert.deepEqual(logs, ['Vivaldi has no setOnToolbar: the extensions are not pinned']);
   assert.deepEqual(sleeps, []);
+});
+
+test('harness does not wait to stop a Vivaldi that already ended', async () => {
+  const endings: Array<Partial<FakeChild>> = [{ exitCode: 1 }, { signalCode: 'SIGKILL' }];
+  for (const ending of endings) {
+    const child = new FakeChild();
+    const profile = tempDir();
+    const { run, dir, events } = harness([], {
+      launch: async (executable) => {
+        const vivaldi = await VivaldiProcess.start(executable, profile, () => {
+          writeFileSync(join(profile, 'DevToolsActivePort'), '53211\n');
+          return child;
+        });
+        Object.assign(child, ending);
+        return vivaldi;
+      },
+    });
+
+    assert.equal(await run.run(), 0);
+    assert.ok(existsSync(join(dir, 'report.md')));
+    assert.deepEqual(events, ['profile removed', 'payload closed']);
+    assert.deepEqual(child.signals, []);
+  }
 });
