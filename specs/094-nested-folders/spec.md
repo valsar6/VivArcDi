@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-06 (in chat) |
 | Amends | [033 Folder menu](../033-folder-menu/spec.md) (step 3 moves here, see [Changes asked of 033](#changes-asked-of-033)) |
 | Extended by | [095 Sea folder icons](../095-sea-folder-icons/spec.md) |
 
