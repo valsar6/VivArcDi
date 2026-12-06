@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AddressEditTrigger } from '../../../../src/modules/addressactions/popups/AddressEditTrigger.js';
+import { AddressEditTrigger, IGNORE_FOCUS_MS } from '../../../../src/modules/addressactions/popups/AddressEditTrigger.js';
 import type { AddressEditTriggerDependencies } from '../../../../src/modules/addressactions/popups/AddressEditTrigger.js';
 import { ManualTimers } from '../../copyurl/fakes.js';
 import { FakeDocument, PopupElement } from './fakes.js';
@@ -141,4 +141,79 @@ test('address edit popup opens over the pill without moving the layout', () => {
   press(scene.document, scene.input);
   focus(scene.document, scene.input);
   assert.deepEqual(scene.opened, []);
+});
+
+test('address edit trigger ignores a focusin that follows an ignored press within the interval', () => {
+  const scene = setup();
+  scene.trigger.start();
+
+  press(scene.document, scene.siteInfo);
+  const delays = [...scene.timers.pending.values()].map((timer) => timer.delayMs);
+  assert.deepEqual(delays, [IGNORE_FOCUS_MS]);
+
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, []);
+  assert.equal(scene.timers.pending.size, 1);
+});
+
+test('address edit trigger opens on a focusin with no recent ignored press', () => {
+  const scene = setup();
+  scene.trigger.start();
+  const fieldElement = scene.field as unknown as HTMLElement;
+
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+
+  scene.opened.length = 0;
+  scene.state.open = false;
+  press(scene.document, scene.siteInfo);
+  scene.timers.fire();
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+});
+
+test('address edit trigger clears the ignored mark and its timer', () => {
+  const scene = setup();
+  scene.trigger.start();
+  const fieldElement = scene.field as unknown as HTMLElement;
+
+  press(scene.document, scene.siteInfo);
+  scene.timers.fire();
+  assert.equal(scene.timers.pending.size, 0);
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+
+  scene.opened.length = 0;
+  scene.state.open = false;
+  press(scene.document, scene.siteInfo);
+  scene.trigger.stop();
+  assert.equal(scene.timers.pending.size, 0);
+  scene.trigger.start();
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+
+  scene.opened.length = 0;
+  scene.state.open = false;
+  press(scene.document, scene.siteInfo);
+  assert.equal(scene.timers.pending.size, 1);
+  press(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+  assert.equal(scene.timers.pending.size, 0);
+
+  scene.state.open = false;
+  focus(scene.document, scene.input);
+  assert.equal(scene.opened.length, 2);
+});
+
+test('address edit trigger restarts the interval on a second ignored press', () => {
+  const scene = setup();
+  scene.trigger.start();
+
+  press(scene.document, scene.siteInfo);
+  const [first] = [...scene.timers.pending.keys()];
+  press(scene.document, scene.bookmark);
+
+  assert.equal(scene.timers.pending.has(first as number), false);
+  const delays = [...scene.timers.pending.values()].map((timer) => timer.delayMs);
+  assert.deepEqual(delays, [IGNORE_FOCUS_MS]);
 });
