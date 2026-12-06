@@ -3,7 +3,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
-import { closeBy } from './closeOutcome.js';
+import { closeBy, expectClosed } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS } from './column.js';
@@ -139,14 +139,16 @@ export async function leftovers(driver: Driver): Promise<string[]> {
  * @param driver The lab driver.
  * @param kind Which window.
  * @param how What closed it, for the message.
- * @throws {Error} When the popup or something of ours stays.
+ * @throws {Error} When the popup stays, worded as `expectClosed` words it, or when something of ours stays.
  */
 export async function expectGone(driver: Driver, kind: Kind, how: string): Promise<void> {
-  try {
-    await driver.waitFor(`!document.querySelector(${JSON.stringify(popupCss(driver, kind))})`, GONE_WAIT_MS);
-  } catch {
-    throw new Error(`the ${kind} popup is still open after ${how}`);
-  }
+  const css = popupCss(driver, kind);
+  const outcome = await closeBy(
+    [{ gesture: how, run: async (): Promise<void> => undefined }],
+    () => driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false),
+    async (): Promise<StayedOpen> => ({ kind: `${kind} window`, rect: await rectOf(driver, css).catch(() => null) }),
+  );
+  expectClosed(outcome, `${kind} window`);
   await pause(ANIMATION_MS);
   const left = await leftovers(driver);
   if (left.length > 0) {

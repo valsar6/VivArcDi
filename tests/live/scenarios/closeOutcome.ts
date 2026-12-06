@@ -1,6 +1,6 @@
 import type { Rect } from './addressPopups.js';
 
-export type Gesture = 'Escape' | 'synthetic press' | 'driver click';
+export type Gesture = string;
 
 export interface StayedOpen {
   kind: string;

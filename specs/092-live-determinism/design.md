@@ -96,6 +96,13 @@ leaves the popup open (Q-2):
 `{ kind: `${kind} window`, rect: rectOf(popupCss) }`. After the outcome it still runs
 `leaveBar(driver).catch(() => undefined)` and `pause(ANIMATION_MS)`, as today. AC-2.
 
+`expectGone(driver, kind, how)`, which the 081 scenarios call after their own gesture (a click on the page,
+the close button), reports a popup that stays open through the same schema: one `closeBy` attempt named
+`how` that does nothing, then `expectClosed(outcome, '<kind> window')`. The message is `the popup would
+not close (<kind> window): still open: <kind> window at <rect JSON> after <how>`. The gestures of those
+scenarios and the real click of `closeWindow` do not change. `Gesture` is a plain `string` for this
+reason.
+
 ### `tests/live/scenarios/popupVisibility.ts` (new)
 
 ```ts

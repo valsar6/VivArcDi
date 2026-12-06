@@ -4,7 +4,7 @@ import type { Driver } from '../../scripts/live/Driver.js';
 import { closePopup } from './scenarios/addressPopups.js';
 import { describeClose, expectClosed } from './scenarios/closeOutcome.js';
 import type { CloseOutcome } from './scenarios/closeOutcome.js';
-import { closeWindow, popupCss } from './scenarios/popupWindows.js';
+import { closeWindow, expectGone, popupCss } from './scenarios/popupWindows.js';
 
 const SITE_POPUP = '.site-info-popup';
 const STRIP = '.tab-strip';
@@ -72,7 +72,7 @@ test('closeWindow reports a popup that stays open', async () => {
   assert.deepEqual(second.tried, ['synthetic press', 'driver click']);
 });
 
-test('a popup that would not close is named in the error', () => {
+test('a popup that would not close is named in the error', async () => {
   const closed: CloseOutcome = { closed: true, gesture: 'Escape', tried: ['Escape'], stayed: null };
   const open: CloseOutcome = {
     closed: false,
@@ -89,5 +89,14 @@ test('a popup that would not close is named in the error', () => {
       error.message.includes('site window') &&
       error.message.includes(JSON.stringify(RECT)) &&
       error.message.includes('synthetic press, driver click'),
+  );
+
+  const stuck = fakeDriver(null);
+  await assert.rejects(expectGone(stuck.driver, 'extension', 'a click on the page'), (error: Error) =>
+    error.message.includes('would not close') &&
+    error.message.includes('still open: extension window') &&
+    error.message.includes(JSON.stringify(RECT)) &&
+    error.message.includes('after a click on the page') &&
+    !error.message.includes('is still open after'),
   );
 });
