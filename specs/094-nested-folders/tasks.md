@@ -57,7 +57,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
   glyph and its styles, and `BookmarkCopier` with `onCopy` and `FolderDuplication` copying the labels.
   Satisfies AC-2, AC-16 to AC-20, AC-22. Done when its tests are green and the copier tests of the other
   callers still pass.
-- [ ] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of folders
+- [x] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of folders
   missing from the tree and keeps those in the Trash` (AC-28), with a folder in the Trash, a folder
   inside a nested one, an empty tree and an unreadable tree. Then `FolderLabelSweep` and its call in
   `FolderSection.start`; `FolderDeletion` does not change. Satisfies AC-28. Done when its tests are

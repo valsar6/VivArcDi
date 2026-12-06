@@ -2,6 +2,8 @@ import { Module } from '../../core/boot/Module.js';
 import type { ModuleContext } from '../../core/boot/Module.js';
 import { BOOKMARK_FOLDERS_OPTIONS } from './BookmarkFoldersOptions.js';
 import type { BookmarkFoldersOptions } from './BookmarkFoldersOptions.js';
+import { LinkLabels } from '../../core/browser/LinkLabels.js';
+import { FolderLabelSweep } from './editing/FolderLabelSweep.js';
 import { FolderSection } from './FolderSection.js';
 import { WorkspaceRoots } from './tree/WorkspaceRoots.js';
 import { registerReactProbe } from '../../shared/spaces/ReactProbe.js';
@@ -35,10 +37,18 @@ export class BookmarkFolders extends Module<BookmarkFoldersOptions> {
     });
     try {
       await this.#section.start();
+      await this.#sweep(context);
     } catch (error) {
       this.stop();
       logger.warn('the bookmark folders are off', error);
     }
+  }
+
+  #sweep({ bookmarkWriter, storage, logger }: ModuleContext<BookmarkFoldersOptions>): Promise<void> {
+    if (!bookmarkWriter.available) {
+      return Promise.resolve();
+    }
+    return new FolderLabelSweep({ labels: LinkLabels.of(storage, logger), tree: () => bookmarkWriter.tree(), logger }).run();
   }
 
   /**

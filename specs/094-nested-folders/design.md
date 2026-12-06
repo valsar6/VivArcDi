@@ -109,6 +109,7 @@ subfolders get the icon (FR-13). The other callers pass nothing and do not chang
 | `tree/OpenFolders.ts` | `open(id)`: adds the id and saves, does nothing when it is open | Existing class, extended |
 | `view/FolderRows.ts` | `FolderRow.icon?: LabelIcon`; `#folder` adds it from `sources.labels?.(folder.id)?.icon` for bookmark folders (lines 6-16, 70-85) | Existing class, extended |
 | `view/FolderRowElement.ts` | `#folderIcon(row)` appends a `vivarcdi-folders-folder-glyph` span with the symbol drawn by `LabelIcon.create` when the row has a `symbol` icon that is known; an emoji, an unknown symbol or a live folder draw as before (line 91) | Existing class, extended |
+| `BookmarkFolders.ts` | Not named above: starts the `FolderLabelSweep` after `section.start()`, because `FolderSection.ts` is at the 200-line limit; the sweep reads the tree itself (`tree: () => writer.tree()`) and never throws | Existing class, extended |
 | `FolderSection.ts` | Gives `maxDepth` to `EditingSources`; runs `sweep.run(await bookmarkWriter.tree())` once after `source.start()`; the section already redraws on `labels.onChange` (line 123) | Existing class, extended |
 
 `src/shared/linkmenu/BookmarkCopier.ts`: `copy(ids, parentId, index?, onCopy?)` (four parameters, the limit), `onCopy: (from: BookmarkNode, toId: string) => void` called after each `create` in `copy` and `#copyChildren` (lines 27-53).
