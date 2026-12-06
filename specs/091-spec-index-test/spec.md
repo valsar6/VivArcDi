@@ -103,20 +103,24 @@ mismatch, only a spec that was written ahead.
 
 ## Open questions
 
-- [ ] **Q-1. Which checks go in.** Recommendation: the five checks of FR-1 to FR-5, because each holds on
+- [x] **Q-1. Which checks go in.** Recommendation: the five checks of FR-1 to FR-5, because each holds on
   `main` today and each prevents a drift seen in the audit (052, 072, 086, a duplicate number). Option:
   only FR-1 and FR-2. A check that is wrong today would block every pull request, so each one was
   measured on 2026-12-06.
-- [ ] **Q-2. Where the test lives.** Recommendation: `tests/structure/SpecIndex.test.ts`, next to the
+  Answered (Tore, 2026-12-06): all five checks, as recommended.
+- [x] **Q-2. Where the test lives.** Recommendation: `tests/structure/SpecIndex.test.ts`, next to the
   other structure tests, with the parser in `tests/structure/support/` (it is test support, not
   payload). Option: a script in `scripts/` that the test calls, if another tool will want the same
   parser.
-- [ ] **Q-3. `Superseded` and `Draft` with design.** Recommendation: allow both as in FR-3 and the
+  Answered (Tore, 2026-12-06): the test in `tests/structure/` with its parser, as recommended.
+- [x] **Q-3. `Superseded` and `Draft` with design.** Recommendation: allow both as in FR-3 and the
   paragraph on 023; they exist in the workflow, even if no spec is `Superseded` today.
-- [ ] **Q-4. The `Draft` pull requests that claim a number.** A spec in a Draft pull request is on its
+  Answered (Tore, 2026-12-06): accepted.
+- [x] **Q-4. The `Draft` pull requests that claim a number.** A spec in a Draft pull request is on its
   own branch, so the test sees it only after the merge; two branches that claim the same number still
   collide at merge, where FR-4 fails the second. Recommendation: accept this, it is the point of FR-4.
 
+  Answered (Tore, 2026-12-06): accepted, FR-4 fails the second branch at merge.
 ## References
 
 - [specs/README.md](../README.md): the index, the statuses and the format of the criteria.
