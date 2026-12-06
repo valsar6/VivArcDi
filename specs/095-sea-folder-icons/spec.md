@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Draft |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-06 (in chat) |
+| Approved | – |
 | Depends on | [094 Nested folders and folder icons](../094-nested-folders/spec.md) (the picker, `LinkLabels` and the sync of the icons) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
