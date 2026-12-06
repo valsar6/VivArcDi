@@ -61,5 +61,5 @@ T3 live scenario (red first) ------------------------+
   not fixed here.
 - [x] **T5. Docs.** Lead. `docs/architecture.md`, `address-actions` row: add the link to spec 093. Tick the open
   statuses in this file. Set the spec to `Implemented` only when the branch merges.
-- [ ] **T6. Version.** Lead, last. Read the version on `origin/main`, then patch bump (0.81.4 to 0.81.5 if nothing
+- [x] **T6. Version.** Lead, last. Read the version on `origin/main`, then patch bump (0.81.4 to 0.81.5 if nothing
   merged) in `package.json` and `installer/vivarcdi/__init__.py`, branch `fix/site-controls-focus`.
