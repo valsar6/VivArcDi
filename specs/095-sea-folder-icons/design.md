@@ -82,7 +82,7 @@ None. **Configuration:** none.
 | AC-4 | `stores and syncs a sea symbol like any other` | `tests/modules/workspacesync/IconSync.test.ts` |
 | AC-5 | `shows the default folder icon for a sea symbol that is not known` | `tests/modules/folders/view/FolderRowLabels.test.ts` |
 | AC-6 | manual | the checklist of the last task |
-| AC-7 | live `the icon picker keeps its grid inside the popover`, amended: 61 cells, eight to a row (six under the fallback of FR-9), the last symbol reached by scrolling | `tests/live/scenarios/the-icon-picker-keeps-its-grid-inside-the-popover.live.ts` |
+| AC-7 | manual: 61 symbols, eight to a row (six under the fallback of FR-9), the last symbol reached by scrolling. The scenario `the icon picker keeps its grid inside the popover` belongs to 027 and is amended only to stay true | the checklist of the last task |
 | AC-8 | `the emoji grid and the icons grid have eight columns` | `tests/styles/IconPicker.test.ts`, which replaces `the emoji grid has eight columns and the icons grid six` |
 
 The tests of the existing files that assert the old counts are rewritten here: the exact list of
