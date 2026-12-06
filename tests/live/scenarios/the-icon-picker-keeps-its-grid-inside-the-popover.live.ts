@@ -12,6 +12,7 @@ const EMOJI_GRID = '[data-vivarcdi-picker-grid="emoji"]';
 const ICONS_GRID = '[data-vivarcdi-picker-grid="icons"]';
 const BAR = '[data-vivarcdi-picker-bar]';
 const TOLERANCE = 1;
+const SYMBOL_COUNT = 35;
 const BOX_SOURCE = '(element) => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width }; }';
 
 interface Box {
@@ -82,8 +83,8 @@ function checkIcons(layout: IconsLayout): void {
   if (!inside(layout.grid, layout.picker)) {
     throw new Error(`the icons grid is outside the popover: ${JSON.stringify(layout)}`);
   }
-  if (layout.cells !== 24) {
-    throw new Error(`expected the 24 symbols, found ${layout.cells}`);
+  if (layout.cells !== SYMBOL_COUNT) {
+    throw new Error(`expected the ${SYMBOL_COUNT} symbols, found ${layout.cells}`);
   }
   if (new Set(layout.tops.slice(0, 6)).size !== 1 || layout.tops[6] === layout.tops[0]) {
     throw new Error(`the symbols do not sit six to a row: ${JSON.stringify(layout.tops)}`);

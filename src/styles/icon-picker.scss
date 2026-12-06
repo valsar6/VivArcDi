@@ -49,12 +49,27 @@
       font-weight: 600;
     }
 
+    > [data-vivarcdi-picker-title] {
+      flex: 1;
+      font-weight: 600;
+      text-align: center;
+    }
+
     > [data-vivarcdi-picker-refresh] {
       margin-inline-start: auto;
     }
 
     > [data-vivarcdi-picker-reset] {
       min-width: $picker-button-size;
+
+      svg {
+        width: $picker-trash-size;
+        height: $picker-trash-size;
+      }
+    }
+
+    > [data-vivarcdi-picker-title] + [data-vivarcdi-picker-reset] {
+      padding-inline: 0;
     }
   }
 

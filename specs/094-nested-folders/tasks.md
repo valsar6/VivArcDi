@@ -30,7 +30,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
 
 ## Tasks
 
-- [ ] **T1. Symbols and picker options** (parallel, no dependency). Tests first: `registers the new
+- [x] **T1. Symbols and picker options** (parallel, no dependency). Tests first: `registers the new
   symbols with unique ids and one path each` (AC-25), and the rewrite of the exact-list test of
   `IconSymbols.test.ts` to the 35 ids; picker tests for `title`, `resettable` and an absent `catalog`
   (names free, in `IconPicker.test.ts`). Then the 11 symbols (drawn anew, one path each),
