@@ -62,7 +62,7 @@ lead's.
   `installer/vivarcdi/__init__.py` to the next minor; a line on the sea symbols in `docs/manual` next to
   the folder icons of 094; tick this file; set the spec and the design to `Implemented` and the index row
   with it. Done when `make check` is green.
-- [ ] **T6. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
+- [x] **T6. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
   from AC-6 and AC-7: open the picker from a folder and from a link, find the `Sea` heading after the base
   symbols, scroll to the last symbol, check eight symbols to a row inside the popover, judge the 26 drawings at the size of a folder icon on macOS and
   Debian, on a light and a dark theme, and check that `pirate` and `skull` read as two things.
