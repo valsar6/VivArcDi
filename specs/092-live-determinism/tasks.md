@@ -27,7 +27,7 @@ Order and parallel work:
   spec until T7 adds the two scenarios, so T1 to T6 run targeted tests only
   (`node --import tsx --test tests/live/<File>.test.ts`); `make check` is green at T7.
 
-- [ ] **T1. Close outcome.** Add `tests/live/scenarios/closeOutcome.ts` (`closeBy`, `describeClose`,
+- [x] **T1. Close outcome.** Add `tests/live/scenarios/closeOutcome.ts` (`closeBy`, `describeClose`,
   `expectClosed`); make `closePopup` and `closeWindow` return a `CloseOutcome`, `closeWindow` with the
   synthetic press then the real click of the driver on the strip. Tests in
   `tests/live/PopupClose.test.ts`: `closePopup reports the gesture that closed the popup`,

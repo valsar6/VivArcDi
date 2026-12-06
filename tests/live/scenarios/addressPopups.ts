@@ -1,5 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { closeBy } from './closeOutcome.js';
+import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
 import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
@@ -433,13 +435,19 @@ export async function openBookmark(driver: Driver): Promise<void> {
 }
 
 /**
- * Closes the open popup with Escape and waits until none is left in the address field.
+ * Closes the open popup with Escape and waits until none is left in the address field. Never throws.
  *
  * @param driver The lab driver.
+ * @returns How it closed, or that the popup stayed open.
  */
-export async function closePopup(driver: Driver): Promise<void> {
-  await driver.press('Escape').catch(() => undefined);
-  await driver.waitFor(`!document.querySelector(${JSON.stringify(ANY_POPUP)})`, POPUP_WAIT_MS).catch(() => undefined);
+export async function closePopup(driver: Driver): Promise<CloseOutcome> {
+  const gone = (): Promise<boolean> =>
+    driver.waitFor(`!document.querySelector(${JSON.stringify(ANY_POPUP)})`, POPUP_WAIT_MS).then(() => true, () => false);
+  const stayed = async (): Promise<StayedOpen> => ({
+    kind: 'address popup',
+    rect: await rectOf(driver, ANY_POPUP).catch(() => null),
+  });
+  return closeBy([{ gesture: 'Escape', run: (): Promise<void> => driver.press('Escape') }], gone, stayed);
 }
 
 /**
