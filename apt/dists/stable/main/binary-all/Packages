@@ -1,4 +1,22 @@
 Package: vivarcdi
+Version: 0.82.0
+Architecture: all
+Maintainer: Salvatore <25297596+valsar6@users.noreply.github.com>
+Depends: python3 (>= 3.9), python3-tk
+Section: web
+Priority: optional
+Homepage: https://github.com/valsar6/VivArcDi
+Description: Make Vivaldi behave like Arc
+ VivArcDi adds Arc-style tabs, sidebar and shortcuts to Vivaldi without
+ modifying its browser engine. It patches Vivaldi's window.html, applies
+ itself again after every Vivaldi update and can be removed at any time.
+Filename: pool/main/v/vivarcdi/vivarcdi_0.82.0_all.deb
+Size: 301674
+MD5sum: 5d4f002edc37e5a5777c60d59ba68f52
+SHA1: 50e86155401ff2b266cd34551d8cdf226ce80d28
+SHA256: 7278cf901b7469e08c158561de41c264f3f331e984987e0e56e4ab66c2dab5ad
+
+Package: vivarcdi
 Version: 0.81.5
 Architecture: all
 Maintainer: Salvatore <25297596+valsar6@users.noreply.github.com>
@@ -33,22 +51,4 @@ Size: 296054
 MD5sum: 9fb58063fbe5284147c3eb87ed3eccdb
 SHA1: 8e8c5f474a4a80d4c2cbf868a6ec7a14f92a4fce
 SHA256: 44ece385f615d2b4a8cc32011cc3e8408e67b346a50c8874d540e3af6af56926
-
-Package: vivarcdi
-Version: 0.81.3
-Architecture: all
-Maintainer: Salvatore <25297596+valsar6@users.noreply.github.com>
-Depends: python3 (>= 3.9), python3-tk
-Section: web
-Priority: optional
-Homepage: https://github.com/valsar6/VivArcDi
-Description: Make Vivaldi behave like Arc
- VivArcDi adds Arc-style tabs, sidebar and shortcuts to Vivaldi without
- modifying its browser engine. It patches Vivaldi's window.html, applies
- itself again after every Vivaldi update and can be removed at any time.
-Filename: pool/main/v/vivarcdi/vivarcdi_0.81.3_all.deb
-Size: 295000
-MD5sum: 891d6c32512e7d4472d2c847d5fc38a3
-SHA1: 785d502da0a45e5f97100d01d77511e161994391
-SHA256: 535cd4b4542bc60c1387c5e89067e0d1eda0462e8db49aafe1df6d231d85da71
 
