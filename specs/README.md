@@ -97,8 +97,9 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [088 Workspace menu recovery](088-workspace-menu-recovery/spec.md) | 3 | Implemented |
 | [089 Website appearance and night wave artwork](089-website-appearance/spec.md) | 3 | Implemented |
 | [090 GitHub token refresh](090-github-token-refresh/spec.md) | 3 | Approved |
-| [091 A test that keeps the spec index true](091-spec-index-test/spec.md) | Tooling | Approved |
+| [091 A test that keeps the spec index true](091-spec-index-test/spec.md) | Tooling | Implemented |
 | [092 Deterministic live checks for popups, strip and compact bar](092-live-determinism/spec.md) | Tooling | Approved |
+
 
 ## Layout
 
@@ -122,7 +123,7 @@ specs/
 | `Implemented` | Merged in `main`; every acceptance criterion has a check. |
 | `Superseded` | Replaced by another spec, linked from the header. |
 
-The status sits in the header table of each file, next to the approval date.
+The status sits in the header table of each file, next to the approval date. `tests/structure/SpecIndex.test.ts` checks the index against those headers.
 
 ## Acceptance criteria
 
