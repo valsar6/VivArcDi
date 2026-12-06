@@ -16,7 +16,7 @@ builds on T1 and T2.
 
 **Parallel work.** T1, T2 and T3 touch disjoint files: each runs in its own worktree from the same base
 commit, with `vivarcdi-implementer`. T4 and T5 share files with T3 and with each other, so they run one
-after the other in the same worktree, after T3. T6 is the lead's, with Tore's agreement for the lab.
+after the other in the same worktree, after T3. T6 is the lead's.
 
 ## Files owned by each task
 
@@ -26,8 +26,7 @@ after the other in the same worktree, after T3. T6 is the lead's, with Tore's ag
 | T2 | `src/modules/workspacesync/*`, `tests/modules/workspacesync/*` |
 | T3 | `src/modules/folders/editing/{NestedFolders,FolderMenu,FolderMenuItems,FolderActionsFactory,FolderEditing,FolderNameEditor}.ts`, `src/modules/folders/favoritelinks/WorkspaceFavorites.ts`, `src/modules/folders/tree/OpenFolders.ts`, `src/modules/folders/FolderSection.ts` (maxDepth only), their tests |
 | T4 | `src/modules/folders/editing/{FolderIcons,FolderDuplication}.ts`, `FolderMenuItems.ts` and `FolderActionsFactory.ts` (the icon item), `src/modules/folders/view/{FolderRows,FolderRowElement}.ts`, `src/shared/linkmenu/BookmarkCopier.ts`, `src/styles/{folders.scss,_tokens.scss}`, their tests |
-| T5 | `src/modules/folders/editing/{FolderLabelCleanup,FolderDeletion}.ts`, `FolderActionsFactory.ts` and `FolderSection.ts` (the cleanup), their tests |
-| T6 | `tests/live/scenarios/*` of the three scenarios below |
+| T5 | `src/modules/folders/editing/FolderLabelSweep.ts`, `src/modules/folders/FolderSection.ts` (the sweep), their tests |
 
 ## Tasks
 
@@ -58,16 +57,14 @@ after the other in the same worktree, after T3. T6 is the lead's, with Tore's ag
   glyph and its styles, and `BookmarkCopier` with `onCopy` and `FolderDuplication` copying the labels.
   Satisfies AC-2, AC-16 to AC-20, AC-22. Done when its tests are green and the copier tests of the other
   callers still pass.
-- [ ] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of a deleted
-  folder and of unknown folders` (AC-28), plus a `FolderDeletion` test that the cleanup runs only after
-  a successful move. Then `FolderLabelCleanup`, its call in `FolderDeletion` and the sweep in
-  `FolderSection.start`. Satisfies AC-28. Done when its tests are green.
-- [ ] **T6. The live scenarios** (after T3, T4 and T1; the lead, with Tore's agreement). Three
-  scenarios named as the spec says: `nested folders show under their parent on three levels` (AC-7),
-  `a chosen folder icon is kept after the section is rebuilt` (AC-23), `a new nested folder scrolls
-  into view` (AC-24). Each creates its folders through `chrome.bookmarks` as `savedTab.ts` does and
-  removes them in `finally`; run with `vivarcdi-lab-runner`. Done when they pass on the lab and
-  `the icon picker keeps its grid inside the popover` still passes.
+- [ ] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of folders
+  missing from the tree and keeps those in the Trash` (AC-28), with a folder in the Trash, a folder
+  inside a nested one, an empty tree and an unreadable tree. Then `FolderLabelSweep` and its call in
+  `FolderSection.start`; `FolderDeletion` does not change. Satisfies AC-28. Done when its tests are
+  green.
+- [ ] **T6. Live scenarios** (optional follow-up, outside this spec). AC-7, AC-23 and AC-24 are
+  `manual`; if Tore wants them automated, a later spec adds the three scenarios (`savedTab.ts` shows how
+  to create folders in the lab). Nothing to do for this pull request.
 - [ ] **T7. Documentation and version** (the lead). Bump `package.json` and
   `installer/vivarcdi/__init__.py` to `0.82.0`; a section on nested folders and folder icons in
   `docs/manual`; a line in `docs/architecture.md` for `LabelPlaces`, `IconSync` and the picker parts;
@@ -75,6 +72,8 @@ after the other in the same worktree, after T3. T6 is the lead's, with Tore's ag
   on 033 and 027 (design, "Changes asked of 033 and 027") is a separate docs commit after Tore agrees.
   Done when `make check` is green.
 - [ ] **T8. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
-  from AC-26 and AC-27: set an icon on a nested folder, restart Vivaldi, wait for Sync on the other
-  computer; a value of a newer version leaves the older one working; three levels, the animations of
-  about 0.2 s, the fade of the menu and of the picker, the look of the symbols on macOS and Debian.
+  from AC-7, AC-23, AC-24, AC-26 and AC-27: create a nested folder on three levels and see each one
+  under its parent; a new nested folder in a long list scrolls into view; a chosen icon stays after the
+  section is rebuilt; set an icon on a nested folder, restart Vivaldi, wait for Sync on the other
+  computer; a value of a newer version leaves the older one working; the animations of about 0.2 s, the
+  fade of the menu and of the picker, the look of the symbols on macOS and Debian.

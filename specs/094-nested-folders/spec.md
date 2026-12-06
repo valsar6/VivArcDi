@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-06 (in chat) |
 | Amends | [033 Folder menu](../033-folder-menu/spec.md) (step 3 moves here, see [Changes asked of 033](#changes-asked-of-033)) |
 | Extended by | [095 Sea folder icons](../095-sea-folder-icons/spec.md) |
 
@@ -175,8 +175,9 @@ symbols. `IconSymbols` is shared with the link picker of [027](../027-rename-pin
   the 24 by 24 box, with a unique id and a name for the picker, in the form of the existing symbols.
   They are not copies of Arc's drawings. `IconSymbols` is one set for both pickers: the symbols added
   here also show in the link picker of 027 (Tore, 2026-12-06).
-- **FR-18.** `Delete` clears the label of the deleted folder and of every folder inside it. At start, the
-  module clears the labels of folders whose id no longer exists (Q-4, decided).
+- **FR-18.** `Delete` leaves the label of the folder and of the folders inside it as it is, because the
+  folder sits in the Trash and can be restored with its icon. At start, the module clears the labels
+  of folders whose id is in no node of the bookmark tree, the Trash included (Q-4, decided).
 
 ### Non-functional
 
@@ -203,7 +204,7 @@ symbols. `IconSymbols` is shared with the link picker of [027](../027-rename-pin
 | AC-4 | WHEN a nested folder is created, THE module SHALL open the parent, scroll the new row into view and start editing its name with the text selected. | auto: `opens the parent and edits the name of a new nested folder` |
 | AC-5 | WHILE a folder is at the last drawn level, THE menu SHALL list `New Nested Folder…` disabled. | auto: `disables New Nested Folder on a folder of the last level` |
 | AC-6 | IF the bookmark write of a nested folder fails, THEN THE module SHALL add no row, change nothing else and show an error toast. | auto: `keeps the rows when a nested folder cannot be created` |
-| AC-7 | WHEN a nested folder is created on three levels of the lab profile, THE rows SHALL show each level under its parent, one level of indent deeper. | live: `nested folders show under their parent on three levels` |
+| AC-7 | WHEN a nested folder is created on three levels of the lab profile, THE rows SHALL show each level under its parent, one level of indent deeper. | manual |
 | AC-8 | WHEN the `+` of the space header is pressed, THE module SHALL still create the folder at the top level. | auto: `keeps the plus button creating a top-level folder` |
 | AC-9 | WHEN the row of a nested folder is clicked, THE module SHALL open or close it and show only the links with an open tab while it is closed. | auto: `opens and closes a nested folder and keeps its open links when closed` |
 | AC-10 | WHEN a tab or link is dropped on a nested folder row, THE module SHALL add it inside, open the folder and draw it one level deeper. | auto: `drops a tab on a nested folder and opens it` |
@@ -219,12 +220,12 @@ symbols. `IconSymbols` is shared with the link picker of [027](../027-rename-pin
 | AC-20 | WHEN a folder with an icon is duplicated, THE copy and its subfolders SHALL have the same icons. | auto: `copies the icons of a folder when it is duplicated` |
 | AC-21 | WHEN the icon of a folder changes, THE sync SHALL write it under the `uuid` of the folder, and WHEN a synced icon arrives, THE folder SHALL draw it. | auto: `carries the icon of a folder through the sync by uuid` |
 | AC-22 | IF an icon is missing, unknown, an emoji or of a newer format, THEN THE folder SHALL show the default icon with no error and the value SHALL be kept. | auto: `shows the default folder icon when the icon cannot be used` |
-| AC-23 | WHEN a symbol is chosen on a folder in the lab, THE row SHALL draw it and keep it after the section is rebuilt. | live: `a chosen folder icon is kept after the section is rebuilt` |
-| AC-24 | WHEN a nested folder is created in a list longer than the area, THE list SHALL scroll so that the new row is visible. | live: `a new nested folder scrolls into view` |
+| AC-23 | WHEN a symbol is chosen on a folder in the lab, THE row SHALL draw it and keep it after the section is rebuilt. | manual |
+| AC-24 | WHEN a nested folder is created in a list longer than the area, THE list SHALL scroll so that the new row is visible. | manual |
 | AC-25 | THE `IconSymbols` set SHALL have unique ids, every one of the 11 new symbols of the comparison table and one path for each. | auto: `registers the new symbols with unique ids and one path each` |
 | AC-26 | WHEN Tore sets an icon on a folder on one computer, THE icon SHALL show on his other computer after Vivaldi Sync, and an icon written by a newer version SHALL leave the older one working. | manual |
 | AC-27 | WHEN Tore creates a nested folder on three levels with the menu and changes an icon, THE rows SHALL slide in and out in about 0.2 s, the menu and the picker SHALL fade in, and the symbols, the new ones included, SHALL look right at the small size on macOS and Debian. | manual |
-| AC-28 | WHEN a folder is deleted, THE module SHALL clear its icon label and those of the folders inside it; WHEN the module starts, THE module SHALL clear the icon labels of folders that no longer exist. | auto: `clears the icon labels of a deleted folder and of unknown folders` |
+| AC-28 | WHEN the module starts, THE module SHALL clear the icon labels of folders that are in no node of the bookmark tree and SHALL keep those of folders in the Trash, so a restored folder keeps its icon. | auto: `clears the icon labels of folders missing from the tree and keeps those in the Trash` |
 
 ## Out of scope
 
@@ -253,8 +254,9 @@ symbols. `IconSymbols` is shared with the link picker of [027](../027-rename-pin
   2026-12-06): the item is listed and disabled (FR-9).
 - [x] **Q-3. Open state.** Answered (Tore, 2026-12-06): the proposal. No new storage; the parent opens
   and is saved, the new folder is closed (FR-16).
-- [x] **Q-4. Labels of deleted folders.** Answered (Tore, 2026-12-06): `Delete` clears the label of the
-  folder and of its descendants, and so does an unknown id found at start (FR-18, AC-28).
+- [x] **Q-4. Labels of deleted folders.** Answered (Tore, 2026-12-06): `Delete` does not clear the
+  label, since the folder is recoverable from the Trash; only an id found at start in no node of the tree,
+  Trash included, is cleared (FR-18, AC-28).
 - [x] **Q-5. Rename, Duplicate, Delete and Move to on nested folders.** Answered (Tore, 2026-12-06):
   confirmed; they apply at every level, Move to makes a nested folder top-level in the other workspace
   (FR-7, AC-12). Duplicate also copies the icon label (FR-13, AC-20).
@@ -266,7 +268,7 @@ symbols. `IconSymbols` is shared with the link picker of [027](../027-rename-pin
 - [x] **Q-8. Reset only when an icon is set?** Answered (Tore, 2026-12-06): yes, as Arc (FR-12). The
   title `Icon` with the trash beside it is to be built.
 - [x] **Q-9. Scroll to the new row.** Answered (Tore, 2026-12-06): a requirement (FR-3), proved by AC-4
-  and the live AC-24.
+  and the manual AC-24.
 - [x] **Q-10. The new symbols in the link picker.** Answered (Tore, 2026-12-06): one set of symbols for
   the link picker (027) and the folder picker, so the 11 new symbols (and the sea symbols of
   [095](../095-sea-folder-icons/spec.md)) show in both; 027 is touched (see below).
