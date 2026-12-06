@@ -46,7 +46,7 @@ test('opens the icon picker of a folder with the icons tab only', async () => {
   assert.equal(inside(dom, TAB_ATTRIBUTE).length, 0);
   assert.equal(inside(dom, SEARCH_ATTRIBUTE).length, 0);
   const grid = inside(dom, GRID_ATTRIBUTE).find((node) => node.getAttribute(GRID_ATTRIBUTE) === 'icons');
-  assert.deepEqual(grid?.children.map((node) => node.getAttribute(CELL_ATTRIBUTE)), IconSymbols.all().map((symbol) => symbol.id));
+  assert.deepEqual(grid?.children.filter((node) => node.hasAttribute(CELL_ATTRIBUTE)).map((node) => node.getAttribute(CELL_ATTRIBUTE)), IconSymbols.all().map((symbol) => symbol.id));
   dom.emit('keydown', { key: 'Escape', preventDefault: (): void => undefined, stopPropagation: (): void => undefined });
   await done;
   assert.equal(open(dom), undefined);

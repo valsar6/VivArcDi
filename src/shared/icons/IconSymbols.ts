@@ -1,3 +1,5 @@
+import { SeaSymbols } from './SeaSymbols.js';
+
 export interface IconSymbol {
   /** The id that is stored in a label. */
   id: string;
@@ -5,6 +7,8 @@ export interface IconSymbol {
   label: string;
   /** The path of the line drawing in a 24 by 24 box. */
   path: string;
+  /** The heading the picker shows above the symbol; a symbol with none starts no heading. */
+  group?: string;
 }
 
 const SYMBOLS: readonly IconSymbol[] = [
@@ -44,13 +48,14 @@ const SYMBOLS: readonly IconSymbol[] = [
   { id: 'video', label: 'Video camera', path: 'M3 7h12v10H3zM15 11l6-3.5v9L15 13z' },
   { id: 'skull', label: 'Skull', path: 'M12 3a8 8 0 0 0-8 8c0 2.5 1.2 4.3 3 5.5V20h10v-3.5c1.8-1.2 3-3 3-5.5a8 8 0 0 0-8-8zM9 11.5a1 1 0 1 0 0 .1M15 11.5a1 1 0 1 0 0 .1M12 14.5v2' },
 ];
+const ALL: readonly IconSymbol[] = [...SYMBOLS, ...SeaSymbols.all()];
 
 export class IconSymbols {
   /**
    * @returns The line symbols a label may show, in the order of the picker.
    */
   public static all(): readonly IconSymbol[] {
-    return SYMBOLS;
+    return ALL;
   }
 
   /**
@@ -58,6 +63,6 @@ export class IconSymbols {
    * @returns The symbol, or undefined when the id is not one of them.
    */
   public static byId(id: string): IconSymbol | undefined {
-    return SYMBOLS.find((symbol) => symbol.id === id);
+    return ALL.find((symbol) => symbol.id === id);
   }
 }

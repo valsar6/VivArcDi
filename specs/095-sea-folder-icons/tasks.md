@@ -33,7 +33,7 @@ lead's.
 
 ## Tasks
 
-- [ ] **T1. The group, the heading and the skeleton of the set** (after 094 T1, T2 and T4, alone). Tests first:
+- [x] **T1. The group, the heading and the skeleton of the set** (after 094 T1, T2 and T4, alone). Tests first:
   `registers the sea symbols with an id, a label and one path each` (AC-1),
   `keeps every symbol id unique across the sets` (AC-2), `lists the sea symbols after the base
   symbols`, `shows the sea symbols under a Sea heading after the base symbols` (AC-3),
@@ -42,11 +42,11 @@ lead's.
   `SeaAnimals.ts` and `SeaThings.ts`, the heading in `SymbolGrid` and its style. Satisfies AC-3 to
   AC-5; AC-1 and AC-2 stay red until T2 and T3. Done when the tests of AC-3 to AC-5 are green and the
   rest fail only for the missing symbols.
-- [ ] **T2. The 12 animals** (parallel with T3, after T1). `SeaAnimals.ts`: `fish`, `jellyfish`,
+- [x] **T2. The 12 animals** (parallel with T3, after T1). `SeaAnimals.ts`: `fish`, `jellyfish`,
   `starfish`, `whale`, `dolphin`, `octopus`, `crab`, `seahorse`, `swordfish`, `shark`, `turtle`,
   `seagull`, each one path in the 24 by 24 box in the line style of `IconSymbols`, drawn anew. Satisfies
   AC-1, AC-2 (with T3). Done when the file is lint clean and its ids are unique.
-- [ ] **T3. The 14 things** (parallel with T2, after T1). `SeaThings.ts`: `anchor`, `wave`, `shell`,
+- [x] **T3. The 14 things** (parallel with T2, after T1). `SeaThings.ts`: `anchor`, `wave`, `shell`,
   `sailboat`, `lighthouse`, `helm`, `trident`, `coral`, `pearl`, `lifebuoy`, `compass`, `submarine`,
   `treasure-map`, `pirate` (a tricorn hat, not a second skull), the same way. Satisfies AC-1, AC-2
   (with T2). Done when the tests of AC-1 and AC-2 are green with T2 merged.
@@ -58,11 +58,11 @@ lead's.
   scenario on the lab with Tore's agreement (`vivarcdi-lab-runner`); if eight do not fit, the token goes
   back to 6, the scenario to six to a row, and the spec is amended in the same commit with the measure.
   Satisfies AC-8. Done when the styles test passes and the scenario passes on the lab.
-- [ ] **T5. Documentation and version** (the lead). Bump `package.json` and
+- [x] **T5. Documentation and version** (the lead). Bump `package.json` and
   `installer/vivarcdi/__init__.py` to the next minor; a line on the sea symbols in `docs/manual` next to
   the folder icons of 094; tick this file; set the spec and the design to `Implemented` and the index row
   with it. Done when `make check` is green.
-- [ ] **T6. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
+- [x] **T6. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
   from AC-6 and AC-7: open the picker from a folder and from a link, find the `Sea` heading after the base
   symbols, scroll to the last symbol, check eight symbols to a row inside the popover, judge the 26 drawings at the size of a folder icon on macOS and
   Debian, on a light and a dark theme, and check that `pirate` and `skull` read as two things.

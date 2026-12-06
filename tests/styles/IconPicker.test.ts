@@ -26,15 +26,15 @@ test('the picker styles its own marks instead of the position of its children', 
   assert.equal(css.includes(':nth-child'), false);
 });
 
-test('the emoji grid has eight columns and the icons grid six', () => {
+test('the emoji grid and the icons grid have eight columns', () => {
   const tokens = read('_tokens.scss');
   const source = read('icon-picker.scss');
   assert.ok(tokens.includes('$picker-emoji-columns: 8;'));
-  assert.ok(tokens.includes('$picker-icon-columns: 6;'));
+  assert.ok(tokens.includes('$picker-icon-columns: 8;'));
   assert.ok(source.includes('$picker-emoji-columns'));
   assert.ok(source.includes('$picker-icon-columns'));
-  assert.match(compiled(), /grid-template-columns: repeat\(8, 32px\)/);
-  assert.match(compiled(), /grid-template-columns: repeat\(6, 32px\)/);
+  assert.match(compiled(), /\[data-vivarcdi-picker-grid=emoji\] \{[^}]*grid-template-columns: repeat\(8, 32px\)/);
+  assert.match(compiled(), /\[data-vivarcdi-picker-grid=icons\] \{[^}]*grid-template-columns: repeat\(8, 32px\)/);
 });
 
 test('the picker rules all sit under the active browser mark', () => {

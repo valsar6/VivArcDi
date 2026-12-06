@@ -12,7 +12,8 @@ const EMOJI_GRID = '[data-vivarcdi-picker-grid="emoji"]';
 const ICONS_GRID = '[data-vivarcdi-picker-grid="icons"]';
 const BAR = '[data-vivarcdi-picker-bar]';
 const TOLERANCE = 1;
-const SYMBOL_COUNT = 35;
+const SYMBOL_COUNT = 61;
+const ICON_COLUMNS = 8;
 const BOX_SOURCE = '(element) => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width }; }';
 
 interface Box {
@@ -59,7 +60,7 @@ function iconsLayout(driver: Driver): Promise<IconsLayout> {
     const box = ${BOX_SOURCE};
     const picker = document.querySelector(${JSON.stringify(PICKER)});
     const grid = picker.querySelector(${JSON.stringify(ICONS_GRID)});
-    const row = [...grid.querySelectorAll(${JSON.stringify(CELL)})].slice(0, 7).map((cell) => Math.round(cell.getBoundingClientRect().top));
+    const row = [...grid.querySelectorAll(${JSON.stringify(CELL)})].slice(0, ${ICON_COLUMNS + 1}).map((cell) => Math.round(cell.getBoundingClientRect().top));
     return { picker: box(picker), grid: box(grid), tops: row, cells: grid.querySelectorAll(${JSON.stringify(CELL)}).length };
   })()`);
 }
@@ -86,8 +87,8 @@ function checkIcons(layout: IconsLayout): void {
   if (layout.cells !== SYMBOL_COUNT) {
     throw new Error(`expected the ${SYMBOL_COUNT} symbols, found ${layout.cells}`);
   }
-  if (new Set(layout.tops.slice(0, 6)).size !== 1 || layout.tops[6] === layout.tops[0]) {
-    throw new Error(`the symbols do not sit six to a row: ${JSON.stringify(layout.tops)}`);
+  if (new Set(layout.tops.slice(0, ICON_COLUMNS)).size !== 1 || layout.tops[ICON_COLUMNS] === layout.tops[0]) {
+    throw new Error(`the symbols do not sit eight to a row: ${JSON.stringify(layout.tops)}`);
   }
 }
 

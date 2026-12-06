@@ -121,7 +121,7 @@ Every change below is a real bookmark, so it shows in Vivaldi's Bookmarks panel:
 |---|---|
 | Add a folder | Rest the pointer on the space header and click `+`, then type the name |
 | Add a folder inside a folder | Right-click the folder, at any level, and choose **New Nested Folder…**: `Untitled` appears at the end of the folder, which opens, ready to be named. On a folder at the last level shown (`maxDepth`, 3 by default) the item is listed but dimmed |
-| Give a folder an icon | Right-click the folder and choose **Change Icon…**, then pick a symbol. The trash beside the title **Icon** gives the folder icon back; it shows only while the folder has an icon |
+| Give a folder an icon | Right-click the folder and choose **Change Icon…**, then pick a symbol. The trash beside the title **Icon** gives the folder icon back; it shows only while the folder has an icon. After the base symbols the picker lists 26 sea symbols (an anchor, a wave, a shell, a pirate hat and more) under the heading **Sea**; they are chosen, shown and synced like the others |
 | Rename a folder | Double click it, or right-click it and choose **Rename…** |
 | Duplicate a folder | Right-click it and choose **Duplicate**: a closed copy, without tabs and with the same icons, appears right below it |
 | Move a folder to another workspace | Right-click it, choose **Move to** and pick the workspace: the folder and its open tabs go there |
@@ -186,7 +186,7 @@ and VivArcDi keeps both with the link, so they survive a restart and show in eve
   rest the pointer on it for three seconds.
 - **Choose an icon.** **Change Icon…** opens a popover beside the row with two tabs. `Emoji` has a
   search field, focused, and a scrolling grid of emoji with the category buttons at the bottom; typing
-  filters the grid. `Icons` has the same line symbols as the folder menu. The chosen emoji or symbol
+  filters the grid. `Icons` has the same line symbols as the folder menu, with the sea symbols under the heading **Sea**. The chosen emoji or symbol
   replaces the favicon, and **Reset** brings back the page title and the favicon together.
 - **Refresh the favicon.** **Refresh favicon** in the picker reads the icon of the site again, for a
   site that changed it, and clears the chosen emoji.

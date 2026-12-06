@@ -61,6 +61,16 @@ test('carries the icon of a folder through the sync by uuid', async () => {
   assert.deepEqual(labels.get(LabelKeys.bookmark('21'))?.icon, { symbol: 'heart' });
 });
 
+test('stores and syncs a sea symbol like any other', async () => {
+  const { labels, settings, sync } = setupOf();
+  await labels.set(LabelKeys.bookmark('11'), { icon: { symbol: 'anchor' } });
+  await sync.settled();
+  assert.deepEqual(await settings.get('Casetta', KEY), { v: 1, symbol: 'anchor' });
+  await settings.set('Casetta', 'icon:uuid:f-15', { v: 1, symbol: 'treasure-map' });
+  await sync.apply();
+  assert.deepEqual(labels.get(LabelKeys.bookmark('15'))?.icon, { symbol: 'treasure-map' });
+});
+
 test('removes the icon of a folder when the store holds null', async () => {
   const { labels, settings, sync } = setupOf();
   await labels.set(LabelKeys.bookmark('11'), { name: 'Keep', icon: { symbol: 'star' } });

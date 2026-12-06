@@ -111,6 +111,15 @@ test('keeps the icon of a folder through a redraw and a move', () => {
   assert.deepEqual(moved.map((row) => [row.id, row.kind === 'folder' ? row.icon : undefined, row.depth]), [['12', { symbol: 'moon' }, 0]]);
 });
 
+test('shows the default folder icon for a sea symbol that is not known', () => {
+  const [row] = folderRows({ '10': { icon: { symbol: 'kraken' } } });
+  assert.ok(row);
+  const element = folderElement(row);
+  assert.equal(element.children[0]?.className, 'vivarcdi-folders-folder-icon');
+  assert.equal(element.children[0]?.children.length, 0);
+  assert.deepEqual(row.icon, { symbol: 'kraken' });
+});
+
 test('shows the default folder icon when the icon cannot be used', () => {
   const cases: Array<LinkLabel | undefined> = [undefined, { name: 'Only a name' }, { icon: { emoji: '🎮' } }, { icon: { symbol: 'nothing' } }];
   cases.forEach((label) => {
