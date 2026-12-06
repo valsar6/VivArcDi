@@ -1,11 +1,12 @@
 import { test } from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import { AptIndex } from '../../scripts/watch/AptIndex.js';
 import type { WatchResult } from '../../scripts/watch/IssueText.js';
-import { WatchRun } from '../../scripts/watch/WatchRun.js';
+import { TIME_LIMIT_MINUTES, WatchRun } from '../../scripts/watch/WatchRun.js';
 import type { WatchParts } from '../../scripts/watch/WatchRun.js';
 
 const PACKAGES = readFileSync(join(import.meta.dirname, 'fixtures', 'Packages'), 'utf8');
@@ -84,6 +85,57 @@ test('failures before the checks are labelled infrastructure', async () => {
   assert.match(String(fromDownload.failures[0]?.detail), /download: SHA256 differs/);
   assert.equal(fromDownload.version, '8.4.4226.10');
   assert.equal(download.seen.live.length, 0);
+});
+
+const LIMIT_MS = TIME_LIMIT_MINUTES * 60_000;
+const flush = (): Promise<unknown> => new Promise((resolve) => setImmediate(resolve));
+
+function aborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => signal.addEventListener('abort', () => resolve()));
+}
+
+async function hang(signal: AbortSignal): Promise<never> {
+  await aborted(signal);
+  throw new Error('stopped');
+}
+
+async function pastTheLimit(context: TestContext, overrides: Partial<WatchParts>): Promise<{ result: WatchResult; seen: Recorded }> {
+  const { run, seen } = watch(overrides);
+  const running = run.run('snapshot');
+  await flush();
+  context.mock.timers.tick(LIMIT_MS);
+  return { result: (await running).result, seen };
+}
+
+test('a check past the time limit is reported as infrastructure', { timeout: 5_000 }, async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const hangs: Array<[string, string, Partial<WatchParts>]> = [
+    ['apt index', 'unknown', { index: hang }],
+    ['download', '8.4.4226.10', { fetchPackage: (_entry, _folder, signal) => hang(signal) }],
+    ['live checks', '8.4.4226.10', { runLive: (_args, signal) => aborted(signal) }],
+  ];
+
+  for (const [stage, version, overrides] of hangs) {
+    const { result, seen } = await pastTheLimit(context, overrides);
+
+    assert.equal(result.outcome, 'infrastructure');
+    assert.equal(result.version, version);
+    assert.deepEqual(result.failures, [
+      { name: 'time limit', detail: `stopped at the time limit of ${TIME_LIMIT_MINUTES} min, during ${stage}` },
+    ]);
+    assert.deepEqual(seen.reported, [result]);
+  }
+});
+
+test('the time limit ends with the check', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const signals: AbortSignal[] = [];
+  const { run } = watch({ runLive: async (_args, signal) => void signals.push(signal) });
+
+  await run.run('snapshot');
+  context.mock.timers.tick(LIMIT_MS);
+
+  assert.equal(signals[0]?.aborted, false);
 });
 
 test('a failure to update the issues fails the run', async () => {
