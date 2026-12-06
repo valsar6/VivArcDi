@@ -41,7 +41,7 @@ Order and parallel work:
   `waitForGroup`) and use them in `inCompact`, with a `settle` after the group is found. Tests in
   `tests/live/CompactEntry.test.ts`: `inCompact restores the wave and the toolbar lists`,
   `inCompact names a missing address action group`. Satisfies AC-6, AC-7. Done when both pass.
-- [ ] **T4. Strip reading.** Add `tests/live/scenarios/stripReading.ts` (`stripReading`,
+- [x] **T4. Strip reading.** Add `tests/live/scenarios/stripReading.ts` (`stripReading`,
   `stripDiffers`) and `tests/live/StripReading.test.ts`:
   `a strip reading is compared with its reference and both numbers are reported`. Satisfies AC-8
   (the function). Done when it passes. Reads `rectOf` from `addressPopups.ts` and `TOLERANCE` from
