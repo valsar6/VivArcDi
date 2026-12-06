@@ -52,16 +52,17 @@ lead's.
   (with T2). Done when the tests of AC-1 and AC-2 are green with T2 merged.
 - [ ] **T4. Eight columns and the scenario** (after T2 and T3, alone). Tests first: `the emoji grid and
   the icons grid have eight columns` (AC-8), replacing the old six-column test. Then
-  `$picker-icon-columns: 8`, the heading across the grid, and the amended live scenario `the icon
-  picker keeps its grid inside the popover` (61 cells, eight to a row, the last symbol reached by
-  scrolling; AC-7). The lead runs it on the lab with Tore's agreement (`vivarcdi-lab-runner`); if eight
-  do not fit, the token goes back to 6, the scenario to six to a row, and the spec is amended in the same
-  commit with the measure. Satisfies AC-7, AC-8. Done when both pass.
+  `$picker-icon-columns: 8`, the heading across the grid, and the amendment of the scenario `the icon
+  picker keeps its grid inside the popover`, which proves 027 and not this spec (61 cells, eight to a
+  row, the last symbol reached by scrolling), so that it stays true. AC-7 is `manual`. The lead runs the
+  scenario on the lab with Tore's agreement (`vivarcdi-lab-runner`); if eight do not fit, the token goes
+  back to 6, the scenario to six to a row, and the spec is amended in the same commit with the measure.
+  Satisfies AC-8. Done when the styles test passes and the scenario passes on the lab.
 - [ ] **T5. Documentation and version** (the lead). Bump `package.json` and
   `installer/vivarcdi/__init__.py` to the next minor; a line on the sea symbols in `docs/manual` next to
   the folder icons of 094; tick this file; set the spec and the design to `Implemented` and the index row
   with it. Done when `make check` is green.
 - [ ] **T6. The manual checklist** (the lead). Write, in Italian, the verification checklist for Tore
-  from AC-6: open the picker from a folder and from a link, find the `Sea` heading after the base
-  symbols, scroll to the last symbol, judge the 26 drawings at the size of a folder icon on macOS and
+  from AC-6 and AC-7: open the picker from a folder and from a link, find the `Sea` heading after the base
+  symbols, scroll to the last symbol, check eight symbols to a row inside the popover, judge the 26 drawings at the size of a folder icon on macOS and
   Debian, on a light and a dark theme, and check that `pirate` and `skull` read as two things.

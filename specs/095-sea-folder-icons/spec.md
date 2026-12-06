@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-06 (in chat) |
 | Depends on | [094 Nested folders and folder icons](../094-nested-folders/spec.md) (the picker, `LinkLabels` and the sync of the icons) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -99,7 +99,7 @@ and 26 sea symbols 4 rows (140 px) under the heading, about 340 px against rough
 | AC-4 | WHEN a sea symbol is chosen for a folder, THE row SHALL draw it and the sync SHALL carry it by `uuid` as any symbol. | auto: `stores and syncs a sea symbol like any other` |
 | AC-5 | IF a folder holds a sea symbol the version does not know, THEN THE row SHALL show the default folder icon and keep the value. | auto: `shows the default folder icon for a sea symbol that is not known` |
 | AC-6 | THE sea symbols SHALL look like one family with the base symbols and be readable at the size of a folder icon, on macOS and Debian, on a light and a dark theme. | manual |
-| AC-7 | WHEN the picker holds 61 symbols, THE grid SHALL stay inside the popover, sit eight to a row (or six under the fallback of FR-9) and reach the last symbol by scrolling. | live: `the icon picker keeps its grid inside the popover` |
+| AC-7 | WHEN the picker holds 61 symbols, THE grid SHALL stay inside the popover, sit eight to a row (or six under the fallback of FR-9) and reach the last symbol by scrolling. | manual |
 | AC-8 | THE icons grid SHALL declare the columns of FR-9 and the emoji grid eight. | auto: `the emoji grid and the icons grid have eight columns` |
 
 ## Out of scope

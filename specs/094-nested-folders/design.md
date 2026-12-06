@@ -60,10 +60,11 @@ change.
 `IconPicker` with `IconSymbols.all()`; `IconSymbols` is one set for both pickers (Q-10), so the 11 new
 symbols reach the link picker with no change to `LabelCommands`.
 
-**Cleanup.** After the move to the Trash succeeded, `FolderDeletion` asks `FolderLabelCleanup` to clear the
-labels of the folder and of the folders inside it (`FolderDeletion.ts` lines 51-58 hold the subtree
-already). At start, after the tree is read, `FolderLabelCleanup.sweep` clears the `bookmark:<id>` labels
-whose id is in no node of the tree; it does nothing when the tree is empty or cannot be read (FR-18).
+**Cleanup.** `Delete` does not touch the labels: the folder moves into the Trash with its icon (Tore,
+2026-12-06). Only a start-up sweep cleans: after the tree is read, `FolderLabelSweep.run` clears the
+`bookmark:<id>` labels whose id is in no node of the whole tree, the Trash's children included, because
+`BookmarkWriter.tree()` returns every top-level node; it does nothing when the tree is empty or cannot be
+read (FR-18). `FolderDeletion` does not change.
 
 **Duplicate.** `BookmarkCopier.copy` gets an optional callback `onCopy(from, toId)` called for every
 node it creates; `FolderDuplication` uses it to call `LinkLabels.copy` for the folders, so the copy and its
@@ -77,8 +78,8 @@ subfolders get the icon (FR-13). The other callers pass nothing and do not chang
 - **A new stored format for the local icon:** the label already holds `icon`; only the sync value is new.
 - **Passing the depth through `FolderActions.canNest(folderId)`:** the id alone does not give the depth
   without a lookup; the row already carries it.
-- **Clearing the labels in `FolderEditing`:** it is at the size limit and `FolderDeletion` already owns
-  the moment the move succeeds.
+- **Clearing the labels in `FolderDeletion`:** it would lose the icon of a folder restored from the Trash,
+  so only the sweep cleans.
 
 ## Components
 
@@ -97,11 +98,10 @@ subfolders get the icon (FR-13). The other callers pass nothing and do not chang
 |---|---|---|
 | `editing/NestedFolders.ts` (new) | `create(parentId)`: `favorites.addFolder({ parentId })`; on an id, `openFolders.open(parentId)`, `redraw()`, `view.edit(id)`; on null, a toast `Could not create the folder` and nothing else | Command with injected collaborators |
 | `editing/FolderIcons.ts` (new) | `change(folderId)`: finds the row element, opens the picker with `tabs: ['icons']`, `title: 'Icon'`, `resettable: labels.get(key)?.icon !== undefined`; applies `{ icon }` or `{ icon: null }` with `LinkLabels.set`; a null result changes nothing | Command |
-| `editing/FolderLabelCleanup.ts` (new) | `afterDelete(folder: BookmarkNode)` clears `LabelKeys.bookmark(id)` of the folder and of every folder below it; `sweep(tree)` clears the `bookmark:` labels whose id is in no node | Service |
+| `editing/FolderLabelSweep.ts` (new) | `run(tree: BookmarkNode[])` clears the `bookmark:` labels whose id is in no node of the tree, at any depth and in the Trash; does nothing for an empty tree | Service |
 | `editing/FolderMenuItems.ts` | `FolderActions` gains `newNested`, `changeIcon`, `canNest(depth)`; `for(folderId, depth)`; groups become `[New Nested Folder…]`, `[Change Icon…, Rename…]`, `[Duplicate, Move to]`, `[Delete]` (lines 36-49); the label `New Nested Folder…` is a constant, `Change Icon…` is `CHANGE_ICON_LABEL` of `CommandLabels.ts` line 12 | Existing class, extended |
 | `editing/FolderMenu.ts` | Reads `data-vivarcdi-depth` of the clicked row and passes it to `items.for` (lines 43-56) | Existing class, extended |
 | `editing/FolderActionsFactory.ts` | `create` splits into private builders (`#relocation`, `#deletion`, `#nested`, `#icons`) to stay within 40 lines; takes `favorites` and the labels; wires the three new actions | Factory |
-| `editing/FolderDeletion.ts` | Dependency `cleanup: Pick<FolderLabelCleanup, 'afterDelete'>`, called after `#moveToTrash` and `openFolders.forget` (lines 56-57) | Existing class, extended |
 | `editing/FolderDuplication.ts` | Dependency `labels: Pick<LinkLabels, 'copy'>`; passes `onCopy` to the copier so each copied folder gets `labels.copy(LabelKeys.bookmark(from), LabelKeys.bookmark(to))` | Existing class, extended |
 | `editing/FolderNameEditor.ts` | `focus()` calls `input.scrollIntoView?.({ block: 'nearest' })` the first time (when `draft === null`, line 114), before `select()` (FR-3) | Existing class, extended |
 | `editing/FolderEditing.ts` | Passes `favorites` to the factory (line 172); nothing else | Wiring only |
@@ -109,7 +109,7 @@ subfolders get the icon (FR-13). The other callers pass nothing and do not chang
 | `tree/OpenFolders.ts` | `open(id)`: adds the id and saves, does nothing when it is open | Existing class, extended |
 | `view/FolderRows.ts` | `FolderRow.icon?: LabelIcon`; `#folder` adds it from `sources.labels?.(folder.id)?.icon` for bookmark folders (lines 6-16, 70-85) | Existing class, extended |
 | `view/FolderRowElement.ts` | `#folderIcon(row)` appends a `vivarcdi-folders-folder-glyph` span with the symbol drawn by `LabelIcon.create` when the row has a `symbol` icon that is known; an emoji, an unknown symbol or a live folder draw as before (line 91) | Existing class, extended |
-| `FolderSection.ts` | Gives `maxDepth` to `EditingSources`; runs `cleanup.sweep(await bookmarkWriter.tree())` once after `source.start()`; the section already redraws on `labels.onChange` (line 123) | Existing class, extended |
+| `FolderSection.ts` | Gives `maxDepth` to `EditingSources`; runs `sweep.run(await bookmarkWriter.tree())` once after `source.start()`; the section already redraws on `labels.onChange` (line 123) | Existing class, extended |
 
 `src/shared/linkmenu/BookmarkCopier.ts`: `copy(ids, parentId, index?, onCopy?)` (four parameters, the limit), `onCopy: (from: BookmarkNode, toId: string) => void` called after each `create` in `copy` and `#copyChildren` (lines 27-53).
 
@@ -147,7 +147,7 @@ None: `maxDepth` already exists (`BookmarkFoldersOptions.ts`, default 3, 1 to 10
 | AC-4 | `opens the parent and edits the name of a new nested folder` | same; the scroll has its own test, `scrolls the field of a new folder into view`, in `tests/modules/folders/view/FolderSectionView.test.ts` |
 | AC-5 | `disables New Nested Folder on a folder of the last level` | `FolderMenu.test.ts` |
 | AC-6 | `keeps the rows when a nested folder cannot be created` | `NestedFolders.test.ts` |
-| AC-7 | live `nested folders show under their parent on three levels` | `tests/live/scenarios/nested-folders-show-under-their-parent-on-three-levels.live.ts` |
+| AC-7 | manual | the checklist of the last task |
 | AC-8 | `keeps the plus button creating a top-level folder` | `tests/modules/folders/favoritelinks/WorkspaceFavorites.test.ts` |
 | AC-9 | `opens and closes a nested folder and keeps its open links when closed` | `tests/modules/folders/view/FolderRows.test.ts` |
 | AC-10 | `drops a tab on a nested folder and opens it` | `tests/modules/folders/dragdrop/NestedDrops.test.ts` (new) |
@@ -163,11 +163,11 @@ None: `maxDepth` already exists (`BookmarkFoldersOptions.ts`, default 3, 1 to 10
 | AC-20 | `copies the icons of a folder when it is duplicated` | `tests/modules/folders/editing/FolderDuplication.test.ts` |
 | AC-21 | `carries the icon of a folder through the sync by uuid` | `tests/modules/workspacesync/IconSync.test.ts` (new) |
 | AC-22 | `shows the default folder icon when the icon cannot be used` | `FolderRowLabels.test.ts`; the sync side has its own test in `IconSync.test.ts`, `keeps a value it cannot read` |
-| AC-23 | live `a chosen folder icon is kept after the section is rebuilt` | `tests/live/scenarios/a-chosen-folder-icon-is-kept-after-the-section-is-rebuilt.live.ts` |
-| AC-24 | live `a new nested folder scrolls into view` | `tests/live/scenarios/a-new-nested-folder-scrolls-into-view.live.ts` |
+| AC-23 | manual | the checklist of the last task |
+| AC-24 | manual; the scroll call itself has the unit test `scrolls the field of a new folder into view` | the checklist of the last task |
 | AC-25 | `registers the new symbols with unique ids and one path each` | `tests/shared/icons/IconSymbols.test.ts` |
 | AC-26, AC-27 | manual | the checklist of the last task |
-| AC-28 | `clears the icon labels of a deleted folder and of unknown folders` | `tests/modules/folders/editing/FolderLabelCleanup.test.ts` (new) |
+| AC-28 | `clears the icon labels of folders missing from the tree and keeps those in the Trash` | `tests/modules/folders/editing/FolderLabelSweep.test.ts` (new) |
 
 Existing tests that change: `IconSymbols.test.ts` (`has the 24 symbols of the design with unique ids and
 a path each` compares the exact id list: it becomes the 35 ids and its name keeps no number), the calls
@@ -191,11 +191,11 @@ separate docs commit makes it:
 |---|---|
 | `FolderEditing.ts` (205 lines) and `WorkspaceFavorites.ts` (240) are near or over the 200-line limit, which skips blank lines and comments | New logic goes in new classes; each task runs `npx eslint` on its files and moves code out before adding; `FolderActionsFactory.create` is split first |
 | Moving `LabelSync`'s placement code breaks the names | `LabelSync.test.ts` stays green with no edit before the icon work starts; the move is its own commit |
-| Clearing the label on Delete (FR-18) loses the icon when the folder is restored from the Trash (033 AC-14) | Follows the spec as approved; the cleanup runs only after the move succeeded. The sync value stays in the store, so a restore regains the icon after the next sync pass on this and other computers. Reported to Tore as an inconsistency of the spec |
-| The start sweep clears the label of a bookmark that is only missing because the tree is not loaded | `sweep` runs after `source.start()`, skips an empty or unreadable tree, and clears only ids absent from the whole tree, Trash included |
+| A folder restored from the Trash must keep its icon (033 AC-14) | `Delete` leaves the label; the sweep treats an id in the Trash as present (AC-28) |
+| The start sweep clears the label of a bookmark that is only missing because the tree is not loaded | `run` is called after `source.start()`, skips an empty or unreadable tree, and clears only ids absent from the whole tree, Trash included |
 | Two computers write different icons for one folder | Last write wins in the settings store, as for names; no merge |
 | A folder at the last level shows no `New Nested Folder…` result and the user does not know why | The item is listed and disabled, as Tore decided; no extra text |
 | The picker's new options change the link picker | `title` and `resettable` default to the old behavior; the picker tests of 027 stay as they are |
 | `scrollIntoView` is missing in jsdom | Called as `scrollIntoView?.(...)`; the test installs a spy on the element |
-| The live scenarios need bookmark writes the lab profile lacks | They create their folders through `chrome.bookmarks` as `savedTab.ts` does and remove them in `finally` |
+| AC-7, AC-23 and AC-24 have no scenario, so a regression in them is caught only by Tore's checklist | They are `manual` because `tests/live/LiveChecks.test.ts` fails an Approved spec whose `live:` check has no scenario; scenarios may follow later as their own spec, creating folders through `chrome.bookmarks` as `savedTab.ts` does |
 | More symbols make the grid taller | 35 symbols in 6 columns are 6 rows, which fit the popover; 095 changes the columns |
