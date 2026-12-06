@@ -6,6 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-02 (in chat) |
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the anchor is the panel bar's icon toolbar (`#panels #switch .toolbar-panel`, 40 px) and the row is 26 + 2 + 12 px; AC-19 reads the toolbar |
+| Amended | Tore, 2026-12-06 (in chat): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
 | Covers | The whole spec: FR-1 to FR-15 and AC-1 to AC-23, with the four answers Q-1 to Q-4 and the decisions listed below. Implementation may start |
 
 VivArcDi Settings gets a visible entry point in Vivaldi's panel bar without a new module, without a
@@ -328,9 +329,9 @@ an error. The existing `SettingsPage.test.ts` fixture (`setUp`) gains a `Selecto
 stay.
 
 **Not unit-tested:** the visual placement of the popover (no pixel layout in the fake); AC-21 reads
-the popover's box against the button and the window on the lab. AC-22 detects a rebuild by comparing
-the `#panels` node identity before and after a layout change; if the lab does not rebuild the bar, it
-fails with that sentence and AC-2 stays the proof.
+the popover's box against the button and the window on the lab. AC-22 changes the layout, compares the
+`#panels` node identity before and after and asserts that the button is in the panel bar; if the lab
+does not rebuild the bar it passes, the scenario's comment says so, and AC-2 stays the proof (Q-5).
 
 ## Risks
 
@@ -338,8 +339,8 @@ fails with that sentence and AC-2 stays the proof.
   the button hangs in the `#switch .toolbar-panel` column; whether that toolbar pushes its last child
   down without a spacer is still unmeasured. AC-19 reads the position; a spacer or margin is a
   style-only change.
-- **A rebuild may not happen on a layout change in the lab.** AC-22 fails with a clear sentence if
-  the `#panels` node is the same; the spec already accepts that AC-2 remains the proof.
+- **A rebuild may not happen on a layout change in the lab.** AC-22 passes if the `#panels` node is the same (measured on 2026-12-06, Q-5); the spec already accepts
+  that AC-2 remains the proof.
 - **The popover may be clipped or off-window** for an unusual panel bar position or a narrow window.
   The left fallback and the clamps cover the geometry; AC-21 reads the result. A Vivaldi container
   with a `transform` would change the containing block of `position: fixed`; the popover is a child of
