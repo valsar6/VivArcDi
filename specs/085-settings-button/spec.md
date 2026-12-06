@@ -8,6 +8,7 @@
 | Decision | Tore, 2026-12-02: proposal A, "current wave" |
 | Approved | Tore, 2026-12-02 (in chat) |
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the button hangs in the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), not directly in `#panels`, and fits its 40 px; AC-19 reads the toolbar |
+| Amended | Tore, 2026-12-06 (in chat, after the lab measured no rebuild): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -218,7 +219,7 @@ before the code.
 | AC-19 | WHEN the payload runs in a lab Vivaldi with a wave current, THE panel bar SHALL show the VivArcDi button with the icon of that wave | live: `the panel bar shows the VivArcDi settings button` |
 | AC-20 | WHEN a script clicks the button in the lab, THE VivArcDi Settings page SHALL open | live: `the panel bar button opens the VivArcDi Settings page` |
 | AC-21 | WHEN a script opens the caret and chooses a wave, THE lab toolbar lists SHALL change to that wave and THE button SHALL show its icon | live: `the caret applies a wave from the panel bar` |
-| AC-22 | WHEN the lab changes the layout so that Vivaldi rebuilds the panel bar, THE button SHALL be back without a reload | live: `the settings button survives a panel bar rebuild` |
+| AC-22 | WHEN the lab changes the layout of the tab bar or of the panels, THE button SHALL still be in the panel bar without a reload, WHETHER OR NOT Vivaldi replaced the panel bar | live: `the settings button survives a panel bar rebuild` |
 | AC-23 | WHEN Tore looks at the button, the caret and the popover in light and dark on macOS and Debian, they SHALL look like part of Vivaldi's panel bar and the four waves SHALL be legible | manual |
 
 AC-23 is the only `manual` criterion: whether the CTA looks like part of Vivaldi cannot be asserted
@@ -283,6 +284,18 @@ and AC-2 stays the only proof.
   distinct from the four wave icons, drawn in the payload; Tore approves it by eye in the manual
   checklist.
   Answered (Tore, 2026-12-02): approved with the recommendation.
+
+- [x] **Q-5. What AC-22 asserts when the lab cannot rebuild the panel bar.** Measured on 2026-12-06 on
+  Vivaldi 8.3.4191.52 in the lab: moving the tab bar (`vivaldi.tabs.bar.position`) and moving the panels
+  (`vivaldi.panels.position`) leave `#panels`, `#panels #switch` and `.toolbar-panel` the same nodes,
+  with no child added or removed, and the button stays. The scenario therefore failed on every watch run
+  with "the lab did not rebuild the panel bar", a scenario flaw. Recommendation: AC-22 keeps the layout
+  change and asserts that the button is in the panel bar afterwards; when the node is the same it
+  passes (the report line has no field for a note, so the scenario's comment and this answer say that
+  the lab did not rebuild the bar), and AC-2 stays the only proof of the put-back, as the spec already
+  accepts. A scenario that does see a rebuild still checks the button
+  in the new bar.
+  Answered (Tore, 2026-12-06): approved with the recommendation.
 
 ## References
 

@@ -148,3 +148,11 @@ lead's and closes the work. The version bump and the `Implemented` status are th
   chrome-extension address, the same limitation as the 075 scenario), classified lab; AC-22 reports
   "the lab did not rebuild the panel bar", classified lab. T7 is closed by this run. Checklist written
   to ~/Desktop/sonde-vivarci/085-settings-button/verifica-pulsante-panel-bar.md.
+
+- [ ] **T8. AC-22 records a bar that is not rebuilt (Q-5).** In
+  `tests/live/scenarios/settingsButton.ts`, `expectButtonSurvivesRebuild` keeps the layout change and
+  the check that the button is in the panel bar afterwards, and stops throwing "the lab did not rebuild
+  the panel bar": when the node is the same it returns, and a comment states that the lab does not rebuild the bar. Owns only that file and,
+  if the scenario's comment needs it, its scenario file. Done when `node --import tsx --test
+  tests/live/LiveChecks.test.ts` is green and `npm run live -- --only "the settings button survives a
+  panel bar rebuild"` passes (with Tore's agreement).
