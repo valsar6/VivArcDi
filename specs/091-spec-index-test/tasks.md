@@ -17,7 +17,7 @@ Ordered, small and independently reviewable. No version bump: nothing in `src/`,
 - [x] **T2. The parser and the check.** `SpecHeader`, `SpecIndexRows`, `SpecFolder` and `SpecAudit` in
   `tests/structure/support/`, as in the design. Satisfies AC-2 to AC-10. Done when the nine tests of T1
   are green, and `npx eslint tests/structure` and `npx tsc --noEmit` are clean.
-- [ ] **T3. The real folders.** `SpecFolders` reads `specs/`, and `tests/structure/SpecIndex.test.ts`
+- [x] **T3. The real folders.** `SpecFolders` reads `specs/`, and `tests/structure/SpecIndex.test.ts`
   holds the test `the spec folders and the index agree`. Satisfies AC-1. Done when it passes on the
   current `main` with no problem listed (89 specs, measured on 2026-12-06), and a spec header changed
   by hand makes it fail with the folder name (check by hand, then restore).
