@@ -2,7 +2,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { withAddressInTabBar } from './addressActions.js';
 import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
-import { stripDiffers, stripReading } from './stripReading.js';
+import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
 import { ANY_POPUP, HAS_BOOKMARK_POPUP, closePopup, floatReason, hiddenReason, inPlacement, movedRects, openBookmark, PLACEMENTS, reachesPage, rectOf, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
 
 const OFFSET = 30;
@@ -19,7 +19,7 @@ const scenario: Scenario = {
             await settle(driver);
             const before = await sidebarRects(driver);
             const scrollBefore = await scrollState(driver);
-            const reference = await stripReading(driver);
+            const reference = await settledStripReading(driver);
             let closed: CloseOutcome;
             try {
               await openBookmark(driver);
