@@ -9,12 +9,12 @@
 Ordered, small and independently reviewable. No version bump: nothing in `src/`, `dist/` or
 `config.json` changes (NFR-3).
 
-- [ ] **T1. The check on made-up texts, red.** `tests/structure/SpecAudit.test.ts` with the nine tests
+- [x] **T1. The check on made-up texts, red.** `tests/structure/SpecAudit.test.ts` with the nine tests
   of AC-2 to AC-10, named as in the spec, each feeding `SpecAudit.check` fake index text and fake
   folders; the empty classes `SpecHeader`, `SpecIndexRows`, `SpecFolder` and `SpecAudit` exist only as
   far as the imports need. Satisfies AC-2 to AC-10. Done when the nine tests run and fail for the
   right reason, not for a missing import.
-- [ ] **T2. The parser and the check.** `SpecHeader`, `SpecIndexRows`, `SpecFolder` and `SpecAudit` in
+- [x] **T2. The parser and the check.** `SpecHeader`, `SpecIndexRows`, `SpecFolder` and `SpecAudit` in
   `tests/structure/support/`, as in the design. Satisfies AC-2 to AC-10. Done when the nine tests of T1
   are green, and `npx eslint tests/structure` and `npx tsc --noEmit` are clean.
 - [ ] **T3. The real folders.** `SpecFolders` reads `specs/`, and `tests/structure/SpecIndex.test.ts`
