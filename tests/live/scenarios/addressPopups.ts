@@ -1,5 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { activeUrl, COPY_BUTTON, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { closeBy } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { keepingToolbars, waitForGroup } from './keepToolbars.js';
@@ -497,7 +497,7 @@ async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Pro
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
     await pointerOffBar(driver);
     await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
-    await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`);
+    await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON]);
     await settle(driver);
     await check();
   } finally {

@@ -32,27 +32,40 @@ export async function keepingToolbars<T>(keeper: ToolbarKeeper, body: () => Prom
   }
 }
 
+async function missing(keeper: Pick<ToolbarKeeper, 'read' | 'marker'>, what: string, cause: unknown): Promise<Error> {
+  const lists = await keeper.read().catch(() => null);
+  const wave = await keeper.marker().catch(() => null);
+  return new Error(
+    `${what} is missing after the lists were written: lists ${JSON.stringify(lists)}, wave ${wave ?? 'none'}`,
+    { cause },
+  );
+}
+
 /**
- * Waits for the address action group.
+ * Waits for the address action group and, inside it, for each button.
  *
  * @param driver The lab driver.
  * @param keeper Reads the lists and the wave for the message.
  * @param css Selector of the group.
- * @throws {Error} When the group never comes, with the lists read back and the wave.
+ * @param buttons Selectors of the buttons the group must hold.
+ * @throws {Error} When the group or a button never comes, naming it, with the lists read back and the wave.
  */
 export async function waitForGroup(
   driver: Pick<Driver, 'waitForElement'>,
   keeper: Pick<ToolbarKeeper, 'read' | 'marker'>,
   css: string,
+  buttons: string[] = [],
 ): Promise<void> {
   try {
     await driver.waitForElement(css);
   } catch (error) {
-    const lists = await keeper.read().catch(() => null);
-    const wave = await keeper.marker().catch(() => null);
-    throw new Error(
-      `the address action group is missing after the lists were written: lists ${JSON.stringify(lists)}, wave ${wave ?? 'none'}`,
-      { cause: error },
-    );
+    throw await missing(keeper, 'the address action group', error);
+  }
+  for (const button of buttons) {
+    try {
+      await driver.waitForElement(`${css} ${button}`);
+    } catch (error) {
+      throw await missing(keeper, `the address action button ${button}`, error);
+    }
   }
 }

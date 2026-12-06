@@ -7,6 +7,8 @@ import type { ToolbarLists } from './scenarios/toolbar.js';
 
 const LISTS: ToolbarLists = { before: ['WorkspaceButton'], after: ['NewTab'] };
 const GROUP = '.address-actions';
+const COPY = '.copy';
+const SITE = '.site';
 
 function fakeKeeper(marker: string | null, calls: string[]): ToolbarKeeper {
   return {
@@ -69,4 +71,21 @@ test('inCompact names a missing address action group', async () => {
 
   const present = { waitForElement: async (): Promise<void> => undefined } as unknown as Pick<Driver, 'waitForElement'>;
   await waitForGroup(present, fakeKeeper(null, []), GROUP);
+
+  const missing: string[] = [];
+  const withoutSite = {
+    waitForElement: async (css: string): Promise<void> => {
+      missing.push(css);
+      if (css.endsWith(SITE)) {
+        throw new Error('timeout');
+      }
+    },
+  } as unknown as Pick<Driver, 'waitForElement'>;
+  await assert.rejects(waitForGroup(withoutSite, fakeKeeper('breaking-wave', []), GROUP, [COPY, SITE]), (error: Error) => {
+    assert.ok(error.message.includes(`the address action button ${SITE} is missing`));
+    assert.ok(error.message.includes('breaking-wave'));
+    assert.ok(error.message.includes(JSON.stringify(LISTS)));
+    return true;
+  });
+  assert.deepEqual(missing, [GROUP, `${GROUP} ${COPY}`, `${GROUP} ${SITE}`]);
 });

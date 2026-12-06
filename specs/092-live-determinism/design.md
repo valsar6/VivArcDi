@@ -149,6 +149,7 @@ export async function waitForGroup(
   driver: Pick<Driver, 'waitForElement'>,
   keeper: Pick<ToolbarKeeper, 'read' | 'marker'>,
   css: string,
+  buttons?: string[],
 ): Promise<void>;
 ```
 
@@ -158,8 +159,10 @@ export async function waitForGroup(
 never throws (`.catch(() => undefined)`), so the original error of `body` is the one the scenario sees
 (AC-6, FR-4, NFR-3).
 
-`waitForGroup` calls `driver.waitForElement(css)`; on failure it throws
+`waitForGroup` calls `driver.waitForElement(css)`, then `driver.waitForElement(`${css} ${button}`)` for
+each of `buttons`; on failure it throws
 `the address action group is missing after the lists were written: lists <JSON of read()>, wave <marker or "none">`
+or, for a button, `the address action button <selector> is missing after the lists were written: ...`
 (AC-7).
 
 ### `inCompact` in `addressPopups.ts`
@@ -167,7 +170,8 @@ never throws (`.catch(() => undefined)`), so the original error of `body` is the
 The body keeps its steps (leave the bar, choose the wave, write the lists, set the two preferences,
 wait for the narrow width) inside `keepingToolbars(toolbars, ...)`, with the existing `try/finally`
 for the preferences inside it. The wait for the group becomes `waitForGroup(driver, toolbars,
-`${TAB_BAR_FIELD} ${GROUP}`)` followed by `settle(driver)`, then `check()`. The function is not exported:
+`${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON])` (the buttons are drawn a moment after the group)
+followed by `settle(driver)`, then `check()`. The function is not exported:
 its two behaviors are proved through the two helpers above.
 
 ### `tests/live/scenarios/stripReading.ts` (new)
