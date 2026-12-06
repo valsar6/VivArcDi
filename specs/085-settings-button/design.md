@@ -329,9 +329,9 @@ an error. The existing `SettingsPage.test.ts` fixture (`setUp`) gains a `Selecto
 stay.
 
 **Not unit-tested:** the visual placement of the popover (no pixel layout in the fake); AC-21 reads
-the popover's box against the button and the window on the lab. AC-22 changes the layout, compares the
-`#panels` node identity before and after and asserts that the button is in the panel bar; if the lab
-does not rebuild the bar it passes, the scenario's comment says so, and AC-2 stays the proof (Q-5).
+the popover's box against the button and the window on the lab. AC-22 changes the layout and asserts that
+the button is in the panel bar, whether or not Vivaldi replaced it; the scenario's comment says that the
+lab does not rebuild the bar, and AC-2 stays the proof (Q-5).
 
 ## Risks
 
