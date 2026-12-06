@@ -1,6 +1,9 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
+import { expectClosed } from './closeOutcome.js';
+import type { CloseOutcome } from './closeOutcome.js';
+import { stripDiffers, stripReading } from './stripReading.js';
 import { hoverNarrowBar, inPlacement, movedRects, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
 import { TOLERANCE } from './column.js';
 import { afterOpen, closeWindow, KINDS, openWindow } from './popupWindows.js';
@@ -42,20 +45,24 @@ const scenario: Scenario = {
             await inPlacement(driver, placement, async () => {
               await scrollColumn(driver, OFFSET);
               await hoverNarrowBar(driver);
+              await settle(driver);
               const before = await sidebarRects(driver);
               const scrollBefore = await scrollState(driver);
               const widthsBefore = await pageWidths(driver);
+              const reference = await stripReading(driver);
+              let closed: CloseOutcome;
               try {
                 await openWindow(driver, kind);
                 await afterOpen(driver);
                 await settle(driver);
-                const problems = [...movedRects(before, await sidebarRects(driver)), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...widthsDiffer(widthsBefore, await pageWidths(driver))];
+                const problems = [...movedRects(before, await sidebarRects(driver)), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...widthsDiffer(widthsBefore, await pageWidths(driver)), ...stripDiffers(reference, await stripReading(driver))];
                 if (problems.length > 0) {
                   throw new Error(`with the ${kind} window open: ${problems.join('; ')}`);
                 }
               } finally {
-                await closeWindow(driver, kind);
+                closed = await closeWindow(driver, kind);
               }
+              expectClosed(closed, `${kind} window`);
             });
           }
         }

@@ -59,7 +59,8 @@ function modulesOfNormalWindow(): string[] {
 function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
   const { version } = readJson<{ version: string }>(join(ROOT, 'package.json'));
   const lab = new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py'));
-  const pinner = new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions));
+  const report = new Report(join(ROOT, 'build', 'live'));
+  const pinner = new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions), undefined, undefined, (text) => report.addNote(text));
   return {
     prepareLab: () => lab.prepare(opts.lab),
     deployPayload: (build) =>
@@ -76,7 +77,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
       new SelectorCheck(catalog.selectors, readJson<StateMap>(join(LIVE_TESTS, 'selector-states.json'))),
       ...scenarios.map((scenario) => new ScenarioCheck(scenario)),
     ],
-    report: new Report(join(ROOT, 'build', 'live')),
+    report,
     payloadVersion: version,
     browserLog: VIVALDI_LOG,
   };

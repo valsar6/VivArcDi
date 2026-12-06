@@ -3,6 +3,8 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
+import { closeBy, expectClosed } from './closeOutcome.js';
+import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS } from './column.js';
 
@@ -137,14 +139,16 @@ export async function leftovers(driver: Driver): Promise<string[]> {
  * @param driver The lab driver.
  * @param kind Which window.
  * @param how What closed it, for the message.
- * @throws {Error} When the popup or something of ours stays.
+ * @throws {Error} When the popup stays, worded as `expectClosed` words it, or when something of ours stays.
  */
 export async function expectGone(driver: Driver, kind: Kind, how: string): Promise<void> {
-  try {
-    await driver.waitFor(`!document.querySelector(${JSON.stringify(popupCss(driver, kind))})`, GONE_WAIT_MS);
-  } catch {
-    throw new Error(`the ${kind} popup is still open after ${how}`);
-  }
+  const css = popupCss(driver, kind);
+  const outcome = await closeBy(
+    [{ gesture: how, run: async (): Promise<void> => undefined }],
+    () => driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false),
+    async (): Promise<StayedOpen> => ({ kind: `${kind} window`, rect: await rectOf(driver, css).catch(() => null) }),
+  );
+  expectClosed(outcome, `${kind} window`);
   await pause(ANIMATION_MS);
   const left = await leftovers(driver);
   if (left.length > 0) {
@@ -167,16 +171,29 @@ const PRESS = (css: string): string => `(() => {
 
 /**
  * Cleans up after a scenario: a synthetic outside press on the tab strip, which Vivaldi answers by closing
- * its popups, then the pointer leaves the bar. Never throws.
+ * its popups, then, when the popup stays, a real click of the driver on the tab strip; the pointer then
+ * leaves the bar. Never throws.
  *
  * @param driver The lab driver.
  * @param kind Which window.
+ * @returns How it closed, or that the window stayed open with the gestures tried.
  */
-export async function closeWindow(driver: Driver, kind: Kind): Promise<void> {
-  await driver.evaluate(PRESS(driver.selector('tabStrip'))).catch(() => false);
-  await driver.waitFor(`!document.querySelector(${JSON.stringify(popupCss(driver, kind))})`, GONE_WAIT_MS).catch(() => undefined);
+export async function closeWindow(driver: Driver, kind: Kind): Promise<CloseOutcome> {
+  const css = popupCss(driver, kind);
+  const gone = (): Promise<boolean> =>
+    driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false);
+  const stayed = async (): Promise<StayedOpen> => ({ kind: `${kind} window`, rect: await rectOf(driver, css).catch(() => null) });
+  const outcome = await closeBy(
+    [
+      { gesture: 'synthetic press', run: async (): Promise<void> => void (await driver.evaluate<boolean>(PRESS(driver.selector('tabStrip')))) },
+      { gesture: 'driver click', run: (): Promise<void> => clickOutside(driver, 'strip') },
+    ],
+    gone,
+    stayed,
+  );
   await leaveBar(driver).catch(() => undefined);
   await pause(ANIMATION_MS);
+  return outcome;
 }
 
 /**
