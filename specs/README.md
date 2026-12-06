@@ -98,6 +98,8 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [089 Website appearance and night wave artwork](089-website-appearance/spec.md) | 3 | Implemented |
 | [090 GitHub token refresh](090-github-token-refresh/spec.md) | 3 | Approved |
 | [091 A test that keeps the spec index true](091-spec-index-test/spec.md) | Tooling | Implemented |
+| [092 Deterministic live checks for popups, strip and compact bar](092-live-determinism/spec.md) | Tooling | Approved |
+
 
 ## Layout
 

@@ -1,5 +1,8 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
+import { expectClosed } from './closeOutcome.js';
+import type { CloseOutcome } from './closeOutcome.js';
+import { stripDiffers, stripReading } from './stripReading.js';
 import { closePopup, floatingMarks, inPlacement, PLACEMENTS, popupsIn, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
 
 const OFFSET = 30;
@@ -14,8 +17,11 @@ const scenario: Scenario = {
           for (const [name, open] of popupsIn(placement)) {
             await inPlacement(driver, placement, async () => {
               await scrollColumn(driver, OFFSET);
+              await settle(driver);
               const marksBefore = await floatingMarks(driver);
               const scrollBefore = await scrollState(driver);
+              const reference = await stripReading(driver);
+              let closed: CloseOutcome;
               try {
                 await open(driver);
                 await settle(driver);
@@ -24,11 +30,12 @@ const scenario: Scenario = {
                   throw new Error(`the ${name} popup is open and the page has ${during.attribute} floating attributes and ${during.properties} popup properties, expected 1 and at least 1`);
                 }
               } finally {
-                await closePopup(driver);
+                closed = await closePopup(driver);
               }
+              expectClosed(closed, `${name} popup`);
               await settle(driver);
               const after = await floatingMarks(driver);
-              const problems = scrollDiffers(scrollBefore, await scrollState(driver));
+              const problems = [...scrollDiffers(scrollBefore, await scrollState(driver)), ...stripDiffers(reference, await stripReading(driver))];
               if (after.attribute !== 0 || after.properties !== 0) {
                 problems.push(`${after.attribute} floating attributes and ${after.properties} popup properties are left`);
               }

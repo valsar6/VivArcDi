@@ -1,5 +1,10 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { activeUrl, COPY_BUTTON, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { closeBy } from './closeOutcome.js';
+import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
+import { keepingToolbars, waitForGroup } from './keepToolbars.js';
+import { classifyHidden, popupFactsSource } from './popupVisibility.js';
+import type { PopupFacts } from './popupVisibility.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
 import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
@@ -276,32 +281,15 @@ export function reachesPage(popup: Rect, column: Rect, placement: Placement): bo
 }
 
 /**
- * Tells whether a popup can be seen: it has a size, no ancestor hides it, and the element at its centre is
- * the popup or one of its children.
+ * Tells whether a popup can be seen: it has a size, no ancestor hides it, its centre is inside the window, and
+ * the element at its centre is the popup or one of its children.
  *
  * @param driver The lab driver.
  * @param css Selector of the popup.
  * @returns Why it cannot be seen, or null when it can.
  */
 export async function hiddenReason(driver: Driver, css: string): Promise<string | null> {
-  return driver.evaluate<string | null>(`(() => {
-    const popup = document.querySelector(${JSON.stringify(css)});
-    if (!popup) return 'the popup is not in the DOM';
-    const box = popup.getBoundingClientRect();
-    if (box.width < 1 || box.height < 1) return 'the popup has no size: ' + Math.round(box.width) + 'x' + Math.round(box.height);
-    for (let node = popup; node && node !== document.body; node = node.parentElement) {
-      const style = getComputedStyle(node);
-      const own = node === popup;
-      if ((own && style.visibility === 'hidden') || Number(style.opacity) === 0 || style.display === 'none') {
-        return 'the popup is hidden by ' + (node.className || node.tagName) + ' (visibility ' + style.visibility + ', opacity ' + style.opacity + ')';
-      }
-    }
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const hit = document.elementFromPoint(x, y);
-    if (!hit || !popup.contains(hit)) return 'the centre of the popup (' + Math.round(x) + ',' + Math.round(y) + ') shows ' + (hit ? (hit.className || hit.tagName) : 'nothing') + ', so a clip hides it';
-    return null;
-  })()`);
+  return classifyHidden(await driver.evaluate<PopupFacts>(popupFactsSource(css)));
 }
 
 async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
@@ -433,13 +421,19 @@ export async function openBookmark(driver: Driver): Promise<void> {
 }
 
 /**
- * Closes the open popup with Escape and waits until none is left in the address field.
+ * Closes the open popup with Escape and waits until none is left in the address field. Never throws.
  *
  * @param driver The lab driver.
+ * @returns How it closed, or that the popup stayed open.
  */
-export async function closePopup(driver: Driver): Promise<void> {
-  await driver.press('Escape').catch(() => undefined);
-  await driver.waitFor(`!document.querySelector(${JSON.stringify(ANY_POPUP)})`, POPUP_WAIT_MS).catch(() => undefined);
+export async function closePopup(driver: Driver): Promise<CloseOutcome> {
+  const gone = (): Promise<boolean> =>
+    driver.waitFor(`!document.querySelector(${JSON.stringify(ANY_POPUP)})`, POPUP_WAIT_MS).then(() => true, () => false);
+  const stayed = async (): Promise<StayedOpen> => ({
+    kind: 'address popup',
+    rect: await rectOf(driver, ANY_POPUP).catch(() => null),
+  });
+  return closeBy([{ gesture: 'Escape', run: (): Promise<void> => driver.press('Escape') }], gone, stayed);
 }
 
 /**
@@ -491,8 +485,7 @@ async function pointerOffBar(driver: Driver): Promise<void> {
   }
 }
 
-async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
-  const toolbars = new Toolbars(driver);
+async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Promise<void>): Promise<void> {
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
   const width = await getPref<number>(driver, WIDTH_PREF);
   try {
@@ -504,13 +497,19 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
     await pointerOffBar(driver);
     await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
-    await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
+    await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON]);
+    await settle(driver);
     await check();
   } finally {
     await setPref(driver, NARROW_PREF, narrow);
     await setPref(driver, WIDTH_PREF, width);
     await leaveBar(driver).catch(() => undefined);
   }
+}
+
+async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const toolbars = new Toolbars(driver);
+  await keepingToolbars(toolbars, () => enterCompact(driver, toolbars, check));
 }
 
 /**
