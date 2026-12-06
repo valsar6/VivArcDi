@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | 2026-11-12 (PR #160 merged; proposals of Q-2 to Q-7 accepted) |
+| Amended | 2026-12-07: step 3 (`New Nested Folder…` and `Change Icon…`) moved to [094](../094-nested-folders/spec.md) and implemented there (0.82.0); FR-8, FR-9, AC-11, AC-12, AC-17 and Q-5 point to it. Steps 1 and 2 are implemented here; step 4 is open, so the status stays `Approved`. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -106,9 +107,9 @@ the empty folder, moves the open tabs of its links into the new workspace and sw
   same name, closed and with no tabs.
 - **FR-7.** `Move to ▸` lists the workspaces with a check on the current one; choosing another moves the
   bookmark folder to the end of its root and moves the open tabs of its links to that workspace.
-- **FR-8.** `New Nested Folder…` creates `Untitled` at the end of the folder, opens the folder and edits
+- **FR-8.** Moved to [094](../094-nested-folders/spec.md) (FR-1 to FR-3). `New Nested Folder…` creates `Untitled` at the end of the folder, opens the folder and edits
   the new name.
-- **FR-9.** `Change Icon…` opens a popover with 24 symbols and a reset button; the chosen symbol replaces
+- **FR-9.** Moved to [094](../094-nested-folders/spec.md) (FR-8, FR-10 to FR-12, the symbols of FR-17). `Change Icon…` opens a popover with 24 symbols and a reset button; the chosen symbol replaces
   the folder icon of that folder, and reset brings back the folder icon.
 - **FR-10.** `Turn "<name>" into Space` creates a workspace named as the folder, moves the folder's
   content into its root, removes the empty folder, moves the open tabs of its links there and
@@ -131,7 +132,7 @@ One menu, delivered in steps, each a `features/` pull request with its own tasks
 |---|---|---|
 | 1 | `Delete`, `Rename…` | Tore's priority; Rename reuses 012. |
 | 2 | `Duplicate`, `Move to ▸` | Bookmark copy (018) and roots per workspace (010, 012) already exist. |
-| 3 | `New Nested Folder…`, `Change Icon…` | New folder reuses 012; the icon needs a stored value and a popover. |
+| 3 | `New Nested Folder…`, `Change Icon…` | Moved to [094](../094-nested-folders/spec.md), implemented there. New folder reuses 012; the icon needs a stored value and a popover. |
 | 4 | `Turn "<name>" into Space` | Depends on creating workspaces (030) and on 2. |
 
 ## Acceptance criteria
@@ -148,13 +149,13 @@ One menu, delivered in steps, each a `features/` pull request with its own tasks
 | AC-8 | WHEN `Duplicate` is chosen, THE module SHALL add a closed copy with the same name and content right below the folder. | auto: `duplicates a folder right below it` |
 | AC-9 | WHEN another workspace is chosen in `Move to`, THE module SHALL move the folder to the end of that workspace's root and move the open tabs of its links there. | auto: `moves a folder and its tabs to another workspace` |
 | AC-10 | WHILE the `Move to` submenu is open, THE current workspace SHALL be checked. | auto: `checks the current workspace in move to` |
-| AC-11 | WHEN `New Nested Folder…` is chosen, THE module SHALL create `Untitled` at the end of the folder, open the folder and start editing the new name. | auto: `creates a nested folder and edits its name` |
-| AC-12 | WHEN a symbol is chosen in the icon popover, THE folder row SHALL show it instead of the folder icon; WHEN reset is chosen, THE folder icon SHALL return. | auto: `shows the chosen icon of a folder and resets it` |
+| AC-11 | WHEN `New Nested Folder…` is chosen, THE module SHALL create `Untitled` at the end of the folder, open the folder and start editing the new name. | moved to [094](../094-nested-folders/spec.md) AC-3 and AC-4 (was auto: `creates a nested folder and edits its name`) |
+| AC-12 | WHEN a symbol is chosen in the icon popover, THE folder row SHALL show it instead of the folder icon; WHEN reset is chosen, THE folder icon SHALL return. | moved to [094](../094-nested-folders/spec.md) AC-17 and AC-18 (was auto: `shows the chosen icon of a folder and resets it`) |
 | AC-13 | WHEN `Turn into Space` is chosen, THE module SHALL create a workspace named as the folder, move the content into its root, remove the empty folder and move the open tabs there. | auto: `turns a folder into a workspace` |
 | AC-14 | WHEN Tore deletes a folder of his workspace, THE folder SHALL disappear at once and its open tabs SHALL close; THE Bookmarks panel SHALL show it in the Trash, and restoring it SHALL show it again. | manual |
 | AC-15 | WHEN Tore chooses `Rename…`, THE name SHALL become editable in place. | manual |
 | AC-16 | WHEN Tore duplicates a folder and moves the copy to another workspace, THE copy SHALL show there, with its open tabs. | manual |
-| AC-17 | WHEN Tore creates a nested folder and changes its icon, THE icon SHALL show in the tab bar and stay after a restart and on the other computer after Vivaldi Sync. | manual |
+| AC-17 | WHEN Tore creates a nested folder and changes its icon, THE icon SHALL show in the tab bar and stay after a restart and on the other computer after Vivaldi Sync. | moved to [094](../094-nested-folders/spec.md) AC-23 and AC-26 (was manual) |
 | AC-18 | WHEN Tore turns a folder into a space, THE new workspace SHALL open with the folder's links in its area. | manual |
 | AC-19 | THE menu, the submenu and the popover SHALL work on macOS without moving the window. | manual |
 
@@ -179,7 +180,9 @@ One menu, delivered in steps, each a `features/` pull request with its own tasks
   Alternative: ask when the folder holds links.
 - [x] **Q-4. Steps.** Proposed: the four steps of Delivery, one pull request each, Delete first.
   Alternative: another order, or drop some items.
-- [x] **Q-5. Where is a folder icon stored?** Proposed: in the bookmark folder itself, in a field that
+- [x] **Q-5. Where is a folder icon stored?** Answered in [094](../094-nested-folders/spec.md) (Q-1, Tore, 2026-12-06): a label of the
+  folder in `LinkLabels` under `bookmark:<id>`, carried between computers by `LabelSync` under
+  `icon:uuid:<uuid>`, and no field of the bookmark node, so no probe. Originally proposed: in the bookmark folder itself, in a field that
   Vivaldi Sync carries and the panel does not show, so the icon follows the folder to the other
   computer; a probe before the step-3 design finds the field (the folder nodes have `description`,
   `nickname`, `themeColor`). Alternative: VivArcDi's local storage, on this computer only.

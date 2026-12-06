@@ -115,8 +115,8 @@ bookmarks change.
 
 | Step | Items | Plan |
 |---|---|---|
-| 3 | `New Nested Folder…` | `WorkspaceFavorites.addFolder(parentId)`, `OpenFolders` opens the parent, `view.edit(newId)`. |
-| 3 | `Change Icon…` | Popover with 24 inline SVG symbols; storage field chosen by a probe (Q-5). |
+| 3 | `New Nested Folder…` | Moved to the [design of 094](../094-nested-folders/design.md); the sketch was: `WorkspaceFavorites.addFolder(parentId)`, `OpenFolders` opens the parent, `view.edit(newId)`. |
+| 3 | `Change Icon…` | Moved to the [design of 094](../094-nested-folders/design.md); the sketch was: popover with 24 inline SVG symbols, storage field chosen by a probe (Q-5, answered there: a label, no field). |
 | 4 | `Turn into Space` | `WorkspaceCreator` of 030, then the step-2 move of the content and the tabs, then switch. |
 
 ## Files
