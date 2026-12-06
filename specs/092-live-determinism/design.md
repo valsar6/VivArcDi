@@ -232,6 +232,9 @@ starts from the same state. An error of an entry is rethrown as
 `product defect, not a scenario leftover: entry <n> of 3: <message>` (the message of `waitForGroup` or
 of the check). `ENTRIES = 3` (Q-3). AC-10.
 
+`tests/live/scenarios/productDefect.ts` (`productDefect(where, detail)`) builds the "product defect, not a scenario
+leftover" error for both scenarios; it was not named in the first version of this design.
+
 ### Report note (`scripts/live/`)
 
 - `Report.addNote(text: string): void` keeps the notes in order without duplicates; `get notes()`
