@@ -14,6 +14,19 @@ stored formats of [037](../037-versioned-storage/spec.md), the sync store of
 [030](../030-workspace-sync/spec.md) and the folder icon of [033](../033-folder-menu/spec.md), which
 reuses the picker.
 
+## Amended 2026-12-07
+
+The set of symbols grew after this design: 35 with [094](../094-nested-folders/design.md) (11 added) and 61 with
+[095](../095-sea-folder-icons/design.md) (26 sea symbols under a `Sea` heading), and the icons grid has eight columns
+(`$picker-icon-columns: 8`). The sentences below that say 24 symbols or a grid of six by four describe the
+first design and stay as written. The tests on `origin/main` that cover the new counts, in
+`tests/shared/icons/IconSymbols.test.ts`: `has the symbols of the design with unique ids and a path each`,
+`registers the new symbols with unique ids and one path each`, `registers the sea symbols with an id, a
+label and one path each`, `keeps every symbol id unique across the sets`, `lists the sea symbols after the
+base symbols`; and in `tests/styles/IconPicker.test.ts`: `the emoji grid and the icons grid have eight
+columns`. The live scenario `the icon picker keeps its grid inside the popover` (AC-17) now expects the
+symbol count of the set and eight to a row.
+
 ## Approach
 
 ### Today (verified in the code, `origin/main` 1ec2eca)
