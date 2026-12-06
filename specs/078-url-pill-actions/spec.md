@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-11-28. Scope note: parts A (site controls), B (copy link) and C (extension shortcut) are approved with design and tasks. Part C was approved after the spike of Q-2 proved it feasible (Tore, 2026-11-28); its priority is second, after site controls. |
 | Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **approved by Tore, 2026-11-30** (Q-7 yes, option A; Q-8 option 1, the keyboard is not covered). See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
 | Amendment 2 | Q-9 (extensions not pinned to the toolbar), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-9](#amendment-q-9-only-a-pinned-extension-gets-the-shortcut). |
+| Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the first-guess selector `addressFieldBox` with `:last-child` is superseded by `:not(:first-child)` (FR-4), so our info button of 082 in the field does not break the parent of the group. |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 

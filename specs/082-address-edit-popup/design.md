@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered in the spec; D-1 to D-4 below answered the same day) |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30, with the amendment of the measured fixed native field) |
+| Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the ignored press of `AddressEditTrigger` lasts an interval, not the next task; marked below as superseded in part. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and not
 reopened here: wrap Vivaldi's native omnibox dropdown (Q-1), keep the native field and make it the panel with
@@ -126,7 +127,7 @@ export interface AddressEditTriggerDependencies {
   isOpen: () => boolean;
   open: (anchor: HTMLElement) => void;
   ignore: () => string | null;   // native controls and our own controls inside the field
-  timers?: Timers;               // clears the "ignored press" mark on the next task; systemTimers by default
+  timers?: Timers;               // clears the "ignored press" mark after IGNORE_FOCUS_MS (093; was: on the next task); systemTimers by default
 }
 
 export class AddressEditTrigger {
@@ -140,7 +141,8 @@ Rules:
 
 - `pointerdown`, trusted: if the field is missing or does not contain the target, nothing. If the target is inside
   `ignore()` (the `SiteInfoButton`, the `BookmarkButton`, our 078 group and our info icon), it marks the press as
-  ignored for the next task and does nothing; otherwise it calls `open(field)`. The press that gave the focus is
+  ignored and does nothing (SUPERSEDED in part by 093: the mark lasts `IGNORE_FOCUS_MS`, 300 ms, restarted by every
+  ignored press, not "the next task"); otherwise it calls `open(field)`. The press that gave the focus is
   the activation, so `focusin` is the fallback only.
 - `focusin`: when `isOpen()` is false, the field contains the target and the last press was not ignored, it calls
   `open(field)`. This is the focus shortcut of Vivaldi; a click already opened the panel synchronously on
@@ -148,7 +150,7 @@ Rules:
 - Both listeners are on the document, so a Vivaldi rebuild of the field needs no `KeptElement`. `stop()` removes
   them; while closed they are the only cost of this spec (NFR-2).
 - Our info icon and the 078 buttons cancel `mousedown`, so a press on them does not focus the field; the ignored
-  mark covers Vivaldi's native controls, which do.
+  mark covers Vivaldi's native controls, which do (the mark lasts 300 ms, see 093).
 
 ### AddressEditInfoButton (FR-5, Q-8)
 
