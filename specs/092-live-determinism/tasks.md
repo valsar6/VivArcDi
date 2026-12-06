@@ -72,3 +72,39 @@ Order and parallel work:
   to `Implemented` after the merge; one full `npm run live` with Tore's agreement, with
   `vivarcdi-lab-runner` classifying any failure of AC-9 or AC-10 (a product failure there goes to a new
   spec, Q-1). No `manual` criterion exists, so there is no Italian checklist.
+
+## Amendment of 2026-12-06: a reference that settles
+
+Approved by Tore, 2026-12-06 (in chat, "vai con la correzione A"). T1 to T7 are done and are not reopened.
+The code goes on a `chore/092-strip-reference-settle` branch from the merged amendment. It changes the
+lab and its tests only, no payload and no bug of the product, and the policy of
+[CONTRIBUTING](../../CONTRIBUTING.md#branches-versions-and-releases) gives "anything else" (tooling) no
+version change; `fix/` would force a patch version for a change that ships nothing to users. This
+documents branch (`docs/`) bumps nothing either. Test first, as above; targeted tests only
+(`node --import tsx --test tests/live/StripReading.test.ts`).
+
+- [x] **T9. Settle the reference.** In `tests/live/scenarios/stripReading.ts` add `SETTLE_INTERVAL_MS`,
+  `SETTLE_LIMIT_MS`, `StripSample`, `SettleSteps` and `settledStripReading`; add `Driver.note` and the
+  fourth constructor parameter; pass the callback in `LiveRun`. Tests in `tests/live/StripReading.test.ts`
+  (the AC-8 test stays unchanged): `a strip reference waits until two readings agree`,
+  `a strip reference that does not settle adds a note to the report`. Satisfies AC-13, AC-14, FR-8. Done
+  when both pass, the AC-8 test, `Driver.test.ts`, `LiveRun.test.ts` and `LabNotes.test.ts` still pass
+  unchanged, and `npx tsc --noEmit` and the lint pass. Runs alone, one implementer, one worktree.
+  Evidence: both new tests failed first (the export did not exist) and pass; `StripReading`, `Driver`,
+  `LiveRun` and `LabNotes` tests 34 of 34, all `tests/live` unit tests 96 of 96; `npx tsc --noEmit` and the
+  lint are clean.
+- [x] **T10. Use it in the four scenarios.** Replace the reference of `stripReading(driver)` with
+  `settledStripReading(driver)` in `bookmark-popup-floats-above-the-page.live.ts`,
+  `popup-window-keeps-the-sidebar-still.live.ts`, `nothing-is-left-over-after-a-popup-closes.live.ts` and
+  `the-strip-returns-to-its-size-after-each-popup-closes.live.ts`; scenario names and `spec` stay.
+  Satisfies AC-8 and AC-9 against the settled reference. Runs after T9 (it needs the function), in the
+  same worktree or from its commit. Done when `npx tsc --noEmit`, the lint and `LiveChecks.test.ts` pass.
+  Evidence: the four scenarios take `settledStripReading(driver)`; `LiveChecks.test.ts` is in the 96 of 96
+  `tests/live` unit tests, `npx tsc --noEmit` and the lint are clean. Not run in the lab (T11).
+- [ ] **T11. Lead: documents and the lab run.** The status of the spec stays as the index shows it after the
+  merge. No version change (see above). One lab run of the order of issue #424 (`a workspace listed
+  elsewhere appears with no popup left open`, `address edit popup is placed for the right, compact and
+  bottom bars`, `bookmark popup floats above the page`, then the other two strip checks) with Tore's
+  agreement, classified by `vivarcdi-lab-runner`: green, or red with a note that the reference did not
+  settle. If it is still red, option C of the spec is proposed, not implemented. No `manual` criterion
+  exists, so there is no Italian checklist.

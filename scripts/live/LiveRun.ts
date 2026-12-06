@@ -158,7 +158,7 @@ export class LiveRun {
     await new PayloadInjector(cdp).inject(payload.url);
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;
-    const driver = new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint));
+    const driver = new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     await parts.pinExtensions(driver);
     return { session: { driver, console }, catalog };
   }

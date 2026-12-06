@@ -2,7 +2,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { withAddressInTabBar } from './addressActions.js';
 import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
-import { stripDiffers, stripReading } from './stripReading.js';
+import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
 import { closePopup, floatingMarks, inPlacement, PLACEMENTS, popupsIn, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
 
 const OFFSET = 30;
@@ -20,7 +20,7 @@ const scenario: Scenario = {
               await settle(driver);
               const marksBefore = await floatingMarks(driver);
               const scrollBefore = await scrollState(driver);
-              const reference = await stripReading(driver);
+              const reference = await settledStripReading(driver);
               let closed: CloseOutcome;
               try {
                 await open(driver);

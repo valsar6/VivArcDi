@@ -6,7 +6,7 @@ import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
 import { productDefect } from './productDefect.js';
 import { afterOpen, closeWindow, openWindow } from './popupWindows.js';
-import { stripDiffers, stripReading } from './stripReading.js';
+import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
 import type { StripReading } from './stripReading.js';
 
 const OFFSET = 30;
@@ -59,7 +59,7 @@ const scenario: Scenario = {
         await inPlacement(driver, 'left', async () => {
           await scrollColumn(driver, OFFSET);
           await settle(driver);
-          const reference = await stripReading(driver);
+          const reference = await settledStripReading(driver);
           for (let number = 1; number <= ROUNDS; number++) {
             await round(driver, number, reference);
           }

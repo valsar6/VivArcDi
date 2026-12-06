@@ -3,7 +3,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { withAddressInTabBar } from './addressActions.js';
 import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
-import { stripDiffers, stripReading } from './stripReading.js';
+import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
 import { hoverNarrowBar, inPlacement, movedRects, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
 import { TOLERANCE } from './column.js';
 import { afterOpen, closeWindow, KINDS, openWindow } from './popupWindows.js';
@@ -49,7 +49,7 @@ const scenario: Scenario = {
               const before = await sidebarRects(driver);
               const scrollBefore = await scrollState(driver);
               const widthsBefore = await pageWidths(driver);
-              const reference = await stripReading(driver);
+              const reference = await settledStripReading(driver);
               let closed: CloseOutcome;
               try {
                 await openWindow(driver, kind);
