@@ -93,12 +93,14 @@ documents branch (`docs/`) bumps nothing either. Test first, as above; targeted 
   Evidence: both new tests failed first (the export did not exist) and pass; `StripReading`, `Driver`,
   `LiveRun` and `LabNotes` tests 34 of 34, all `tests/live` unit tests 96 of 96; `npx tsc --noEmit` and the
   lint are clean.
-- [ ] **T10. Use it in the four scenarios.** Replace the reference of `stripReading(driver)` with
+- [x] **T10. Use it in the four scenarios.** Replace the reference of `stripReading(driver)` with
   `settledStripReading(driver)` in `bookmark-popup-floats-above-the-page.live.ts`,
   `popup-window-keeps-the-sidebar-still.live.ts`, `nothing-is-left-over-after-a-popup-closes.live.ts` and
   `the-strip-returns-to-its-size-after-each-popup-closes.live.ts`; scenario names and `spec` stay.
   Satisfies AC-8 and AC-9 against the settled reference. Runs after T9 (it needs the function), in the
   same worktree or from its commit. Done when `npx tsc --noEmit`, the lint and `LiveChecks.test.ts` pass.
+  Evidence: the four scenarios take `settledStripReading(driver)`; `LiveChecks.test.ts` is in the 96 of 96
+  `tests/live` unit tests, `npx tsc --noEmit` and the lint are clean. Not run in the lab (T11).
 - [ ] **T11. Lead: documents and the lab run.** The status of the spec stays as the index shows it after the
   merge. No version change (see above). One lab run of the order of issue #424 (`a workspace listed
   elsewhere appears with no popup left open`, `address edit popup is placed for the right, compact and
