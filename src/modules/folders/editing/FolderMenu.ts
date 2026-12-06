@@ -3,6 +3,7 @@ import { LIVE_FOLDER_ATTRIBUTE } from '../view/FolderRowElement.js';
 import type { FolderMenuItems } from './FolderMenuItems.js';
 
 const FOLDER_ATTRIBUTE = 'data-vivarcdi-folder-id';
+const DEPTH_ATTRIBUTE = 'data-vivarcdi-depth';
 
 export interface FolderMenuDependencies {
   /** The document of Vivaldi's browser window. */
@@ -41,17 +42,18 @@ export class FolderMenu {
   }
 
   #context(event: MouseEvent): void {
-    const folderId = FolderMenu.#folderIdOf(event.target as Element | null);
-    if (folderId === null) {
+    const row = FolderMenu.#rowOf(event.target as Element | null);
+    const folderId = row?.getAttribute(FOLDER_ATTRIBUTE) ?? null;
+    if (row === null || folderId === null) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    this.#deps.menu.open(this.#deps.items.for(folderId), event.clientX, event.clientY);
+    this.#deps.menu.open(this.#deps.items.for(folderId, Number(row.getAttribute(DEPTH_ATTRIBUTE) ?? 0)), event.clientX, event.clientY);
   }
 
-  static #folderIdOf(target: Element | null): string | null {
+  static #rowOf(target: Element | null): Element | null {
     const row = target?.closest?.(`[${FOLDER_ATTRIBUTE}]`) ?? null;
-    return row === null || row.hasAttribute(LIVE_FOLDER_ATTRIBUTE) ? null : row.getAttribute(FOLDER_ATTRIBUTE);
+    return row === null || row.hasAttribute(LIVE_FOLDER_ATTRIBUTE) ? null : row;
   }
 }

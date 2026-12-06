@@ -72,3 +72,23 @@ test('forgets a folder under the key it names while another workspace is loaded'
   folders.useWorkspace('7');
   assert.deepEqual(['10', '11'].map((id) => folders.has(id)), [false, true]);
 });
+
+test('restores the open state of a nested folder per workspace', () => {
+  const storage = new MemoryStorage();
+  const folders = new OpenFolders(storage, silentLogger());
+  folders.useWorkspace('7');
+  folders.open('12');
+  folders.open('12');
+  folders.useWorkspace('8');
+  assert.equal(folders.has('12'), false);
+  folders.open('13');
+  folders.toggle('12');
+  folders.toggle('12');
+
+  const restarted = new OpenFolders(storage, silentLogger());
+  restarted.useWorkspace('7');
+  assert.deepEqual(['12', '13'].map((id) => restarted.has(id)), [true, false]);
+  assert.equal(storage.getItem(`${OPEN_FOLDERS_STORAGE_KEY}.7`), '["12"]');
+  restarted.useWorkspace('8');
+  assert.deepEqual(['12', '13'].map((id) => restarted.has(id)), [false, true]);
+});

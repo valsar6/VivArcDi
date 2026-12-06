@@ -79,3 +79,11 @@ Options of `workspace-sync` in `config.json`:
 
 Without a Vivaldi Sync account the copy stays on your computer and nothing visible changes. Spec:
 [030](../../specs/030-workspace-sync/spec.md).
+
+## Folder icons
+
+The icon you give a folder with **Change Icon…** follows the folder to your other computer, together
+with the names of saved tabs, after Vivaldi Sync runs. It travels by the identity of the folder, so a
+folder renamed or moved keeps its icon. If the other computer runs an older VivArcDi, or the icon is one
+it does not know, the folder shows the folder icon and nothing is lost: the icon appears when that
+computer is updated.

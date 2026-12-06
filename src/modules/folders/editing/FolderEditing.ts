@@ -18,6 +18,7 @@ import { FavoriteShortcut } from '../favoritelinks/FavoriteShortcut.js';
 import { FolderActionsFactory } from './FolderActionsFactory.js';
 import { SavedTabActions } from './SavedTabActions.js';
 import { FolderDragDrop } from '../dragdrop/FolderDragDrop.js';
+import { OpeningFavorites } from '../dragdrop/OpeningFavorites.js';
 import type { FolderSectionView } from '../view/FolderSectionView.js';
 import type { OpenFolders } from '../tree/OpenFolders.js';
 import { TabCommands } from '../favoritelinks/TabCommands.js';
@@ -46,6 +47,8 @@ export interface EditingSources {
   active: Pick<ActiveWorkspace, 'current'>;
   /** The root folder of each workspace. */
   roots: Pick<WorkspaceRoots, 'rootFor'>;
+  /** How many levels of folders the section draws. */
+  maxDepth: number;
 }
 
 const TOAST_MS = 2000;
@@ -169,11 +172,11 @@ export class FolderEditing {
       section: (): HTMLElement => this.#view.element,
       header: (): HTMLElement | null => document.querySelector<HTMLElement>(HEADER_SELECTOR),
       linkActions: this.#saved.create(notify),
-      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, notify }),
+      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, favorites: this.#favorites, notify }),
       tabs,
       writer: bookmarkWriter,
       tabLinks: this.#sources.tabLinks,
-      favorites: this.#favorites,
+      favorites: new OpeningFavorites({ favorites: this.#favorites, openFolders: this.#sources.openFolders, redraw: this.#sources.redraw }),
       notify,
       indexBefore: (bookmarkId): number | undefined => this.#indexBefore(bookmarkId),
       logger,

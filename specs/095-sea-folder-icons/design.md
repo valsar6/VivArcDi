@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 
 Line numbers are those of `origin/main` at `a4a61930` (2026-12-06). The design builds on the

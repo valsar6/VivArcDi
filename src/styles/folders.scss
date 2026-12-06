@@ -127,6 +127,29 @@
     mask-image: $folder-open-glyph;
   }
 
+  .vivarcdi-folders-folder-frame {
+    position: relative;
+    display: flex;
+    flex: none;
+    width: $folders-icon-size;
+    height: $folders-icon-size;
+  }
+
+  .vivarcdi-folders-folder-glyph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--colorBg, #{$surface-fallback});
+    pointer-events: none;
+
+    svg {
+      width: $folders-glyph-size;
+      height: $folders-glyph-size;
+    }
+  }
+
   > [data-vivarcdi-entering] {
     animation: vivarcdi-folders-in $folders-transition ease-out;
   }

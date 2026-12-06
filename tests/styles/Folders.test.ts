@@ -45,3 +45,25 @@ test('removes the dot from an open link row', () => {
   assert.equal(/::after/.test(css()), false);
   assert.equal(tokens.includes('$folders-dot-size'), false);
 });
+
+test('indents each level by the folder indent', () => {
+  const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
+  assert.match(tokens, /\$folders-indent: 14px;/);
+  assert.match(css(), /padding-inline-start: calc\(\d+px \+ var\(--vivarcdi-depth, 0\) \* 14px\)/);
+});
+
+test('draws a nested folder without a transition under reduced motion', () => {
+  const reduced = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)\}\s*$/m.exec(css())?.[1] ?? '';
+  assert.match(reduced, /\[data-vivarcdi-entering\][^{]*\{[^}]*animation: none/);
+  assert.match(reduced, /\[data-vivarcdi-leaving\][^{]*\{[^}]*display: none/);
+});
+
+test('draws the symbol of a folder on the front of its icon', () => {
+  const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
+  assert.match(tokens, /\$folders-glyph-size: 10px;/);
+  const glyph = /\.vivarcdi-folders-folder-glyph \{([^}]*)\}/.exec(css())?.[1] ?? '';
+  assert.match(glyph, /position: absolute;/);
+  assert.match(glyph, /inset: 0;/);
+  assert.equal(/transform/.test(glyph), false);
+  assert.match(css(), /\.vivarcdi-folders-folder-glyph svg \{[^}]*width: 10px;/);
+});

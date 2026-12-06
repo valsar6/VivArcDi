@@ -13,6 +13,8 @@ export interface FolderRow {
   live?: true;
   /** Why the last refresh of a live folder failed. */
   warning?: string;
+  /** The symbol or emoji the user chose for a bookmark folder. */
+  icon?: LabelIcon;
 }
 
 export interface LinkRow {
@@ -77,11 +79,17 @@ export class FolderRows {
       open,
       ...(folder.live === undefined ? {} : { live: folder.live }),
       ...(folder.warning === undefined ? {} : { warning: folder.warning }),
+      ...FolderRows.#folderLooks(folder, sources),
     };
     if (open) {
       return [own, ...FolderRows.build(folder.children, sources)];
     }
     return [own, ...FolderRows.#staying(folder, sources)];
+  }
+
+  static #folderLooks(folder: FolderEntry, sources: RowSources): Pick<FolderRow, 'icon'> {
+    const icon = folder.live === undefined ? sources.labels?.(folder.id)?.icon : undefined;
+    return icon === undefined ? {} : { icon };
   }
 
   static #staying(folder: FolderEntry, sources: RowSources): LinkRow[] {

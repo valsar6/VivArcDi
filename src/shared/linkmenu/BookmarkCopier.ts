@@ -1,6 +1,9 @@
 import type { BookmarkNode } from '../../core/browser/bookmarks/BookmarkNode.js';
 import type { BookmarkWriter, NewBookmark } from '../../core/browser/bookmarks/BookmarkWriter.js';
 
+/** Called for each node the copier makes, with the node it copies and the id of the copy. */
+export type CopiedNode = (from: BookmarkNode, toId: string) => void;
+
 export type CopierWriter = Pick<BookmarkWriter, 'create' | 'get' | 'subTree' | 'removeTree'>;
 
 export class BookmarkCopier {
@@ -21,10 +24,11 @@ export class BookmarkCopier {
    * @param ids The bookmarks or folders to copy, in the order they get in the target.
    * @param parentId The folder that receives the copies.
    * @param index Position of the first copy among the children of the folder; omitted, the end.
+   * @param onCopy Called after each bookmark or folder is made, the ones inside a folder included.
    * @returns The ids of the copies, in order; empty when the target is one of the folders to copy
    * or inside one of them, and nothing was copied.
    */
-  public async copy(ids: string[], parentId: string, index?: number): Promise<string[]> {
+  public async copy(ids: string[], parentId: string, index?: number, onCopy?: CopiedNode): Promise<string[]> {
     const nodes: BookmarkNode[] = [];
     for (const id of ids) {
       nodes.push(await this.#writer.subTree(id));
@@ -37,7 +41,8 @@ export class BookmarkCopier {
       for (const node of nodes.filter((candidate) => candidate.separator !== true)) {
         const created = await this.#writer.create({ parentId, index: index === undefined ? undefined : index + made.length, ...BookmarkCopier.#details(node) });
         made.push(created.id);
-        await this.#copyChildren(node, created.id);
+        onCopy?.(node, created.id);
+        await this.#copyChildren(node, created.id, onCopy);
       }
     } catch (error) {
       await this.#undo(made);
@@ -46,10 +51,11 @@ export class BookmarkCopier {
     return made;
   }
 
-  async #copyChildren(node: BookmarkNode, parentId: string): Promise<void> {
+  async #copyChildren(node: BookmarkNode, parentId: string, onCopy?: CopiedNode): Promise<void> {
     for (const child of (node.children ?? []).filter((candidate) => candidate.separator !== true)) {
       const created = await this.#writer.create({ parentId, ...BookmarkCopier.#details(child) });
-      await this.#copyChildren(child, created.id);
+      onCopy?.(child, created.id);
+      await this.#copyChildren(child, created.id, onCopy);
     }
   }
 

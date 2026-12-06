@@ -18,6 +18,7 @@ import { FolderCommands } from '../../../src/shared/links/FolderCommands.js';
 import type { TreeEntry } from '../../../src/shared/links/FolderEntries.js';
 import { VirtualFolders } from '../../../src/shared/links/VirtualFolders.js';
 import { BookmarkWriter } from '../../../src/core/browser/bookmarks/BookmarkWriter.js';
+import { LabelKeys, LinkLabels } from '../../../src/core/browser/LinkLabels.js';
 import { BrowserBookmarks } from '../../../src/core/browser/bookmarks/BrowserBookmarks.js';
 import { MemoryStorage, settle, silentLogger } from '../reopen/fakes.js';
 import { CASETTA, FakePrefsApi, WORK } from '../../core/prefs.js';
@@ -365,6 +366,19 @@ test('saves the typed name of a folder', async (t) => {
   await frame();
   assert.deepEqual(chrome.calls.filter((call) => call.startsWith('update')), ['update 11']);
   assert.deepEqual(titles(dom), ['Boards']);
+  module.stop();
+});
+
+test('clears the labels of removed folders when it starts', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { module, context } = workspaceSetup(EDITABLE, chrome);
+  const labels = LinkLabels.of(context.storage, silentLogger());
+  await labels.set(LabelKeys.bookmark('11'), { name: 'Jira' });
+  await labels.set(LabelKeys.bookmark('9999'), { name: 'Gone' });
+  await module.start(context);
+  await frame();
+  assert.deepEqual([...labels.all().keys()], ['bookmark:11']);
   module.stop();
 });
 

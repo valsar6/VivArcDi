@@ -1,9 +1,37 @@
-import type { LabelIcon as Icon } from '../../core/browser/LinkLabels.js';
-import { LabelIcon } from './LabelIcon.js';
+import { PickerHeader } from './PickerHeader.js';
+import {
+  BAR_ATTRIBUTE,
+  BODY_ATTRIBUTE,
+  button,
+  CATEGORY_ATTRIBUTE,
+  CELL_ATTRIBUTE,
+  GRID_ATTRIBUTE,
+  make,
+  PANE_ATTRIBUTE,
+  PICKER_ATTRIBUTE,
+  SEARCH_ATTRIBUTE,
+} from './PickerDom.js';
+import type { Choose, PickerTab, PickResult } from './PickerDom.js';
+import { HEADING_ATTRIBUTE, SymbolGrid } from './SymbolGrid.js';
+import type { GridSymbol } from './SymbolGrid.js';
 
-export type PickerTab = 'emoji' | 'icons';
-
-export type PickResult = { icon: Icon } | { reset: true } | { refresh: true };
+export {
+  BAR_ATTRIBUTE,
+  BODY_ATTRIBUTE,
+  CATEGORY_ATTRIBUTE,
+  CELL_ATTRIBUTE,
+  GRID_ATTRIBUTE,
+  HEADER_ATTRIBUTE,
+  PANE_ATTRIBUTE,
+  PICKER_ATTRIBUTE,
+  REFRESH_ATTRIBUTE,
+  RESET_ATTRIBUTE,
+  SEARCH_ATTRIBUTE,
+  TAB_ATTRIBUTE,
+  TITLE_ATTRIBUTE,
+} from './PickerDom.js';
+export { HEADING_ATTRIBUTE };
+export type { PickerTab, PickResult } from './PickerDom.js';
 
 export interface PickerEmoji {
   emoji: string;
@@ -21,10 +49,10 @@ export interface IconPickerDependencies {
   document: Document;
   /** The element that receives the popover, such as `#browser`. */
   parent: () => Element;
-  /** Loads the emoji data, the first time the emoji tab is drawn. */
-  catalog: () => Promise<PickerCatalog>;
+  /** Loads the emoji data, the first time the emoji tab is drawn; absent for a picker with no emoji. */
+  catalog?: () => Promise<PickerCatalog>;
   /** The symbols of the `Icons` tab. */
-  symbols: ReadonlyArray<{ id: string; label: string; path: string }>;
+  symbols: readonly GridSymbol[];
 }
 
 export interface PickOptions {
@@ -34,40 +62,16 @@ export interface PickOptions {
   tabs?: readonly PickerTab[];
   /** Shows the Refresh favicon button. */
   refresh?: boolean;
+  /** A title that replaces the tab buttons; the Reset button then draws as a trash beside it. */
+  title?: string;
+  /** Shows the Reset button; true when absent. */
+  resettable?: boolean;
 }
-
-export const PICKER_ATTRIBUTE = 'data-vivarcdi-picker';
-export const HEADER_ATTRIBUTE = 'data-vivarcdi-picker-header';
-export const PANE_ATTRIBUTE = 'data-vivarcdi-picker-pane';
-export const BODY_ATTRIBUTE = 'data-vivarcdi-picker-body';
-export const GRID_ATTRIBUTE = 'data-vivarcdi-picker-grid';
-export const BAR_ATTRIBUTE = 'data-vivarcdi-picker-bar';
-export const TAB_ATTRIBUTE = 'data-vivarcdi-picker-tab';
-export const SEARCH_ATTRIBUTE = 'data-vivarcdi-picker-search';
-export const CELL_ATTRIBUTE = 'data-vivarcdi-picker-cell';
-export const CATEGORY_ATTRIBUTE = 'data-vivarcdi-picker-category';
-export const RESET_ATTRIBUTE = 'data-vivarcdi-picker-reset';
-export const REFRESH_ATTRIBUTE = 'data-vivarcdi-picker-refresh';
 
 const ALL_TABS: readonly PickerTab[] = ['emoji', 'icons'];
-const TAB_LABELS: Record<PickerTab, string> = { emoji: 'Emoji', icons: 'Icons' };
 const EDGE_PX = 4;
 
-type Choose = (result: PickResult) => void;
-
 interface EmojiBody { element: HTMLElement; search: HTMLInputElement; showCategories: () => void }
-
-function make(document: Document, tag: string, attributes: Record<string, string> = {}): HTMLElement {
-  const element = document.createElement(tag);
-  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
-  return element;
-}
-
-function button(document: Document, label: string, attributes: Record<string, string>, onClick: () => void): HTMLElement {
-  const element = make(document, 'button', { type: 'button', 'aria-label': label, ...attributes });
-  element.addEventListener('click', onClick);
-  return element;
-}
 
 function emojiCell(document: Document, { emoji, name }: PickerEmoji, choose: Choose): HTMLElement {
   return Object.assign(button(document, name, { [CELL_ATTRIBUTE]: emoji }, () => choose({ icon: { emoji } })), { textContent: emoji });
@@ -161,7 +165,7 @@ export class IconPicker {
     settle?.(result);
   }
 
-  #open({ anchor, tabs = ALL_TABS, refresh = false }: PickOptions): void {
+  #open({ anchor, tabs = ALL_TABS, refresh = false, title, resettable = true }: PickOptions): void {
     const { document } = this.#deps;
     const popover = make(document, 'div', { [PICKER_ATTRIBUTE]: '', role: 'dialog' });
     const panes = new Map<PickerTab, HTMLElement>(tabs.map((name) => [name, make(document, 'div', { [PANE_ATTRIBUTE]: name })]));
@@ -171,14 +175,14 @@ export class IconPicker {
         void this.#cache?.then((body) => body?.search.focus());
       }
     };
-    popover.append(this.#header(tabs, refresh, show), ...panes.values());
+    popover.append(PickerHeader.create(document, { tabs, refresh, title, resettable, show }, this.#choose), ...panes.values());
     popover.style.setProperty('-webkit-app-region', 'no-drag');
     this.#deps.parent().append(popover);
     this.#popover = popover;
     this.#place(popover, anchor);
     document.addEventListener('keydown', this.#onKey, true);
     document.addEventListener('mousedown', this.#onPress, true);
-    panes.get('icons')?.append(this.#symbolGrid());
+    panes.get('icons')?.append(SymbolGrid.create(document, this.#deps.symbols, this.#choose));
     const emoji = panes.get('emoji');
     if (emoji !== undefined) {
       void this.#drawEmoji(popover, emoji);
@@ -186,37 +190,10 @@ export class IconPicker {
     show(tabs[0] ?? 'emoji');
   }
 
-  #header(tabs: readonly PickerTab[], refresh: boolean, show: (tab: PickerTab) => void): HTMLElement {
-    const { document } = this.#deps;
-    const header = make(document, 'div', { [HEADER_ATTRIBUTE]: '' });
-    header.append(...tabs.map((name) => Object.assign(button(document, TAB_LABELS[name], { [TAB_ATTRIBUTE]: name }, () => show(name)), { textContent: TAB_LABELS[name] })));
-    if (refresh) {
-      header.append(button(document, 'Refresh favicon', { [REFRESH_ATTRIBUTE]: '' }, () => this.#choose({ refresh: true })));
-    }
-    header.append(button(document, 'Reset', { [RESET_ATTRIBUTE]: '' }, () => this.#choose({ reset: true })));
-    return header;
-  }
-
-  #symbolGrid(): HTMLElement {
-    const { document } = this.#deps;
-    const grid = make(document, 'div', { [GRID_ATTRIBUTE]: 'icons' });
-    grid.append(...this.#symbolCells());
-    return grid;
-  }
-
-  #symbolCells(): HTMLElement[] {
-    const { document, symbols } = this.#deps;
-    return symbols.map(({ id, label, path }) => {
-      const cell = button(document, label, { [CELL_ATTRIBUTE]: id }, () => this.#finish({ icon: { symbol: id } }));
-      cell.append(LabelIcon.glyph(document, path));
-      return cell;
-    });
-  }
-
   async #load(): Promise<EmojiBody | null> {
     try {
-      const catalog = await this.#deps.catalog();
-      return catalog.categories().length === 0 ? null : emojiBody(this.#deps.document, catalog, this.#choose);
+      const catalog = await this.#deps.catalog?.();
+      return catalog === undefined || catalog.categories().length === 0 ? null : emojiBody(this.#deps.document, catalog, this.#choose);
     } catch {
       return null;
     }

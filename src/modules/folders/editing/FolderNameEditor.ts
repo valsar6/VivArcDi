@@ -112,6 +112,7 @@ export class FolderNameEditor {
     }
     input.focus();
     if (this.#editing?.draft === null) {
+      input.scrollIntoView?.({ block: 'nearest' });
       input.select();
     } else {
       input.setSelectionRange(input.value.length, input.value.length);

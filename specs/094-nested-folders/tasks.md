@@ -30,7 +30,7 @@ after the other in the same worktree, after T3. T6 is the lead's.
 
 ## Tasks
 
-- [ ] **T1. Symbols and picker options** (parallel, no dependency). Tests first: `registers the new
+- [x] **T1. Symbols and picker options** (parallel, no dependency). Tests first: `registers the new
   symbols with unique ids and one path each` (AC-25), and the rewrite of the exact-list test of
   `IconSymbols.test.ts` to the 35 ids; picker tests for `title`, `resettable` and an absent `catalog`
   (names free, in `IconPicker.test.ts`). Then the 11 symbols (drawn anew, one path each),
@@ -38,26 +38,26 @@ after the other in the same worktree, after T3. T6 is the lead's.
   The live scenario `the icon picker keeps its grid inside the popover` expects 35 cells. Satisfies
   AC-25 and prepares AC-16, AC-18. Done when the shared icon tests are green and the link picker is
   unchanged for its callers.
-- [ ] **T2. The icon in the sync** (parallel, no dependency). Tests first: `carries the icon of a folder
+- [x] **T2. The icon in the sync** (parallel, no dependency). Tests first: `carries the icon of a folder
   through the sync by uuid` (AC-21) and `keeps a value it cannot read`; `LabelSync.test.ts` untouched
   and green after the move of `LabelPlaces`. Then `LabelPlaces` (a commit of its own, no behavior
   change), `IconSync` (`icon:uuid:<uuid>`, `{ v: 1, symbol }`, folders only), and `LabelSync`
   starting, stopping and applying it. Satisfies AC-21, AC-22 (sync side). Done when the sync tests are
   green and `WorkspaceSync` has no change.
-- [ ] **T3. New Nested Folder** (parallel with T1 and T2). Tests first: AC-1, AC-3, AC-4 and the
+- [x] **T3. New Nested Folder** (parallel with T1 and T2). Tests first: AC-1, AC-3, AC-4 and the
   scroll test, AC-5, AC-6, AC-8, AC-12, and AC-9, AC-10, AC-11, AC-13, AC-14, AC-15 (these prove what
   already works at depth, and may be green at once; each is kept as a regression test). Then
   `addFolder({ parentId, index })`, `OpenFolders.open`, `NestedFolders`, the depth in `FolderMenu`, the
   `New Nested Folder…` item with `canNest`, the split of `FolderActionsFactory.create`, `maxDepth` in
   `EditingSources`, and the scroll in `FolderNameEditor.focus`. The `Change Icon…` item is T4's.
   Satisfies AC-1, AC-3 to AC-6, AC-8 to AC-15. Done when its tests are green.
-- [ ] **T4. Change Icon and the icon on the row** (after T1 and T3, alone). Tests first: AC-2 (neither the nested
+- [x] **T4. Change Icon and the icon on the row** (after T1 and T3, alone). Tests first: AC-2 (neither the nested
   nor the icon item on live rows), AC-16, AC-17, AC-18, AC-19, AC-20, AC-22 (row side). Then `FolderIcons`,
   the `Change Icon…` item and its place before `Rename…`, `FolderRows` and `FolderRowElement` with the
   glyph and its styles, and `BookmarkCopier` with `onCopy` and `FolderDuplication` copying the labels.
   Satisfies AC-2, AC-16 to AC-20, AC-22. Done when its tests are green and the copier tests of the other
   callers still pass.
-- [ ] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of folders
+- [x] **T5. Clean the labels** (after T4, alone). Tests first: `clears the icon labels of folders
   missing from the tree and keeps those in the Trash` (AC-28), with a folder in the Trash, a folder
   inside a nested one, an empty tree and an unreadable tree. Then `FolderLabelSweep` and its call in
   `FolderSection.start`; `FolderDeletion` does not change. Satisfies AC-28. Done when its tests are
