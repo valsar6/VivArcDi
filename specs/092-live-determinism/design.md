@@ -96,6 +96,13 @@ leaves the popup open (Q-2):
 `{ kind: `${kind} window`, rect: rectOf(popupCss) }`. After the outcome it still runs
 `leaveBar(driver).catch(() => undefined)` and `pause(ANIMATION_MS)`, as today. AC-2.
 
+`expectGone(driver, kind, how)`, which the 081 scenarios call after their own gesture (a click on the page,
+the close button), reports a popup that stays open through the same schema: one `closeBy` attempt named
+`how` that does nothing, then `expectClosed(outcome, '<kind> window')`. The message is `the popup would
+not close (<kind> window): still open: <kind> window at <rect JSON> after <how>`. The gestures of those
+scenarios and the real click of `closeWindow` do not change. `Gesture` is a plain `string` for this
+reason.
+
 ### `tests/live/scenarios/popupVisibility.ts` (new)
 
 ```ts
@@ -149,6 +156,7 @@ export async function waitForGroup(
   driver: Pick<Driver, 'waitForElement'>,
   keeper: Pick<ToolbarKeeper, 'read' | 'marker'>,
   css: string,
+  buttons?: string[],
 ): Promise<void>;
 ```
 
@@ -158,8 +166,10 @@ export async function waitForGroup(
 never throws (`.catch(() => undefined)`), so the original error of `body` is the one the scenario sees
 (AC-6, FR-4, NFR-3).
 
-`waitForGroup` calls `driver.waitForElement(css)`; on failure it throws
+`waitForGroup` calls `driver.waitForElement(css)`, then `driver.waitForElement(`${css} ${button}`)` for
+each of `buttons`; on failure it throws
 `the address action group is missing after the lists were written: lists <JSON of read()>, wave <marker or "none">`
+or, for a button, `the address action button <selector> is missing after the lists were written: ...`
 (AC-7).
 
 ### `inCompact` in `addressPopups.ts`
@@ -167,7 +177,8 @@ never throws (`.catch(() => undefined)`), so the original error of `body` is the
 The body keeps its steps (leave the bar, choose the wave, write the lists, set the two preferences,
 wait for the narrow width) inside `keepingToolbars(toolbars, ...)`, with the existing `try/finally`
 for the preferences inside it. The wait for the group becomes `waitForGroup(driver, toolbars,
-`${TAB_BAR_FIELD} ${GROUP}`)` followed by `settle(driver)`, then `check()`. The function is not exported:
+`${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON])` (the buttons are drawn a moment after the group)
+followed by `settle(driver)`, then `check()`. The function is not exported:
 its two behaviors are proved through the two helpers above.
 
 ### `tests/live/scenarios/stripReading.ts` (new)
@@ -232,6 +243,9 @@ starts from the same state. An error of an entry is rethrown as
 `product defect, not a scenario leftover: entry <n> of 3: <message>` (the message of `waitForGroup` or
 of the check). `ENTRIES = 3` (Q-3). AC-10.
 
+`tests/live/scenarios/productDefect.ts` (`productDefect(where, detail)`) builds the "product defect, not a scenario
+leftover" error for both scenarios; it was not named in the first version of this design.
+
 ### Report note (`scripts/live/`)
 
 - `Report.addNote(text: string): void` keeps the notes in order without duplicates; `get notes()`
@@ -254,6 +268,21 @@ of the check). `ENTRIES = 3` (Q-3). AC-10.
 | Reference per placement | The reference is taken at the start of each placement run, not once per scenario, because the left, right and compact strips differ by design |
 | Wave other than Still water | `keepingToolbars` puts the wave back through the service before the lists, so a lab started on another wave is not changed |
 | Time | AC-9 is 3 rounds of 3 popups, about 30 s; AC-10 is 3 entries, about 15 s. Within NFR-2 |
+
+## Evidenza del run lab
+
+Two full `npm run live` runs, on 2026-12-06, with the lab copy of Vivaldi.
+
+- Run 1 and run 2 on `7a28033d`: 18 scenarios pass and 9 fail in each run.
+- On `2281091f`: 9 and 10 fail out of 28.
+- AC-9 and AC-10 pass 3 of 3 repetitions.
+- The new diagnostic messages (close outcome, hidden reason, missing address action group, strip reading
+  with both numbers) appear in the failures.
+- AC-2: in the probe, the real click of the driver on the page does not close the popup (open 3 of 3); the
+  click on the strip does (3 of 3), but the synthetic press on the strip was always enough. AC-2 is left
+  unchanged; see Q-6.
+- The failures that remain belong to the scenarios of 080 and 081: compact with `siteControls` off, and the
+  strip of -80px that depends on the order. They are product defects for a new spec (Q-1).
 
 ## Acceptance criteria to tests
 

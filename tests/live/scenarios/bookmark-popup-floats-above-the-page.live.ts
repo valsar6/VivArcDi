@@ -1,5 +1,8 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
+import { expectClosed } from './closeOutcome.js';
+import type { CloseOutcome } from './closeOutcome.js';
+import { stripDiffers, stripReading } from './stripReading.js';
 import { ANY_POPUP, HAS_BOOKMARK_POPUP, closePopup, floatReason, hiddenReason, inPlacement, movedRects, openBookmark, PLACEMENTS, reachesPage, rectOf, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
 
 const OFFSET = 30;
@@ -13,8 +16,11 @@ const scenario: Scenario = {
         for (const placement of PLACEMENTS.filter((entry) => HAS_BOOKMARK_POPUP[entry])) {
           await inPlacement(driver, placement, async () => {
             await scrollColumn(driver, OFFSET);
+            await settle(driver);
             const before = await sidebarRects(driver);
             const scrollBefore = await scrollState(driver);
+            const reference = await stripReading(driver);
+            let closed: CloseOutcome;
             try {
               await openBookmark(driver);
               await settle(driver);
@@ -31,13 +37,14 @@ const scenario: Scenario = {
               if (!reachesPage(popup, after.column, placement)) {
                 throw new Error(`the popup ${JSON.stringify(popup)} does not go past the edge of the sidebar ${JSON.stringify(after.column)}`);
               }
-              const problems = [...movedRects(before, after), ...scrollDiffers(scrollBefore, await scrollState(driver))];
+              const problems = [...movedRects(before, after), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...stripDiffers(reference, await stripReading(driver))];
               if (problems.length > 0) {
                 throw new Error(problems.join('; '));
               }
             } finally {
-              await closePopup(driver);
+              closed = await closePopup(driver);
             }
+            expectClosed(closed, 'bookmark popup');
           });
         }
       });
