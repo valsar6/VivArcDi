@@ -29,6 +29,7 @@ export class Driver {
   #cdp: CdpConnection;
   #selectors: Readonly<Record<string, string>>;
   #tabs: TabTargets;
+  #note: (text: string) => void;
 
   /**
    * The API scenarios use to act on window.html; it hides the protocol.
@@ -36,11 +37,25 @@ export class Driver {
    * @param cdp Connection to window.html.
    * @param selectors The selector catalog of the running Vivaldi version.
    * @param tabs Opens the debugging target of a page tab, for the scenarios that act inside one.
+   * @param note Adds a line under the report table, for what a scenario saw that does not fail the run.
    */
-  constructor(cdp: CdpConnection, selectors: Record<string, string>, tabs: TabTargets = NO_TABS) {
+  constructor(
+    cdp: CdpConnection,
+    selectors: Record<string, string>,
+    tabs: TabTargets = NO_TABS,
+    note: (text: string) => void = () => undefined,
+  ) {
     this.#cdp = cdp;
     this.#selectors = selectors;
     this.#tabs = tabs;
+    this.#note = note;
+  }
+
+  /**
+   * @param text A line for the report notes; the run does not fail for it.
+   */
+  public note(text: string): void {
+    this.#note(text);
   }
 
   /**

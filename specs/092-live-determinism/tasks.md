@@ -83,13 +83,16 @@ version change; `fix/` would force a patch version for a change that ships nothi
 documents branch (`docs/`) bumps nothing either. Test first, as above; targeted tests only
 (`node --import tsx --test tests/live/StripReading.test.ts`).
 
-- [ ] **T9. Settle the reference.** In `tests/live/scenarios/stripReading.ts` add `SETTLE_INTERVAL_MS`,
+- [x] **T9. Settle the reference.** In `tests/live/scenarios/stripReading.ts` add `SETTLE_INTERVAL_MS`,
   `SETTLE_LIMIT_MS`, `StripSample`, `SettleSteps` and `settledStripReading`; add `Driver.note` and the
   fourth constructor parameter; pass the callback in `LiveRun`. Tests in `tests/live/StripReading.test.ts`
   (the AC-8 test stays unchanged): `a strip reference waits until two readings agree`,
   `a strip reference that does not settle adds a note to the report`. Satisfies AC-13, AC-14, FR-8. Done
   when both pass, the AC-8 test, `Driver.test.ts`, `LiveRun.test.ts` and `LabNotes.test.ts` still pass
   unchanged, and `npx tsc --noEmit` and the lint pass. Runs alone, one implementer, one worktree.
+  Evidence: both new tests failed first (the export did not exist) and pass; `StripReading`, `Driver`,
+  `LiveRun` and `LabNotes` tests 34 of 34, all `tests/live` unit tests 96 of 96; `npx tsc --noEmit` and the
+  lint are clean.
 - [ ] **T10. Use it in the four scenarios.** Replace the reference of `stripReading(driver)` with
   `settledStripReading(driver)` in `bookmark-popup-floats-above-the-page.live.ts`,
   `popup-window-keeps-the-sidebar-still.live.ts`, `nothing-is-left-over-after-a-popup-closes.live.ts` and
