@@ -401,12 +401,13 @@ inside an embedded frame, a web panel or another webview that is not a tab.
   for Workspace and NewTab, a horizontal group for small buttons, flexible spacers; AC-20). 075 only
   places them in cards, in the order of the Summary, so a layout and its preview change together.
   Answered (Tore, 2026-11-28): approved with the spec on 2026-11-28, with the recommendation: 074 owns the previews and the data, 075 places them.
-- [ ] **Q-7. The shortcut that opens the page.** Default `Mod+Alt+,`, a `settings-page` option of
+- [x] **Q-7. The shortcut that opens the page.** Default `Mod+Alt+,`, a `settings-page` option of
   `src/config.json` that the user can change. Free in VivArcDi (it uses Cmd+Opt+[ and ], Cmd+Opt+N,
   Cmd+Shift+K, Cmd+T, spec 014); **to confirm in Vivaldi**, whose own shortcut table is inside the
   browser and cannot be read from its resources or `vivaldi.prefs`. Tore accepts it only if free: the
   manual checklist has a step to search the combination in Vivaldi Settings > Keyboard and, if it is
   taken, to choose another and update the default.
+  Answered (Tore, 2026-12-06, in chat): `Cmd+Alt+,` is free in Vivaldi; the default stays.
 - [x] **Q-8. Where the icon-only option is stored.** Answered (Tore, 2026-11-28, in chat; scope
   change): in Vivaldi's own preference `vivaldi.workspaces.button.show_name`, not in VivArcDi's
   storage, so Vivaldi's own settings and the page always agree; nothing of ours to migrate or back up.
