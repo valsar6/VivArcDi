@@ -57,6 +57,11 @@ among the 11 of 094. Each is drawn anew for VivArcDi, in the line style of the e
 - **FR-3.** The sea symbols show after the base ones, under a heading `Sea`, in the folder picker and in
   the link picker of [027](../027-rename-pinned-tabs/spec.md): one set for both (Tore, 2026-12-06). The
   heading is a title in the grid, not a tab.
+- **FR-4.** A sea symbol is stored, synced and reset as any other: no new storage, no new key, no new
+  format.
+- **FR-5.** A VivArcDi that does not know a sea symbol draws the default icon for it and keeps the value
+  (094 FR-15).
+- **FR-6.** Each symbol is one monochromatic path that takes the color of the text, as the others do.
 - **FR-7.** The heading text is `Sea` for every language; the localization of UI texts, `Mare` included,
   is out of scope.
 - **FR-8.** With 61 symbols in the picker, every symbol stays reachable by scrolling the grid, and the
@@ -77,17 +82,12 @@ enough; macOS overlay scrollbars take none. If the lab shows the symbols wrappin
 (six columns and scroll) applies. Height, inferred: 35 base symbols are 5 rows (5 x 32 + 4 x 4 = 176 px)
 and 26 sea symbols 4 rows (140 px) under the heading, about 340 px against roughly 310 px free in the
 360 px popover, so the grid scrolls.
-- **FR-4.** A sea symbol is stored, synced and reset as any other: no new storage, no new key, no new
-  format.
-- **FR-5.** A VivArcDi that does not know a sea symbol draws the default icon for it and keeps the value
-  (094 FR-15).
-- **FR-6.** Each symbol is one monochromatic path that takes the color of the text, as the others do.
 
 ### Non-functional
 
 - **NFR-1.** No emoji and no image file; the symbols add no dependency and no network call.
 - **NFR-2.** Each symbol is drawn by the project, not copied from an icon library or from Arc.
-- **NFR-3.** Adding the set does not slow the picker noticeably: it draws 24 more buttons.
+- **NFR-3.** Adding the set does not slow the picker noticeably: it draws 26 more buttons.
 
 ## Acceptance criteria
 
