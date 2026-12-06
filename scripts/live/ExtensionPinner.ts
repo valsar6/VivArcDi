@@ -22,6 +22,7 @@ interface Blocked {
 
 const LIMIT_MS = 10_000;
 const POLL_MS = 100;
+const UNPINNED_NOTE = 'extensions are not pinned: popups open from the page';
 const CLOCK: PinWait = { now: () => Date.now(), sleep: (ms) => sleep(ms) };
 
 function pinExpression(names: string[]): string {
@@ -45,6 +46,7 @@ export class ExtensionPinner {
   #names: string[];
   #wait: PinWait;
   #log: (message: string) => void;
+  #note: (text: string) => void;
 
   /**
    * Pins the extensions loaded in the lab to the toolbar of its profile; no other extension is pinned.
@@ -52,11 +54,18 @@ export class ExtensionPinner {
    * @param names The manifest names of the loaded extensions.
    * @param wait The clock of the retries; a fake in tests.
    * @param log Where the outcome is written, the standard error by default.
+   * @param note Where a limit of the lab is reported for the run report, nowhere by default.
    */
-  constructor(names: string[], wait: PinWait = CLOCK, log: (message: string) => void = (message) => console.warn(message)) {
+  constructor(
+    names: string[],
+    wait: PinWait = CLOCK,
+    log: (message: string) => void = (message) => console.warn(message),
+    note: (text: string) => void = () => undefined,
+  ) {
     this.#names = names;
     this.#wait = wait;
     this.#log = log;
+    this.#note = note;
   }
 
   /**
@@ -97,6 +106,15 @@ export class ExtensionPinner {
     }
   }
 
+  #report(state: 'pinned' | 'unsupported'): void {
+    if (state === 'pinned') {
+      this.#log(`Pinned to the toolbar: ${this.#names.join(', ')}`);
+      return;
+    }
+    this.#log('Vivaldi has no setOnToolbar: the extensions are not pinned');
+    this.#note(UNPINNED_NOTE);
+  }
+
   async #attempt(page: PageEvaluator, expression: string): Promise<Blocked | null> {
     try {
       const result = await page.evaluate<PinState>(expression);
@@ -105,11 +123,7 @@ export class ExtensionPinner {
           ? { names: this.#names, reason: 'no extensionActionUtils' }
           : { names: result.missing, reason: 'not listed by Vivaldi' };
       }
-      this.#log(
-        result.state === 'pinned'
-          ? `Pinned to the toolbar: ${this.#names.join(', ')}`
-          : 'Vivaldi has no setOnToolbar: the extensions are not pinned',
-      );
+      this.#report(result.state);
       return null;
     } catch (error) {
       return { names: this.#names, reason: error instanceof Error ? error.message : String(error) };

@@ -25,6 +25,7 @@ export class Report {
   #dir: string;
   #results: CheckResult[] = [];
   #console: ConsoleLine[] = [];
+  #notes: string[] = [];
 
   /**
    * Collects the results of a live run and writes them as JSON, Markdown and screenshots.
@@ -40,6 +41,24 @@ export class Report {
    */
   public add(results: CheckResult[]): void {
     this.#results.push(...results);
+  }
+
+  /**
+   * Keeps a note for the reader of the report: something the lab could not do, which is not a failure.
+   *
+   * @param text The note; one that is already kept is not added again.
+   */
+  public addNote(text: string): void {
+    if (!this.#notes.includes(text)) {
+      this.#notes.push(text);
+    }
+  }
+
+  /**
+   * @returns The notes added so far, in order.
+   */
+  public get notes(): string[] {
+    return [...this.#notes];
   }
 
   /**
@@ -108,7 +127,7 @@ export class Report {
    */
   public async write(facts: RunFacts): Promise<string> {
     await mkdir(this.#dir, { recursive: true });
-    const body = { ...facts, failed: this.failed, results: this.#results, console: this.#console };
+    const body = { ...facts, failed: this.failed, results: this.#results, notes: this.#notes, console: this.#console };
     await writeFile(join(this.#dir, 'report.json'), `${JSON.stringify(body, null, 2)}\n`);
     const summary = join(this.#dir, 'report.md');
     await writeFile(summary, this.#markdown(facts));
@@ -131,6 +150,7 @@ export class Report {
       '|---|---|---|',
       ...rows,
       '',
+      ...this.#notes.flatMap((note) => [`Note: ${note}`, '']),
       '## Console',
       '',
       ...this.#console.map((line) => `- ${line.level}: ${line.text}`),

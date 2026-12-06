@@ -46,7 +46,7 @@ Order and parallel work:
   `a strip reading is compared with its reference and both numbers are reported`. Satisfies AC-8
   (the function). Done when it passes. Reads `rectOf` from `addressPopups.ts` and `TOLERANCE` from
   `column.ts`, which exist.
-- [ ] **T5. Note in the report.** `Report.addNote`, `notes` in `report.json` and the lines under the
+- [x] **T5. Note in the report.** `Report.addNote`, `notes` in `report.json` and the lines under the
   table; the fourth parameter of `ExtensionPinner`; `cli.ts` builds the `Report` first and passes the
   callback. Test in `tests/live/LabNotes.test.ts`:
   `a lab without setOnToolbar adds a note to the report`. Satisfies AC-11. Done when it passes and the
