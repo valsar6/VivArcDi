@@ -18,6 +18,7 @@ import { FavoriteShortcut } from '../favoritelinks/FavoriteShortcut.js';
 import { FolderActionsFactory } from './FolderActionsFactory.js';
 import { SavedTabActions } from './SavedTabActions.js';
 import { FolderDragDrop } from '../dragdrop/FolderDragDrop.js';
+import { OpeningFavorites } from '../dragdrop/OpeningFavorites.js';
 import type { FolderSectionView } from '../view/FolderSectionView.js';
 import type { OpenFolders } from '../tree/OpenFolders.js';
 import { TabCommands } from '../favoritelinks/TabCommands.js';
@@ -175,7 +176,7 @@ export class FolderEditing {
       tabs,
       writer: bookmarkWriter,
       tabLinks: this.#sources.tabLinks,
-      favorites: this.#favorites,
+      favorites: new OpeningFavorites({ favorites: this.#favorites, openFolders: this.#sources.openFolders, redraw: this.#sources.redraw }),
       notify,
       indexBefore: (bookmarkId): number | undefined => this.#indexBefore(bookmarkId),
       logger,
