@@ -132,7 +132,7 @@ use.
 Two stylesheets complete the wave work without a module of their own. `styles/compact-breaking-wave.css`
 ([076](../specs/076-compact-breaking-wave/spec.md)) shows the Breaking wave as one row of the archive,
 workspace and new tab icons, and switches off with any other wave. The archive button of `today-archive`
-is a square icon button at every width of the tab bar, styled in `styles/compact-tab-bar.css`
+is a square icon button at every width of the tab bar, styled in `styles/today.css`
 ([077](../specs/077-archive-icon/spec.md)).
 
 ### Settings page
