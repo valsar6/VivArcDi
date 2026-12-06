@@ -152,7 +152,7 @@ order, and AC-8 already says so. No other criterion was renumbered.
 
 ## Decisions
 
-Q-1 to Q-5 answered by Tore on 2026-12-06 (in chat). Q-6 and Q-7 are open.
+Q-1 to Q-6 answered by Tore on 2026-12-06 (in chat). Q-7 was realized as spec 093 for the compact bar.
 
 - **Q-1.** A product defect found by AC-9 or AC-10 goes in a new spec and does not block this one; this spec
   ends when the failure is reported as a product failure.
@@ -161,11 +161,12 @@ Q-1 to Q-5 answered by Tore on 2026-12-06 (in chat). Q-6 and Q-7 are open.
 - **Q-3.** Three repetitions for AC-9 and for AC-10, no more (cost of the lab).
 - **Q-4.** AC-12 is removed as redundant with AC-8 (see the note under the criteria).
 - **Q-5.** A missing `setOnToolbar` is a note under the table of the report, not a row.
-- **Q-6 (open, for Tore).** AC-2 asks for a real click of the driver on the strip as second gesture. The lab
+- **Q-6.** AC-2 stays as it is: the real click of the driver on the strip remains the second gesture. The lab
   probe showed the synthetic press on the strip always enough and the real click on the page not closing the
-  popup. Keep AC-2 as it is, or change it?
-- **Q-7 (open, for Tore).** A new product spec for the compact bar with `siteControls` off and for the strip
-  of -80px that depends on the order (see Q-1).
+  popup; the second gesture is the last resort before "still open" and is revisited only if a lab run shows it
+  never fires or never helps.
+- **Q-7.** A new product spec for the compact bar with `siteControls` off: spec 093. The strip of -80px that
+  depends on the order is not isolated and has no spec yet (see Q-1).
 
 ## Evidenza del run lab
 
@@ -178,7 +179,7 @@ Two full `npm run live` runs, on 2026-12-06, with the lab copy of Vivaldi.
   with both numbers) appear in the failures.
 - AC-2: in the probe, the real click of the driver on the page does not close the popup (open 3 of 3); the
   click on the strip does (3 of 3), but the synthetic press on the strip was always enough. AC-2 is left
-  unchanged; see Q-6.
+  unchanged (Q-6).
 - The failures that remain belong to the scenarios of 080 and 081: compact with `siteControls` off, and the
   strip of -80px that depends on the order. They are product defects for a new spec (Q-1).
 
