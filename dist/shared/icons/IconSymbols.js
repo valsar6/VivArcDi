@@ -1,3 +1,4 @@
+import { SeaSymbols } from "./SeaSymbols.js";
 const SYMBOLS = [
   { id: "star", label: "Star", path: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" },
   { id: "bookmark", label: "Bookmark", path: "M6 3h12v18l-6-4-6 4z" },
@@ -22,21 +23,33 @@ const SYMBOLS = [
   { id: "mail", label: "Mail", path: "M3 5h18v14H3zM3 6l9 7 9-7" },
   { id: "cloud", label: "Cloud", path: "M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18z" },
   { id: "flag", label: "Flag", path: "M5 21V3M5 4h13l-3 4.5 3 4.5H5" },
-  { id: "key", label: "Key", path: "M15 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.8 12.2L4 20v-3M7 17l2 2" }
+  { id: "key", label: "Key", path: "M15 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.8 12.2L4 20v-3M7 17l2 2" },
+  { id: "asterisk", label: "Asterisk", path: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" },
+  { id: "bulb", label: "Light bulb", path: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" },
+  { id: "tools", label: "Tools", path: "M14.5 4.5a4 4 0 0 0 4.9 5.5l-9.4 9.4a2 2 0 0 1-2.8-2.8L16.6 7.2M6 3l3 3-2.5 2.5-3-3z" },
+  { id: "drop", label: "Drop", path: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" },
+  { id: "circle", label: "Circle", path: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" },
+  { id: "planet", label: "Planet", path: "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM3.5 15.5c-1-2.5 3.5-6.5 10-8.5s10.5-1.5 7 4M3.5 15.5c1.5 3 7 1 11-1" },
+  { id: "leaf", label: "Leaf", path: "M5 19C4 11 9 5 20 4c0 11-6 16-13 15zM5 19c2-4 5-7 9-9" },
+  { id: "paw", label: "Paw", path: "M12 12.5c-3 0-5 3-5 5 0 1.7 1.5 2.5 3 2.5s1.5-.5 2-.5 .5.5 2 .5 3-.8 3-2.5c0-2-2-5-5-5zM5 9a1.5 2 0 1 0 0 .1M9 5.5a1.5 2 0 1 0 0 .1M15 5.5a1.5 2 0 1 0 0 .1M19 9a1.5 2 0 1 0 0 .1" },
+  { id: "cutlery", label: "Fork and knife", path: "M7 3v7M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 5-3.5 8H17" },
+  { id: "video", label: "Video camera", path: "M3 7h12v10H3zM15 11l6-3.5v9L15 13z" },
+  { id: "skull", label: "Skull", path: "M12 3a8 8 0 0 0-8 8c0 2.5 1.2 4.3 3 5.5V20h10v-3.5c1.8-1.2 3-3 3-5.5a8 8 0 0 0-8-8zM9 11.5a1 1 0 1 0 0 .1M15 11.5a1 1 0 1 0 0 .1M12 14.5v2" }
 ];
+const ALL = [...SYMBOLS, ...SeaSymbols.all()];
 class IconSymbols {
   /**
-   * @returns The 24 line symbols a label may show, in the order of the picker.
+   * @returns The line symbols a label may show, in the order of the picker.
    */
   static all() {
-    return SYMBOLS;
+    return ALL;
   }
   /**
    * @param id The id stored in a label.
    * @returns The symbol, or undefined when the id is not one of them.
    */
   static byId(id) {
-    return SYMBOLS.find((symbol) => symbol.id === id);
+    return ALL.find((symbol) => symbol.id === id);
   }
 }
 export {

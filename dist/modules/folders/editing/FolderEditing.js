@@ -12,6 +12,7 @@ import { FavoriteShortcut } from "../favoritelinks/FavoriteShortcut.js";
 import { FolderActionsFactory } from "./FolderActionsFactory.js";
 import { SavedTabActions } from "./SavedTabActions.js";
 import { FolderDragDrop } from "../dragdrop/FolderDragDrop.js";
+import { OpeningFavorites } from "../dragdrop/OpeningFavorites.js";
 import { TabCommands } from "../favoritelinks/TabCommands.js";
 import { WorkspaceFavorites } from "../favoritelinks/WorkspaceFavorites.js";
 const TOAST_MS = 2e3;
@@ -126,11 +127,11 @@ class FolderEditing {
       section: () => this.#view.element,
       header: () => document.querySelector(HEADER_SELECTOR),
       linkActions: this.#saved.create(notify),
-      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, notify }),
+      folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, favorites: this.#favorites, notify }),
       tabs,
       writer: bookmarkWriter,
       tabLinks: this.#sources.tabLinks,
-      favorites: this.#favorites,
+      favorites: new OpeningFavorites({ favorites: this.#favorites, openFolders: this.#sources.openFolders, redraw: this.#sources.redraw }),
       notify,
       indexBefore: (bookmarkId) => this.#indexBefore(bookmarkId),
       logger

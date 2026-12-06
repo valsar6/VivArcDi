@@ -32,12 +32,17 @@ class FolderRows {
       depth: folder.depth,
       open,
       ...folder.live === void 0 ? {} : { live: folder.live },
-      ...folder.warning === void 0 ? {} : { warning: folder.warning }
+      ...folder.warning === void 0 ? {} : { warning: folder.warning },
+      ...FolderRows.#folderLooks(folder, sources)
     };
     if (open) {
       return [own, ...FolderRows.build(folder.children, sources)];
     }
     return [own, ...FolderRows.#staying(folder, sources)];
+  }
+  static #folderLooks(folder, sources) {
+    const icon = folder.live === void 0 ? sources.labels?.(folder.id)?.icon : void 0;
+    return icon === void 0 ? {} : { icon };
   }
   static #staying(folder, sources) {
     const open = FolderTree.links(folder.children).filter((link) => sources.tabFor(link) !== void 0);

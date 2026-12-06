@@ -1,29 +1,34 @@
-import { LabelIcon } from "./LabelIcon.js";
-const PICKER_ATTRIBUTE = "data-vivarcdi-picker";
-const HEADER_ATTRIBUTE = "data-vivarcdi-picker-header";
-const PANE_ATTRIBUTE = "data-vivarcdi-picker-pane";
-const BODY_ATTRIBUTE = "data-vivarcdi-picker-body";
-const GRID_ATTRIBUTE = "data-vivarcdi-picker-grid";
-const BAR_ATTRIBUTE = "data-vivarcdi-picker-bar";
-const TAB_ATTRIBUTE = "data-vivarcdi-picker-tab";
-const SEARCH_ATTRIBUTE = "data-vivarcdi-picker-search";
-const CELL_ATTRIBUTE = "data-vivarcdi-picker-cell";
-const CATEGORY_ATTRIBUTE = "data-vivarcdi-picker-category";
-const RESET_ATTRIBUTE = "data-vivarcdi-picker-reset";
-const REFRESH_ATTRIBUTE = "data-vivarcdi-picker-refresh";
+import { PickerHeader } from "./PickerHeader.js";
+import {
+  BAR_ATTRIBUTE,
+  BODY_ATTRIBUTE,
+  button,
+  CATEGORY_ATTRIBUTE,
+  CELL_ATTRIBUTE,
+  GRID_ATTRIBUTE,
+  make,
+  PANE_ATTRIBUTE,
+  PICKER_ATTRIBUTE,
+  SEARCH_ATTRIBUTE
+} from "./PickerDom.js";
+import { HEADING_ATTRIBUTE, SymbolGrid } from "./SymbolGrid.js";
+import {
+  BAR_ATTRIBUTE as BAR_ATTRIBUTE2,
+  BODY_ATTRIBUTE as BODY_ATTRIBUTE2,
+  CATEGORY_ATTRIBUTE as CATEGORY_ATTRIBUTE2,
+  CELL_ATTRIBUTE as CELL_ATTRIBUTE2,
+  GRID_ATTRIBUTE as GRID_ATTRIBUTE2,
+  HEADER_ATTRIBUTE,
+  PANE_ATTRIBUTE as PANE_ATTRIBUTE2,
+  PICKER_ATTRIBUTE as PICKER_ATTRIBUTE2,
+  REFRESH_ATTRIBUTE,
+  RESET_ATTRIBUTE,
+  SEARCH_ATTRIBUTE as SEARCH_ATTRIBUTE2,
+  TAB_ATTRIBUTE,
+  TITLE_ATTRIBUTE
+} from "./PickerDom.js";
 const ALL_TABS = ["emoji", "icons"];
-const TAB_LABELS = { emoji: "Emoji", icons: "Icons" };
 const EDGE_PX = 4;
-function make(document, tag, attributes = {}) {
-  const element = document.createElement(tag);
-  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
-  return element;
-}
-function button(document, label, attributes, onClick) {
-  const element = make(document, "button", { type: "button", "aria-label": label, ...attributes });
-  element.addEventListener("click", onClick);
-  return element;
-}
 function emojiCell(document, { emoji, name }, choose) {
   return Object.assign(button(document, name, { [CELL_ATTRIBUTE]: emoji }, () => choose({ icon: { emoji } })), { textContent: emoji });
 }
@@ -109,7 +114,7 @@ class IconPicker {
     this.#settle = null;
     settle?.(result);
   }
-  #open({ anchor, tabs = ALL_TABS, refresh = false }) {
+  #open({ anchor, tabs = ALL_TABS, refresh = false, title, resettable = true }) {
     const { document } = this.#deps;
     const popover = make(document, "div", { [PICKER_ATTRIBUTE]: "", role: "dialog" });
     const panes = new Map(tabs.map((name) => [name, make(document, "div", { [PANE_ATTRIBUTE]: name })]));
@@ -119,48 +124,24 @@ class IconPicker {
         void this.#cache?.then((body) => body?.search.focus());
       }
     };
-    popover.append(this.#header(tabs, refresh, show), ...panes.values());
+    popover.append(PickerHeader.create(document, { tabs, refresh, title, resettable, show }, this.#choose), ...panes.values());
     popover.style.setProperty("-webkit-app-region", "no-drag");
     this.#deps.parent().append(popover);
     this.#popover = popover;
     this.#place(popover, anchor);
     document.addEventListener("keydown", this.#onKey, true);
     document.addEventListener("mousedown", this.#onPress, true);
-    panes.get("icons")?.append(this.#symbolGrid());
+    panes.get("icons")?.append(SymbolGrid.create(document, this.#deps.symbols, this.#choose));
     const emoji = panes.get("emoji");
     if (emoji !== void 0) {
       void this.#drawEmoji(popover, emoji);
     }
     show(tabs[0] ?? "emoji");
   }
-  #header(tabs, refresh, show) {
-    const { document } = this.#deps;
-    const header = make(document, "div", { [HEADER_ATTRIBUTE]: "" });
-    header.append(...tabs.map((name) => Object.assign(button(document, TAB_LABELS[name], { [TAB_ATTRIBUTE]: name }, () => show(name)), { textContent: TAB_LABELS[name] })));
-    if (refresh) {
-      header.append(button(document, "Refresh favicon", { [REFRESH_ATTRIBUTE]: "" }, () => this.#choose({ refresh: true })));
-    }
-    header.append(button(document, "Reset", { [RESET_ATTRIBUTE]: "" }, () => this.#choose({ reset: true })));
-    return header;
-  }
-  #symbolGrid() {
-    const { document } = this.#deps;
-    const grid = make(document, "div", { [GRID_ATTRIBUTE]: "icons" });
-    grid.append(...this.#symbolCells());
-    return grid;
-  }
-  #symbolCells() {
-    const { document, symbols } = this.#deps;
-    return symbols.map(({ id, label, path }) => {
-      const cell = button(document, label, { [CELL_ATTRIBUTE]: id }, () => this.#finish({ icon: { symbol: id } }));
-      cell.append(LabelIcon.glyph(document, path));
-      return cell;
-    });
-  }
   async #load() {
     try {
-      const catalog = await this.#deps.catalog();
-      return catalog.categories().length === 0 ? null : emojiBody(this.#deps.document, catalog, this.#choose);
+      const catalog = await this.#deps.catalog?.();
+      return catalog === void 0 || catalog.categories().length === 0 ? null : emojiBody(this.#deps.document, catalog, this.#choose);
     } catch {
       return null;
     }
@@ -191,17 +172,19 @@ class IconPicker {
   }
 }
 export {
-  BAR_ATTRIBUTE,
-  BODY_ATTRIBUTE,
-  CATEGORY_ATTRIBUTE,
-  CELL_ATTRIBUTE,
-  GRID_ATTRIBUTE,
+  BAR_ATTRIBUTE2 as BAR_ATTRIBUTE,
+  BODY_ATTRIBUTE2 as BODY_ATTRIBUTE,
+  CATEGORY_ATTRIBUTE2 as CATEGORY_ATTRIBUTE,
+  CELL_ATTRIBUTE2 as CELL_ATTRIBUTE,
+  GRID_ATTRIBUTE2 as GRID_ATTRIBUTE,
   HEADER_ATTRIBUTE,
+  HEADING_ATTRIBUTE,
   IconPicker,
-  PANE_ATTRIBUTE,
-  PICKER_ATTRIBUTE,
+  PANE_ATTRIBUTE2 as PANE_ATTRIBUTE,
+  PICKER_ATTRIBUTE2 as PICKER_ATTRIBUTE,
   REFRESH_ATTRIBUTE,
   RESET_ATTRIBUTE,
-  SEARCH_ATTRIBUTE,
-  TAB_ATTRIBUTE
+  SEARCH_ATTRIBUTE2 as SEARCH_ATTRIBUTE,
+  TAB_ATTRIBUTE,
+  TITLE_ATTRIBUTE
 };

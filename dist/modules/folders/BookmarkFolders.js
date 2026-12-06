@@ -1,5 +1,7 @@
 import { Module } from "../../core/boot/Module.js";
 import { BOOKMARK_FOLDERS_OPTIONS } from "./BookmarkFoldersOptions.js";
+import { LinkLabels } from "../../core/browser/LinkLabels.js";
+import { FolderLabelSweep } from "./editing/FolderLabelSweep.js";
 import { FolderSection } from "./FolderSection.js";
 import { WorkspaceRoots } from "./tree/WorkspaceRoots.js";
 import { registerReactProbe } from "../../shared/spaces/ReactProbe.js";
@@ -30,10 +32,17 @@ class BookmarkFolders extends Module {
     });
     try {
       await this.#section.start();
+      await this.#sweep(context);
     } catch (error) {
       this.stop();
       logger.warn("the bookmark folders are off", error);
     }
+  }
+  #sweep({ bookmarkWriter, storage, logger }) {
+    if (!bookmarkWriter.available) {
+      return Promise.resolve();
+    }
+    return new FolderLabelSweep({ labels: LinkLabels.of(storage, logger), tree: () => bookmarkWriter.tree(), logger }).run();
   }
   /**
    * Removes the section and every listener. Bookmarks and saved folder states stay.

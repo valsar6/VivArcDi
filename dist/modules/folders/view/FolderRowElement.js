@@ -5,6 +5,7 @@ const FOLDER_MINUS_ATTRIBUTE = "data-vivarcdi-folder-minus";
 const LIVE_FOLDER_ATTRIBUTE = "data-vivarcdi-live-folder";
 const LIVE_WARNING_ATTRIBUTE = "data-vivarcdi-live-warning";
 const ICON_CLASS = "vivarcdi-folders-icon";
+const FOLDER_GLYPH_CLASS = "vivarcdi-folders-folder-glyph";
 const LINK_LABEL = "Close tab";
 const FOLDER_LABEL = "Close tabs";
 const SUBTITLE_ATTRIBUTE = "data-vivarcdi-link-subtitle";
@@ -55,7 +56,7 @@ ${row.subtitle}` : row.title);
     const name = this.#editor.isEditing(row.id) ? this.#editor.field() : this.#title(row.title);
     const warning = row.warning === void 0 ? [] : [this.#warningMark(row.warning)];
     const minus = hasOpenLinks ? [this.#minusButton(FOLDER_MINUS_ATTRIBUTE, FOLDER_LABEL)] : [];
-    element.append(this.#folderIcon(row.live === true), name, ...warning, ...minus);
+    element.append(this.#folderIcon(row), name, ...warning, ...minus);
   }
   #fillLink(element, row) {
     element.setAttribute("data-vivarcdi-link-id", row.id);
@@ -77,10 +78,17 @@ ${row.subtitle}` : row.title);
     label.textContent = text;
     return label;
   }
-  #folderIcon(live) {
-    const icon = this.#document.createElement("span");
-    icon.className = live ? "vivarcdi-folders-live-icon" : "vivarcdi-folders-folder-icon";
-    return icon;
+  #folderIcon({ live, icon }) {
+    const frame = this.#document.createElement("span");
+    frame.className = live === true ? "vivarcdi-folders-live-icon" : "vivarcdi-folders-folder-icon";
+    const glyph = live === true || icon === void 0 || !("symbol" in icon) ? null : LabelIcon.create(this.#document, icon, FOLDER_GLYPH_CLASS);
+    if (glyph === null) {
+      return frame;
+    }
+    const holder = this.#document.createElement("span");
+    holder.className = "vivarcdi-folders-folder-frame";
+    holder.append(frame, glyph);
+    return holder;
   }
   #warningMark(reason) {
     const mark = this.#document.createElement("span");

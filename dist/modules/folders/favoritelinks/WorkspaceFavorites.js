@@ -73,15 +73,16 @@ class WorkspaceFavorites {
     }
   }
   /**
-   * Creates a folder named `Untitled` at the end of the root of the active workspace, creating the
-   * base and workspace folders first when they do not exist.
+   * Creates a folder named `Untitled`, by default at the end of the root of the active workspace,
+   * creating the base and workspace folders first when they do not exist.
    *
+   * @param place A folder and a position; by default the end of the root.
    * @returns The id of the new folder, or null when nothing was created.
    */
-  async addFolder() {
+  async addFolder({ parentId, index } = {}) {
     try {
-      const parentId = await this.#rootId();
-      return parentId === null ? null : (await this.#deps.writer.create({ parentId, title: NEW_FOLDER_TITLE })).id;
+      const folderId = parentId ?? await this.#rootId();
+      return folderId === null ? null : (await this.#deps.writer.create({ parentId: folderId, index, title: NEW_FOLDER_TITLE })).id;
     } catch (error) {
       this.#deps.logger.warn("could not create the folder", error);
       return null;

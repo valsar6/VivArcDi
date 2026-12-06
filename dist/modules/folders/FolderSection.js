@@ -91,7 +91,7 @@ class FolderSection {
         onMenu: (id, x, y) => this.#virtual.openMenu(id, x, y)
       }
     );
-    this.#editing = this.#createEditing();
+    this.#editing = this.#createEditing(maxDepth);
   }
   /**
    * Puts the section in the tab bar and starts following the bookmarks, the tabs and the active
@@ -134,13 +134,14 @@ class FolderSection {
     this.#stops.reverse().forEach((stop) => stop());
     this.#stops = [];
   }
-  #createEditing() {
+  #createEditing(maxDepth) {
     return new FolderEditing(this.#context, this.#view, {
       root: () => this.#roots.rootFor(this.#names.nameOf(this.#workspace ?? null)),
       base: () => this.#roots.base,
       childIds: () => this.#source.childIds,
       redraw: () => this.#redraw.request(),
       tabLinks: this.#tabLinks,
+      maxDepth,
       openFolders: this.#openFolders,
       closing: this.#closing,
       names: this.#names,

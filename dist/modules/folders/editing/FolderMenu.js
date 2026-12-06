@@ -1,5 +1,6 @@
 import { LIVE_FOLDER_ATTRIBUTE } from "../view/FolderRowElement.js";
 const FOLDER_ATTRIBUTE = "data-vivarcdi-folder-id";
+const DEPTH_ATTRIBUTE = "data-vivarcdi-depth";
 class FolderMenu {
   #deps;
   #onContext = (event) => this.#context(event);
@@ -26,17 +27,18 @@ class FolderMenu {
     this.#deps.menu.close();
   }
   #context(event) {
-    const folderId = FolderMenu.#folderIdOf(event.target);
-    if (folderId === null) {
+    const row = FolderMenu.#rowOf(event.target);
+    const folderId = row?.getAttribute(FOLDER_ATTRIBUTE) ?? null;
+    if (row === null || folderId === null) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    this.#deps.menu.open(this.#deps.items.for(folderId), event.clientX, event.clientY);
+    this.#deps.menu.open(this.#deps.items.for(folderId, Number(row.getAttribute(DEPTH_ATTRIBUTE) ?? 0)), event.clientX, event.clientY);
   }
-  static #folderIdOf(target) {
+  static #rowOf(target) {
     const row = target?.closest?.(`[${FOLDER_ATTRIBUTE}]`) ?? null;
-    return row === null || row.hasAttribute(LIVE_FOLDER_ATTRIBUTE) ? null : row.getAttribute(FOLDER_ATTRIBUTE);
+    return row === null || row.hasAttribute(LIVE_FOLDER_ATTRIBUTE) ? null : row;
   }
 }
 export {
