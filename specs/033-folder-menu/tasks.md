@@ -40,7 +40,7 @@ Branch `features/folder-duplicate-move`, minor bump of the version.
 
 ## Step 3: New Nested Folder and Change Icon
 
-- [ ] **T9.** Probe for the icon field (Q-5), then design revision for step 3, approved by Tore.
+- [x] **T9.** Moved to spec [094](../094-nested-folders/spec.md) (2026-12-07), not done in this spec: no probe of a bookmark field was needed (Q-5 answered there), and step 3 was designed and implemented there.
 
 ## Step 4: Turn into Space
 
