@@ -54,11 +54,19 @@ T3 live scenario (red first) ------------------------+
   maps the name to spec `093` (its unit test must stay green). Run it on the base commit to see it fail for the
   symptom of #424 when Tore agrees. Runs in parallel with T1, T2.
   Evidence: live unit tests pass (175 of 175); the scenario is not yet run on the lab, T4.
-- [ ] **T4. Lab run (AC-8, AC-9).** Lead only, with Tore's agreement: `npm run live` for the new scenario and the four
+- [x] **T4. Lab run (AC-8, AC-9).** Lead only, with Tore's agreement: `npm run live` for the new scenario and the four
   of AC-9 (`popup follows its button while the list scrolls`, `popup window is placed for the right, compact and
   bottom bars`, `site info popup floats above the page`, `site settings window is visible with a narrow bar`) and the
   `SelectorCheck`. Classify each failure (product, scenario, lab); a failure with another cause than #424 is reported,
   not fixed here.
+  Evidence: lab Vivaldi 8.3.4191.52 on ab5892a3. `SelectorCheck` `addressFieldBox` passes. The AC-8 scenario passes
+  and fails on a7edaceb with "site info open, address panel open, group gone". `site info popup floats above the
+  page`, `site settings window is visible with a narrow bar` and `popup follows its button while the list scrolls`
+  (with `--extension tests/live/fixtures/extension`) pass. `popup window is placed for the right, compact and bottom
+  bars` passes right and compact and fails at `[bottom]` ("the site popup did not open after a click on its button
+  of ours"): another cause, not fixed here. It fails the same with the selector change or the trigger change
+  reverted and on 9a62f4ca; the popup is a child of `#browser` at the bottom bar, so `siteInfoPopup` matches nothing
+  (spec 081 AC-18).
 - [x] **T5. Docs.** Lead. `docs/architecture.md`, `address-actions` row: add the link to spec 093. Tick the open
   statuses in this file. Set the spec to `Implemented` only when the branch merges.
 - [x] **T6. Version.** Lead, last. Read the version on `origin/main`, then patch bump (0.81.4 to 0.81.5 if nothing
