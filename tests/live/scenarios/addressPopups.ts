@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { closeBy } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
+import { keepingToolbars, waitForGroup } from './keepToolbars.js';
 import { classifyHidden, popupFactsSource } from './popupVisibility.js';
 import type { PopupFacts } from './popupVisibility.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
@@ -484,8 +485,7 @@ async function pointerOffBar(driver: Driver): Promise<void> {
   }
 }
 
-async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
-  const toolbars = new Toolbars(driver);
+async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Promise<void>): Promise<void> {
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
   const width = await getPref<number>(driver, WIDTH_PREF);
   try {
@@ -497,13 +497,19 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
     await pointerOffBar(driver);
     await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
-    await driver.waitForElement(`${TAB_BAR_FIELD} ${GROUP}`);
+    await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`);
+    await settle(driver);
     await check();
   } finally {
     await setPref(driver, NARROW_PREF, narrow);
     await setPref(driver, WIDTH_PREF, width);
     await leaveBar(driver).catch(() => undefined);
   }
+}
+
+async function inCompact(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const toolbars = new Toolbars(driver);
+  await keepingToolbars(toolbars, () => enterCompact(driver, toolbars, check));
 }
 
 /**

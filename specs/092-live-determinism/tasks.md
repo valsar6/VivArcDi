@@ -37,7 +37,7 @@ Order and parallel work:
   `popupFactsSource`, `classifyHidden`) and make `hiddenReason` use it. Tests in
   `tests/live/PopupVisibility.test.ts`: `hiddenReason tells outside the window from a clip`,
   `hiddenReason names the element that covers the popup`. Satisfies AC-4, AC-5. Done when both pass.
-- [ ] **T3. Compact entry.** Add `tests/live/scenarios/keepToolbars.ts` (`keepingToolbars`,
+- [x] **T3. Compact entry.** Add `tests/live/scenarios/keepToolbars.ts` (`keepingToolbars`,
   `waitForGroup`) and use them in `inCompact`, with a `settle` after the group is found. Tests in
   `tests/live/CompactEntry.test.ts`: `inCompact restores the wave and the toolbar lists`,
   `inCompact names a missing address action group`. Satisfies AC-6, AC-7. Done when both pass.
