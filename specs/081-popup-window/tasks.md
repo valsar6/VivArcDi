@@ -180,7 +180,7 @@ alone, in that order, and are the lead's. The base of T23 must hold `clickInPage
 - [x] **T22. Style rule (AC-47).** Files `src/styles/_tokens.scss`, `src/styles/address-actions.scss`,
   `tests/styles/AddressActions.test.ts`. Test first, verbatim: `floating popup rule reaches a site popup on the
   browser root`.
-- [ ] **T23. Live scenario (AC-49).** One new file in `tests/live/scenarios/`, name verbatim: `site window at the
+- [x] **T23. Live scenario (AC-49).** One new file in `tests/live/scenarios/`, name verbatim: `site window at the
   bottom bar stays on a click inside and closes in each way`. It is expected to fail without T21 and T22.
 - [ ] **T24. Docs and version.** Lead. Patch bump read from `main` in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch fix/bottom-bar-popup`.
