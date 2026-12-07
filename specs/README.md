@@ -102,7 +102,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [093 Site controls open the site info, not the address panel](093-site-controls-focus/spec.md) | 3 | Implemented |
 | [094 Nested folders and folder icons](094-nested-folders/spec.md) | 3 | Approved |
 | [095 Sea folder icons](095-sea-folder-icons/spec.md) | 3 | Implemented |
-| [096 Site controls panel with the extensions](096-site-controls-panel/spec.md) | 3 | Draft |
+| [096 Site controls panel with the extensions](096-site-controls-panel/spec.md) | 3 | Approved |
 
 ## Layout
 
