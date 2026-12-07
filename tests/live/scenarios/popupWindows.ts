@@ -134,6 +134,23 @@ export async function leftovers(driver: Driver): Promise<string[]> {
     element.tagName.toLowerCase() + ' in ' + (element.closest('#browser') ? '#browser' : 'the document'))`);
 }
 
+const RECORD_FOCUS = `(() => {
+  if (!window.__vivarcdiFocusLog) {
+    const tag = (node) => node === window ? 'window' : node?.tagName ? node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') + (node.closest?.('.extension-popup') ? '(popup)' : '') : String(node);
+    for (const type of ['blur', 'focus', 'focusin', 'focusout', 'pointerdown']) {
+      window.addEventListener(type, (event) => window.__vivarcdiFocusLog.push([type, tag(event.target), tag(document.activeElement), event.isTrusted].join(' ')), true);
+    }
+  }
+  window.__vivarcdiFocusLog = [];
+})()`;
+
+const READ_FOCUS = `JSON.stringify({
+  events: window.__vivarcdiFocusLog ?? null,
+  active: document.activeElement?.tagName.toLowerCase() + '#' + (document.activeElement?.id ?? ''),
+  hasFocus: document.hasFocus(),
+  browser: document.querySelector('#browser')?.className ?? null,
+})`;
+
 /**
  * Waits until the popup is gone and nothing of ours is left.
  *
@@ -147,7 +164,11 @@ export async function expectGone(driver: Driver, kind: Kind, how: string): Promi
   const outcome = await closeBy(
     [{ gesture: how, run: async (): Promise<void> => undefined }],
     () => driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false),
-    async (): Promise<StayedOpen> => ({ kind: `${kind} window`, rect: await rectOf(driver, css).catch(() => null) }),
+    async (): Promise<StayedOpen> => ({
+      kind: `${kind} window`,
+      rect: await rectOf(driver, css).catch(() => null),
+      focus: await driver.evaluate<string>(READ_FOCUS).catch(() => 'unreadable'),
+    }),
   );
   expectClosed(outcome, `${kind} window`);
   await pause(ANIMATION_MS);
@@ -217,6 +238,7 @@ export async function clickOutside(driver: Driver, where: 'strip' | 'page'): Pro
  */
 export async function clickInPage(driver: Driver): Promise<void> {
   await driver.hover(driver.selector('webviewContainer'));
+  await driver.evaluate(RECORD_FOCUS);
   await driver.clickInTab(await activeUrl(driver), PAGE_HEADING);
 }
 
