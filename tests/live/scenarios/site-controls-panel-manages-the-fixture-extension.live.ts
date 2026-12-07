@@ -147,7 +147,10 @@ async function closePanel(driver: Driver): Promise<void> {
 }
 
 async function turnOn(driver: Driver, fixture: Fixture): Promise<void> {
-  await driver.evaluate(`new Promise((resolve) => chrome.management.setEnabled(${JSON.stringify(fixture.id)}, true, () => resolve(true)))`);
+  await driver.evaluate(
+    (id) => new Promise((resolve) => chrome.management.setEnabled(id, true, () => resolve(true))),
+    fixture.id,
+  );
 }
 
 async function unpinLeftover(driver: Driver, fixture: Fixture): Promise<void> {
