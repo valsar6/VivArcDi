@@ -3,7 +3,7 @@ import { withAddressInTabBar } from './addressActions.js';
 import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
 import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
-import { closePopup, floatingMarks, inPlacement, PLACEMENTS, popupsIn, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
+import { closePopup, floatingMarks, hoverNarrowBar, inPlacement, PLACEMENTS, popupsIn, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
 
 const OFFSET = 30;
 
@@ -17,6 +17,7 @@ const scenario: Scenario = {
           for (const [name, open] of popupsIn(placement)) {
             await inPlacement(driver, placement, async () => {
               await scrollColumn(driver, OFFSET);
+              await hoverNarrowBar(driver);
               await settle(driver);
               const reference = await settledStripReading(driver);
               const marksBefore = await floatingMarks(driver);
