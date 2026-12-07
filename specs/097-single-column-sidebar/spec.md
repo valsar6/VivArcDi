@@ -134,11 +134,11 @@ single column. It is the second part of direction A; the address field is [096](
 - [ ] **Q-1.** Does a hidden panel-bar button still open its panel with the native press, and does the
   panel show while `#switch` is hidden? Proposed answer: yes, to be proved by a probe on the lab; if not,
   the bar is moved off screen instead of hidden, or the panel is opened with Vivaldi's own command.
-- [ ] **Q-2.** Should the Library menu also hold the Translate and Reading list panels Vivaldi shows
-  today? Proposed answer: Reading list yes (listed above); Translate no, it is a page action of 096.
-- [ ] **Q-3.** Does 021's option `panel-bar.hideWithTabBar` stay? Proposed answer: no, it is removed,
+- [x] **Q-2.** Should the Library menu also hold the Translate and Reading list panels Vivaldi shows
+  today? Proposed answer: Reading list yes (listed above); Translate no, it is a page action of 096. **Decided by Tore, 2026-12-07: yes.**
+- [x] **Q-3.** Does 021's option `panel-bar.hideWithTabBar` stay? Proposed answer: no, it is removed,
   since the bar is always hidden; a user who wants the panel bar back turns this module off in
-  VivArcDi Settings.
+  VivArcDi Settings. **Decided by Tore, 2026-12-07: yes.**
 
 ## References
 
