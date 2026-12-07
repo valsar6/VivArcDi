@@ -1,10 +1,11 @@
 import { watchSubtree } from '../../../core/dom/KeptElement.js';
 import { FrameTask } from '../../../core/support/FrameTask.js';
+import { PopupAnchorPress } from './PopupAnchorPress.js';
 import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
 import { PopupCloseButton } from './PopupCloseButton.js';
 import { PopupGiveUp } from './PopupGiveUp.js';
 import { PopupPageFocus } from './PopupPageFocus.js';
-import { observeWithResizeObserver } from './PopupWindowParts.js';
+import { followPlacement } from './PopupWindowParts.js';
 import type { Engaged, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 
 export const POPUP_ATTRIBUTE = 'data-vivarcdi-popup';
@@ -27,6 +28,7 @@ export abstract class PopupWindow {
   #closing = false;
   #closeButton: PopupCloseButton | null = null;
   #giveUp: PopupGiveUp;
+  #anchorPress: PopupAnchorPress;
 
   /**
    * A popup that Vivaldi shows, placed under its button. Subclasses say how to reveal, find, place and dismiss
@@ -38,6 +40,7 @@ export abstract class PopupWindow {
     this.#frame = new FrameTask(() => this.#guard(() => this.#replace()), dependencies.timing);
     this.#settle = new FrameTask(() => this.#settleOpen(), dependencies.timing);
     this.#giveUp = new PopupGiveUp(() => this.#expire(), dependencies.timers);
+    this.#anchorPress = new PopupAnchorPress(dependencies.document, dependencies.timers);
   }
 
   /**
@@ -48,14 +51,16 @@ export abstract class PopupWindow {
   }
 
   /**
-   * Closes the window when it is open, opens it otherwise.
+   * Closes the window when it is open, opens it otherwise; the click of a press that already closed it does
+   * nothing.
    *
    * @param anchor The button that was clicked.
    */
   public toggle(anchor: HTMLElement): void {
+    const pressed = this.#anchorPress.consume();
     if (this.isOpen()) {
       this.close();
-    } else {
+    } else if (!pressed) {
       this.open(anchor);
     }
   }
@@ -87,6 +92,7 @@ export abstract class PopupWindow {
    * Closes the window and forgets it, at the stop of the module.
    */
   public stop(): void {
+    this.#anchorPress.consume();
     this.close();
   }
 
@@ -158,7 +164,7 @@ export abstract class PopupWindow {
     node.setAttribute(POPUP_ATTRIBUTE, this.kind);
     node.setAttribute(POPUP_STATE_ATTRIBUTE, 'entering');
     this.#placeAndMark(engaged);
-    this.#listen(engaged, anchor);
+    followPlacement(engaged, anchor, () => this.#frame.request(), this.dependencies);
     this.#settle.request();
   }
 
@@ -179,30 +185,15 @@ export abstract class PopupWindow {
     markPlacement(engaged.node, engaged.placer.flags?.(), this.dependencies.side());
   }
 
-  #listen(engaged: Engaged, anchor: HTMLElement): void {
-    const { document, observeResize = observeWithResizeObserver, watchAttributes = watchSubtree(['class', 'style']) } =
-      this.dependencies;
-    const request = (): void => this.#frame.request();
-    const view = document.defaultView;
-    const scrolling = { capture: true, passive: true };
-    view?.addEventListener('resize', request);
-    document.addEventListener('scroll', request, scrolling);
-    engaged.stops.push(
-      () => view?.removeEventListener('resize', request),
-      () => document.removeEventListener('scroll', request, scrolling),
-      observeResize(engaged.node, request),
-      observeResize(anchor, request),
-      watchAttributes(engaged.node, request),
-    );
-  }
-
   readonly #onPress = (event: Event): void => {
     if (!event.isTrusted) {
       return;
     }
     const target = event.target as Node | null;
     const inside = (node: Node | null | undefined): boolean => node?.contains(target) === true;
-    if (!inside(this.#anchor) && !inside(this.#engaged?.node)) {
+    if (inside(this.#anchor)) {
+      this.#anchorPress.remember();
+    } else if (!inside(this.#engaged?.node)) {
       this.close();
     }
   };
