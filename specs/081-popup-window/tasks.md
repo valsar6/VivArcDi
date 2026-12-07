@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | Approved by Tore, 2026-11-30 (design, D-6 = yes). Start from the HEAD of `features/popup-window` |
+| Amendment | 2026-12-07 (T21 to T26, issue #453): awaiting Tore's approval of the design |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -111,6 +112,9 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   popup with the bar at the bottom), and the two failures that also happen on `main`: #343 and the
   755/754 px rounding. e4c7a1d7 (waits for the 5 s give-up and the permanent `narrow` bottom bar) was not re-run.
   The full battery was not run locally, by Tore's choice: the pipeline and the PR check it.
+  2026-12-07: the two page-click scenarios now click inside the page (`clickInPage`, e7fd846c on
+  `test/423-live-scenarios`); Tore confirmed that a real click closes the extension popup. The bottom placement is
+  T21 to T25.
 - [ ] **T14. Manual check (AC-20).** Lead only. The Italian checklist under
   `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`: AC-20, the site-controls and the extension buttons
   with the sidebar left, right and compact: open under the button, above the page, sidebar still, closing by a
@@ -161,3 +165,31 @@ T12 docs + version (lead) -> T13 lab run (lead + Tore) -> T14 manual checklist (
   the deferred check with the `wait` dependency, `close()` as the only way out, and its stop in `release()`;
   no `FrameTask`. Report, measured against inferred, whether one deferred task is enough on the lab. Runs alone,
   after T19.
+
+## Amendment of 2026-12-07: the site popup at the bottom bar
+
+Branch `fix/bottom-bar-popup` from `origin/main`. Test first (NFR-3), one commit each, integrated with
+`git cherry-pick`. T21, T22 and T23 run in parallel (own worktree, same base, disjoint files). T24, T25 and T26 run
+alone, in that order, and are the lead's. The base of T23 must hold `clickInPage` (e7fd846c), so
+`test/423-live-scenarios` merges first.
+
+- [ ] **T21. Selector and lookup (AC-46, AC-48).** Files `src/selectors/8.1.json`, `tests/live/SelectorCheck.test.ts`,
+  `AddressActionSet.ts`, `SiteSettingsPopupWindow.ts`, `SiteSettingsPopupWindow.test.ts`, and the fakes of
+  `AddressActions.test.ts` if they need `querySelectorAll`. Tests first, verbatim: `site info popup selector matches
+  the address field and the browser root`, `site popup window leaves a popup that was open before it`.
+- [ ] **T22. Style rule (AC-47).** Files `src/styles/_tokens.scss`, `src/styles/address-actions.scss`,
+  `tests/styles/AddressActions.test.ts`. Test first, verbatim: `floating popup rule reaches a site popup on the
+  browser root`.
+- [ ] **T23. Live scenario (AC-49).** One new file in `tests/live/scenarios/`, name verbatim: `site window at the
+  bottom bar stays on a click inside and closes in each way`. It is expected to fail without T21 and T22.
+- [ ] **T24. Docs and version.** Lead. Patch bump read from `main` in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch fix/bottom-bar-popup`.
+- [ ] **T25. Lab run.** Lead, with Tore's agreement: AC-49, AC-18 and the regression checks named in the spec
+  amendment, with `--extension tests/live/fixtures/extension`; look at the risks of the design. Then Q-11: classify
+  the extension case at `[bottom]`. A popup that opens and is misplaced comes back here; a hidden shortcut gets an
+  issue against 078. Close #453 only when the site case passes.
+- [ ] **T26. Manual check (AC-20, bottom bar).** Lead. Add to
+  `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`, on macOS and on Debian, this step in Italian: "Barra delle
+  schede in basso: fai clic sul pulsante dei controlli del sito. La finestra si apre sopra il pulsante e sopra la
+  pagina; un clic al suo interno la lascia aperta; si chiude con un clic fuori, con il pulsante di chiusura e con un
+  secondo clic sul pulsante."

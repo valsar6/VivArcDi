@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346. Amendment of 2026-11-30 (D-3, three ways to close), approved by Tore 2026-11-30. Amendment of 2026-11-30 (AC-9 and AC-35: the 5 s timeout and its notice; AC-11: no point in the tab strip; AC-32: five events), approved by Tore 2026-11-30. Amendment of 2026-11-30 (lab defects: the close button in `#browser`, AC-28 and AC-21 corrected, the scroll follow; AC-38 to AC-42), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3 decided now: the window closes when the page takes the focus; FR-5, FR-13, AC-33, AC-43 to AC-45), decided by Tore 2026-11-30 |
-| Amendment | 2026-12-07 (issue [#453](https://github.com/valsar6/VivArcDi/issues/453): FR-14 to FR-16, AC-20, AC-46 to AC-49): direction decided by Tore, 2026-12-07; the criteria and Q-11 to Q-13 await his approval. See [the amendment](#amendment-of-2026-12-07-issue-453-the-site-popup-at-the-bottom-bar) |
+| Amendment | 2026-12-07 (issue [#453](https://github.com/valsar6/VivArcDi/issues/453): FR-14 to FR-16, AC-20, AC-46 to AC-49): approved by Tore, 2026-12-07, with Q-11 to Q-13 answered as recommended. See [the amendment](#amendment-of-2026-12-07-issue-453-the-site-popup-at-the-bottom-bar) |
 | Extends | [078](../078-url-pill-actions/spec.md) (the buttons and their actions). Relates to [080](../080-address-popups-escape-sidebar/spec.md) (`FloatingPopup`, see Q-1), [074](../074-toolbar-waves/spec.md) and [076](../076-compact-breaking-wave/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -268,7 +268,7 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 
 ## Amendment of 2026-12-07 (issue #453): the site popup at the bottom bar
 
-Decided by Tore on 2026-12-07: with the tab bar at the bottom the site info popup is handled by VivArcDi as in the
+Approved by Tore on 2026-12-07. He decided that with the tab bar at the bottom the site info popup is handled by VivArcDi as in the
 other placements; the lookup is extended and the native popup is not left there. AC-18 is unchanged: it already asks
 for this, and its scenario fails today.
 
@@ -302,7 +302,7 @@ Regression risk, our placer handling a node outside the address field:
   (right and compact), AC-33, AC-42 and `site info popup floats above the page` of 080.
 
 The site button of the address edit panel ([082](../082-address-edit-popup/spec.md)) opens the same window, so it
-follows. Extension popup: see Q-11. `design.md` and `tasks.md` are amended after approval.
+follows. Extension popup: see Q-11. The how is in [design.md](design.md#amendment-of-2026-12-07-the-site-popup-on-browser).
 
 ## Amendment D-3: ways to close
 
@@ -320,12 +320,14 @@ the page does not close the site popup and sends no `pointerdown` to `window.htm
 address field, the panels and the workspace button. The capture `pointerdown` listener of FR-5 therefore cannot
 see a click on the page; FR-13 adds the `blur` rule, AC-43 to AC-45 check it, and AC-14 and AC-33 are worded for it.
 
-- The live click on the page is given by the lab driver: `Driver.click` sends `Input.dispatchMouseEvent`
-  (`mouseMoved`, `mousePressed`, `mouseReleased`) by CDP at the centre of `#webview-container`
-  (`scripts/live/Driver.ts`, `clickOutside(driver, 'page')` in `tests/live/scenarios/popupWindows.ts`). It is a
-  real input event, not a DOM event built by us: it reaches the webview, which takes the focus. Consistent with
-  AC-36: the untrusted presses of `nativeClick` (`isTrusted` false) still close nothing, and they do not move the
-  focus to a webview, so the `blur` rule does not fire for them either.
+- The live click on the page is given inside the page: `clickInPage` (`tests/live/scenarios/popupWindows.ts`) moves
+  the pointer over `#webview-container`, then `Driver.clickInTab` sends `Input.dispatchMouseEvent` to the debugging
+  target of the active tab, on the heading of the page, and asks for no focus. It replaces the click sent to
+  `window.html` over the page, which left the focus in the webview of an open extension popup (commit e7fd846c on
+  `test/423-live-scenarios`, not on `main` on 2026-12-07). Tore confirmed that a real click closes the extension
+  popup (2026-12-07). The criteria are unchanged. Consistent with AC-36: the untrusted presses of `nativeClick`
+  (`isTrusted` false) still close nothing, and they do not move the focus to a webview, so the `blur` rule does not
+  fire for them either.
 - It does not contradict AC-36, AC-7 or AC-32: the press outside stays the way for clicks on our window's
   surroundings that reach `window.html`; the `blur` rule is the addition for the page.
 
@@ -504,15 +506,16 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
 - [x] **Q-10.** Answered (Tore, 2026-11-30): the recommendation. Names and folder. Recommendation: `src/modules/addressactions/popups/` with
   `PopupWindow.ts`, `PopupPlacement.ts`, `PopupWindows.ts`, `SiteSettingsPopupWindow.ts` and
   `ExtensionSettingsPopupWindow.ts`, and the base moved to `src/shared/` only when a second module uses it.
-- [ ] **Q-11.** Is the extension popup at the bottom bar part of this amendment? No run has reached it: the AC-18
+- [x] **Q-11.** Answered (Tore, 2026-12-07): the recommendation; evaluate on the lab after the site fix, and a hidden
+  shortcut is a matter of 078. Is the extension popup at the bottom bar part of this amendment? No run has reached it: the AC-18
   scenario stops at the site case. Its selector (`#browser > div.extension-popup`) does not depend on the placement.
   But the note of T13 says the bottom bar keeps the class `narrow`, and `address-actions.scss:95-97` hides the
   extension shortcut in a narrow bar, so there may be nothing to click (inferred, not measured). Recommendation:
   AC-18 stays; run the scenario on the lab after the site fix. A popup that opens and is misplaced is fixed here. A
   hidden shortcut is a matter of 078: open an issue and decide there, without changing the rule here.
-- [ ] **Q-12.** FR-15 and AC-48 ignore a popup that was open before the request. Recommendation: yes; it needs no
+- [x] **Q-12.** Answered (Tore, 2026-12-07): yes. FR-15 and AC-48 ignore a popup that was open before the request. Recommendation: yes; it needs no
   knowledge of where the bar is, and it keeps the main toolbar's popup native.
-- [ ] **Q-13.** The tab bar at the top: 080 measured the same parent there, so the extended lookup covers it too.
+- [x] **Q-13.** Answered (Tore, 2026-12-07): yes, covered with no live criterion of its own. The tab bar at the top: 080 measured the same parent there, so the extended lookup covers it too.
   Recommendation: accept it as a consequence (case C-6 already names the top), with no live criterion of its own;
   it is not verified until someone runs it.
 
