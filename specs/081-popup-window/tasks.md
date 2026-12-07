@@ -209,7 +209,7 @@ T31 and T32 run alone, in that order, and are the lead's.
 - [x] **T28. Inline position (AC-50).** Files `src/styles/address-actions.scss`, `tests/styles/AddressActions.test.ts`.
   Test first, verbatim: `root site popup rule overrides the inline position of Vivaldi`. Adjust the existing
   one-rule test as the design says.
-- [ ] **T29. Live scenarios (AC-49, AC-53).** Files
+- [x] **T29. Live scenarios (AC-49, AC-53).** Files
   `site-window-at-the-bottom-bar-stays-on-a-click-inside-and-closes-in-each-way.live.ts` and
   `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts`. Names unchanged. The second click is
   expected to fail without T27.
