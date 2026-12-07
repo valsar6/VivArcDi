@@ -71,6 +71,13 @@
   max-height: min(var(--popupMaxHeight, 65vh), var(--vivarcdi-popup-max-height));
 }
 
+#browser[data-vivarcdi-active] > .SiteInfo.button-popup[data-vivarcdi-floating] {
+  top: var(--vivarcdi-popup-top) !important;
+  left: var(--vivarcdi-popup-left) !important;
+  right: auto !important;
+  inset-block-end: auto !important;
+}
+
 #browser[data-vivarcdi-active] #tabs-tabbar-container.narrow .UrlBar-AddressField {
   position: relative;
 }
