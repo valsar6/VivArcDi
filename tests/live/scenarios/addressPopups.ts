@@ -420,6 +420,14 @@ export async function openBookmark(driver: Driver): Promise<void> {
   }
 }
 
+async function focusedElement(driver: Driver): Promise<string> {
+  return driver.evaluate<string>(`(() => {
+    const focused = document.activeElement;
+    if (!focused) return 'nothing';
+    return focused.tagName.toLowerCase() + (focused.id ? '#' + focused.id : '') + [...focused.classList].map((name) => '.' + name).join('');
+  })()`);
+}
+
 /**
  * Closes the open popup with Escape and waits until none is left in the address field. Never throws.
  *
@@ -432,6 +440,7 @@ export async function closePopup(driver: Driver): Promise<CloseOutcome> {
   const stayed = async (): Promise<StayedOpen> => ({
     kind: 'address popup',
     rect: await rectOf(driver, ANY_POPUP).catch(() => null),
+    focus: await focusedElement(driver).catch(() => 'unreadable'),
   });
   return closeBy([{ gesture: 'Escape', run: (): Promise<void> => driver.press('Escape') }], gone, stayed);
 }

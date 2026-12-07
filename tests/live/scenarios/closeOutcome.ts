@@ -5,6 +5,7 @@ export type Gesture = string;
 export interface StayedOpen {
   kind: string;
   rect: Rect | null;
+  focus?: string;
 }
 
 export interface CloseOutcome {
@@ -55,8 +56,9 @@ export function describeClose(outcome: CloseOutcome): string {
     const before = outcome.tried.slice(0, -1);
     return `closed by ${outcome.gesture}${before.length > 0 ? ` after ${before.join(', ')}` : ''}`;
   }
-  const { kind, rect } = outcome.stayed ?? UNKNOWN;
-  return `still open: ${kind} at ${JSON.stringify(rect)} after ${outcome.tried.join(', ')}`;
+  const { kind, rect, focus } = outcome.stayed ?? UNKNOWN;
+  const focused = focus === undefined ? '' : `; the focus is on ${focus}`;
+  return `still open: ${kind} at ${JSON.stringify(rect)} after ${outcome.tried.join(', ')}${focused}`;
 }
 
 /**
