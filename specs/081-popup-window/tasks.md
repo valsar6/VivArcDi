@@ -213,7 +213,7 @@ T31 and T32 run alone, in that order, and are the lead's.
   `site-window-at-the-bottom-bar-stays-on-a-click-inside-and-closes-in-each-way.live.ts` and
   `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts`. Names unchanged. The second click is
   expected to fail without T27.
-- [ ] **T30. Docs and version.** Lead. Patch bump read from `main` (0.82.2 at the time of writing) in `package.json`,
+- [x] **T30. Docs and version.** Lead. Patch bump read from `main` (0.82.2 at the time of writing) in `package.json`,
   `package-lock.json` and `installer/vivarcdi/__init__.py`;
   `npm run release -- check --base origin/main --branch fix/453-second-click-and-placement`.
 - [ ] **T31. Lab run.** Lead, with Tore's agreement, with `--extension tests/live/fixtures/extension`: AC-49, AC-53,
