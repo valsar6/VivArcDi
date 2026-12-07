@@ -91,3 +91,13 @@ test('selector check lists a state for every popup selector of 8.1', () => {
   assert.equal(selectors.sidebarEnd, '#tabs-tabbar-container.right');
   assert.equal('extensionPopupArrow' in selectors, false);
 });
+
+test('site info popup selector matches the address field and the browser root', () => {
+  const path = join(import.meta.dirname, '..', '..', 'src', 'selectors', '8.1.json');
+  const selectors = JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>;
+
+  assert.equal(
+    selectors['siteInfoPopup'],
+    ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup, #browser > .SiteInfo.button-popup',
+  );
+});

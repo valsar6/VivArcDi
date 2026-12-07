@@ -173,7 +173,7 @@ Branch `fix/bottom-bar-popup` from `origin/main`. Test first (NFR-3), one commit
 alone, in that order, and are the lead's. The base of T23 must hold `clickInPage` (e7fd846c), so
 `test/423-live-scenarios` merges first.
 
-- [ ] **T21. Selector and lookup (AC-46, AC-48).** Files `src/selectors/8.1.json`, `tests/live/SelectorCheck.test.ts`,
+- [x] **T21. Selector and lookup (AC-46, AC-48).** Files `src/selectors/8.1.json`, `tests/live/SelectorCheck.test.ts`,
   `AddressActionSet.ts`, `SiteSettingsPopupWindow.ts`, `SiteSettingsPopupWindow.test.ts`, and the fakes of
   `AddressActions.test.ts` if they need `querySelectorAll`. Tests first, verbatim: `site info popup selector matches
   the address field and the browser root`, `site popup window leaves a popup that was open before it`.

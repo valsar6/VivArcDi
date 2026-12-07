@@ -13,8 +13,8 @@ const MIN_ROOM = 120;
 export interface SiteSettingsParts {
   /** Finds the native site info button that listens to the pointer. */
   button: () => HTMLElement | null;
-  /** Finds the native site info popup, once Vivaldi shows it. */
-  popup: () => HTMLElement | null;
+  /** Finds every native site info popup in the browser, in document order. */
+  popups: () => readonly HTMLElement[];
 }
 
 class SitePopupPlacer implements Placer {
@@ -92,6 +92,7 @@ class SitePopupPlacer implements Placer {
 
 export class SiteSettingsPopupWindow extends PopupWindow {
   #parts: SiteSettingsParts;
+  #openBefore: ReadonlySet<HTMLElement> = new Set();
 
   /**
    * The site info popup of Vivaldi, left in place and pinned under the button that opened it.
@@ -109,11 +110,16 @@ export class SiteSettingsPopupWindow extends PopupWindow {
   }
 
   protected override reveal(): void {
+    this.#openBefore = new Set(this.#parts.popups());
     this.#press('the site info button is gone: the popup cannot open');
   }
 
   protected override find(): HTMLElement | null {
-    return this.#parts.popup();
+    return this.#parts.popups().find((popup) => !this.#openBefore.has(popup)) ?? null;
+  }
+
+  protected override releaseContent(): void {
+    this.#openBefore = new Set();
   }
 
   protected override createPlacer(node: HTMLElement, anchor: HTMLElement): Placer {
