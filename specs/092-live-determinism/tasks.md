@@ -67,8 +67,9 @@ Order and parallel work:
   `every live check has a scenario` passes and `make check` is green.
   Lab evidence: AC-9 and AC-10 pass 3 of 3 on both runs. `npm test`, lint, typecheck and build are green
   (the Python tests were not run).
-- [ ] **T8. Lead: documents, version and the lab run.** Patch version in `package.json` and
-  `installer/vivarcdi/__init__.py` per the branch type; `specs/README.md` and the status of the spec
+- [ ] **T8. Lead: documents, version and the lab run.** Version in `package.json` and
+  `installer/vivarcdi/__init__.py` per the branch type (the `chore/` branch of the amendment below keeps the
+  version); `specs/README.md` and the status of the spec
   to `Implemented` after the merge; one full `npm run live` with Tore's agreement, with
   `vivarcdi-lab-runner` classifying any failure of AC-9 or AC-10 (a product failure there goes to a new
   spec, Q-1). No `manual` criterion exists, so there is no Italian checklist.
@@ -101,10 +102,20 @@ documents branch (`docs/`) bumps nothing either. Test first, as above; targeted 
   same worktree or from its commit. Done when `npx tsc --noEmit`, the lint and `LiveChecks.test.ts` pass.
   Evidence: the four scenarios take `settledStripReading(driver)`; `LiveChecks.test.ts` is in the 96 of 96
   `tests/live` unit tests, `npx tsc --noEmit` and the lint are clean. Not run in the lab (T11).
-- [ ] **T11. Lead: documents and the lab run.** The status of the spec stays as the index shows it after the
+- [ ] **T11. Lead: documents and the lab run.** (Re-run after T12.) The status of the spec stays as the index shows it after the
   merge. No version change (see above). One lab run of the order of issue #424 (`a workspace listed
   elsewhere appears with no popup left open`, `address edit popup is placed for the right, compact and
   bottom bars`, `bookmark popup floats above the page`, then the other two strip checks) with Tore's
   agreement, classified by `vivarcdi-lab-runner`: green, or red with a note that the reference did not
   settle. If it is still red, option C of the spec is proposed, not implemented. No `manual` criterion
   exists, so there is no Italian checklist.
+- [ ] **T12. Raise the strip reference settle to a 3 s minimum.** Needs the amendment of 2026-12-07
+  Approved. In `tests/live/scenarios/stripReading.ts` add `SETTLE_MINIMUM_MS = 3000`, wait it before the first
+  sample, and count `SETTLE_LIMIT_MS` over all the waits, as in the design section "Amendment: a minimum wait
+  before the reference". Update `tests/live/StripReading.test.ts`, test first, names identical to the `auto:`
+  checks: `a strip reference waits until two readings agree`,
+  `a strip reference that does not settle adds a note to the report`. Satisfies AC-13, AC-14, FR-8. Done when
+  both fail on the old loop and pass on the new one, the AC-8 test, `Driver.test.ts`, `LiveRun.test.ts`
+  and `LabNotes.test.ts` pass unchanged, and `npx tsc --noEmit` and the lint pass; targeted tests only. Runs
+  alone, one implementer, on a `chore/` branch from the merged amendment: no version change. T11 is
+  re-run after it; if the lab is still red, option C is proposed, not implemented.
