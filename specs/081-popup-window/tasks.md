@@ -220,7 +220,11 @@ T31 and T32 run alone, in that order, and are the lead's.
   AC-18 and the regression checks named in the first amendment of 2026-12-07. By hand or probe: the second click with
   the bar at the top, and a press on the button released elsewhere followed by Enter on it. Expected red: AC-18 at
   `[bottom]`, extension step only (Q-14). Close #453 only when the site case passes.
-- [ ] **T32. Manual check (AC-20).** Lead. Add to `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`, on macOS and
+  Run of 2026-12-07 on 2624256f (macOS, Vivaldi 8.3.4191.52, `--only 081`): AC-49 passed; AC-18 red only at the
+  expected extension step; the second click closed the site window at left, top and bottom and the extension window
+  at left. AC-53 stopped at the extension window staying open after the page click, which also happens without this
+  change. Open: the press released elsewhere followed by Enter was not probed.
+- [x] **T32. Manual check (AC-20).** Lead. Add to `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`, on macOS and
   on Debian, these steps in Italian:
   - "Barra delle schede in basso e poi in alto: fai clic sul pulsante dei controlli del sito. La finestra si apre
     attaccata al pulsante (sopra se la barra è in basso, sotto se è in alto) e sopra la pagina; un clic al suo interno
