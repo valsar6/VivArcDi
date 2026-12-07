@@ -1,14 +1,14 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { afterOpen, clickCloseButton, clickOutside, closeWindow, expectGone, KINDS, openWindow } from './popupWindows.js';
+import { afterOpen, clickCloseButton, clickInPage, clickOutside, closeWindow, expectGone, KINDS, openWindow } from './popupWindows.js';
 import type { Kind } from './popupWindows.js';
 
 type Way = [string, (driver: Driver) => Promise<void>];
 
 const WAYS: Way[] = [
   ['a click on the tab strip', (driver): Promise<void> => clickOutside(driver, 'strip')],
-  ['a click over the page', (driver): Promise<void> => clickOutside(driver, 'page')],
+  ['a click over the page', clickInPage],
   ['the close button', clickCloseButton],
 ];
 

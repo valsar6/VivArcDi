@@ -100,3 +100,21 @@ test('a popup that would not close is named in the error', async () => {
     !error.message.includes('is still open after'),
   );
 });
+
+test('a popup that stays open after Escape reports the focused element', async () => {
+  const focused = 'input.UrlBar-UrlField';
+  const stuck = fakeDriver(null);
+  const driver = {
+    press: async (): Promise<void> => undefined,
+    waitFor: stuck.driver.waitFor.bind(stuck.driver),
+    evaluate: async (expression: string): Promise<unknown> => (expression.includes('activeElement') ? focused : RECT),
+  } as unknown as Driver;
+
+  const outcome = await closePopup(driver);
+
+  assert.deepEqual(outcome.tried, ['Escape']);
+  assert.equal(
+    describeClose(outcome),
+    `still open: address popup at ${JSON.stringify(RECT)} after Escape; the focus is on ${focused}`,
+  );
+});
