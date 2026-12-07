@@ -71,12 +71,11 @@ test('no popup rule changes the overflow of the sidebar ancestors', () => {
 });
 
 test('floating popup rule fixes the popup and clears its margin', () => {
-  const floating = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
-  assert.equal(floating.length, 1);
-  const [rule] = floating;
+  const rule = rules().find(
+    ({ selector }) => selector.includes('data-vivarcdi-floating') && selector.includes('.UrlBar-AddressField .button-popup'),
+  );
   assert.ok(rule);
   assert.ok(rule.selector.startsWith(ROOT), rule.selector);
-  assert.ok(rule.selector.includes('.UrlBar-AddressField .button-popup'), rule.selector);
   assert.match(rule.body, /position: fixed/);
   assert.match(rule.body, /margin-left: 0/);
   for (const side of ['top', 'left', 'width']) {
@@ -200,4 +199,16 @@ test('floating popup rule reaches a site popup on the browser root', () => {
   assert.ok(parts.includes(`${ROOT} > .SiteInfo.button-popup[data-vivarcdi-floating]`), rule.selector);
   assert.equal(parts.length, 2, rule.selector);
   parts.forEach((part) => assert.ok(part.endsWith('[data-vivarcdi-floating]'), part));
+});
+
+test('root site popup rule overrides the inline position of Vivaldi', () => {
+  const own = rules().find(({ selector }) => selector === `${ROOT} > .SiteInfo.button-popup[data-vivarcdi-floating]`);
+  assert.ok(own, 'the site popup on the browser root has a rule of its own');
+  assert.match(own.body, /(?:^|\s)top: var\(--vivarcdi-popup-top\) !important/);
+  assert.match(own.body, /(?:^|\s)left: var\(--vivarcdi-popup-left\) !important/);
+  assert.match(own.body, /(?:^|\s)right: auto !important/);
+  assert.match(own.body, /(?:^|\s)inset-block-end: auto !important/);
+  rules()
+    .filter(({ selector }) => selector.includes('.UrlBar-AddressField .button-popup'))
+    .forEach(({ selector, body }) => assert.equal(body.includes('!important'), false, selector));
 });

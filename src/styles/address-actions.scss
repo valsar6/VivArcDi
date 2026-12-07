@@ -78,6 +78,13 @@
   max-height: min(var(--popupMaxHeight, 65vh), var(--vivarcdi-popup-max-height));
 }
 
+#{$root} #{$root-site-popup}#{$floating-popup} {
+  top: var(--vivarcdi-popup-top) !important;
+  left: var(--vivarcdi-popup-left) !important;
+  right: auto !important;
+  inset-block-end: auto !important;
+}
+
 #{$root} #{$narrow-tab-bar} #{$address-field} {
   position: relative;
 }

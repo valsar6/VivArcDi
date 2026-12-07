@@ -206,7 +206,7 @@ T31 and T32 run alone, in that order, and are the lead's.
   `PopupWindowParts.ts` (`followPlacement`), `tests/modules/addressactions/popups/fakes.ts` and
   `PopupWindow.test.ts`. Tests first, verbatim: `popup window stays closed on the click of the press that closed it`,
   `popup window opens on a later activation after a press with no click`.
-- [ ] **T28. Inline position (AC-50).** Files `src/styles/address-actions.scss`, `tests/styles/AddressActions.test.ts`.
+- [x] **T28. Inline position (AC-50).** Files `src/styles/address-actions.scss`, `tests/styles/AddressActions.test.ts`.
   Test first, verbatim: `root site popup rule overrides the inline position of Vivaldi`. Adjust the existing
   one-rule test as the design says.
 - [ ] **T29. Live scenarios (AC-49, AC-53).** Files
