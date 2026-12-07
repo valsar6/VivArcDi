@@ -1,11 +1,12 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, rectOf } from './addressPopups.js';
 import { afterOpen, closeWindow, gridProblem, insideProblems, SITE_SHORTCUT, windowSize } from './popupWindows.js';
 
 const FIXTURE_NAME = 'VivArcDi fixture extension';
-const PINS_KEY = JSON.stringify('vivarcdi.pinnedExtensions');
+const PINS_KEY = quoteForJavaScriptSource('vivarcdi.pinnedExtensions');
 const PANEL = '[data-vivarcdi-site-controls][data-vivarcdi-popup="controls"]';
 const MENU = `${PANEL} [data-vivarcdi-panel-menu="extension"]`;
 
@@ -26,28 +27,23 @@ function fixtureOf(id: string): Fixture {
 
 async function findFixture(driver: Driver): Promise<Fixture> {
   const id = await driver.evaluate<string | null>(`new Promise((resolve) => chrome.management.getAll((all) =>
-    resolve(all.find((item) => item.name === ${JSON.stringify(FIXTURE_NAME)})?.id ?? null)))`);
+    resolve(all.find((item) => item.name === ${quoteForJavaScriptSource(FIXTURE_NAME)})?.id ?? null)))`);
   if (id === null) {
     throw new Error('the lab needs the fixture extension (--extension tests/live/fixtures/extension)');
   }
   return fixtureOf(id);
 }
 
-async function enabledSource(driver: Driver, id: string): Promise<boolean> {
-  return await driver.evaluate(
-    (extensionId) =>
-      new Promise<boolean>((resolve) => chrome.management.get(extensionId, (item) => resolve(item.enabled))),
-    id,
-  );
-}
+const enabledSource = (id: string): string =>
+  `new Promise((resolve) => chrome.management.get(${quoteForJavaScriptSource(id)}, (item) => resolve(item.enabled)))`;
 
 async function expectThat(driver: Driver, expression: string, problem: string): Promise<void> {
   await driver.waitFor(expression).catch(() => Promise.reject(new Error(problem)));
 }
 
 async function clickShown(driver: Driver, css: string): Promise<void> {
-  await expectThat(driver, `document.querySelector(${JSON.stringify(css)})`, `${css} is not in the DOM`);
-  await driver.evaluate(`document.querySelector(${JSON.stringify(css)}).scrollIntoView({ block: 'nearest' })`);
+  await expectThat(driver, `document.querySelector(${quoteForJavaScriptSource(css)})`, `${css} is not in the DOM`);
+  await driver.evaluate(`document.querySelector(${quoteForJavaScriptSource(css)}).scrollIntoView({ block: 'nearest' })`);
   await driver.click(css);
 }
 
@@ -57,7 +53,7 @@ async function openPanel(driver: Driver): Promise<void> {
   await driver.click(SITE_SHORTCUT);
   await expectThat(
     driver,
-    `document.querySelector(${JSON.stringify(PANEL)})`,
+    `document.querySelector(${quoteForJavaScriptSource(PANEL)})`,
     'the site controls panel did not open after a click on the site controls button',
   );
   await afterOpen(driver);
@@ -93,7 +89,7 @@ async function expectEnabled(driver: Driver, fixture: Fixture, enabled: boolean)
   );
   await expectThat(
     driver,
-    `(document.querySelector(${JSON.stringify(off)}) === null) === ${enabled}`,
+    `(document.querySelector(${quoteForJavaScriptSource(off)}) === null) === ${enabled}`,
     `the tile ${enabled ? 'still looks' : 'does not look'} turned off`,
   );
 }
@@ -101,7 +97,7 @@ async function expectEnabled(driver: Driver, fixture: Fixture, enabled: boolean)
 async function expectListed(driver: Driver, fixture: Fixture): Promise<void> {
   await expectThat(
     driver,
-    `document.querySelector(${JSON.stringify(`${fixture.tile}[aria-label="${FIXTURE_NAME}"]`)})`,
+    `document.querySelector(${quoteForJavaScriptSource(`${fixture.tile}[aria-label="${FIXTURE_NAME}"]`)})`,
     'the panel has no tile named after the fixture extension',
   );
 }
@@ -117,7 +113,7 @@ async function unpin(driver: Driver, fixture: Fixture): Promise<void> {
   await choose(driver, fixture, 'unpin');
   await expectThat(
     driver,
-    `!document.querySelector(${JSON.stringify(fixture.fieldButton)})`,
+    `!document.querySelector(${quoteForJavaScriptSource(fixture.fieldButton)})`,
     'the address field keeps the button of the unpinned fixture extension',
   );
 }
@@ -129,12 +125,12 @@ async function pin(driver: Driver, fixture: Fixture): Promise<void> {
   await choose(driver, fixture, 'pin');
   await expectThat(
     driver,
-    `document.querySelector(${JSON.stringify(fixture.fieldButton)})`,
+    `document.querySelector(${quoteForJavaScriptSource(fixture.fieldButton)})`,
     'the address field of the tab bar has no button for the pinned fixture extension',
   );
   await expectThat(
     driver,
-    `document.querySelector(${JSON.stringify(`${fixture.tile}[data-vivarcdi-pinned]`)})`,
+    `document.querySelector(${quoteForJavaScriptSource(`${fixture.tile}[data-vivarcdi-pinned]`)})`,
     'the tile of the pinned fixture extension has no pinned mark',
   );
 }
@@ -147,10 +143,7 @@ async function closePanel(driver: Driver): Promise<void> {
 }
 
 async function turnOn(driver: Driver, fixture: Fixture): Promise<void> {
-  await driver.evaluate(
-    (id) => new Promise((resolve) => chrome.management.setEnabled(id, true, () => resolve(true))),
-    fixture.id,
-  );
+  await driver.evaluate(`new Promise((resolve) => chrome.management.setEnabled(${quoteForJavaScriptSource(fixture.id)}, true, () => resolve(true)))`);
 }
 
 async function unpinLeftover(driver: Driver, fixture: Fixture): Promise<void> {
@@ -162,7 +155,7 @@ async function unpinLeftover(driver: Driver, fixture: Fixture): Promise<void> {
 }
 
 async function writePins(driver: Driver, pins: string | null): Promise<void> {
-  const write = pins === null ? `chrome.storage.sync.remove(${PINS_KEY})` : `chrome.storage.sync.set({ [${PINS_KEY}]: ${pins} })`;
+  const write = pins === null ? `chrome.storage.sync.remove(${PINS_KEY})` : `chrome.storage.sync.set({ [${PINS_KEY}]: JSON.parse(${quoteForJavaScriptSource(pins)}) })`;
   await driver.evaluate(`${write}.then(() => true)`);
 }
 
@@ -184,14 +177,8 @@ const scenario: Scenario = {
   spec: '096',
   run: async (driver) => {
     const fixture = await findFixture(driver);
-    const pins = await driver.evaluate<string | null>(() =>
-      chrome.storage.sync
-        .get('vivarcdi.pinnedExtensions')
-        .then((items) =>
-          'vivarcdi.pinnedExtensions' in items
-            ? JSON.stringify(items['vivarcdi.pinnedExtensions'])
-            : null,
-        ),
+    const pins = await driver.evaluate<string | null>(
+      `chrome.storage.sync.get(${PINS_KEY}).then((items) => ${PINS_KEY} in items ? JSON.stringify(items[${PINS_KEY}]) : null)`,
     );
     await withAddressInTabBar(driver, async () => {
       try {
