@@ -98,7 +98,11 @@ export class FakeDocument {
   }
 
   public press(target: unknown, isTrusted = true): void {
-    [...(this.listeners.get('pointerdown') ?? [])].forEach((listener) => listener({ target, isTrusted } as unknown as Event));
+    this.fire('pointerdown', { target, isTrusted });
+  }
+
+  public fire(type: string, event: { target?: unknown; isTrusted: boolean }): void {
+    [...(this.listeners.get(type) ?? [])].forEach((listener) => listener(event as unknown as Event));
   }
 }
 

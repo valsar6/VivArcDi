@@ -277,3 +277,68 @@ test('popup window stays open on a blur that does not give the focus to the page
     assert.equal(scene.document.defaultView.count('blur'), 0);
   }
 });
+
+function pressedAndRemoved(): { scene: PopupScene; window: FakeWindow; timers: ManualTimers } {
+  const { scene, window, timers } = focusable('site');
+  scene.document.press(scene.anchor);
+  scene.hide();
+  assert.equal(window.isOpen(), false);
+  return { scene, window, timers };
+}
+
+test('popup window stays closed on the click of the press that closed it', () => {
+  const { scene, window, timers } = pressedAndRemoved();
+  scene.document.fire('pointerup', { isTrusted: false });
+  scene.document.fire('keydown', { isTrusted: false });
+  scene.document.press(new PopupElement(), false);
+  assert.equal(timers.pending.size, 0);
+  scene.document.fire('pointerup', { isTrusted: true });
+  assert.deepEqual([...timers.pending.values()].map((timer) => timer.delayMs), [0]);
+  window.toggle(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+  assert.equal(window.revealed.length, 1);
+  assert.equal(window.dismissed, 0);
+  assert.equal(timers.pending.size, 0);
+  assert.equal(scene.listeners(), 0);
+  window.toggle(scene.anchorHandle());
+  assert.equal(window.isOpen(), true);
+  assert.equal(window.revealed.length, 2);
+
+  scene.show();
+  scene.document.press(scene.anchor);
+  scene.document.fire('pointerup', { isTrusted: true });
+  window.toggle(scene.anchorHandle());
+  assert.equal(window.isOpen(), false);
+  assert.equal(window.dismissed, 1);
+  assert.equal(scene.listeners(), 0);
+});
+
+test('popup window opens on a later activation after a press with no click', () => {
+  const endings: Array<(scene: PopupScene, timers: ManualTimers) => void> = [
+    (scene, timers): void => {
+      scene.document.fire('pointerup', { isTrusted: true });
+      timers.fire();
+    },
+    (scene, timers): void => {
+      scene.document.fire('pointercancel', { isTrusted: true });
+      timers.fire();
+    },
+    (scene): void => scene.document.fire('keydown', { isTrusted: true }),
+    (scene): void => scene.document.press(new PopupElement()),
+  ];
+  endings.forEach((end) => {
+    const { scene, window, timers } = pressedAndRemoved();
+    end(scene, timers);
+    assert.equal(scene.listeners(), 0);
+    assert.equal(timers.pending.size, 0);
+    window.toggle(scene.anchorHandle());
+    assert.equal(window.isOpen(), true);
+    assert.equal(window.revealed.length, 2);
+  });
+
+  const stopped = pressedAndRemoved();
+  stopped.scene.document.fire('pointerup', { isTrusted: true });
+  stopped.window.stop();
+  assert.equal(stopped.scene.listeners(), 0);
+  assert.equal(stopped.timers.pending.size, 0);
+});

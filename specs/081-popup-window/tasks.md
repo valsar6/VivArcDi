@@ -202,7 +202,7 @@ Approved by Tore on 2026-12-07. Branch `fix/453-second-click-and-placement`. Tes
 integrated with `git cherry-pick`. T27, T28 and T29 run in parallel (own worktree, same base, disjoint files). T30,
 T31 and T32 run alone, in that order, and are the lead's.
 
-- [ ] **T27. Press on the button (AC-51, AC-52).** Files `popups/PopupAnchorPress.ts`, `PopupWindow.ts`,
+- [x] **T27. Press on the button (AC-51, AC-52).** Files `popups/PopupAnchorPress.ts`, `PopupWindow.ts`,
   `PopupWindowParts.ts` (`followPlacement`), `tests/modules/addressactions/popups/fakes.ts` and
   `PopupWindow.test.ts`. Tests first, verbatim: `popup window stays closed on the click of the press that closed it`,
   `popup window opens on a later activation after a press with no click`.
