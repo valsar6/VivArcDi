@@ -109,7 +109,7 @@ documents branch (`docs/`) bumps nothing either. Test first, as above; targeted 
   agreement, classified by `vivarcdi-lab-runner`: green, or red with a note that the reference did not
   settle. If it is still red, option C of the spec is proposed, not implemented. No `manual` criterion
   exists, so there is no Italian checklist.
-- [ ] **T12. Raise the strip reference settle to a 3 s minimum.** Needs the amendment of 2026-12-07
+- [x] **T12. Raise the strip reference settle to a 3 s minimum.** Needs the amendment of 2026-12-07
   Approved. In `tests/live/scenarios/stripReading.ts` add `SETTLE_MINIMUM_MS = 3000`, wait it before the first
   sample, and count `SETTLE_LIMIT_MS` over all the waits, as in the design section "Amendment: a minimum wait
   before the reference". Update `tests/live/StripReading.test.ts`, test first, names identical to the `auto:`
