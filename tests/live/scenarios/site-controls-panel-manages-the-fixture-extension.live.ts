@@ -33,8 +33,13 @@ async function findFixture(driver: Driver): Promise<Fixture> {
   return fixtureOf(id);
 }
 
-const enabledSource = (id: string): string =>
-  `new Promise((resolve) => chrome.management.get(${JSON.stringify(id)}, (item) => resolve(item.enabled)))`;
+async function enabledSource(driver: Driver, id: string): Promise<boolean> {
+  return await driver.evaluate(
+    (extensionId) =>
+      new Promise<boolean>((resolve) => chrome.management.get(extensionId, (item) => resolve(item.enabled))),
+    id,
+  );
+}
 
 async function expectThat(driver: Driver, expression: string, problem: string): Promise<void> {
   await driver.waitFor(expression).catch(() => Promise.reject(new Error(problem)));
