@@ -2,14 +2,16 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval |
-| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07) |
+| Status | Approved |
+| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat) |
+| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07; amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [078 design](../078-url-pill-actions/design.md), [081 design](../081-popup-window/design.md), [093 design](../093-site-controls-focus/design.md) |
 
-It says **how**; the spec says **what**. Q-6 is open and is answered by task T1. Everything marked
-**unmeasured** below is a hypothesis until T1 records it; where T1 contradicts this document, the task
-stops and the design is amended before code.
+It says **how**; the spec says **what**. Task T1 measured on 2026-12-07 and 2026-12-08 on the macOS lab
+(Vivaldi 8.3.4191.52) and in a Debian 13.8 container (8.3.4191.35); its results are in the sections below.
+"Read in the bundle" means read in Vivaldi's `bundle.js`, not called. What is **not measured** is said in
+place and listed under [Risks](#risks).
 
 ## Approach
 
@@ -19,8 +21,8 @@ Site controls button (078, press handling of 093 unchanged)
        -> SiteControlsPopupWindow.toggle(anchor)      a PopupWindow of 081, kind 'controls'
             reveal:  SiteControlsPanel built and appended to #browser
                      PageActionsRow | ExtensionGrid | SiteSettingsRows | PanelFooter
-            close:   Escape, outside press, page focus, tab change, page action, Run
-                     -> node removed, focus back to the button
+            close:   Escape, second click of the button -> node removed, focus back to the button
+                     outside press, page focus, tab change, page action, Run -> node removed only
 
 PinnedExtensions (chrome.storage.sync) -> AddressActionSet -> one button per pinned, enabled extension
 NativePageButtons -> hides Vivaldi's page buttons of the tab bar field with CSS
@@ -34,7 +36,7 @@ outside press, the page-focus close and the second click come from the base clas
 
 | File | Class | Responsibility |
 |---|---|---|
-| `popups/SiteControlsPopupWindow.ts` | `SiteControlsPopupWindow` | The hooks, Escape, tab change, focus return |
+| `popups/SiteControlsPopupWindow.ts` | `SiteControlsPopupWindow` | Hooks, Escape, tab change, focus return |
 | `popups/SiteControlsPlacer.ts` | `SiteControlsPlacer` | Places our node with `PopupPlacement` |
 | `panel/SiteControlsPanel.ts` | `SiteControlsPanel` | The root node and the sections in order |
 | `panel/PanelMenu.ts` | `PanelMenu` | An inline outlined box of `button` items |
@@ -52,9 +54,9 @@ outside press, the page-focus close and the second click come from the base clas
 | `panel/SiteSettingsRows.ts` | `SiteSettingsRows` | The four permission rows |
 | `panel/PanelFooter.ts` | `PanelFooter` | Connection pill and the ··· menu |
 | `ExtensionList.ts` | `ExtensionList` | Filter and order of the installed extensions |
-| `PinnedExtensions.ts` | `PinnedExtensions` | The pinned ids in synced storage |
+| `PinnedExtensions.ts` | `PinnedExtensions` | The pinned ids in `chrome.storage.sync` |
 | `NativePageButtons.ts` | `NativePageButtons` | Marks what CSS hides |
-| `core/browser/BrowserPageTools.ts` | `BrowserPageTools` | `vivaldi.utilities`, `vivaldi.tabsPrivate` |
+| `core/browser/BrowserPageTools.ts` | `BrowserPageTools` | QR code, translation and its languages |
 | `core/browser/BrowserSiteSettings.ts` | `BrowserSiteSettings` | `sitePermissions`, `contentBlocking`, default reads |
 
 Paths without a prefix are under `src/modules/addressactions/`.
@@ -96,7 +98,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
 | `find()` | the view's element while connected |
 | `createPlacer(node, anchor)` | `SiteControlsPlacer` |
 | `dismiss()` | removes the element |
-| `releaseContent()` | removes both listeners, calls `view.stop()`, removes the element, schedules the focus return |
+| `releaseContent()` | removes both listeners, calls `view.stop()`, removes the element, returns the focus when marked |
 
 - The base class engages in the same task as `reveal`, so the panel is on screen within one frame of the
   click (NFR-1). The skeleton is built synchronously; tab, extensions and settings fill it as they arrive.
@@ -104,10 +106,12 @@ export class SiteControlsPopupWindow extends PopupWindow {
 - Escape: `preventDefault`, `stopPropagation`, `close()`. It closes the whole panel, also with a menu open.
 - Tab change: `tabs.onActivated` of this window closes the panel. Without the event the panel still closes
   by the other ways.
-- Focus return (FR-13): `releaseContent` defers one task with the injected `Timers`, then calls
-  `anchor.focus()` when the anchor is connected. Deferred, because a `mousedown` outside moves the focus
-  after the `pointerdown` that closed the window. `stop()` of the module sets a flag so nothing is
-  focused then.
+- Focus return (FR-13, AC-17): only Escape and the Site controls button return it. The Escape handler
+  marks the close, and so does an override of `toggle` that finds the window open, before it calls
+  `super.toggle`. `releaseContent` calls `anchor.focus()` when the close is marked and the anchor is
+  connected, then clears the mark. Every other close (outside press, page focus, tab change, page action,
+  Run, another popup window, the stop of the module) leaves the focus alone: no timer and no stop flag are
+  needed.
 - `SiteControlsPlacer` writes `--vivarcdi-popup-top`, `--vivarcdi-popup-left` and
   `--vivarcdi-popup-max-height` on our node, only when a value changes, and reports `flags()`. The base
   class re-places on resize, scroll and size change (a menu or the QR code opening).
@@ -117,7 +121,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
 
 The Site controls button is inside the address field, and `AddressEditTrigger.#onFocus`
 (`AddressEditTrigger.ts:76`) opens the address panel for any `focusin` inside the field unless a press was
-just ignored. Returning the focus (FR-13), or tabbing to our buttons, would open it. Change: `#onFocus`
+just ignored. Returning the focus after Escape (FR-13), or tabbing to our buttons, would open it. Change: `#onFocus`
 returns when the target matches `ignore()` (our group, the info button, the native controls), as `#onPress`
 already does. The focus shortcut of Vivaldi targets the input and keeps working (082/AC-2). The press
 handling of 093 (`IGNORE_FOCUS_MS`) stays as it is.
@@ -146,7 +150,7 @@ holds both windows, both built when `options.siteControls` is on.
 Vivaldi's site info popup is no longer opened by the Site controls button. Where a scenario tests that
 popup, the helpers `openSiteInfo` (`addressPopups.ts`) and `openWindow(driver, 'site')`
 (`popupWindows.ts`) open it through the 082 info icon (click the field, then the info icon), and
-`anchorCss('site')` becomes the field. That this works in every placement is **unmeasured**. Where an
+`anchorCss('site')` becomes the field. That this works in every placement is **not measured**. Where an
 extension shortcut is needed, a helper first pins the fixture through the panel.
 
 | Scenario (spec) | Change |
@@ -216,10 +220,15 @@ The active tab (`id`, `url`, `title`) is read once when the panel opens. The but
 it is read, so `navigator.share` runs inside the click with no `await` before it (user activation).
 
 ```ts
+export interface Unavailable {
+  tooltip: string;
+  missing: string;
+}
+
 export interface PageAction {
   readonly id: 'share' | 'qr' | 'translate' | 'capture';
   label(tab: chrome.tabs.Tab): string;
-  unavailable(): string | null;
+  unavailable(): Unavailable | null;
   run(tab: chrome.tabs.Tab): Promise<'close' | 'stay'> | 'close' | 'stay';
 }
 ```
@@ -227,38 +236,63 @@ export interface PageAction {
 | Action | Rule |
 |---|---|
 | Share | With `navigator.share`: `share({ title, url })`, close. `AbortError` is ignored, any other error logged. Without it: a `PanelMenu` with "Copy link" (`UrlCopier.copyActive`, the toast of `CopyUrl`) and "Send by email", then close |
-| Email | `tabs.create({ url: 'mailto:?subject=<title>&body=<url>' })`, both encoded. Whether a tab on a `mailto:` URL reaches the mail program is **unmeasured** |
+| Email | `tabs.create({ url: 'mailto:?subject=<title>&body=<url>' })`, both encoded |
 | QR code | `BrowserPageTools.qrCode(url, tabId)` returns the data URL; an inline box shows the image and "Copy image". The panel stays |
-| Copy image | The base64 is decoded with `atob` into a `image/png` blob for `clipboard.write` with a `ClipboardItem`. Support in `window.html` is **unmeasured**; without it the button is disabled |
-| Translate | `translate(tabId, language)`; `true` closes the panel and remembers the tab. Any other result keeps it open and disables the button |
-| Show original | Shown for a remembered tab: `revertTranslation(tabId)`, forget, close |
-| Capture | Closes the panel first, then `nativeClick(captureButton)`, so the focus return cannot dismiss Vivaldi's selection |
+| Copy image | The base64 is decoded with `atob` into a `image/png` blob for `clipboard.write` with a `ClipboardItem`. Without `ClipboardItem` the button is disabled |
+| Translate | `sourceLanguage(tabId)`, then `translate(tabId, source, interfaceLanguage())`; `true` closes the panel. Any other result keeps it open and disables the button |
+| Show original | Shown for a translated tab: `revertTranslation(tabId)`, close |
+| Capture | Closes the panel first, so it is not on screen when the selection opens, then `nativeClick(captureButton)` |
 
-- Translated tabs are a `Set` of tab ids held by the module for the window, cleared on a navigation of the
-  tab (`tabs.onUpdated` with a `url`). A translation started elsewhere is not known; whether Vivaldi
-  reports the state is **unmeasured** (T1).
-- Interface language: the primary subtag of the window's `navigator.language`. That it is the language of
-  Vivaldi's interface is **unmeasured** (T1 compares it with `chrome.i18n.getUILanguage()`).
-- Missing API or native button (AC-5): `unavailable()` returns the reason; `PageActionsRow` disables the
-  button and logs once per action and window: `page action <id> is off: <what is missing>`.
-- Capture with the status bar hidden is Q-6. The fallback command is **unmeasured**: no command name or API
-  is known. If T1 finds none, `CapturePageAction` is disabled in that case by the rule above.
+Share (measured): `navigator.share` is a function on macOS and undefined on Debian, so the code only tests
+for it (NFR-6). `ClipboardItem` and the type `image/png` are supported on both; the write itself was not
+executed. On Debian a tab on a `mailto:` URL reaches the handler and leaves no tab; on macOS it was not
+measured (macOS has the share sheet, so the menu is not offered there).
+
+Capture (measured): the button is
+`#footer .toolbar-statusbar > div.button-toolbar > button.ToolbarButton-Button[data-name="CaptureImages"]`.
+`nativeClick` on the `button` opens `div.CaptureArea` and `form.ControlPanel`. With the status bar off or
+shown as an overlay the button is not in the DOM, and no command replaces it: `unavailable()` returns the
+tooltip "Capture needs the status bar" whenever `captureButton` matches nothing. No preference is written.
+
+Translation (measured): `translatePage(tabId, source, target)` and `revertTranslatePage(tabId)` of
+`vivaldi.tabsPrivate` resolve to a boolean, and `true` does not exclude an error. There is no getter of the
+translated state; two events of `vivaldi.tabsPrivate` report it.
+
+| Event | Use |
+|---|---|
+| `onPageTranslated(tabId, source, target, error)` | translated when `error` is `no_error`; else not translated, and logged |
+| `onIsPageTranslatedChanged(tabId, translated)` | sets or clears the state |
+
+- The success value `no_error`, and that Vivaldi itself counts a tab as translated only then, are read in
+  the bundle.
+- The module listens from its start and holds a `Set` of translated tab ids for the window, cleared also on
+  a navigation of the tab (`tabs.onUpdated` with a `url`). A translation made before the module started is
+  not known.
+- Source: `chrome.tabs.detectLanguage(tabId)`; `und`, an empty answer or a failure gives `auto`. The call
+  was **not part of T1**.
+- Target: `chrome.i18n.getUILanguage()`, passed as returned. `navigator.language` is not used: it gives the
+  language asked from web pages. Note: Vivaldi's own button prefers the preference
+  `vivaldi.translate.target_language` and falls back to the UI language; the spec asks for the UI language.
+- Missing API or native button (AC-5): `unavailable()` says why; `PageActionsRow` disables the button with
+  the tooltip and logs once per action and window: `page action <id> is off: <missing>`.
 
 `BrowserPageTools`:
 
 ```ts
 export class BrowserPageTools {
-  constructor(chromeApi: LastErrorHost | undefined, vivaldiApi: VivaldiPageHost | undefined);
+  constructor(chromeApi: PageChromeHost | undefined, vivaldiApi: VivaldiPageHost | undefined);
   public canMakeQrCode(): boolean;
   public canTranslate(): boolean;
   public qrCode(url: string, tabId: number): Promise<string>;
-  public translate(tabId: number, language: string): Promise<boolean>;
+  public interfaceLanguage(): string;
+  public sourceLanguage(tabId: number): Promise<string>;
+  public translate(tabId: number, source: string, target: string): Promise<boolean>;
   public revertTranslation(tabId: number): Promise<boolean>;
+  public onTranslationChanged(listener: (tabId: number, translated: boolean, error?: string) => void): () => void;
 }
 ```
 
-Measured: the arguments `generateQRCode(url, "dataurl", tabId)`, `translatePage(tabId, "auto", "it")`,
-`revertTranslatePage(tabId)` and their results. Callback or promise form is **unmeasured**.
+`qrCode` calls `vivaldi.utilities.generateQRCode(url, "dataurl", tabId)`.
 
 ## Extensions (FR-5 to FR-11)
 
@@ -277,20 +311,22 @@ export interface InstalledExtension {
 
 public installed(): Promise<InstalledExtension[]>;
 public setEnabled(id: string, enabled: boolean): Promise<void>;
-public showExtensionOptions(id: string): Promise<void>;
+public showExtensionOptions(id: string, windowId: number): Promise<void>;
 ```
 
-All reject with `runtime.lastError`. `setEnabled` is measured to work from `window.html`. The argument list
-of `showExtensionOptions` is **unmeasured**.
+All reject with `runtime.lastError`. `setEnabled` is measured to work from `window.html`.
+`showExtensionOptions(extensionId, windowId)` of `vivaldi.extensionActionUtils` needs both arguments and
+opens the options in a new active tab, so the panel then closes on the tab change.
 
 `ExtensionList.of(installed, toolbar, ownId)` is pure:
 
 - keeps `type === 'extension'`;
 - drops `ownId` (`chrome.runtime.id`, the Vivaldi interface that hosts VivArcDi; VivArcDi installs no
-  extension of its own) and component extensions. How `getAll` marks a component extension is
-  **unmeasured**;
-- orders by position in `getToolbarExtensions`, then the others in `getAll` order. That this is "Vivaldi's
-  order", and whether a turned-off extension is in the toolbar list, are **unmeasured**.
+  extension of its own). Measured: `getAll` returns only the user's extensions, neither Vivaldi nor
+  component extensions, so no other filter is needed;
+- orders by position in `getToolbarExtensions`, then the others in `getAll` order. Measured: both lists
+  have the same order, and an extension without an action is listed too (`visible: false`). With an
+  extension turned off, and after a manual reorder, the order is **not measured**.
 
 The grid calls `installed()` once per opening (NFR-1). A tile is a `button` with the 32 px icon
 (`iconUrl(id, 32)`), the name as `aria-label` and `title`, a dot at the bottom right of the icon when
@@ -301,7 +337,7 @@ pinned, a faded look when off, an accent outline while its menu is open.
 | Run | only when enabled | closes the panel, then `ExtensionShortcutAction.run(siteControlsButton)` |
 | Pin or Unpin | always | `PinnedExtensions.pin` or `unpin`; the menu and the dot are redrawn |
 | Turn off or Turn on | always; disabled when `mayDisable` is false | `setEnabled`; the tile and the menu are redrawn and the field refreshed |
-| Options | only with a non-empty `optionsUrl` | `showExtensionOptions(id)` |
+| Options | only with a non-empty `optionsUrl` | `showExtensionOptions(id, windowId)` |
 
 - Run reuses 078 FR-4 and FR-4b: with the native toolbar button it opens the `ExtensionSettingsPopupWindow`
   of that id under the Site controls button; without it, `executeExtensionAction`, and for an action with a
@@ -319,7 +355,6 @@ export class PinnedExtensions {
   public has(id: string): boolean;
   public pin(id: string): void;
   public unpin(id: string): void;
-  public keepOnly(installed: ReadonlySet<string>): void;
   public onChange(listener: () => void): () => void;
 }
 ```
@@ -327,19 +362,20 @@ export class PinnedExtensions {
 - Key `vivarcdi.pinnedExtensions`, a `StoredFormat<string[]>` at version 1 (spec 037: bare array, entries
   that are not strings skipped). Every read goes through `storage.read`.
 - The storage is a second `VersionedStorage` over `chrome.storage.sync`, given to modules as
-  `context.syncedStorage`. `PersistentStorage` takes the area name (`'local'` or `'sync'`) so that its
+  `context.syncAreaStorage`. `PersistentStorage` takes the area name (`'local'` or `'sync'`) so that its
   `onChanged` follows the right one; `WindowServices` wraps it in `NoticedStorage` and `GuardedStorage`
   like the local one. Without a sync area it works in memory and warns.
-- 030 is not the model for the medium: it rejected `chrome.storage.sync` because its probe could show that
-  writes are accepted but not that Vivaldi carries them, and syncs through bookmarks. This design follows
-  FR-8 as written. Whether the set reaches the other computer is **unverified**.
-- `keepOnly` runs only after a successful `installed()`, never on a failure or a missing API. See Risks.
+- Nothing promises that Vivaldi carries this area to another computer: that was never shown, and
+  [030](../030-workspace-sync/design.md) rejected `chrome.storage.sync` for this reason. The spec keeps the
+  area (Q-4); no text of the product or the docs says the pins are synced.
+- An id whose extension is not installed is never removed (FR-8): it gives no button and no tile, and
+  stays stored. Only `unpin` removes an id, so the class does not read the installed extensions.
 - A change made in another window is drawn at the next refresh (tab change or panel opening).
 
 ## Address field (FR-11)
 
 - `AddressActionSet.refresh()`: nothing in a private window; else `installed()` and `toolbarExtensions()`,
-  `keepOnly`, and one `ExtensionShortcutAction` per pinned and enabled id, in `ExtensionList` order. Each id
+  and one `ExtensionShortcutAction` per pinned id that is installed and enabled, in `ExtensionList` order. Each id
   has its own `ExtensionSettingsPopupWindow`, so a click on a second button closes the first popup
   (`PopupWindows`) and opens its own.
 - A button is drawn whether or not the native toolbar button exists; the click follows FR-4 and FR-4b.
@@ -359,41 +395,86 @@ export class PinnedExtensions {
 Removed from `AddressActionsOptions` and `src/config.json`. Nothing is migrated. A user who still has it in
 a `config.json` gets the schema warning `option "extensionId" is not known: ignored`. The pinned set starts
 empty for everyone: the field shows no extension until one is pinned, also for users who today see the
-first toolbar extension without having set anything.
+first toolbar extension without having set anything. Tore accepted this on 2026-12-08.
 
 ## Site settings (FR-15)
 
 ```ts
 export type SitePermission = 'javascript' | 'popups' | 'sound';
+export type ContentSetting = 'allow' | 'block' | 'ask' | 'sessionOnly' | 'default';
+
+export interface SiteOverride {
+  origin: string;
+  secondaryOrigin?: string;
+  permission: string;
+  setting: ContentSetting;
+}
+
+export interface BlockingChoice {
+  blocking_category?: 'ad_blocking_1' | 'ad_blocking_2' | 'ad_blocking_3';
+}
+
+export interface EffectiveBlocking {
+  group: string;
+  selected_category: BlockingChoice;
+}
+
+export interface SecurityInfo {
+  connectionStatus: string;
+  identityStatus: string;
+  issuerName: string;
+  isSecure: boolean;
+  safeBrowsingStatus: string;
+}
 
 export class BrowserSiteSettings {
   public available(): boolean;
-  public overrides(origin: string): Promise<{ origin: string; permission: string; setting: string }[]>;
-  public defaultSetting(permission: SitePermission, url: string): Promise<string>;
-  public setPermission(origin: string, permission: string, setting: string): void;
+  public overrides(origin: string): Promise<SiteOverride[]>;
+  public defaultSetting(permission: SitePermission, url: string): Promise<ContentSetting>;
+  public setPermission(origin: string, permission: SitePermission, setting: ContentSetting): void;
+  public blockingCategories(url: string): Promise<EffectiveBlocking[]>;
+  public setBlocking(domain: string, choice: BlockingChoice): Promise<boolean>;
+  public securityInfo(tabId: number): Promise<SecurityInfo>;
+  public showSiteData(tabId: number): void;
+  public siteSettingsUrl(origin: string): string;
 }
 ```
 
 | Row | Read | Write |
 |---|---|---|
 | JavaScript, Pop-ups, Sound | the override of the origin, else `chrome.contentSettings.<name>.get` | `setSitePermission(origin, "*", permission, setting)` |
-| Ad and tracker blocking | `getEffectiveBlockingCategories` | `overrideBlockingCategoryForDomain(group, domain, category)` |
+| Ad and tracker blocking | `getEffectiveBlockingCategories(url)` | `overrideBlockingCategoryForDomain("ad_blocking", hostname, choice)` |
 
 - `chrome.contentSettings` is only read: the class has no `set` or `clear` of it.
-- A click on a permission row switches between allowed and blocked, then reads again.
-- **Unmeasured** (T1): the permission and setting strings of `sitePermissions`; the arguments and result of
-  `getEffectiveBlockingCategories`; the category values and their order; the exact group string (measured:
-  `ad_blocking`, `ad_blocking_1` on the lab). Their types and the blocking methods are written after T1.
+- Measured: the permissions are `javascript`, `popups`, `sound`; the settings used are `allow` and `block`,
+  of an enum `allow`, `block`, `ask`, `sessionOnly`, `default`; the defaults are allow, block, allow.
+  `getOverridesForSite` returns `[{ origin, secondaryOrigin?, permission, setting }]`. The row takes the
+  entry of its permission whose `secondaryOrigin` is absent or `*`; `default` counts as no override.
+- The origin is passed with an explicit port, as Vivaldi does (`https://example.com:443`); port 80 for
+  `http` is by analogy, not measured. That a lookup without the port finds an exception written with `:443`
+  is **not verified** (T12).
+- A click on a permission row writes `block` when the value is `allow`, else `allow`, then reads again.
+- Blocking: the row reads the `selected_category` of the group `ad_blocking`: no `blocking_category` is
+  "Off", `ad_blocking_1` "Light", `ad_blocking_2` "Strong", `ad_blocking_3` "Aggressive". A click writes the
+  next one in that order, "Off" (`{}`) after "Aggressive". The panel never omits the third argument, which
+  removes the exception. `false` is logged as a failed write.
+- Vivaldi uses the hostname as the domain and then reloads the page (read in the bundle; the write was not
+  called). FR-15 asks for the same: after a successful write the
+  panel reloads the active tab with `chrome.tabs.reload(tabId)`. A failed write reloads nothing. The
+  permission rows do not reload.
 - A tab with no `http` or `https` origin has the four rows disabled.
 
 ## Footer (FR-12)
 
-- The pill: "Secure" or "Not secure" for web pages from `getSecurityInfo`; for any other page the scheme
-  (`file`, `vivaldi`), without a call. Arguments and result of `getSecurityInfo` are **unmeasured**.
-- The ··· button opens a `PanelMenu`: "Cookies and site data" (`showSiteDataDialog`, arguments
-  **unmeasured**) and "All site settings" (a new tab on Vivaldi's page of the site; the URL is
-  **unmeasured**). No Install as app.
-- Both calls live in `BrowserSiteSettings`.
+- The pill: "Secure" or "Not secure" for web pages from `isSecure` of `getSecurityInfo(tabId)`; for any
+  other page the scheme (`file`, `vivaldi`), without a call. Measured: an `https` page is encrypted with
+  `isSecure` true; `http`, `file` and `chrome` pages are unencrypted with `isSecure` false.
+- The ··· button opens a `PanelMenu`: "Cookies and site data" (`showSiteDataDialog(tabId)`, whose callback
+  has no argument) and "All site settings", disabled on a page with no web origin. No Install as app.
+- "All site settings" opens a new tab on
+  `chrome.runtime.getURL('components/settings/settings.html') + '?path=privacy&site=<origin>'`, with the
+  origin and port as above (measured; `vivaldi://settings/?path=…` works too).
+- These calls live in `BrowserSiteSettings`.
 
 ## Native page buttons (FR-4)
 
@@ -401,24 +482,32 @@ export class BrowserSiteSettings {
 stylesheet hides nothing when the module is off. CSS then hides with `display: none`, inside the tab bar
 field only, `.create-qr-code`, `.PwaInstallButton` and `[data-vivarcdi-native-page-button]`.
 
-Rule for Translate, which has only a UUID class: an element of `addressFieldItems` with a class token that
-matches `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (case ignored) gets
+Rule for Translate, which has no stable class: a direct child of a `.toolbar-insideinput` whose classes are
+exactly two, `button-toolbar` and a token matching
+`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (case ignored), gets
 `data-vivarcdi-native-page-button`. It runs at start and on each mutation frame; `stop()` removes the marks.
 
-**Unmeasured** (T1): that Translate is a direct child of a `.toolbar-insideinput` of the field, and that no
-other item there has such a class. If either is false, T1 stops and records a new rule here.
+Measured: Translate is a direct child of the second `.toolbar-insideinput`, with exactly those classes, also
+when the page is translated; the UUID differs per instance (between the two fields and between pages).
+
+| Item of the box | Classes | Matched |
+|---|---|---|
+| `SiteInfoButton`, `.create-qr-code`, `.PwaInstallButton` | a UUID and a name | no |
+| Feed, Reader View | `button-toolbar` only, no UUID | no |
+| Permission and pop-up indicators (read in the bundle) | named classes | no |
 
 ## Selectors
 
-| Name | Value | State |
-|---|---|---|
-| `nativePageButtons` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton)` | classes measured |
-| `addressFieldItems` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .toolbar-insideinput > *` | nesting unmeasured |
-| `captureButton` | not written until T1 reads the DOM of `CaptureImages` | unmeasured |
+| Name | Value |
+|---|---|
+| `nativePageButtons` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton)` |
+| `addressFieldItems` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .toolbar-insideinput > *` |
+| `captureButton` | `.toolbar-statusbar button[data-name="CaptureImages"]` |
 
 `tests/live/selector-states.json`: `addressFieldItems` is `address-in-tab-bar`; `nativePageButtons` is
-`notChecked` (needs the QR preference or an installable page); `captureButton` is set after T1. The
-stylesheet repeats the selectors as tokens, as the other address rules do.
+`notChecked` (needs the QR preference or an installable page); `captureButton` has no entry, so it is
+checked with no prepared state, where the lab shows the status bar. The stylesheet repeats the selectors of
+the field as tokens, as the other address rules do.
 
 ## Options, styles, private windows
 
@@ -438,7 +527,9 @@ stylesheet repeats the selectors as tokens, as the other address rules do.
 
 | Case | Text |
 |---|---|
-| Page action without its API or button | tooltip "Not available in this Vivaldi" |
+| Page action without its API | tooltip "Not available in this Vivaldi" |
+| Capture without `CaptureImages` | tooltip "Capture needs the status bar" |
+| Translation reported an error | log `could not translate the page: <error>` |
 | Translate refused | tooltip "Vivaldi could not translate this page" |
 | `mayDisable` false | tooltip "This extension cannot be turned off" |
 | `setEnabled` failed | tooltip "Could not change this extension" |
@@ -482,8 +573,8 @@ Flow: run with `--extension tests/live/fixtures/extension`; find the id by the n
 child of `#browser` and is hit on the 5 by 5 grid (`gridProblem`); find the tile; turn it off and on
 through the menu, reading `enabled` from `chrome.management.get` and `[data-vivarcdi-off]`; pin it and wait
 for the field button. Clean up: unpin and turn it on, also after a failure. The pinned set is
-`chrome.storage.sync` under `vivarcdi.pinnedExtensions`, which `Driver.storage` does not read for sure
-(check before relying on it). The fixture has no options page, so Options is not shown.
+`chrome.storage.sync` under `vivarcdi.pinnedExtensions`; the scenario saves and restores it with
+`driver.evaluate`. The fixture has no options page, so Options is not shown.
 
 ## Acceptance criteria and tests
 
@@ -518,24 +609,29 @@ Unit tests are in `tests/modules/addressactions/`.
 | AC-21 to AC-23 | manual | checklist of T14 |
 
 Other tests, named by the task: the new methods in `tests/core/browser/`, the sync area of
-`PersistentStorage`, `PinnedExtensions` (including the dropped id), `ExtensionList`, the reused buttons of
+`PersistentStorage`, `PinnedExtensions` (an id that is not installed stays stored), `ExtensionList`, the reused buttons of
 `AddressActionBar`, and the focus on our controls in `popups/AddressEditTrigger.test.ts`.
 
 ## Risks
 
-- **A pin lost across computers.** `keepOnly` removes from a synced set an extension that is not installed
-  here, so a computer that lacks it unpins it for the others, if Vivaldi carries the set. This is the
-  literal FR-8.
-- **No native toolbar button.** An extension pinned here but not on Vivaldi's toolbar, or with the
-  `Extensions` item gone, may have no native button: a click on an action with a popup then only warns.
-  T1 reads which extensions have one.
-- **Translate rule.** A UUID class is weak. A false match hides another button; a change of Vivaldi shows
-  Translate again.
-- **Focus back after a click on the page.** FR-13 takes the focus from the page the user just clicked.
+- **No native toolbar button.** Loaded extensions have a native button in `.toolbar-extensions` (measured).
+  With the `Extensions` item removed from the toolbars an extension may have none: a click on an action with
+  a popup then only warns.
+- **Order and state of the list.** The order after a manual reorder, and what `getAll` and
+  `getToolbarExtensions` return with an extension turned off, are not measured. If the toolbar list omits a
+  turned-off extension, its tile moves to the end.
+- **Not measured at all:** private window, compact mode, the bar on the right.
+- **Translate button rule.** Classes are weak. Another item with exactly `button-toolbar` and a UUID would
+  be hidden; a change of Vivaldi shows Translate again.
+- **Translation languages.** `chrome.tabs.detectLanguage` is not measured from `window.html`. Vivaldi maps
+  its UI language through a table before it translates (read in the bundle); whether `translatePage`
+  accepts a regional code such as `en-US` as returned by `getUILanguage` is not measured.
+- **Writes never executed:** `clipboard.write` of the QR image and `overrideBlockingCategoryForDomain`.
+- **Blocking row.** The reload after a change of level discards what the user typed in the page.
+- **Site origin.** The lookup of an exception without the port is not verified (T12).
 - **Many pins.** The spec sets no limit; each button takes 22 px from the address.
 - **Narrow bar.** When the hover bar collapses while the panel is open, the anchor moves.
 - **Private window.** Site settings are written with the same call there; whether the exception stays in the
-  normal profile is unmeasured.
+  normal profile is not measured.
 - **Probe guard.** `scripts/live/probe/ProbeGuard.ts` does not stop `management.setEnabled`,
-  `setSitePermission` or `overrideBlockingCategoryForDomain`. T1's probes must not call them. The guard fix
-  is a separate change.
+  `setSitePermission` or `overrideBlockingCategoryForDomain`. The guard fix is a separate change.
