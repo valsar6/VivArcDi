@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-12-06 (in chat) |
 | Source | GitHub issue [#424](https://github.com/valsar6/VivArcDi/issues/424) |
 | Amended | Tore, 2026-12-06 (in chat, "vai con la correzione A", after the analysis of issue #424): the reference of the strip checks waits for Vivaldi's delayed layout (FR-8, AC-13, AC-14, Q-8). AC-8 and the existing names stay as they are. |
+| Amended | Tore, 2026-12-07 (in chat, "ok, continua", after the lab run of `3bc7dc62`): the reference waits a minimum of 3 s from the toolbar write before it looks for stability (FR-8, AC-13, Q-8). The 1 s window of 2026-12-06 is superseded. |
 | Related | [046 Live verification](../046-live-verification/spec.md); [047 Snapshot watch](../047-snapshot-watch/spec.md); [081 PopupWindow](../081-popup-window/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -105,9 +106,16 @@ after a popup closes` compare a stale reference with the later value. It is not 
 right value, nor that the late change is harmless in the product; the final comparison therefore stays
 against the settled reference, and a product defect, if any, belongs to a new spec (Q-1).
 
+Measured on 2026-12-07 (lab, Vivaldi 8.3.4191.52, `3bc7dc62`, 3 runs, no popup open): Vivaldi changes the
+inline max-height of the frame in one step, with no transition (625 to 658 to 545 px within 19 ms; strip
+bottom 882 to 802, `--vivarcdi-strip-overflow` 695 to 775). The step came about 0.15 s, 0.09 s and 1.9 s
+after the toolbar write (`ADDRESS_IN_TAB_BAR`) in the three runs. The 1 s stability window is therefore
+not enough alone: in the late run the reference was taken at 882 and 695 and then moved. The detail is in
+the [design](design.md#amendment-a-minimum-wait-before-the-reference).
+
 | Case | Today | After |
 |---|---|---|
-| Reference of the strip | One `stripReading` after `settle(driver)` (about 350 ms), `tests/live/scenarios/stripReading.ts` | `settledStripReading`: two readings 1 s apart must give the same frame max-height, strip bottom and overflow, up to 5 s |
+| Reference of the strip | One `stripReading` after `settle(driver)` (about 350 ms), `tests/live/scenarios/stripReading.ts` | `settledStripReading`: no reading before 3 s after the toolbar write, then two readings 1 s apart must give the same frame max-height, strip bottom and overflow, up to 5 s in all |
 | Reference that never settles | Not detected | The last reading is the reference and the report carries a note under the table |
 
 ## Requirements
@@ -125,9 +133,10 @@ against the settled reference, and a product defect, if any, belongs to a new sp
 - **FR-6.** One scenario repeats open and close of the popups in the left bar; one repeats the entry into
   compact.
 - **FR-7.** A lab Vivaldi without `setOnToolbar` is a note in the report, not a failure.
-- **FR-8.** The reference reading of the strip waits until the frame max-height, the strip bottom and
-  `--vivarcdi-strip-overflow` are the same in two readings 1 s apart, up to 5 s; the final comparison of
-  the scenarios stays against that reference.
+- **FR-8.** The reference reading of the strip is taken no sooner than 3 s after the toolbar write; then it
+  waits until the frame max-height, the strip bottom and `--vivarcdi-strip-overflow` are the same in two
+  readings 1 s apart, up to 5 s after the write; the final comparison of the scenarios stays against that
+  reference. (Superseded wording of 2026-12-06: no minimum wait, stability only.)
 
 ### Non-functional
 
@@ -153,8 +162,8 @@ against the settled reference, and a product defect, if any, belongs to a new sp
 | AC-9 | WHEN the extension, site and bookmark popups are opened and closed in turn in the left bar, THE strip and the overflow SHALL return to their starting values after every close | live: `the strip returns to its size after each popup closes` |
 | AC-10 | WHEN the compact bar is entered three times in a row, THE bar SHALL show the address action group and the site-controls button on every entry | live: `the compact bar shows the address actions on every entry` |
 | AC-11 | WHEN the Vivaldi of the lab has no `setOnToolbar`, THE report SHALL carry one note that the extensions are not pinned and the run SHALL NOT fail for it | auto: `a lab without setOnToolbar adds a note to the report` |
-| AC-13 | WHEN a scenario takes a reference reading of the strip, THE lab SHALL wait until two readings about 1 s apart give the same strip frame max-height, strip bottom and `--vivarcdi-strip-overflow`, up to about 5 s, and SHALL take the second as the reference | auto: `a strip reference waits until two readings agree` |
-| AC-14 | IF the readings do not agree within the limit, THEN THE lab SHALL take the last one as the reference and SHALL add a note under the report table that the reference did not settle, and the run SHALL NOT fail for it | auto: `a strip reference that does not settle adds a note to the report` |
+| AC-13 | WHEN a scenario takes a reference reading of the strip, THE lab SHALL NOT read it before 3 s have passed since the toolbar write, and SHALL then wait until two readings about 1 s apart give the same strip frame max-height, strip bottom and `--vivarcdi-strip-overflow`, up to 5 s since the write, and SHALL take the second as the reference | auto: `a strip reference waits until two readings agree` |
+| AC-14 | IF the readings do not agree within the 5 s limit, THEN THE lab SHALL take the last one as the reference and SHALL add a note under the report table that the reference did not settle, and the run SHALL NOT fail for it | auto: `a strip reference that does not settle adds a note to the report` |
 
 AC-8 is proved by a unit test of the reading and its message, and it is applied in the three scenarios that exist
 (`bookmark popup floats above the page` and `nothing is left over after a popup closes` of
@@ -163,6 +172,7 @@ AC-8 is proved by a unit test of the reading and its message, and it is applied 
 maps one name to one spec. AC-9 and AC-10 are new scenarios in `tests/live/scenarios/`. No criterion is
 `manual`: everything is read from the DOM, the preferences and the report.
 
+The text of AC-13 of 2026-12-06 (stability only, no minimum wait) is superseded by the one above; its check name stays.
 AC-13 and AC-14 amend AC-8, which stays as written (the comparison and its message); they define what "after
 the layout settles" means. They are proved with injected readings and a fake clock, and applied in the four
 places that take a reference: the three scenarios of AC-8 and `the strip returns to its size after each
@@ -180,7 +190,8 @@ order, and AC-8 already says so. No other criterion was renumbered.
   address edit popup, the settings page shortcut, split view with a new tab, the bar of the settings button
   (085/AC-22 was amended on 2026-12-06).
 - Option C, kept as the second option and not specified: reset the workspaces and the wave in
-  `driver.reset()` after the workspace scenario, only if A (FR-8) proves not enough in the lab.
+  `driver.reset()` after the workspace scenario, only if A (FR-8, with the 3 s minimum) still leaves the
+  lab red in the order of issue #424.
 - The time limit stop of the fourth run of the issue.
 
 ## Decisions
@@ -204,6 +215,10 @@ Q-1 to Q-6 and Q-8 answered by Tore on 2026-12-06 (in chat). Q-7 was realized as
   correzione A". The final comparison stays against the settled reference, because the late change is not
   proven harmless. Option C (reset of workspaces and wave in `driver.reset()`) is the second option, to
   take only if A is not enough.
+  Amended 2026-12-07 ("ok, continua"): the lab run of `3bc7dc62` showed the 1 s window too short, because
+  the change came up to 1.9 s after the toolbar write; the reference now waits a minimum of 3 s from the
+  write, then 1 s of stability, cap 5 s. Option C stays second, to take only if the lab run after this
+  amendment is still red.
 
 ## Evidenza del run lab
 

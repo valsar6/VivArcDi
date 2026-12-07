@@ -6,6 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-06 (in chat) |
 | Amended | Tore, 2026-12-06 (in chat, "vai con la correzione A"): the section "Amendment: a reference that settles" covers FR-8, AC-13 and AC-14 (Q-8) |
+| Amended | Tore, 2026-12-07 (in chat, "ok, continua"): the section "Amendment: a minimum wait before the reference" adds a 3 s minimum to FR-8 and AC-13; the loop of 2026-12-06 below is superseded where the two differ |
 | Covers | The whole spec: FR-1 to FR-7, NFR-1 to NFR-3 and AC-1 to AC-11, with the answers Q-1 to Q-5. Implementation may start |
 
 The change is in the lab harness and its scenarios only (NFR-1): `scripts/live/Report.ts`,
@@ -307,7 +308,8 @@ export async function settledStripReading(driver: Driver, steps?: SettleSteps): 
 - `sample` (default) is `{ ...(await stripReading(driver)), maxHeight }`, where `maxHeight` is
   `parseFloat(getComputedStyle(frame).maxHeight)` of `driver.selector('tabStripFrame')`, `null` when the
   frame is missing or the value is `none`. `wait` (default) is a `setTimeout` promise.
-- The loop: take a sample; then, until `SETTLE_LIMIT_MS` of waiting has been spent, `wait(SETTLE_INTERVAL_MS)`
+- The loop (superseded on 2026-12-07 by the minimum wait of the section below; the stability rule stays):
+  take a sample; then, until `SETTLE_LIMIT_MS` of waiting has been spent, `wait(SETTLE_INTERVAL_MS)`
   and take the next. Two samples agree when `stripDiffers(a, b)` is empty (bottom, edges and overflow,
   `TOLERANCE`) and `maxHeight` is equal within `TOLERANCE` (both `null` counts as equal). On the first
   agreement it returns the second sample. After five waits without agreement it calls
@@ -338,7 +340,8 @@ the same settled layout. Names, `spec` and the problems they collect do not chan
 ### Option C (recorded, not designed)
 
 Reset the workspaces and the wave in `driver.reset()` after the workspace scenario, so the late change
-never happens. Taken only if the lab shows A is not enough; it needs its own spec amendment first.
+never happens. Taken only if the lab still shows red after the amendment of 2026-12-07 below; it needs its
+own spec amendment first.
 
 ### Acceptance criteria to tests (amendment)
 
@@ -357,6 +360,65 @@ never happens. Taken only if the lab shows A is not enough; it needs its own spe
   is the last sample, `wait` was called five times with 1000, and the fake `driver.note` got one text with
   `did not settle` and the numbers of the last two samples. A real `Report` in `tempDir()` fed through the
   callback shows `Note: ...` after the table and `failed` is `false`.
+
+## Amendment: a minimum wait before the reference
+
+Approved by Tore, 2026-12-07 (in chat, "ok, continua"). It supersedes the loop of the section above where
+they differ; everything else there (the four scenarios, `Driver.note`, the comparison) stays.
+
+### Evidence
+
+Measured in the lab on 2026-12-07 (Vivaldi 8.3.4191.52, `3bc7dc62`, 3 runs, no popup open, only the `left`
+bar):
+
+- Vivaldi changes the inline max-height of `#tabs-container .resize:has(> .tab-strip)` in one step, with no
+  transition: 625 to 658 to 545 px within 19 ms. The strip bottom goes 882 to 802 and
+  `--vivarcdi-strip-overflow` 695 to 775.
+- The step came after the toolbar write (`ADDRESS_IN_TAB_BAR`) about 0.15 s, 0.09 s and 1.9 s later in the
+  three runs. In the late run it came 1.80 s after entering `left` and 1.44 s after `settle()` returned.
+  With the 1 s window the reference was taken at 882 and 695 and then moved.
+- The final value differs between runs (545, 608, 545).
+
+Inferred, not measured: that the latency has a bound near 2 s (the late case is one observation in three
+runs); that the 3 s minimum covers the other bars (only `left` was measured); what triggers the change
+(it is not visible from the page). The margin of the minimum is 1.1 s over the 1.9 s measured. If a later
+run is still red, the minimum is raised or option C is taken; neither is decided here.
+
+### `stripReading.ts` (changed again)
+
+```ts
+export const SETTLE_MINIMUM_MS = 3000;
+```
+
+`SETTLE_INTERVAL_MS` stays 1000. `SETTLE_LIMIT_MS` stays 5000 and now counts all the waits of the call, the
+minimum included, not the waits of the stability loop alone. `settledStripReading(driver, steps?)` keeps its
+signature. The loop becomes:
+
+- `wait(SETTLE_MINIMUM_MS)` first, then the first `sample`. No sample is taken before the minimum.
+  `settledStripReading` runs after the toolbar write and after `settle(driver)`, so at least 3 s have
+  passed since the write (the scenarios take the reference at the start, after the write).
+- Then, until `SETTLE_LIMIT_MS` of waiting has been requested in all, `wait(SETTLE_INTERVAL_MS)` and take the
+  next sample. With the constants, that is at most two more waits (samples at 3 s, 4 s and 5 s).
+- On the first agreement of two samples it returns the second. After the limit without agreement it calls
+  `driver.note('the strip reference did not settle within 5 s: ...')` as today and returns the last sample;
+  the text of the note is unchanged (AC-14).
+- As before, the limit is counted in the waits requested, not read from a clock, so a fake `wait` is
+  instant and exact. The cost is 4 s per reference in the common case, against about 1 s today, in four
+  scenarios; within NFR-2 (the lab run of the order of issue #424 gains about 12 s).
+
+### Tests (amendment)
+
+The names do not change. `tests/live/StripReading.test.ts` is updated:
+
+- `a strip reference waits until two readings agree`: the recorded waits start with `3000`; no sample is
+  taken before it (the fake `sample` records the waits made so far). First case: the first two samples
+  agree, so the waits are `3000, 1000` and the result is the second. Second case: the first sample is
+  bottom 882, max-height 625, overflow 695, the second and third are 802, 545, 775; the waits are
+  `3000, 1000, 1000` (5000, the limit) and the result is the third, with no note. Third case: a change of
+  the max-height alone is not agreement. The cases of the section above that need four samples are
+  superseded.
+- `a strip reference that does not settle adds a note to the report`: the waits are `3000, 1000, 1000`
+  (2 more than the minimum, 5000 in all), not five waits of 1000; the rest as before.
 
 ## Evidenza del run lab
 
