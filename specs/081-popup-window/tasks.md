@@ -177,7 +177,7 @@ alone, in that order, and are the lead's. The base of T23 must hold `clickInPage
   `AddressActionSet.ts`, `SiteSettingsPopupWindow.ts`, `SiteSettingsPopupWindow.test.ts`, and the fakes of
   `AddressActions.test.ts` if they need `querySelectorAll`. Tests first, verbatim: `site info popup selector matches
   the address field and the browser root`, `site popup window leaves a popup that was open before it`.
-- [ ] **T22. Style rule (AC-47).** Files `src/styles/_tokens.scss`, `src/styles/address-actions.scss`,
+- [x] **T22. Style rule (AC-47).** Files `src/styles/_tokens.scss`, `src/styles/address-actions.scss`,
   `tests/styles/AddressActions.test.ts`. Test first, verbatim: `floating popup rule reaches a site popup on the
   browser root`.
 - [ ] **T23. Live scenario (AC-49).** One new file in `tests/live/scenarios/`, name verbatim: `site window at the

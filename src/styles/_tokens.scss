@@ -352,6 +352,7 @@ $address-extension: '[data-vivarcdi-address-action="extensionShortcut"]';
 $address-field: '.UrlBar-AddressField';
 $address-site-info: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton';
 $address-popup: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup';
+$root-site-popup: '> .SiteInfo.button-popup';
 $floating-popup: '[data-vivarcdi-floating]';
 $address-button-size: 22px;
 $address-icon-size: 16px;
