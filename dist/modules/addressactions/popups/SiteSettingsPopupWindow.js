@@ -73,6 +73,7 @@ class SitePopupPlacer {
 }
 class SiteSettingsPopupWindow extends PopupWindow {
   #parts;
+  #openBefore = /* @__PURE__ */ new Set();
   /**
    * The site info popup of Vivaldi, left in place and pinned under the button that opened it.
    *
@@ -87,10 +88,14 @@ class SiteSettingsPopupWindow extends PopupWindow {
     return "site";
   }
   reveal() {
+    this.#openBefore = new Set(this.#parts.popups());
     this.#press("the site info button is gone: the popup cannot open");
   }
   find() {
-    return this.#parts.popup();
+    return this.#parts.popups().find((popup) => !this.#openBefore.has(popup)) ?? null;
+  }
+  releaseContent() {
+    this.#openBefore = /* @__PURE__ */ new Set();
   }
   createPlacer(node, anchor) {
     const { document, side } = this.dependencies;

@@ -59,7 +59,8 @@
   visibility: visible;
 }
 
-#browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup[data-vivarcdi-floating] {
+#browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup[data-vivarcdi-floating],
+#browser[data-vivarcdi-active] > .SiteInfo.button-popup[data-vivarcdi-floating] {
   position: fixed;
   top: var(--vivarcdi-popup-top);
   left: var(--vivarcdi-popup-left);

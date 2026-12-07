@@ -91,7 +91,7 @@ class AddressActionSet {
     const { document, selectors, logger } = this.#context;
     return new SiteSettingsPopupWindow(
       { document, root, windows, logger, side: this.#side },
-      { button: this.#find, popup: () => root.querySelector(selectors.get("siteInfoPopup")) }
+      { button: this.#find, popups: () => Array.from(root.querySelectorAll(selectors.get("siteInfoPopup"))) }
     );
   }
   #buildAddressWindow(windows, root) {
