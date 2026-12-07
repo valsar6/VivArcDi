@@ -17,9 +17,9 @@ const scenario: Scenario = {
           await inPlacement(driver, placement, async () => {
             await scrollColumn(driver, OFFSET);
             await settle(driver);
+            const reference = await settledStripReading(driver);
             const before = await sidebarRects(driver);
             const scrollBefore = await scrollState(driver);
-            const reference = await settledStripReading(driver);
             let closed: CloseOutcome;
             try {
               await openBookmark(driver);

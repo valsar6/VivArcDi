@@ -102,14 +102,15 @@ documents branch (`docs/`) bumps nothing either. Test first, as above; targeted 
   same worktree or from its commit. Done when `npx tsc --noEmit`, the lint and `LiveChecks.test.ts` pass.
   Evidence: the four scenarios take `settledStripReading(driver)`; `LiveChecks.test.ts` is in the 96 of 96
   `tests/live` unit tests, `npx tsc --noEmit` and the lint are clean. Not run in the lab (T11).
-- [ ] **T11. Lead: documents and the lab run.** (Re-run after T12.) The status of the spec stays as the index shows it after the
+- [x] **T11. Lead: documents and the lab run.** (Re-run after T12.) The status of the spec stays as the index shows it after the
   merge. No version change (see above). One lab run of the order of issue #424 (`a workspace listed
   elsewhere appears with no popup left open`, `address edit popup is placed for the right, compact and
   bottom bars`, `bookmark popup floats above the page`, then the other two strip checks) with Tore's
   agreement, classified by `vivarcdi-lab-runner`: green, or red with a note that the reference did not
   settle. If it is still red, option C of the spec is proposed, not implemented. No `manual` criterion
-  exists, so there is no Italian checklist.
-- [ ] **T12. Raise the strip reference settle to a 3 s minimum.** Needs the amendment of 2026-12-07
+  exists, so there is no Italian checklist. Lab on `5a22be59`, 2026-12-07,
+  Vivaldi 8.3.4191.52: the five checks of the order and the workspace one pass, 6 of 6.
+- [x] **T12. Raise the strip reference settle to a 3 s minimum.** Needs the amendment of 2026-12-07
   Approved. In `tests/live/scenarios/stripReading.ts` add `SETTLE_MINIMUM_MS = 3000`, wait it before the first
   sample, and count `SETTLE_LIMIT_MS` over all the waits, as in the design section "Amendment: a minimum wait
   before the reference". Update `tests/live/StripReading.test.ts`, test first, names identical to the `auto:`

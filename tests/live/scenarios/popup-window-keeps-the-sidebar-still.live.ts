@@ -46,10 +46,10 @@ const scenario: Scenario = {
               await scrollColumn(driver, OFFSET);
               await hoverNarrowBar(driver);
               await settle(driver);
+              const reference = await settledStripReading(driver);
               const before = await sidebarRects(driver);
               const scrollBefore = await scrollState(driver);
               const widthsBefore = await pageWidths(driver);
-              const reference = await settledStripReading(driver);
               let closed: CloseOutcome;
               try {
                 await openWindow(driver, kind);

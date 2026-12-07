@@ -13,6 +13,7 @@ export interface StripReading {
 const EDGES: Array<keyof Rect> = ['left', 'top', 'right', 'bottom'];
 const UNSET = 'unset';
 
+export const SETTLE_MINIMUM_MS = 3000;
 export const SETTLE_INTERVAL_MS = 1000;
 export const SETTLE_LIMIT_MS = 5000;
 
@@ -81,7 +82,8 @@ function agree(first: StripSample, second: StripSample): boolean {
 }
 
 /**
- * Reads the strip until two readings about a second apart agree, because Vivaldi lays the strip out late.
+ * Waits a minimum time, then reads the strip until two readings about a second apart agree, because Vivaldi
+ * lays the strip out late. The limit counts every wait, the minimum included.
  * A reading that does not settle within the limit adds a note to the report and does not fail the run.
  *
  * @param driver The lab driver.
@@ -92,9 +94,10 @@ export async function settledStripReading(
   driver: Driver,
   steps: SettleSteps = { sample: () => stripSample(driver), wait: (ms) => sleep(ms) },
 ): Promise<StripReading> {
+  await steps.wait(SETTLE_MINIMUM_MS);
   let before = await steps.sample();
   let last = before;
-  for (let waited = 0; waited < SETTLE_LIMIT_MS; waited += SETTLE_INTERVAL_MS) {
+  for (let waited = SETTLE_MINIMUM_MS; waited < SETTLE_LIMIT_MS; waited += SETTLE_INTERVAL_MS) {
     await steps.wait(SETTLE_INTERVAL_MS);
     before = last;
     last = await steps.sample();
