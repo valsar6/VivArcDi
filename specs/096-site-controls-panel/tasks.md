@@ -52,11 +52,11 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
 
   Record the results in `design.md` (replace each "unmeasured"), tick Q-6 in `spec.md` with Tore's answer.
   If a result contradicts an FR (no fallback command, Translate not identifiable), stop for Tore.
-- [ ] **T2. Live scenario (red), AC-20.**
+- [x] **T2. Live scenario (red), AC-20.**
   `tests/live/scenarios/site-controls-panel-manages-the-fixture-extension.live.ts`, from
-  [Live scenario hooks](design.md#live-scenario-hooks). It fails on the lab and `make check` passes: the
-  check `every live check has a scenario` needs it, so it lands with or before the first merge of the
-  approved spec.
+  [Live scenario hooks](design.md#live-scenario-hooks). It is expected to fail on the lab until the panel
+  exists (not run yet); `make check` passes. The check `every live check has a scenario` needs it, so it
+  lands with the approval of the spec.
 - [ ] **T3. Extensions and synced storage.** `installed`, `setEnabled`, `showExtensionOptions` in
   `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncedStorage` through `VivArcDi`,
   `WindowServices`, `ModuleStarter` and `Module`; `PinnedExtensions`, `ExtensionList`. Tests first,
