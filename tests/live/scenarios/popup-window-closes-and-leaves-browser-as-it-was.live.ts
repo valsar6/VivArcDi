@@ -1,7 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
 import { inPlacement, PLACEMENTS } from './addressPopups.js';
-import { browserChildren, clickOutside, closeWindow, expectGone, KINDS, openWindow, afterOpen } from './popupWindows.js';
+import { browserChildren, clickInPage,closeWindow, expectGone, KINDS, openWindow, afterOpen } from './popupWindows.js';
 
 /**
  * Needs the fixture extension in the lab Vivaldi: run it with
@@ -19,7 +19,7 @@ const scenario: Scenario = {
             try {
               await openWindow(driver, kind);
               await afterOpen(driver);
-              await clickOutside(driver, 'page');
+              await clickInPage(driver);
               await expectGone(driver, kind, 'a click on the page');
               const after = await browserChildren(driver);
               if (after !== before) {
