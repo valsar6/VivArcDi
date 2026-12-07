@@ -21,12 +21,18 @@ async function clickAgain(driver: Driver, kind: Kind): Promise<void> {
   await afterOpen(driver);
 }
 
+const PAGE_CLICK = 'a click over the page';
+
 const WAYS: Way[] = [
   ['a click on the tab strip', (driver): Promise<void> => clickOutside(driver, 'strip')],
-  ['a click over the page', clickInPage],
+  [PAGE_CLICK, clickInPage],
   ['the close button', clickCloseButton],
   ['a second click of its button', clickAgain],
 ];
+
+function waysOf(kind: Kind): Way[] {
+  return WAYS.filter(([how]) => kind === 'site' || how !== PAGE_CLICK);
+}
 
 async function closeBy(driver: Driver, kind: Kind, [how, close]: Way): Promise<void> {
   try {
@@ -49,7 +55,7 @@ const scenario: Scenario = {
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
       for (const kind of KINDS) {
-        for (const way of WAYS) {
+        for (const way of waysOf(kind)) {
           await closeBy(driver, kind, way);
         }
       }

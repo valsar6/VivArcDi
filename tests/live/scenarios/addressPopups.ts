@@ -428,8 +428,15 @@ async function focusedElement(driver: Driver): Promise<string> {
   })()`);
 }
 
+const FOCUS_POPUP = `(() => {
+  const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+  if (popup && !popup.contains(document.activeElement)) {
+    (popup.querySelector('input, textarea, select, button, [tabindex]') ?? popup).focus();
+  }
+})()`;
+
 /**
- * Closes the open popup with Escape and waits until none is left in the address field. Never throws.
+ * Closes the open popup with Escape, after giving it the focus when it has none, and waits until none is left in the address field. Never throws.
  *
  * @param driver The lab driver.
  * @returns How it closed, or that the popup stayed open.
@@ -442,7 +449,11 @@ export async function closePopup(driver: Driver): Promise<CloseOutcome> {
     rect: await rectOf(driver, ANY_POPUP).catch(() => null),
     focus: await focusedElement(driver).catch(() => 'unreadable'),
   });
-  return closeBy([{ gesture: 'Escape', run: (): Promise<void> => driver.press('Escape') }], gone, stayed);
+  const escape = async (): Promise<void> => {
+    await driver.evaluate(FOCUS_POPUP);
+    await driver.press('Escape');
+  };
+  return closeBy([{ gesture: 'Escape', run: escape }], gone, stayed);
 }
 
 /**

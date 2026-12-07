@@ -233,3 +233,12 @@ T31 and T32 run alone, in that order, and are the lead's.
     riapre."
   - "Premi sul pulsante, trascina il puntatore fuori e rilascia; poi fai di nuovo clic: la finestra si apre al primo
     clic."
+
+## Amendment of 2026-12-07 (issue #424): the click on the page with the extension window
+
+- [x] **T33. Live scenarios (AC-14, AC-33, AC-45).** Files
+  `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts` and
+  `popup-window-closes-and-leaves-browser-as-it-was.live.ts`. Names unchanged. The click on the page is given to the
+  site window only.
+- [x] **T34. Manual check (AC-54).** Lead. Add the step to `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`.
+  Confirmed by Tore on macOS on 2026-12-07; Debian is open.
