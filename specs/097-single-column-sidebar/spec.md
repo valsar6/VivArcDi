@@ -52,7 +52,9 @@ single column. It is the second part of direction A; the address field is [096](
 - **Library.** The left button of the bottom row is **Library**: a books icon, tooltip "Library".
   A click opens a menu above it:
   - **Archive** (the archive panel of 004; Cmd/Ctrl+Shift+A still opens it directly);
-  - **Bookmarks**, **Downloads**, **History**, **Notes**, **Reading list**: Vivaldi's own panels;
+  - **Bookmarks**, **Downloads**, **History**, **Notes**, **Reading list**, **Window**: Vivaldi's own
+    panels (`PanelBookmarks`, `PanelDownloads`, `PanelHistory`, `PanelNotes`, `PanelReadingList`,
+    `PanelWindow`);
   - **Web panels**: one item per web panel of the user, with its icon and name;
   - **VivArcDi Settings**, with the current wave of 085 as its icon.
   An item opens the panel (or the page) and closes the menu. A panel that is already open is marked, and
@@ -70,7 +72,10 @@ single column. It is the second part of direction A; the address field is [096](
 ### Functional
 
 - **FR-1.** THE stylesheet SHALL hide Vivaldi's panel bar (`#panels #switch`) at all times, in every
-  wave and layout, without removing it from the DOM, and SHALL NOT hide an open panel. This replaces the
+  wave and layout, without removing it from the DOM, and SHALL NOT hide an open panel. It SHALL also
+  give back the bar's room: WHILE no panel is open (`#panels-container.icons`), the container SHALL be
+  0 px wide; WHILE a panel is open (`#panels-container.expanded`), the container SHALL be as wide as the
+  panel, without the 41 px of the bar (Q-1). This replaces the
   condition of 021 FR-4 (`panel-bar.hideWithTabBar`).
 - **FR-2.** THE left button of the bottom row SHALL be Library, an icon-only `button` with
   `aria-label="Library"` and `title="Library"`, in the place of the Archive icon of 077 and 076.
@@ -107,9 +112,9 @@ single column. It is the second part of direction A; the address field is [096](
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | THE panel bar SHALL be hidden in every wave while it stays in the DOM, and an opened panel SHALL be visible. | auto: `the panel bar is hidden and its panels still show` |
+| AC-1 | THE panel bar SHALL be hidden in every wave while it stays in the DOM, the panel container SHALL be 0 px wide while no panel is open and as wide as the panel while one is open, and an opened panel SHALL be visible. | auto: `the panel bar is hidden and its panels still show` |
 | AC-2 | THE left button of the bottom row SHALL be Library with its label and tooltip. | auto: `the bottom row starts with library` |
-| AC-3 | WHEN Library is clicked, THE menu SHALL list Archive, the five Vivaldi panels, the web panels and VivArcDi Settings, in order, and omit the web panels group when there is none. | auto: `library lists its items in order` |
+| AC-3 | WHEN Library is clicked, THE menu SHALL list Archive, the six Vivaldi panels, the web panels and VivArcDi Settings, in order, and omit the web panels group when there is none. | auto: `library lists its items in order` |
 | AC-4 | WHEN a Vivaldi or web panel item is chosen, THE module SHALL press its hidden panel-bar button and close the menu; choosing an open panel SHALL close it. | auto: `a library item opens and closes its panel` |
 | AC-5 | WHEN Archive or VivArcDi Settings is chosen, THE module SHALL open the archive or the settings page. | auto: `library opens the archive and the settings` |
 | AC-6 | Cmd/Ctrl+Shift+A SHALL still open the archive. | auto: `the archive shortcut still opens the archive` |
@@ -131,9 +136,16 @@ single column. It is the second part of direction A; the address field is [096](
 
 ## Open questions
 
-- [ ] **Q-1.** Does a hidden panel-bar button still open its panel with the native press, and does the
-  panel show while `#switch` is hidden? Proposed answer: yes, to be proved by a probe on the lab; if not,
-  the bar is moved off screen instead of hidden, or the panel is opened with Vivaldi's own command.
+- [x] **Q-1.** Does a hidden panel-bar button still open its panel with the native press, and does the
+  panel show while `#switch` is hidden? **Answered by the probe `sidebar-redesign/sonda-pannelli-nascosti.js`,
+  run by Tore's Claude Code on the lab, 2026-12-07:** yes. With `#switch` at `display: none` (0 px), the
+  press sequence on `PanelBookmarks` opened the panel (`#panels-container` class `left expanded`, 400 px,
+  `.panel.panel-bookmarks` 359 px) and a second press closed it (`left icons`); the press on a
+  `WEBPANEL_` button opened the web panel (`.panel.webpanel.visible` and its `webview`, 359 px). The
+  container kept 41 px with no panel open and 400 px with one open, so hiding `#switch` alone does not give
+  the room back: FR-1 collapses the container too. The bar lists `PanelBookmarks`, `PanelDownloads`,
+  `PanelHistory`, `PanelNotes`, `PanelTranslate`, `PanelWindow`, `PanelReadingList`, the `WEBPANEL_`
+  buttons and `PanelWeb`. Closing a web panel with a second press was not measured (a live check of AC-11).
 - [x] **Q-2.** Should the Library menu also hold the Translate and Reading list panels Vivaldi shows
   today? Proposed answer: Reading list yes (listed above); Translate no, it is a page action of 096. **Decided by Tore, 2026-12-07: yes.**
 - [x] **Q-3.** Does 021's option `panel-bar.hideWithTabBar` stay? Proposed answer: no, it is removed,
