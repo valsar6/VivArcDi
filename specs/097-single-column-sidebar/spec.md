@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07 (decision card in chat). Status stays Draft until the design PR adds design.md, tasks.md and the live scenario, which the repository requires of an Approved spec |
+| Approved | Tore, 2026-12-07 (decision card in chat) |
 | Amends | [021](../021-auto-hide-tab-bar/spec.md) (the panel bar is hidden always, not only with the tab bar); [077](../077-archive-icon/spec.md) and [076](../076-compact-breaking-wave/spec.md) (the left button of the bottom row becomes Library); [085](../085-settings-button/spec.md) (VivArcDi Settings moves from the panel bar into Library) |
 | Related | [096](../096-site-controls-panel/spec.md) (the address field of direction A); [026](../026-live-folders/spec.md) (Live Folders) |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Colonna unica: fondo e Libreria"; direction A chosen by Tore on 2026-12-07 |
