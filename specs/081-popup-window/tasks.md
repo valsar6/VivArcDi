@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved by Tore, 2026-11-30 (design, D-6 = yes). Start from the HEAD of `features/popup-window` |
-| Amendment | 2026-12-07 (T21 to T26, issue #453): awaiting Tore's approval of the design |
+| Amendment | 2026-12-07 (T21 to T26, issue #453): approved by Tore, 2026-12-07 (design and tasks) |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
