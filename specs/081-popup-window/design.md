@@ -5,7 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3: close when the page takes the focus, T20), decided by Tore 2026-11-30 |
 | Amendment | 2026-12-07 (issue #453, the site popup on `#browser`; T21 to T26): approved by Tore, 2026-12-07 |
-| Revision | 2026-12-07, second click and inline position (T27 to T32): **awaiting Tore's approval** |
+| Revision | 2026-12-07, second click and inline position (T27 to T32): approved by Tore, 2026-12-07 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -439,7 +439,7 @@ from the DOM of the lab. `clickInPage` comes from e7fd846c.
 
 ## Revision of 2026-12-07: second click and inline position
 
-**Awaiting Tore's approval.** FR-17, FR-18, AC-50 to AC-53.
+Approved by Tore on 2026-12-07. FR-17, FR-18, AC-50 to AC-53.
 
 ### Second click (AC-51, AC-52)
 

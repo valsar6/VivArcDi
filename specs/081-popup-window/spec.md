@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346. Amendment of 2026-11-30 (D-3, three ways to close), approved by Tore 2026-11-30. Amendment of 2026-11-30 (AC-9 and AC-35: the 5 s timeout and its notice; AC-11: no point in the tab strip; AC-32: five events), approved by Tore 2026-11-30. Amendment of 2026-11-30 (lab defects: the close button in `#browser`, AC-28 and AC-21 corrected, the scroll follow; AC-38 to AC-42), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3 decided now: the window closes when the page takes the focus; FR-5, FR-13, AC-33, AC-43 to AC-45), decided by Tore 2026-11-30 |
 | Amendment | 2026-12-07 (issue [#453](https://github.com/valsar6/VivArcDi/issues/453): FR-14 to FR-16, AC-20, AC-46 to AC-49): approved by Tore, 2026-12-07, with Q-11 to Q-13 answered as recommended. See [the amendment](#amendment-of-2026-12-07-issue-453-the-site-popup-at-the-bottom-bar) |
-| Revision | 2026-12-07, after the lab probe of the reopened #453 (FR-17, FR-18, AC-50 to AC-53, Q-14): **awaiting Tore's approval**. See [the revision](#revision-of-2026-12-07-second-click-and-inline-position) |
+| Revision | 2026-12-07, after the lab probe of the reopened #453 (FR-17, FR-18, AC-50 to AC-53, Q-14): approved by Tore, 2026-12-07, with Q-14 answered. See [the revision](#revision-of-2026-12-07-second-click-and-inline-position) |
 | Extends | [078](../078-url-pill-actions/spec.md) (the buttons and their actions). Relates to [080](../080-address-popups-escape-sidebar/spec.md) (`FloatingPopup`, see Q-1), [074](../074-toolbar-waves/spec.md) and [076](../076-compact-breaking-wave/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -168,10 +168,10 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   document when it was asked to open. WHILE no window of ours is open, no popup SHALL be touched (NFR-2).
 - **FR-16.** (Amendment of 2026-12-07.) With the left, right and compact bars the window SHALL behave as before this
   amendment.
-- **FR-17.** (Revision of 2026-12-07, awaiting approval.) A second click of the button of an open window SHALL leave it
+- **FR-17.** (Revision of 2026-12-07.) A second click of the button of an open window SHALL leave it
   closed, also when Vivaldi removes its popup during the press, before the click. A press that ends with no click
   SHALL NOT affect a later activation of the button, by pointer or by keyboard.
-- **FR-18.** (Revision of 2026-12-07, awaiting approval.) The placement of a marked site popup on `#browser` SHALL win
+- **FR-18.** (Revision of 2026-12-07.) The placement of a marked site popup on `#browser` SHALL win
   over the position that Vivaldi writes inline on the node. The popups of the address field are not affected.
 
 ### Non-functional
@@ -316,7 +316,7 @@ follows. Extension popup: see Q-11. The how is in [design.md](design.md#amendmen
 
 ## Revision of 2026-12-07: second click and inline position
 
-**Awaiting Tore's approval.** #453 was reopened after #467 (version 0.82.1). Measured on the lab, Vivaldi
+Approved by Tore on 2026-12-07. #453 was reopened after #467 (version 0.82.1). Measured on the lab, Vivaldi
 8.3.4191.52; the placement failures are the same on Linux CI with Vivaldi stable.
 
 | | Today | After |
@@ -549,11 +549,9 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
 - [x] **Q-13.** Answered (Tore, 2026-12-07): yes, covered with no live criterion of its own. The tab bar at the top: 080 measured the same parent there, so the extended lookup covers it too.
   Recommendation: accept it as a consequence (case C-6 already names the top), with no live criterion of its own;
   it is not verified until someone runs it.
-- [ ] **Q-14.** (Revision of 2026-12-07.) The extension shortcut is hidden with the bar at the top or at the bottom, so
-  AC-18 stays red at `[bottom]`. Q-11 called a hidden shortcut a matter of 078. Recommendation: confirm it, open an
-  issue against [078](../078-url-pill-actions/spec.md) and leave AC-18 and its scenario unchanged until 078 decides;
-  the red step is a known failure. The alternative, if a green run is needed first, is to narrow AC-18 at the bottom
-  to the site window.
+- [x] **Q-14.** Answered (Tore, 2026-12-07): a separate issue against [078](../078-url-pill-actions/spec.md); AC-18 and
+  its scenario stay unchanged. (Revision of 2026-12-07.) The extension shortcut is hidden with the bar at the top or at
+  the bottom, so AC-18 stays red at `[bottom]` until 078 decides; the red step is a known failure.
 
 ## References
 

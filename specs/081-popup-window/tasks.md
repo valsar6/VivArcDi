@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by Tore, 2026-11-30 (design, D-6 = yes). Start from the HEAD of `features/popup-window` |
 | Amendment | 2026-12-07 (T21 to T26, issue #453): approved by Tore, 2026-12-07 (design and tasks) |
-| Revision | 2026-12-07 (T27 to T32, issue #453 reopened): **awaiting Tore's approval** |
+| Revision | 2026-12-07 (T27 to T32, issue #453 reopened): approved by Tore, 2026-12-07 (design and tasks) |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -198,7 +198,7 @@ alone, in that order, and are the lead's. The base of T23 must hold `clickInPage
 
 ## Revision of 2026-12-07: second click and inline position
 
-**Awaiting Tore's approval.** Branch `fix/453-second-click-and-placement`. Test first (NFR-3), one commit each,
+Approved by Tore on 2026-12-07. Branch `fix/453-second-click-and-placement`. Test first (NFR-3), one commit each,
 integrated with `git cherry-pick`. T27, T28 and T29 run in parallel (own worktree, same base, disjoint files). T30,
 T31 and T32 run alone, in that order, and are the lead's.
 
