@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3: close when the page takes the focus, T20), decided by Tore 2026-11-30 |
 | Amendment | 2026-12-07 (issue #453, the site popup on `#browser`; T21 to T26): approved by Tore, 2026-12-07 |
+| Revision | 2026-12-07, second click and inline position (T27 to T32): **awaiting Tore's approval** |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -41,6 +42,7 @@ module needs them):
 | `ExtensionSettingsPopupWindow.ts` | `ExtensionSettingsPopupWindow` | The hooks for the extension popup; composes `ExtensionPopupTransform` |
 | `PopupCloseButton.ts` | `PopupCloseButton` | The small close control (D-6 = yes, v1), an overlay owned by the window |
 | `PopupMarks.ts` | `markPlacement` (function) | Writes the flags of a placement on the popup node, for the animation rule |
+| `PopupAnchorPress.ts` | `PopupAnchorPress` | Remembers a press on the button until its click or the end of the gesture (revision of 2026-12-07) |
 
 Changed in T20: `PopupWindow.ts` (the `blur` listener), `PopupWindow.test.ts`.
 
@@ -368,8 +370,9 @@ once, in which case there is nothing to animate (D-4).
 
 ## Amendment of 2026-12-07: the site popup on `#browser`
 
-FR-14 to FR-16, AC-46 to AC-49 (issue #453). No new class and no change to `PopupWindow`, `PopupPlacement` or the
-placer: the same window takes a node with another parent. Nothing is moved (D-1).
+FR-14 to FR-16, AC-46 to AC-49 (issue #453). The same window takes a node with another parent; no new class and no
+change to `PopupPlacement` or the placer. Nothing is moved (D-1). `PopupWindow` was unchanged in this first version
+(T21 to T24); the [revision](#revision-of-2026-12-07-second-click-and-inline-position) changes it.
 
 ### Lookup (AC-46, AC-48)
 
@@ -421,20 +424,118 @@ and, after each way to close, `expectGone`: `clickOutside(driver, 'strip')`, `cl
 second `driver.click(SITE_SHORTCUT)`. For the click inside it clicks a part of the popup that is not a control, chosen
 from the DOM of the lab. `clickInPage` comes from e7fd846c.
 
-### Risks, all for the lab (T25)
+### Risks of the first version, after the lab
 
-- Vivaldi may set `top` or `left` inline on a popup of `#browser`; inline wins over our rule and AC-18 would fail.
-- Second click: if Vivaldi closes the popup on the press on our button, the window is released before the click
-  and the click opens it again. AC-49 shows it.
-- A resize with the window open at the bottom has no criterion; look at it by hand.
-- If the tab bar's own popup is already open at the request, the press closes it and nothing is taken; the window
-  then holds no node and its next close presses the button again. Expected only after a failed window (FR-9).
-
-If one of the first two shows, stop and report: neither gets a fix that is not designed here.
+- Resolved by the revision: Vivaldi does keep `bottom` and `left` inline on a popup of `#browser`.
+- Resolved by the revision: Vivaldi does remove the popup on the press on our button, at every bar position.
+- Still open: a resize with the window open at the bottom has no criterion. The lab saw our `!important` position
+  follow resizes.
+- Still open: if the tab bar's own popup is already open at the request, the press closes it and nothing is taken; the
+  window then holds no node and its next close presses the button again. Expected only after a failed window (FR-9).
 
 ### Branch and version
 
-`fix/bottom-bar-popup` from `origin/main`, patch bump.
+`fix/bottom-bar-popup` from `origin/main`, patch bump (merged as #467, 0.82.1).
+
+## Revision of 2026-12-07: second click and inline position
+
+**Awaiting Tore's approval.** FR-17, FR-18, AC-50 to AC-53.
+
+### Second click (AC-51, AC-52)
+
+A new class in `popups/PopupAnchorPress.ts`, owned by `PopupWindow`:
+
+```ts
+export class PopupAnchorPress {
+  constructor(document: Document, timers: Timers = systemTimers);
+  public remember(): void;   // a trusted press on the anchor; replaces one still pending
+  public consume(): boolean; // true when a press is pending; forgets it and removes its listeners
+}
+```
+
+While a press is pending it listens on `document`, in the capture phase, and ignores untrusted events:
+
+| Event | Effect | Case |
+|---|---|---|
+| `pointerup`, `pointercancel` | Forget after one task (`timers.set(forget, 0)`) | The click is dispatched in the task of the release, so it still finds the press; a drag away gets no click and is forgotten |
+| `keydown` | Forget at once | Enter or Space on the button is never swallowed, also if the release was lost |
+| `pointerdown` | Forget at once | A new gesture, if the release was lost |
+
+`remember()` is called during a `pointerdown`; a listener added during a dispatch does not receive that event.
+
+Changes to `PopupWindow`:
+
+```ts
+public toggle(anchor: HTMLElement): void {
+  const pressed = this.#anchorPress.consume();
+  if (this.isOpen()) this.close();
+  else if (!pressed) this.open(anchor);
+}
+```
+
+- `#onPress` (`PopupWindow.ts:199-208`): for a trusted press inside the anchor call `remember()`; otherwise, outside
+  the popup node too, `close()` as today.
+- `#release()` does NOT forget the press: the watcher releases the window between the press and the click, which is
+  the case to cover.
+- `stop()` calls `consume()` before `close()`, so a stopped module leaves no listener (AC-6).
+- `open()` does not consume: `AddressEditPopupWindow` and the info button of
+  [082](../082-address-edit-popup/spec.md) behave as today. A press on the address field is remembered and forgotten
+  at its release.
+- If Vivaldi leaves the popup in place, the window is still open at the click and `close()` runs as before.
+- `PopupWindow.ts` is at the `max-lines` limit of ESLint: move the body of `#listen` to
+  `followPlacement(engaged, anchor, request, dependencies)` in `PopupWindowParts.ts`, with no change of behavior.
+- No new log line or user text.
+
+The prototype proved the idea (remember the press, consume it in `toggle`); the three clearing events above are
+design and are checked by AC-52 and by the lab run (T31).
+
+### Inline position (AC-50)
+
+A second rule in `address-actions.scss`, after the shared one, only for the marked popup on `#browser`:
+
+```scss
+#{$root} #{$root-site-popup}#{$floating-popup} {
+  top: var(--vivarcdi-popup-top) !important;
+  left: var(--vivarcdi-popup-left) !important;
+  right: auto !important;
+  inset-block-end: auto !important;
+}
+```
+
+`inset-block-end` is the bottom edge, as in the shared rule: with the four physical names Stylelint asks for the
+`inset` shorthand (`declaration-block-no-redundant-longhand-properties`). The lab verified `bottom`; T31 checks this
+spelling. Nothing is written to Vivaldi's inline style, and `release()` is unchanged: without the mark the rule no
+longer applies.
+
+The existing test `floating popup rule fixes the popup and clears its margin` expects one rule with the mark
+(`tests/styles/AddressActions.test.ts:73-85`). It keeps its name and picks the shared rule, the one that includes
+`.UrlBar-AddressField .button-popup`.
+
+### Live scenarios (AC-49, AC-53)
+
+- `site-window-at-the-bottom-bar-...live.ts`: remove `, [tabindex]:not([role="dialog"])` from `CONTROLS`.
+- `both-popup-windows-close-...live.ts`: a fourth way, `a second click of its button`, on `anchorCss(kind)`. A `Way`
+  receives the kind too.
+- In both, the second click is followed by `afterOpen(driver)` before `expectGone`: the new popup appeared 25 to 29 ms
+  after the click, and a check in that gap would pass.
+
+### Tests of the revision
+
+| AC | Test or scenario (verbatim) | File |
+|---|---|---|
+| AC-50 | `root site popup rule overrides the inline position of Vivaldi` | `tests/styles/AddressActions.test.ts` (the four declarations on the `#browser` rule; none `!important` on the address field) |
+| AC-51 | `popup window stays closed on the click of the press that closed it` | `PopupWindow.test.ts` (press on the anchor, node removed, watcher fires, `toggle`: no reveal, no dismiss; the next `toggle` opens) |
+| AC-52 | `popup window opens on a later activation after a press with no click` | `PopupWindow.test.ts` (release elsewhere and timer, `pointercancel`, `keydown`, new `pointerdown`; each then opens, with no listener left) |
+| AC-53 | `both popup windows close by outside click and by the close button` | the scenario of AC-33 |
+| AC-49 | `site window at the bottom bar stays on a click inside and closes in each way` | its scenario, corrected |
+
+`popups/fakes.ts` gets a `fire(type, event)` on `FakeDocument` for the events other than `pointerdown`.
+
+AC-18 stays red at `[bottom]` on the extension step (spec, Q-14): do not change that scenario or the narrow rule here.
+
+### Branch and version of the revision
+
+`fix/453-second-click-and-placement` from `origin/main`, patch bump (0.82.1 to 0.82.2 at the time of writing).
 
 ## Module option and config
 

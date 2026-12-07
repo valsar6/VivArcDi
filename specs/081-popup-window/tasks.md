@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved by Tore, 2026-11-30 (design, D-6 = yes). Start from the HEAD of `features/popup-window` |
 | Amendment | 2026-12-07 (T21 to T26, issue #453): approved by Tore, 2026-12-07 (design and tasks) |
+| Revision | 2026-12-07 (T27 to T32, issue #453 reopened): **awaiting Tore's approval** |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -188,8 +189,43 @@ alone, in that order, and are the lead's. The base of T23 must hold `clickInPage
   amendment, with `--extension tests/live/fixtures/extension`; look at the risks of the design. Then Q-11: classify
   the extension case at `[bottom]`. A popup that opens and is misplaced comes back here; a hidden shortcut gets an
   issue against 078. Close #453 only when the site case passes.
-- [ ] **T26. Manual check (AC-20, bottom bar).** Lead. Add to
+  Run on 2026-12-07 (Vivaldi 8.3.4191.52): the site case failed and #453 was reopened. Continued by T31.
+- [ ] **T26. Manual check (AC-20, bottom bar).** Replaced by T32. Lead. Add to
   `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`, on macOS and on Debian, this step in Italian: "Barra delle
   schede in basso: fai clic sul pulsante dei controlli del sito. La finestra si apre sopra il pulsante e sopra la
   pagina; un clic al suo interno la lascia aperta; si chiude con un clic fuori, con il pulsante di chiusura e con un
   secondo clic sul pulsante."
+
+## Revision of 2026-12-07: second click and inline position
+
+**Awaiting Tore's approval.** Branch `fix/453-second-click-and-placement`. Test first (NFR-3), one commit each,
+integrated with `git cherry-pick`. T27, T28 and T29 run in parallel (own worktree, same base, disjoint files). T30,
+T31 and T32 run alone, in that order, and are the lead's.
+
+- [ ] **T27. Press on the button (AC-51, AC-52).** Files `popups/PopupAnchorPress.ts`, `PopupWindow.ts`,
+  `PopupWindowParts.ts` (`followPlacement`), `tests/modules/addressactions/popups/fakes.ts` and
+  `PopupWindow.test.ts`. Tests first, verbatim: `popup window stays closed on the click of the press that closed it`,
+  `popup window opens on a later activation after a press with no click`.
+- [ ] **T28. Inline position (AC-50).** Files `src/styles/address-actions.scss`, `tests/styles/AddressActions.test.ts`.
+  Test first, verbatim: `root site popup rule overrides the inline position of Vivaldi`. Adjust the existing
+  one-rule test as the design says.
+- [ ] **T29. Live scenarios (AC-49, AC-53).** Files
+  `site-window-at-the-bottom-bar-stays-on-a-click-inside-and-closes-in-each-way.live.ts` and
+  `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts`. Names unchanged. The second click is
+  expected to fail without T27.
+- [ ] **T30. Docs and version.** Lead. Patch bump read from `main` (0.82.2 at the time of writing) in `package.json`,
+  `package-lock.json` and `installer/vivarcdi/__init__.py`;
+  `npm run release -- check --base origin/main --branch fix/453-second-click-and-placement`.
+- [ ] **T31. Lab run.** Lead, with Tore's agreement, with `--extension tests/live/fixtures/extension`: AC-49, AC-53,
+  AC-18 and the regression checks named in the first amendment of 2026-12-07. By hand or probe: the second click with
+  the bar at the top, and a press on the button released elsewhere followed by Enter on it. Expected red: AC-18 at
+  `[bottom]`, extension step only (Q-14). Close #453 only when the site case passes.
+- [ ] **T32. Manual check (AC-20).** Lead. Add to `~/Desktop/sonde-vivarci/081-popup-window/verifica.md`, on macOS and
+  on Debian, these steps in Italian:
+  - "Barra delle schede in basso e poi in alto: fai clic sul pulsante dei controlli del sito. La finestra si apre
+    attaccata al pulsante (sopra se la barra è in basso, sotto se è in alto) e sopra la pagina; un clic al suo interno
+    la lascia aperta; si chiude con un clic fuori e con il pulsante di chiusura."
+  - "Barra a sinistra, a destra, in alto e in basso: un secondo clic sul pulsante chiude la finestra, che non si
+    riapre."
+  - "Premi sul pulsante, trascina il puntatore fuori e rilascia; poi fai di nuovo clic: la finestra si apre al primo
+    clic."

@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-30 ("Approvo la 081"). Decided the same day: Q-1 to Q-4 and Q-6 to Q-10, the animation numbers (120 ms in, 80 ms out, 4 px slide) and the placement defaults of Q-7, and that the spikes are enough; Q-5 moved to issue #346. Amendment of 2026-11-30 (D-3, three ways to close), approved by Tore 2026-11-30. Amendment of 2026-11-30 (AC-9 and AC-35: the 5 s timeout and its notice; AC-11: no point in the tab strip; AC-32: five events), approved by Tore 2026-11-30. Amendment of 2026-11-30 (lab defects: the close button in `#browser`, AC-28 and AC-21 corrected, the scroll follow; AC-38 to AC-42), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3 decided now: the window closes when the page takes the focus; FR-5, FR-13, AC-33, AC-43 to AC-45), decided by Tore 2026-11-30 |
 | Amendment | 2026-12-07 (issue [#453](https://github.com/valsar6/VivArcDi/issues/453): FR-14 to FR-16, AC-20, AC-46 to AC-49): approved by Tore, 2026-12-07, with Q-11 to Q-13 answered as recommended. See [the amendment](#amendment-of-2026-12-07-issue-453-the-site-popup-at-the-bottom-bar) |
+| Revision | 2026-12-07, after the lab probe of the reopened #453 (FR-17, FR-18, AC-50 to AC-53, Q-14): **awaiting Tore's approval**. See [the revision](#revision-of-2026-12-07-second-click-and-inline-position) |
 | Extends | [078](../078-url-pill-actions/spec.md) (the buttons and their actions). Relates to [080](../080-address-popups-escape-sidebar/spec.md) (`FloatingPopup`, see Q-1), [074](../074-toolbar-waves/spec.md) and [076](../076-compact-breaking-wave/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -167,6 +168,11 @@ shrunk or moved so that it stays inside the window. Arc places the popup under t
   document when it was asked to open. WHILE no window of ours is open, no popup SHALL be touched (NFR-2).
 - **FR-16.** (Amendment of 2026-12-07.) With the left, right and compact bars the window SHALL behave as before this
   amendment.
+- **FR-17.** (Revision of 2026-12-07, awaiting approval.) A second click of the button of an open window SHALL leave it
+  closed, also when Vivaldi removes its popup during the press, before the click. A press that ends with no click
+  SHALL NOT affect a later activation of the button, by pointer or by keyboard.
+- **FR-18.** (Revision of 2026-12-07, awaiting approval.) The placement of a marked site popup on `#browser` SHALL win
+  over the position that Vivaldi writes inline on the node. The popups of the address field are not affected.
 
 ### Non-functional
 
@@ -265,6 +271,10 @@ numbers are proposals to confirm on the lab. The animation is ours: the wrapped 
 | AC-47 | THE style rule that applies the placement of the site window SHALL reach a marked popup that is a direct child of `#browser`, and SHALL NOT reach one without our mark. | auto: `floating popup rule reaches a site popup on the browser root` |
 | AC-48 | IF a site info popup is already in the document when the site window is asked to open, THEN THE window SHALL NOT mark, place or style it, and SHALL take the one that appears afterwards. | auto: `site popup window leaves a popup that was open before it` |
 | AC-49 | WITH the tab bar at the bottom and the site window open, a click inside it SHALL leave it open, and a click on the tab strip, a click on the page, the close button and a second click of the site-controls button SHALL each close it, with nothing of ours left. | live: `site window at the bottom bar stays on a click inside and closes in each way` |
+| AC-50 | THE style rule of a marked site popup that is a direct child of `#browser` SHALL declare its top, left, right and bottom edge with `!important`, and no rule for a popup of the address field SHALL do so. | auto: `root site popup rule overrides the inline position of Vivaldi` |
+| AC-51 | WHEN a trusted press on the button of an open window removes the popup and the click follows, THE window SHALL stay closed and SHALL NOT reveal the popup again. | auto: `popup window stays closed on the click of the press that closed it` |
+| AC-52 | IF a press on the button ends with no click (released elsewhere or cancelled), or a key is pressed before the next activation, THEN THE next activation SHALL open the window, and no listener of the press SHALL remain. | auto: `popup window opens on a later activation after a press with no click` |
+| AC-53 | WHILE the tab bar is on a side, WHEN the button of an open site or extension window is clicked again, THE window SHALL close and stay closed, with nothing of ours left. | live: `both popup windows close by outside click and by the close button` |
 
 ## Amendment of 2026-12-07 (issue #453): the site popup at the bottom bar
 
@@ -303,6 +313,27 @@ Regression risk, our placer handling a node outside the address field:
 
 The site button of the address edit panel ([082](../082-address-edit-popup/spec.md)) opens the same window, so it
 follows. Extension popup: see Q-11. The how is in [design.md](design.md#amendment-of-2026-12-07-the-site-popup-on-browser).
+
+## Revision of 2026-12-07: second click and inline position
+
+**Awaiting Tore's approval.** #453 was reopened after #467 (version 0.82.1). Measured on the lab, Vivaldi
+8.3.4191.52; the placement failures are the same on Linux CI with Vivaldi stable.
+
+| | Today | After |
+|---|---|---|
+| Second click, left, right, top and bottom bar | Vivaldi removes the popup inside the `pointerdown` on our button; the watcher releases the window (`PopupWindow.ts:141-148`), `toggle` sees it closed (`PopupWindow.ts:55-61`) and reveals it again; `dismiss()` never runs | The window stays closed (FR-17) |
+| Site popup, bottom and top bar | Vivaldi keeps inline `bottom` and `left` on `#browser > .SiteInfo.button-popup`; they win over `address-actions.scss:69-79` and the popup is 124 px off | Our position wins (FR-18) |
+| Scenario of AC-49 | Its list of controls counts the containers with `tabindex`, so it finds nothing to click | The `tabindex` part is removed; the criterion is unchanged |
+
+- A prototype of the fix closed the site window on the second click at the four positions, and the extension window
+  at left and right. With the three changes the AC-49 scenario passed.
+- Rejected: the class `ignore-react-onclickoutside` on our button (the popup still reopens), and a time window after
+  the removal (fragile).
+- AC-7 has only an `auto:` check with a popup that stays in the DOM, so it could not see this; AC-53 adds the live one.
+- `popup window is placed for the right, compact and bottom bars` (AC-18) **stays red at `[bottom]` on its extension
+  step**: the extension shortcut is hidden in a narrow bar, which a bar at the top or at the bottom is
+  (`address-actions.scss:96-98`). Out of scope here, see Q-14.
+- The top bar (Q-13) is now measured. It is fixed by the same two changes and still has no live criterion of its own.
 
 ## Amendment D-3: ways to close
 
@@ -518,6 +549,11 @@ throwaway profile, with Tore's agreement), with measures and screenshots, and no
 - [x] **Q-13.** Answered (Tore, 2026-12-07): yes, covered with no live criterion of its own. The tab bar at the top: 080 measured the same parent there, so the extended lookup covers it too.
   Recommendation: accept it as a consequence (case C-6 already names the top), with no live criterion of its own;
   it is not verified until someone runs it.
+- [ ] **Q-14.** (Revision of 2026-12-07.) The extension shortcut is hidden with the bar at the top or at the bottom, so
+  AC-18 stays red at `[bottom]`. Q-11 called a hidden shortcut a matter of 078. Recommendation: confirm it, open an
+  issue against [078](../078-url-pill-actions/spec.md) and leave AC-18 and its scenario unchanged until 078 decides;
+  the red step is a known failure. The alternative, if a green run is needed first, is to narrow AC-18 at the bottom
+  to the site window.
 
 ## References
 
