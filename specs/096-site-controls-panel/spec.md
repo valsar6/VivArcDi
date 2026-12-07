@@ -110,9 +110,8 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
 - **FR-7.** WHEN Run is chosen, THE module SHALL run the action of the extension as 078 FR-4 and FR-4b
   do, and SHALL close the panel.
 - **FR-8.** WHEN Pin or Unpin is chosen, THE module SHALL add the extension to the pinned set or remove it,
-  and the address field SHALL show or drop its button within one frame. The pinned set SHALL be the one
-  Vivaldi keeps for its toolbar (`isOnToolbar`, `setOnToolbar`) if Q-4 confirms it, so that it follows
-  Vivaldi Sync and the main toolbar.
+  and the address field SHALL show or drop its button within one frame. The pinned set SHALL be kept as
+  Q-4 decides.
 - **FR-9.** WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` for
   that extension, and the tile SHALL show the new state. IF the call fails or the extension cannot be
   turned off (`mayDisable` false), THEN the item SHALL be disabled with a tooltip, and the error logged
@@ -141,7 +140,7 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
 - **NFR-3.** The panel SHALL use the theme tokens (`--vivarcdi-*`) and be legible in the light and dark
   themes.
 - **NFR-4.** The module SHALL take every Vivaldi selector from the catalog, touch `chrome.management` and
-  `vivaldi.extensionActionUtils` only through `BrowserExtensions`, and write nothing to its own storage.
+  `vivaldi.extensionActionUtils` only through `BrowserExtensions`, and write to storage only the pinned set of Q-4.
 - **NFR-5.** The code SHALL be written test-first, as 078 NFR-5 says.
 - **NFR-6.** macOS and Debian SHALL behave the same; no code depends on the platform.
 
@@ -183,23 +182,37 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
 
 ## Open questions
 
-- [ ] **Q-1.** Can `window.html` turn an extension off and on with `chrome.management.setEnabled`?
-  Proposed answer: yes, to be proved by the probe `sidebar-redesign/sonda-estensioni.js` on the lab with
-  the fixture extension (`npm run live -- --extension tests/live/fixtures/extension --probe …`). If not,
-  Turn off and Turn on open `vivaldi://extensions` on the extension instead.
-- [ ] **Q-2.** How are the Site settings rows read and written? Proposed answer: with
-  `chrome.contentSettings` where the probe shows it in `window.html` (JavaScript, pop-ups, and the like),
-  and the ad and tracker blocking level with Vivaldi's own API if one exists; a setting without an API is
-  left to "All site settings". Fallback if the probe shows no API: the section is one row, "Site
-  settings…", that opens Vivaldi's site info popup as 078 FR-3 did.
+- [x] **Q-1.** Can `window.html` turn an extension off and on with `chrome.management.setEnabled`?
+  Answered by the probe `sidebar-redesign/sonda-estensioni.js`, run by Tore on the lab with the fixture
+  extension on 2026-12-07: yes. `setEnabled(id, false)` returned without error and `get` read
+  `enabled: false`; `setEnabled(id, true)` brought it back to `true`. The fixture reports
+  `mayDisable: true`.
+- [ ] **Q-2.** How are the Site settings rows read and written? The probe of 2026-12-07 found
+  `chrome.contentSettings` in `window.html` with `javascript`, `popups`, `sound`, `cookies`, `images`,
+  `location`, `camera`, `microphone`, `notifications`, `clipboard`, `automaticDownloads` and others, and
+  the namespaces `vivaldi.contentBlocking` and `vivaldi.sitePermissions`. Proposed answer: the rows are
+  JavaScript, Pop-ups and Sound through `chrome.contentSettings`, plus the ad and tracker blocking level
+  through `vivaldi.contentBlocking`; the signatures of the two Vivaldi namespaces are measured in the
+  design phase. Any other permission is left to "All site settings".
 - [ ] **Q-3.** Which native buttons give Share, QR code, Translate and Install as app? Proposed answer: the
   buttons Vivaldi draws in `.toolbar-insideinput` (seen in the recording: "Installa … web app",
-  "Condividi la pagina", QR, Translate), listed by the probe and added to the selector catalog. QR needs
+  "Condividi la pagina", QR, Translate), added to the selector catalog. The probe of 2026-12-07 found no `.UrlBar-AddressField` on the lab,
+  so the buttons are not measured yet: a second probe runs in the design phase with the field in the tab
+  bar on an `https` page. The namespaces `vivaldi.pageActions`, `vivaldi.pwa`, `vivaldi.utilities` and
+  `vivaldi.translateHistory` exist and are the fallback if a native button is missing. QR needs
   `vivaldi.address_bar.show_qr_generator` on: if the button is absent while it is off, the installer of
   014 turns it on.
-- [ ] **Q-4.** Is the pinned set Vivaldi's toolbar set (`setOnToolbar`) or VivArcDi's own list? Proposed
-  answer: Vivaldi's, so that pins follow Sync and stay in the main toolbar; the lab already calls
-  `setOnToolbar` (`scripts/live/ExtensionPinner.ts`).
+- [ ] **Q-4.** Where is the pinned set kept? The probe of 2026-12-07 found no `setOnToolbar` in
+  `vivaldi.extensionActionUtils` (its functions are `executeExtensionAction`, `executeMenuAction`,
+  `getExtensionMenu`, `getToolbarExtensions`, `removeExtension`, `showExtensionOptions`,
+  `showGlobalError`, `triggerGlobalErrors`), so Vivaldi's toolbar set cannot be written. Proposed answer:
+  VivArcDi keeps its own list of pinned extension ids in its versioned storage
+  ([037](../037-versioned-storage/spec.md)), under `chrome.storage.sync` so that it follows Vivaldi Sync
+  like the workspace settings of [030](../030-workspace-sync/spec.md). An id whose extension is gone is
+  dropped. NFR-4 changes accordingly.
+- [ ] **Q-5.** Options: `vivaldi.extensionActionUtils.showExtensionOptions` exists. Proposed answer: Options
+  calls it, so the options open as Vivaldi opens them (a tab or an embedded dialog), and FR-10 uses
+  `optionsUrl` only to decide whether the item is shown.
 
 ## References
 
