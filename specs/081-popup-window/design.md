@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Approved | Tore, 2026-11-30 (D-1 to D-6 answered; Escape is the second iteration). Spec amendment D-3 of 2026-11-30 included. Amendment of 2026-11-30 (lab defects: D-6 close button in `#browser`, detached release, scroll follow), approved by Tore 2026-11-30. Amendment of 2026-11-30 (R-3: close when the page takes the focus, T20), decided by Tore 2026-11-30 |
+| Amendment | 2026-12-07 (issue #453, the site popup on `#browser`; T21 to T26): approved by Tore, 2026-12-07 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
@@ -259,11 +260,13 @@ export class PopupWindows {
 ### SiteSettingsPopupWindow
 
 - `reveal`: `nativeClick` of the native site-info button (found with `selectors.get('siteInfoButton')`).
-- `find`: `root.querySelector(selectors.get('siteInfoPopup'))`.
+- `find`: the first match of `siteInfoPopup` that was not in the document when the window was asked to open
+  (amendment of 2026-12-07, below).
 - `createPlacer`: v1, in place (D-1 recommendation): the popup keeps its parent and is placed by the
   `--vivarcdi-popup-top/-left/-width` properties and the `data-vivarcdi-floating` attribute of 080, but the
   numbers come from `PopupPlacement` and the anchor rect, not from offsets measured at the moment of
-  opening. The existing rule `#{$root} #{$address-popup}#{$floating-popup}` is reused.
+  opening. The existing rule `#{$root} #{$address-popup}#{$floating-popup}` is reused, with the second selector of
+  the amendment of 2026-12-07.
 - `dismiss`: `nativeClick` of the native button again (Vivaldi toggles it).
 
 ### ExtensionSettingsPopupWindow
@@ -321,7 +324,7 @@ The spike S-4 and `PopupHost` are cancelled (T3 and T10). If a case ever shows t
 
 | Key | Value | Note |
 |---|---|---|
-| `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup` | Measured on the lab in T2 (`role=dialog`, class `SiteInfo`) |
+| `siteInfoPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup, #browser > .SiteInfo.button-popup` | First part measured in T2 (`role=dialog`, class `SiteInfo`); second in #453 (bottom bar) |
 | `bookmarkPopup` | `:is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup` | Measured in T2; told apart from the site popup by the parent wrapper |
 | `extensionPopup` | `#browser > div.extension-popup` | Measured in T2: one child `webview.ignore-react-onclickoutside` |
 | `sidebarEnd` | `#tabs-tabbar-container.right` | T9: the side of the windows is `end` when it matches, replacing the half-window guess on the button position |
@@ -362,6 +365,76 @@ and for the bottom bar (C-6), `translateX` for the right sidebar (C-5), none for
 the custom property `--vivarcdi-popup-from` that the `entering` and `leaving` states use as `transform`. Placement uses `translate` (extension) and the 080 custom
 properties (site), never `transform`. The exit animation is best effort: Vivaldi may remove its node at
 once, in which case there is nothing to animate (D-4).
+
+## Amendment of 2026-12-07: the site popup on `#browser`
+
+FR-14 to FR-16, AC-46 to AC-49 (issue #453). No new class and no change to `PopupWindow`, `PopupPlacement` or the
+placer: the same window takes a node with another parent. Nothing is moved (D-1).
+
+### Lookup (AC-46, AC-48)
+
+The selector gets a second part (table "Selectors"). It is a list, so every user must pass it whole to
+`querySelector` or `querySelectorAll` and never append to it. `selector-states.json` is unchanged.
+
+A popup already open can match before ours appears, so the window needs all the matches, not the first:
+
+```ts
+export interface SiteSettingsParts {
+  button: () => HTMLElement | null;
+  popups: () => readonly HTMLElement[];   // replaces popup()
+}
+```
+
+- `AddressActionSet.#buildSiteWindow`: `popups` is `Array.from(root.querySelectorAll(siteInfoPopup))`.
+- `SiteSettingsPopupWindow.reveal()`: remember the set of `popups()`, then press the native button.
+- `find()`: the first of `popups()` that is not in that set, else `null`.
+- `releaseContent()`: forget the set. `dismiss()` is unchanged.
+
+No placement is read: the rule holds for every bar, the top included (Q-13). No new log line or user text.
+
+### Style (AC-47)
+
+One rule, two selectors, in `address-actions.scss`; the new token sits next to `$address-popup` in `_tokens.scss`:
+
+```scss
+$root-site-popup: '> .SiteInfo.button-popup';
+
+#{$root} #{$address-popup}#{$floating-popup},
+#{$root} #{$root-site-popup}#{$floating-popup} { ... }   // the declarations of today
+```
+
+Only a node with the mark `data-vivarcdi-floating` is styled, so the main toolbar's popup stays native.
+
+### Tests
+
+| AC | Test or scenario (verbatim) | File |
+|---|---|---|
+| AC-46 | `site info popup selector matches the address field and the browser root` | `tests/live/SelectorCheck.test.ts` (the exact value of `siteInfoPopup` in `8.1.json`) |
+| AC-47 | `floating popup rule reaches a site popup on the browser root` | `tests/styles/AddressActions.test.ts` (the second selector under the root, and the mark on every part) |
+| AC-48 | `site popup window leaves a popup that was open before it` | `SiteSettingsPopupWindow.test.ts` (an old node and a new one: only the new one is marked and placed; the old one alone: nothing is) |
+| AC-49 | `site window at the bottom bar stays on a click inside and closes in each way` | `site-window-at-the-bottom-bar-stays-on-a-click-inside-and-closes-in-each-way.live.ts`, `spec: '081'` |
+| AC-18 | `popup window is placed for the right, compact and bottom bars` | unchanged |
+| AC-20 | manual | T26 |
+
+The AC-49 scenario uses `withAddressInTabBar`, `atPosition(driver, 'bottom', ...)`, `openWindow(driver, 'site')`
+and, after each way to close, `expectGone`: `clickOutside(driver, 'strip')`, `clickInPage`, `clickCloseButton`, and a
+second `driver.click(SITE_SHORTCUT)`. For the click inside it clicks a part of the popup that is not a control, chosen
+from the DOM of the lab. `clickInPage` comes from e7fd846c.
+
+### Risks, all for the lab (T25)
+
+- Vivaldi may set `top` or `left` inline on a popup of `#browser`; inline wins over our rule and AC-18 would fail.
+- Second click: if Vivaldi closes the popup on the press on our button, the window is released before the click
+  and the click opens it again. AC-49 shows it.
+- A resize with the window open at the bottom has no criterion; look at it by hand.
+- If the tab bar's own popup is already open at the request, the press closes it and nothing is taken; the window
+  then holds no node and its next close presses the button again. Expected only after a failed window (FR-9).
+
+If one of the first two shows, stop and report: neither gets a fix that is not designed here.
+
+### Branch and version
+
+`fix/bottom-bar-popup` from `origin/main`, patch bump.
 
 ## Module option and config
 
@@ -431,12 +504,12 @@ The helpers of `addressPopups.ts` (placements, `rectOf`, `hiddenReason`, `openSi
 | AC-19 | `popup window follows a resized browser window` | `popup-window-follows-a-resized-browser-window.live.ts` |
 | AC-33 | `both popup windows close by outside click and by the close button` | `both-popup-windows-close-by-outside-click-and-by-the-close-button.live.ts` |
 | AC-21 | `extension popup follows its shortcut and leaves no style` | `extension-popup-follows-its-shortcut-and-leaves-no-style.live.ts`; corrected: resize to 900 by 780 (at 900 by 640 the clamp of AC-25 raises the popup), `transform` compared with its value at the start (Vivaldi sets it inline to `unset`), and the reopen starts clean (T18) |
-| AC-45 | `both popup windows close by outside click and by the close button` | the scenario of AC-33 (case `a click over the page`, `clickOutside(driver, 'page')`: `Driver.click` by CDP `Input.dispatchMouseEvent` at the centre of `#webview-container`); `popup window closes and leaves #browser as it was` (AC-14) clicks the page the same way |
+| AC-45 | `both popup windows close by outside click and by the close button` | the scenario of AC-33 (case `a click over the page`, `clickInPage`: the pointer moves over `#webview-container`, then `Driver.clickInTab` clicks the heading of the page through the target of the active tab, with no focus asked); `popup window closes and leaves #browser as it was` (AC-14) clicks the page the same way. Commit e7fd846c, `test/423-live-scenarios` |
 | AC-39 | `popup window keeps the sidebar still` | the scenario of AC-13, extended with the width of `#app` and of the page webview before and while open (T17) |
 | AC-42 | `popup follows its button while the list scrolls` | `popup-follows-its-button-while-the-list-scrolls.live.ts`; `spec: '081'` instead of `'080'` (T19) |
 
 The scenarios of 080 for the site popup (`site info popup floats above the page` and the others) stay as
-regression and are renamed only if their subject moves. AC-33 and AC-14 also click over the page webview with a real CDP click (risk R-3, closed by FR-13 and T20). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
+regression and are renamed only if their subject moves. AC-33 and AC-14 also click inside the page with `clickInPage` (risk R-3, closed by FR-13 and T20). AC-20 is manual; AC-29 (Escape) is Tore's own probe, second iteration.
 
 ## Versions and branch
 

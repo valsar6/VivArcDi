@@ -66,7 +66,8 @@
   visibility: visible;
 }
 
-#{$root} #{$address-popup}#{$floating-popup} {
+#{$root} #{$address-popup}#{$floating-popup},
+#{$root} #{$root-site-popup}#{$floating-popup} {
   position: fixed;
   top: var(--vivarcdi-popup-top);
   left: var(--vivarcdi-popup-left);

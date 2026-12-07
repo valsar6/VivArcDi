@@ -29,7 +29,7 @@ function rect(left: number, top: number, width: number, height: number): Box['re
   return { left, top, right: left + width, bottom: top + height, width, height };
 }
 
-function built(popupHeight = 300): { scene: PopupScene; window: SiteSettingsPopupWindow; button: Box; popup: Box; anchor: Box } {
+function built(popupHeight = 300, openBefore: Box[] = []): { scene: PopupScene; window: SiteSettingsPopupWindow; button: Box; popup: Box; anchor: Box } {
   const scene = new PopupScene();
   const button = new Box('button');
   const popup = new Box('div');
@@ -41,7 +41,7 @@ function built(popupHeight = 300): { scene: PopupScene; window: SiteSettingsPopu
   const shown = { present: false };
   const window = new SiteSettingsPopupWindow(scene.dependencies(), {
     button: (): HTMLElement => button as unknown as HTMLElement,
-    popup: (): HTMLElement | null => (shown.present ? (popup as unknown as HTMLElement) : null),
+    popups: (): HTMLElement[] => [...openBefore, ...(shown.present ? [popup] : [])] as unknown as HTMLElement[],
   });
   Object.assign(button, {
     dispatchEvent: (event: Event): boolean => {
@@ -117,9 +117,31 @@ test('site popup window caps its height to the room below the button', () => {
 
 test('site settings window logs and releases when the native button is gone', () => {
   const scene = new PopupScene();
-  const window = new SiteSettingsPopupWindow(scene.dependencies(), { button: (): null => null, popup: (): null => null });
+  const window = new SiteSettingsPopupWindow(scene.dependencies(), { button: (): null => null, popups: (): HTMLElement[] => [] });
   window.open(scene.anchorHandle());
   assert.equal(window.isOpen(), false);
   assert.equal(scene.logger.errors.length, 1);
   assert.equal(scene.listeners(), 0);
+});
+
+test('site popup window leaves a popup that was open before it', () => {
+  pointers.install();
+  const old = new Box('div');
+  old.rect = rect(0, 0, 200, 100);
+  const { scene, window, popup, anchor } = built(300, [old]);
+  window.open(anchor as unknown as HTMLElement);
+  scene.roots.change();
+  assert.equal(popup.getAttribute(POPUP_ATTRIBUTE), 'site');
+  assert.equal(popup.properties.get('--vivarcdi-popup-top'), '68px');
+  assert.deepEqual([...old.attributes.keys()], []);
+  assert.deepEqual([...old.properties.keys()], []);
+  window.close();
+  const alone = built(300, [old]);
+  Object.assign(alone.button, { dispatchEvent: (): boolean => true });
+  alone.window.open(alone.anchor as unknown as HTMLElement);
+  alone.scene.roots.change();
+  assert.deepEqual([...old.attributes.keys()], []);
+  assert.deepEqual([...old.properties.keys()], []);
+  alone.window.close();
+  pointers.restore();
 });

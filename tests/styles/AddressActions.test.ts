@@ -192,3 +192,12 @@ test('popup close button style rule matches where the button is inserted', () =>
   const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/selectors/8.1.json', import.meta.url)), 'utf8')) as Record<string, string>;
   assert.ok(ROOT.startsWith(catalog['browser'] ?? '?'));
 });
+
+test('floating popup rule reaches a site popup on the browser root', () => {
+  const [rule] = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  assert.ok(rule);
+  const parts = rule.selector.split(/,\n/);
+  assert.ok(parts.includes(`${ROOT} > .SiteInfo.button-popup[data-vivarcdi-floating]`), rule.selector);
+  assert.equal(parts.length, 2, rule.selector);
+  parts.forEach((part) => assert.ok(part.endsWith('[data-vivarcdi-floating]'), part));
+});
