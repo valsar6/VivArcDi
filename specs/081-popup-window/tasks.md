@@ -182,7 +182,7 @@ alone, in that order, and are the lead's. The base of T23 must hold `clickInPage
   browser root`.
 - [x] **T23. Live scenario (AC-49).** One new file in `tests/live/scenarios/`, name verbatim: `site window at the
   bottom bar stays on a click inside and closes in each way`. It is expected to fail without T21 and T22.
-- [ ] **T24. Docs and version.** Lead. Patch bump read from `main` in `package.json`, `package-lock.json` and
+- [x] **T24. Docs and version.** Lead. Patch bump read from `main` in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch fix/bottom-bar-popup`.
 - [ ] **T25. Lab run.** Lead, with Tore's agreement: AC-49, AC-18 and the regression checks named in the spec
   amendment, with `--extension tests/live/fixtures/extension`; look at the risks of the design. Then Q-11: classify
