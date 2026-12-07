@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07 (in chat): Q-2, Q-4 and Q-5 as proposed. Re-opened the same day for the amendment that follows the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`): awaiting Tore's approval |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |

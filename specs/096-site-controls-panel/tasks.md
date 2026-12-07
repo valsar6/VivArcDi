@@ -1,0 +1,113 @@
+# 096 Site controls panel: tasks
+
+| | |
+|---|---|
+| Status | Draft, awaiting Tore's approval with the design |
+| Spec | [spec.md](spec.md) |
+| Design | [design.md](design.md) |
+
+Branch `features/site-controls-panel` from `origin/main` (minor version bump, T13). Test-first (NFR-5):
+each `auto:` test is written and seen to fail before its code, with the name verbatim; the live scenario is
+written before the feature. Every task ends green on its own tests, lint and type check. One implementer
+per task, one commit each, integrated with `git cherry-pick`.
+
+## Order and parallel work
+
+```text
+T1 probe (alone) -> T2 live scenario (alone)
+T2 -> T3 extensions and synced storage -> T4 page tools and site settings
+T2 -> T5 panel window and shell
+T2 -> T9 native buttons, selectors, styles
+T4 + T5 -> T6 page actions        T3 + T5 -> T7 extension grid        T4 + T5 -> T8 settings and footer
+T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs and version -> T14 manual
+```
+
+- **In parallel (own worktree, same base commit):** T3, T5 and T9; then T6, T7 and T8.
+- **Alone:** T1, T2, T4 (it edits the same boot files as T3), T10, T11, T12.
+- **Lead:** T1 (with Tore), T11's spec rows, T12 (with Tore), T13, T14.
+- `npm run live` runs only with Tore's agreement.
+
+## Tasks
+
+- [ ] **T1. Probe on the lab, answers Q-6.** Read-only probes with
+  `npm run live -- --probe <file> --extension tests/live/fixtures/extension`, in a throwaway worktree; no
+  call to `setEnabled`, `setSitePermission` or `overrideBlockingCategoryForDomain`. Measure:
+  - Capture (Q-6): the DOM of `CaptureImages` (selector, which element takes `nativeClick`), that a click
+    opens the selection, whether it is in the DOM with the status bar hidden (hide it by hand or in an
+    uncommitted scenario), and, if not, the fallback command callable from `window.html`.
+  - Share (Q-6): `typeof navigator.share` on Debian; if the lab cannot tell, Tore reads it on his Debian.
+  - Field: where Translate, `.create-qr-code` and `.PwaInstallButton` sit, and every class of the items of
+    `.toolbar-insideinput` (the UUID rule).
+  - APIs: arguments and result shape (callback or promise) of `getSecurityInfo`,
+    `getEffectiveBlockingCategories`, `overrideBlockingCategoryForDomain` (category values),
+    `showSiteDataDialog`, `showExtensionOptions`, `generateQRCode`, `translatePage`. A call with a wrong
+    argument type is expected to report the signature (Chromium behavior, not verified here).
+  - The permission and setting strings of `getOverridesForSite`; the blocking group string.
+  - The URL of Vivaldi's settings page of a site; the source of the interface language; whether a
+    translated state can be read.
+  - `chrome.management.getAll`: `type`, `installType` and the component extensions; `chrome.runtime.id`;
+    its order against `getToolbarExtensions`, also with the fixture turned off; whether the fixture has a
+    button in `.toolbar-extensions`.
+  - `ClipboardItem` and `clipboard.write` in `window.html`; what a tab on a `mailto:` URL does.
+
+  Record the results in `design.md` (replace each "unmeasured"), tick Q-6 in `spec.md` with Tore's answer.
+  If a result contradicts an FR (no fallback command, Translate not identifiable), stop for Tore.
+- [x] **T2. Live scenario (red), AC-20.**
+  `tests/live/scenarios/site-controls-panel-manages-the-fixture-extension.live.ts`, from
+  [Live scenario hooks](design.md#live-scenario-hooks). It is expected to fail on the lab until the panel
+  exists (not run yet); `make check` passes. The check `every live check has a scenario` needs it, so it
+  lands with the approval of the spec.
+- [ ] **T3. Extensions and synced storage.** `installed`, `setEnabled`, `showExtensionOptions` in
+  `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncedStorage` through `VivArcDi`,
+  `WindowServices`, `ModuleStarter` and `Module`; `PinnedExtensions`, `ExtensionList`. Tests first,
+  including a dropped id and no drop after a failed read. Update the method-list test of
+  `BrowserExtensions` and add the key to `every stored JSON key reads through the shared reader`.
+- [ ] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
+  signatures T1 measured) and their place in `ModuleContext`. Tests first, including that
+  `chrome.contentSettings` is only read.
+- [ ] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
+  `SiteControlsPopupWindow`, `SiteControlsPlacer`, `SiteControlsPanel` with section slots, `PanelMenu`,
+  `PanelKeys`, `PanelTexts`, `PanelIcons`, and `tests/modules/addressactions/panel/fakes.ts`. All texts and
+  icons of the design go in here, so T6 to T8 do not edit shared files.
+- [ ] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions.
+- [ ] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
+- [ ] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
+- [ ] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
+  `selector-states.json` entries, `site-controls.scss` with its tokens and its `styles` entry, and a style
+  test (no literal color, every rule from the root, a focus outline).
+- [ ] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
+  window per pinned extension, cache), `AddressActions` (redraw from the cache, `NativePageButtons`,
+  translated tabs), `AddressActionBar` (reused buttons), `AddressEditTrigger` (focus on our controls),
+  `ExtensionShortcutAction` type, `extensionId` removed from options and config, `ExtensionChoice` and its
+  tests removed, and the test changes listed in
+  [SiteSettingsPopupWindow stays](design.md#sitesettingspopupwindow-stays). `make check` green.
+- [ ] **T11. Existing live scenarios.** Change the helpers and scenarios of
+  [Live scenarios that change behavior](design.md#live-scenarios-that-change-behavior): open the site info
+  through the 082 info icon, pin the fixture before using a shortcut. The lead first amends the rows of
+  078, 080, 081 and 093 with Tore's agreement, so that `make check` stays green.
+- [ ] **T12. Lab run.** With Tore's agreement,
+  `npm run live -- --extension tests/live/fixtures/extension --only 096`, then `--only 078`, `080`, `081`,
+  `092`, `093`.
+- [ ] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
+  services, synced storage), the manual where the address buttons are described, `README.md` if it names
+  them, the `address-actions` text of the settings page if it no longer fits; read the version on
+  `origin/main` right before and bump the minor in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch
+  features/site-controls-panel`; `make check`.
+- [ ] **T14. Manual checklist (lead, in Italian).** For AC-21 to AC-23:
+  - [ ] macOS (AC-21): passare il puntatore sul campo indirizzo nella barra laterale e controllare che a
+    destra non compaiano ne' spariscano pulsanti.
+  - [ ] macOS (AC-21): aprire il pannello dal pulsante dei controlli del sito; Condividi apre il foglio di
+    condivisione di sistema.
+  - [ ] macOS (AC-21): Codice QR mostra il codice nel pannello; leggerlo col telefono; "Copy image" e
+    incollare l'immagine altrove.
+  - [ ] macOS (AC-21): su una pagina in lingua straniera, Traduci cambia davvero il testo; riaprire il
+    pannello e "Show original" lo riporta com'era.
+  - [ ] macOS (AC-21): Cattura apre la selezione di Vivaldi, anche con la barra di stato nascosta.
+  - [ ] macOS (AC-22): le proprie estensioni sono tutte elencate; spegnerne e riaccenderne una; fissarne
+    una e vederla nel campo; cliccarla.
+  - [ ] Debian (AC-23): ripetere i punti sopra; se il sistema non ha il foglio di condivisione, Condividi
+    apre il menu con "Copy link" e "Send by email", ed entrambi funzionano.
+  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro.
+
+  When Tore reports it green, the spec becomes `Implemented`.
