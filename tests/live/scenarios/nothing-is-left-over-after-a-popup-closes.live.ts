@@ -18,9 +18,9 @@ const scenario: Scenario = {
             await inPlacement(driver, placement, async () => {
               await scrollColumn(driver, OFFSET);
               await settle(driver);
+              const reference = await settledStripReading(driver);
               const marksBefore = await floatingMarks(driver);
               const scrollBefore = await scrollState(driver);
-              const reference = await settledStripReading(driver);
               let closed: CloseOutcome;
               try {
                 await open(driver);
