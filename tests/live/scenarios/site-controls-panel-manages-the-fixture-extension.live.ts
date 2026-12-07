@@ -184,8 +184,14 @@ const scenario: Scenario = {
   spec: '096',
   run: async (driver) => {
     const fixture = await findFixture(driver);
-    const pins = await driver.evaluate<string | null>(
-      `chrome.storage.sync.get(${PINS_KEY}).then((items) => ${PINS_KEY} in items ? JSON.stringify(items[${PINS_KEY}]) : null)`,
+    const pins = await driver.evaluate<string | null>(() =>
+      chrome.storage.sync
+        .get('vivarcdi.pinnedExtensions')
+        .then((items) =>
+          'vivarcdi.pinnedExtensions' in items
+            ? JSON.stringify(items['vivarcdi.pinnedExtensions'])
+            : null,
+        ),
     );
     await withAddressInTabBar(driver, async () => {
       try {
