@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-07 (in chat): Q-2, Q-4 and Q-5 as proposed; Q-3 as proposed, with the native buttons measured in the design phase |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
@@ -68,11 +68,12 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
      081 places it. Not offered for a turned-off extension.
    - **Pin to the address field** or **Unpin from the address field**.
    - **Turn off** or **Turn on**.
-   - **Options**: opens the options page of the extension in a new tab; shown only when it has one.
+   - **Options**: opens the options of the extension as Vivaldi does; shown only when it has some.
    The **+** tile opens Vivaldi's extensions page in a new tab.
 3. **Site settings**: the permissions of the current site, one row each with its name and its value
-   (for example JavaScript, ad and tracker blocking, automatic Picture in Picture). A click changes the
-   value as Vivaldi's site info popup does. How the rows are read and written is open (Q-2).
+   JavaScript, Pop-ups and Sound (read and written with `chrome.contentSettings`) and the ad and tracker
+   blocking level (with `vivaldi.contentBlocking`). A click changes the value for the site. Any other
+   permission is in "All site settings" (Q-2).
 4. **Footer**: the connection state of the page (Secure, Not secure, or the scheme of a local page), and
    a **···** button whose menu holds **Install as app** (when Vivaldi offers it for the page), **Cookies
    and site data** and **All site settings**.
@@ -110,14 +111,16 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
 - **FR-7.** WHEN Run is chosen, THE module SHALL run the action of the extension as 078 FR-4 and FR-4b
   do, and SHALL close the panel.
 - **FR-8.** WHEN Pin or Unpin is chosen, THE module SHALL add the extension to the pinned set or remove it,
-  and the address field SHALL show or drop its button within one frame. The pinned set SHALL be kept as
-  Q-4 decides.
+  and the address field SHALL show or drop its button within one frame. The pinned set SHALL be VivArcDi's own
+  list of extension ids in its versioned storage under `chrome.storage.sync` (Q-4); an id whose extension
+  is gone SHALL be dropped.
 - **FR-9.** WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` for
   that extension, and the tile SHALL show the new state. IF the call fails or the extension cannot be
   turned off (`mayDisable` false), THEN the item SHALL be disabled with a tooltip, and the error logged
   once.
-- **FR-10.** WHEN Options is chosen, THE module SHALL open the `optionsUrl` of the extension in a new tab
-  of the current window. WHEN the **+** tile is clicked, THE module SHALL open `vivaldi://extensions` in a
+- **FR-10.** WHEN Options is chosen, THE module SHALL call
+  `vivaldi.extensionActionUtils.showExtensionOptions` for the extension, so the options open as Vivaldi
+  opens them; the item is shown only when the extension has an `optionsUrl`. WHEN the **+** tile is clicked, THE module SHALL open `vivaldi://extensions` in a
   new tab.
 - **FR-11.** THE address field SHALL show one button per pinned extension that is turned on, in Vivaldi's
   order, before Copy link. This replaces the single extension of 078 FR-4a; the option `extensionId`
@@ -161,7 +164,7 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
 | AC-11 | WHEN Pin is chosen, THE address field SHALL show the extension's button within one frame; WHEN Unpin is chosen, it SHALL drop it. | auto: `pin and unpin update the address field` |
 | AC-12 | WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` with the new state and update the tile. | auto: `turn off and on call set enabled` |
 | AC-13 | IF `setEnabled` fails or `mayDisable` is false, THEN the item SHALL be disabled with a tooltip and the error logged once. | auto: `an extension that cannot be turned off has a disabled item` |
-| AC-14 | WHEN Options or + is chosen, THE module SHALL open the options page or `vivaldi://extensions` in a new tab. | auto: `options and plus open a new tab` |
+| AC-14 | WHEN Options is chosen, THE module SHALL call `showExtensionOptions` for the extension; WHEN + is chosen, it SHALL open `vivaldi://extensions` in a new tab. | auto: `options and plus open the extension pages` |
 | AC-15 | THE address field SHALL show one button per pinned, turned-on extension, before Copy link, and no `extensionId` option SHALL exist. | auto: `address field shows every pinned extension` |
 | AC-16 | THE Footer SHALL show the connection state and a ··· menu with Install as app only when Vivaldi offers it. | auto: `footer shows the connection state and its menu` |
 | AC-17 | WHEN Escape is pressed, outside is clicked or the active tab changes, THE panel SHALL close and focus SHALL return to the Site controls button. | auto: `site controls panel closes and returns the focus` |
@@ -187,14 +190,14 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
   extension on 2026-12-07: yes. `setEnabled(id, false)` returned without error and `get` read
   `enabled: false`; `setEnabled(id, true)` brought it back to `true`. The fixture reports
   `mayDisable: true`.
-- [ ] **Q-2.** How are the Site settings rows read and written? The probe of 2026-12-07 found
+- [x] **Q-2.** How are the Site settings rows read and written? The probe of 2026-12-07 found
   `chrome.contentSettings` in `window.html` with `javascript`, `popups`, `sound`, `cookies`, `images`,
   `location`, `camera`, `microphone`, `notifications`, `clipboard`, `automaticDownloads` and others, and
   the namespaces `vivaldi.contentBlocking` and `vivaldi.sitePermissions`. Proposed answer: the rows are
   JavaScript, Pop-ups and Sound through `chrome.contentSettings`, plus the ad and tracker blocking level
   through `vivaldi.contentBlocking`; the signatures of the two Vivaldi namespaces are measured in the
-  design phase. Any other permission is left to "All site settings".
-- [ ] **Q-3.** Which native buttons give Share, QR code, Translate and Install as app? Proposed answer: the
+  design phase. Any other permission is left to "All site settings". **Decided by Tore, 2026-12-07: yes.**
+- [x] **Q-3.** Which native buttons give Share, QR code, Translate and Install as app? Proposed answer: the
   buttons Vivaldi draws in `.toolbar-insideinput` (seen in the recording: "Installa … web app",
   "Condividi la pagina", QR, Translate), added to the selector catalog. The probe of 2026-12-07 found no `.UrlBar-AddressField` on the lab,
   so the buttons are not measured yet: a second probe runs in the design phase with the field in the tab
@@ -202,17 +205,17 @@ Share exists in VivArcDi today; QR code and Translate take the place of the othe
   `vivaldi.translateHistory` exist and are the fallback if a native button is missing. QR needs
   `vivaldi.address_bar.show_qr_generator` on: if the button is absent while it is off, the installer of
   014 turns it on.
-- [ ] **Q-4.** Where is the pinned set kept? The probe of 2026-12-07 found no `setOnToolbar` in
+- [x] **Q-4.** Where is the pinned set kept? The probe of 2026-12-07 found no `setOnToolbar` in
   `vivaldi.extensionActionUtils` (its functions are `executeExtensionAction`, `executeMenuAction`,
   `getExtensionMenu`, `getToolbarExtensions`, `removeExtension`, `showExtensionOptions`,
   `showGlobalError`, `triggerGlobalErrors`), so Vivaldi's toolbar set cannot be written. Proposed answer:
   VivArcDi keeps its own list of pinned extension ids in its versioned storage
   ([037](../037-versioned-storage/spec.md)), under `chrome.storage.sync` so that it follows Vivaldi Sync
   like the workspace settings of [030](../030-workspace-sync/spec.md). An id whose extension is gone is
-  dropped. NFR-4 changes accordingly.
-- [ ] **Q-5.** Options: `vivaldi.extensionActionUtils.showExtensionOptions` exists. Proposed answer: Options
+  dropped. NFR-4 changes accordingly. **Decided by Tore, 2026-12-07: yes.**
+- [x] **Q-5.** Options: `vivaldi.extensionActionUtils.showExtensionOptions` exists. Proposed answer: Options
   calls it, so the options open as Vivaldi opens them (a tab or an embedded dialog), and FR-10 uses
-  `optionsUrl` only to decide whether the item is shown.
+  `optionsUrl` only to decide whether the item is shown. **Decided by Tore, 2026-12-07: yes.**
 
 ## References
 
