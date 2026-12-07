@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
@@ -61,9 +61,12 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
    - **Share** opens the share sheet of the system with the address and title of the page. Where the
      system has none (Debian, Q-6), it opens a small menu with **Copy link** and **Send by email**.
    - **QR code** shows the QR code of the address inside the panel, with a **Copy image** button.
-   - **Translate** translates the page into the language of Vivaldi's interface, without Vivaldi's
-     translate popup; while the page is translated the button reads **Show original** and reverts it.
-   - **Capture** opens Vivaldi's own capture, where the user chooses an area or the full page.
+   - **Translate** translates the page from its detected language into the language of Vivaldi's
+     interface, without Vivaldi's translate popup; while the page is translated the button reads
+     **Show original** and reverts it.
+   - **Capture** opens Vivaldi's own capture, where the user chooses an area or the full page. It needs
+     Vivaldi's status bar: while the status bar is hidden or shown as an overlay, the button is disabled
+     and its tooltip says so.
    Boost ([024](../024-site-boosts-and-zap/spec.md)) joins this row when its spec is implemented, and
    the captures of [025](../025-annotated-screenshots/spec.md) then replace Vivaldi's capture.
 2. **Extensions**: a grid of four tiles per row, one tile per installed extension, in Vivaldi's order,
@@ -83,7 +86,9 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
    is not in the panel (Tore, 2026-12-07): it stays in Vivaldi's own menus and commands.
 
 The panel closes on Escape, on a click outside it, when the active tab changes, and after a page action
-(except QR code, which shows its code in the panel) or Run, which open their own popup. Focus returns to the Site controls button.
+(except QR code, which shows its code in the panel) or Run, which open their own popup. It also closes on
+a second click of the Site controls button. Focus returns to that button only after Escape or that second
+click; in every other case it stays where it is.
 
 Arc and VivArcDi differ on purpose in two points: Arc does not turn extensions off from this panel (Tore
 asked for it, 2026-12-07), and Arc's first row has Share, New boost and two captures; VivArcDi has
@@ -104,16 +109,22 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
     Send by email (a `mailto:` link with the title as subject and the address as body).
   - QR code: call `vivaldi.utilities.generateQRCode(url, "dataurl", tabId)` and show the returned PNG in
     the panel, with Copy image; the panel stays open.
-  - Translate: call `vivaldi.tabsPrivate.translatePage(tabId, "auto", <interface language>)`; WHILE the
-    tab is translated, the button reads Show original and calls `revertTranslatePage(tabId)`. A result
-    other than `true` disables the button with a tooltip.
+  - Translate: call `vivaldi.tabsPrivate.translatePage(tabId, <source>, <target>)`, where the source is
+    the language `chrome.tabs.detectLanguage(tabId)` returns (`"auto"` only when it is unknown) and the
+    target is `chrome.i18n.getUILanguage()`; WHILE the tab is translated, the button reads Show original
+    and calls `revertTranslatePage(tabId)`. A result other than `true` disables the button with a
+    tooltip.
   - Capture: press Vivaldi's `CaptureImages` button with the native click of 078, and close the panel.
+    The button is in the DOM only while the status bar is shown (not as an overlay) and no command
+    replaces it: WHILE it is missing, Capture is disabled with a tooltip saying that it needs the status
+    bar. No preference is written.
   IF the API or the native button an action needs is missing, THEN its button SHALL be disabled with a
   tooltip that says why, and one warning SHALL be logged.
 - **FR-4.** WHILE the address field is in the tab bar, THE module SHALL hide Vivaldi's own page buttons
   of that field (`.create-qr-code`, the Translate button, `.PwaInstallButton`) with CSS, without removing
   them from the DOM. The field of the main bar SHALL NOT change. The Translate button has no stable class
-  (its class is a UUID that changes at each start), so it is found by a rule recorded in the design.
+  (besides `button-toolbar` it has a UUID that differs between instances: between the two fields and
+  between pages), so it is found by a rule recorded in the design.
 - **FR-5.** THE Extensions section SHALL list every installed item of type `extension` that
   `chrome.management.getAll` returns, except VivArcDi itself and Vivaldi's component extensions, each as
   a tile with its 32 px icon, its name as `aria-label` and `title`, a dot when it is pinned, and a greyed
@@ -125,7 +136,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 - **FR-8.** WHEN Pin or Unpin is chosen, THE module SHALL add the extension to the pinned set or remove it,
   and the address field SHALL show or drop its button within one frame. The pinned set SHALL be VivArcDi's own
   list of extension ids in its versioned storage under `chrome.storage.sync` (Q-4); an id whose extension
-  is gone SHALL be dropped.
+  is not installed SHALL be ignored: it gives no button and stays stored.
 - **FR-9.** WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` for
   that extension, and the tile SHALL show the new state. IF the call fails or the extension cannot be
   turned off (`mayDisable` false), THEN the item SHALL be disabled with a tooltip, and the error logged
@@ -136,7 +147,8 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   new tab.
 - **FR-11.** THE address field SHALL show one button per pinned extension that is turned on, in Vivaldi's
   order, before Copy link. This replaces the single extension of 078 FR-4a; the option `extensionId`
-  is removed.
+  is removed with no migration: the button a user sees today is gone until that extension is pinned
+  (accepted by Tore, 2026-12-08).
 - **FR-12.** THE Footer SHALL show the connection state of the active tab, read with
   `vivaldi.sitePermissions.getSecurityInfo`, and the ··· menu with Cookies and site data
   (`vivaldi.sitePermissions.showSiteDataDialog`) and All site settings, which opens Vivaldi's settings
@@ -149,9 +161,11 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   every site. The ad and tracker blocking row SHALL read
   `vivaldi.contentBlocking.getEffectiveBlockingCategories` and write
   `vivaldi.contentBlocking.overrideBlockingCategoryForDomain(group, domain, category)` for the group of
-  ad blocking.
-- **FR-13.** THE panel SHALL close on Escape, on a click outside it, when the active tab changes, and
-  after FR-3 or FR-7; THEN focus SHALL return to the Site controls button.
+  ad blocking, and SHALL then reload the page, as Vivaldi does, so that the new level acts at once.
+- **FR-13.** THE panel SHALL close on Escape, on a second click of the Site controls button, on a click
+  outside it, when the active tab changes, and after FR-3 or FR-7. WHEN it is closed with Escape or with
+  the button, focus SHALL return to the Site controls button; in every other case the module SHALL NOT
+  move the focus.
 - **FR-14.** Every button, tile and menu item SHALL be a `button`, reachable with Tab and the arrow keys
   inside the grid, operable with Enter and Space, with an `aria-label` and a visible focus ring.
 
@@ -177,7 +191,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-3 | THE Page actions row SHALL hold Share, QR code, Translate and Capture, in this order, and no Boost button. | auto: `page actions are share, qr code, translate and capture` |
 | AC-4 | WHEN Share is clicked, THE module SHALL call `navigator.share` with the tab's title and address; WHERE it is missing, it SHALL open the menu Copy link and Send by email. | auto: `share uses the system sheet or the fallback menu` |
 | AC-4a | WHEN QR code is clicked, THE panel SHALL show the image `generateQRCode` returns for the tab's address and stay open. | auto: `qr code shows the generated image in the panel` |
-| AC-4b | WHEN Translate is clicked, THE module SHALL call `translatePage` with the interface language; WHILE the tab is translated, the button SHALL read Show original and call `revertTranslatePage`. | auto: `translate toggles the translation of the tab` |
+| AC-4b | WHEN Translate is clicked, THE module SHALL call `translatePage` with the detected language of the tab (`auto` when unknown) and the interface language; WHILE the tab is translated, the button SHALL read Show original and call `revertTranslatePage`. | auto: `translate toggles the translation of the tab` |
 | AC-4c | WHEN Capture is clicked, THE module SHALL press Vivaldi's `CaptureImages` button and close the panel. | auto: `capture presses the native capture button` |
 | AC-5 | IF the API or native button of a page action is missing, THEN its button SHALL be disabled with a tooltip and one warning logged. | auto: `page action without its api is disabled` |
 | AC-6 | WHILE the address field is in the tab bar, Vivaldi's page buttons of that field SHALL be hidden and stay in the DOM; the field of the main bar SHALL keep them. | auto: `native page buttons are hidden in the tab bar field only` |
@@ -189,14 +203,14 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-12 | WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` with the new state and update the tile. | auto: `turn off and on call set enabled` |
 | AC-13 | IF `setEnabled` fails or `mayDisable` is false, THEN the item SHALL be disabled with a tooltip and the error logged once. | auto: `an extension that cannot be turned off has a disabled item` |
 | AC-14 | WHEN Options is chosen, THE module SHALL call `showExtensionOptions` for the extension; WHEN + is chosen, it SHALL open `vivaldi://extensions` in a new tab. | auto: `options and plus open the extension pages` |
-| AC-15 | THE address field SHALL show one button per pinned, turned-on extension, before Copy link, and no `extensionId` option SHALL exist. | auto: `address field shows every pinned extension` |
+| AC-15 | THE address field SHALL show one button per pinned, turned-on extension, before Copy link, and no `extensionId` option SHALL exist; a pinned id that is not installed SHALL give no button and stay stored. | auto: `address field shows every pinned extension` |
 | AC-16 | THE Footer SHALL show the connection state and a ··· menu with Cookies and site data and All site settings, and no Install as app. | auto: `footer shows the connection state and its menu` |
 | AC-16a | THE Site settings rows SHALL read with `getOverridesForSite` and `getEffectiveBlockingCategories`, write with `setSitePermission` and `overrideBlockingCategoryForDomain`, and never write with `chrome.contentSettings`. | auto: `site settings rows use the vivaldi site permission calls` |
-| AC-17 | WHEN Escape is pressed, outside is clicked or the active tab changes, THE panel SHALL close and focus SHALL return to the Site controls button. | auto: `site controls panel closes and returns the focus` |
+| AC-17 | WHEN Escape is pressed or the Site controls button is clicked again, THE panel SHALL close and focus SHALL return to that button; WHEN outside is clicked or the active tab changes, THE panel SHALL close and the focus SHALL NOT be moved. | auto: `site controls panel closes and returns the focus` |
 | AC-18 | Every control of the panel SHALL be reachable and operable with the keyboard and have an `aria-label`. | auto: `site controls panel is operable by keyboard` |
 | AC-19 | WHILE the window is private, THE Extensions section and the pinned extension buttons SHALL NOT be shown. | auto: `private window shows no extensions` |
 | AC-20 | On the lab with the fixture extension, the panel opens outside the sidebar, lists the extension, turns it off and on, and pins it to the field. | live: `site controls panel manages the fixture extension` |
-| AC-21 | On Tore's Vivaldi (macOS), the right end of the field no longer changes on hover, and Share, QR code, Translate and Capture work from the panel; the page is really translated and reverted. | manual |
+| AC-21 | On Tore's Vivaldi (macOS), the right end of the field no longer changes on hover, and Share, QR code and Translate work from the panel, and Capture does while the status bar is shown; the page is really translated and reverted. | manual |
 | AC-22 | On Tore's Vivaldi (macOS), his own extensions are listed, one can be turned off and on, and a pinned one appears in the field. | manual |
 | AC-23 | On Debian, AC-21 and AC-22 hold, and Share opens the fallback menu if the system has no share sheet. | manual |
 
@@ -231,6 +245,12 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   The rows therefore read and write through `vivaldi.sitePermissions` and `vivaldi.contentBlocking`
   (FR-15), not `chrome.contentSettings`. That `chrome.contentSettings` rules override the user's choices
   is Chromium's documented behavior, not measured here.
+  **Corrected after T1 (Tore, 2026-12-08):** a level is not a string beside the group.
+  `getEffectiveBlockingCategories(url)` returns `[{ group, selected_category: { blocking_category? } }]`
+  and the third argument of `overrideBlockingCategoryForDomain` is an object `{ blocking_category? }`: in
+  the group `ad_blocking`, `ad_blocking_1` is Light, `ad_blocking_2` Strong, `ad_blocking_3` Aggressive and
+  `{}` is off; with no third argument the exception is removed. The rows stay JavaScript, Pop-ups, Sound
+  and the blocking level: no Picture-in-Picture row.
 - [x] **Q-3.** Which native buttons give Share, QR code, Translate and Install as app? **Answered by the
   second and third probes (2026-12-07, Tore's lab, field in the tab bar):** QR is `.create-qr-code` only
   while `show_qr_generator` is on, and `vivaldi.utilities.generateQRCode(url, "dataurl", tabId)` returns
@@ -253,16 +273,22 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   `getExtensionMenu`, `getToolbarExtensions`, `removeExtension`, `showExtensionOptions`,
   `showGlobalError`, `triggerGlobalErrors`), so Vivaldi's toolbar set cannot be written. Proposed answer:
   VivArcDi keeps its own list of pinned extension ids in its versioned storage
-  ([037](../037-versioned-storage/spec.md)), under `chrome.storage.sync` so that it follows Vivaldi Sync
-  like the workspace settings of [030](../030-workspace-sync/spec.md). An id whose extension is gone is
-  dropped. NFR-4 changes accordingly. **Decided by Tore, 2026-12-07: yes.**
+  ([037](../037-versioned-storage/spec.md)), under `chrome.storage.sync`. NFR-4 changes accordingly.
+  **Decided by Tore, 2026-12-07: yes.** **Amended (Tore, 2026-12-08):** the area stays, but nothing here
+  promises that Vivaldi carries it to another computer; that was never shown
+  ([030](../030-workspace-sync/spec.md) rejected `chrome.storage.sync` for this reason). An id whose
+  extension is not installed is ignored and stays stored, not dropped.
 - [x] **Q-5.** Options: `vivaldi.extensionActionUtils.showExtensionOptions` exists. Proposed answer: Options
   calls it, so the options open as Vivaldi opens them (a tab or an embedded dialog), and FR-10 uses
   `optionsUrl` only to decide whether the item is shown. **Decided by Tore, 2026-12-07: yes.**
-- [ ] **Q-6.** What does Capture do when Vivaldi's status bar is hidden, and does Debian's Vivaldi have
+- [x] **Q-6.** What does Capture do when Vivaldi's status bar is hidden, and does Debian's Vivaldi have
   `navigator.share`? Proposed answer: measured in T1 of the design; if `CaptureImages` is not in the DOM
   with the status bar hidden, Capture runs Vivaldi's capture command instead, and Debian uses the
-  fallback menu of FR-3.
+  fallback menu of FR-3. **Answered (Tore, 2026-12-08), measured by T1 on 2026-12-07 and 2026-12-08**
+  (macOS lab 8.3.4191.52, Debian 13.8 container 8.3.4191.35): with the status bar hidden or shown as an
+  overlay, `CaptureImages` is not in the DOM and no capture command exists, so Capture is disabled by the
+  missing-button rule of FR-3 and no preference is written; `navigator.share` is undefined on Debian and a
+  function on macOS, so Debian uses the fallback menu.
 
 ## References
 

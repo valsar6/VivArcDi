@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval with the design |
+| Status | Approved |
+| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat) |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -15,7 +16,7 @@ per task, one commit each, integrated with `git cherry-pick`.
 
 ```text
 T1 probe (alone) -> T2 live scenario (alone)
-T2 -> T3 extensions and synced storage -> T4 page tools and site settings
+T2 -> T3 extensions and sync-area storage -> T4 page tools and site settings
 T2 -> T5 panel window and shell
 T2 -> T9 native buttons, selectors, styles
 T4 + T5 -> T6 page actions        T3 + T5 -> T7 extension grid        T4 + T5 -> T8 settings and footer
@@ -29,7 +30,7 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
 
 ## Tasks
 
-- [ ] **T1. Probe on the lab, answers Q-6.** Read-only probes with
+- [x] **T1. Probe on the lab, answers Q-6.** Read-only probes with
   `npm run live -- --probe <file> --extension tests/live/fixtures/extension`, in a throwaway worktree; no
   call to `setEnabled`, `setSitePermission` or `overrideBlockingCategoryForDomain`. Measure:
   - Capture (Q-6): the DOM of `CaptureImages` (selector, which element takes `nativeClick`), that a click
@@ -52,32 +53,40 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
 
   Record the results in `design.md` (replace each "unmeasured"), tick Q-6 in `spec.md` with Tore's answer.
   If a result contradicts an FR (no fallback command, Translate not identifiable), stop for Tore.
+
+  Done on 2026-12-07 and 2026-12-08 (macOS lab and Debian container); Tore decided the Capture part and the
+  amendments of 2026-12-08. What stayed unmeasured is under [Risks](design.md#risks).
 - [x] **T2. Live scenario (red), AC-20.**
   `tests/live/scenarios/site-controls-panel-manages-the-fixture-extension.live.ts`, from
   [Live scenario hooks](design.md#live-scenario-hooks). It is expected to fail on the lab until the panel
   exists (not run yet); `make check` passes. The check `every live check has a scenario` needs it, so it
   lands with the approval of the spec.
-- [ ] **T3. Extensions and synced storage.** `installed`, `setEnabled`, `showExtensionOptions` in
-  `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncedStorage` through `VivArcDi`,
+- [ ] **T3. Extensions and sync-area storage.** `installed`, `setEnabled`, `showExtensionOptions` in
+  `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncAreaStorage` through `VivArcDi`,
   `WindowServices`, `ModuleStarter` and `Module`; `PinnedExtensions`, `ExtensionList`. Tests first,
-  including a dropped id and no drop after a failed read. Update the method-list test of
+  including that an id that is not installed stays stored. `showExtensionOptions` takes the extension id and
+  the window id. Update the method-list test of
   `BrowserExtensions` and add the key to `every stored JSON key reads through the shared reader`.
 - [ ] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
-  signatures T1 measured) and their place in `ModuleContext`. Tests first, including that
-  `chrome.contentSettings` is only read.
+  signatures of the design) and their place in `ModuleContext`. Tests first, including that
+  `chrome.contentSettings` is only read, that an unknown source language gives `auto`, and that a
+  translation event with an error does not count as translated.
 - [ ] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
   `SiteControlsPopupWindow`, `SiteControlsPlacer`, `SiteControlsPanel` with section slots, `PanelMenu`,
   `PanelKeys`, `PanelTexts`, `PanelIcons`, and `tests/modules/addressactions/panel/fakes.ts`. All texts and
-  icons of the design go in here, so T6 to T8 do not edit shared files.
-- [ ] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions.
+  icons of the design go in here, so T6 to T8 do not edit shared files. The focus returns only after
+  Escape or the button (AC-17): the test also checks that an outside press and a tab change do not move it.
+- [ ] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions;
+  Capture without its button is disabled with "Capture needs the status bar" and writes no preference.
 - [ ] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
 - [ ] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
+  The blocking row reloads the tab after a successful write only (FR-15), tested in both cases.
 - [ ] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
   `selector-states.json` entries, `site-controls.scss` with its tokens and its `styles` entry, and a style
   test (no literal color, every rule from the root, a focus outline).
 - [ ] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
   window per pinned extension, cache), `AddressActions` (redraw from the cache, `NativePageButtons`,
-  translated tabs), `AddressActionBar` (reused buttons), `AddressEditTrigger` (focus on our controls),
+  translated tabs from the events of `BrowserPageTools`), `AddressActionBar` (reused buttons), `AddressEditTrigger` (focus on our controls),
   `ExtensionShortcutAction` type, `extensionId` removed from options and config, `ExtensionChoice` and its
   tests removed, and the test changes listed in
   [SiteSettingsPopupWindow stays](design.md#sitesettingspopupwindow-stays). `make check` green.
@@ -87,9 +96,12 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   078, 080, 081 and 093 with Tore's agreement, so that `make check` stays green.
 - [ ] **T12. Lab run.** With Tore's agreement,
   `npm run live -- --extension tests/live/fixtures/extension --only 096`, then `--only 078`, `080`, `081`,
-  `092`, `093`.
+  `092`, `093`. In an uncommitted scenario or probe on the throwaway profile, check what the design leaves
+  open: a lookup with `getOverridesForSite` without the port after a write for `https://example.com:443`,
+  what `chrome.tabs.detectLanguage` returns, and whether `translatePage` accepts `getUILanguage()` as
+  returned. A result against the design stops for Tore.
 - [ ] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
-  services, synced storage), the manual where the address buttons are described, `README.md` if it names
+  services, the `chrome.storage.sync` area, with no promise of sync), the manual where the address buttons are described, `README.md` if it names
   them, the `address-actions` text of the settings page if it no longer fits; read the version on
   `origin/main` right before and bump the minor in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch
@@ -103,7 +115,8 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
     incollare l'immagine altrove.
   - [ ] macOS (AC-21): su una pagina in lingua straniera, Traduci cambia davvero il testo; riaprire il
     pannello e "Show original" lo riporta com'era.
-  - [ ] macOS (AC-21): Cattura apre la selezione di Vivaldi, anche con la barra di stato nascosta.
+  - [ ] macOS (AC-21): con la barra di stato visibile, Cattura apre la selezione di Vivaldi (con la barra
+    nascosta il pulsante e' spento e il suggerimento dice che serve la barra di stato).
   - [ ] macOS (AC-22): le proprie estensioni sono tutte elencate; spegnerne e riaccenderne una; fissarne
     una e vederla nel campo; cliccarla.
   - [ ] Debian (AC-23): ripetere i punti sopra; se il sistema non ha il foglio di condivisione, Condividi
