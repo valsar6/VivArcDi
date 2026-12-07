@@ -1,6 +1,6 @@
 import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { activeUrl, GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
 import { closeBy, expectClosed } from './closeOutcome.js';
@@ -32,6 +32,7 @@ export const MARGIN = 8;
 export const POSITION_PREF = 'vivaldi.tabs.bar.position';
 
 const CLOSE_BUTTON = 'button[data-vivarcdi-popup-close]';
+const PAGE_HEADING = 'h1';
 const OURS = '[data-vivarcdi-popup], [data-vivarcdi-popup-state], [data-vivarcdi-popup-close]';
 const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
@@ -204,6 +205,19 @@ export async function closeWindow(driver: Driver, kind: Kind): Promise<CloseOutc
  */
 export async function clickOutside(driver: Driver, where: 'strip' | 'page'): Promise<void> {
   await driver.click(driver.selector(where === 'strip' ? 'tabStrip' : 'webviewContainer'));
+}
+
+/**
+ * Moves the pointer over the page area, then clicks the heading of the page through the debugging target of
+ * the active tab. A click sent to window.html over the page leaves the focus in the webview of an open
+ * extension popup; this one is input to the page itself and asks for no focus.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When the active tab has no target or its page has no heading.
+ */
+export async function clickInPage(driver: Driver): Promise<void> {
+  await driver.hover(driver.selector('webviewContainer'));
+  await driver.clickInTab(await activeUrl(driver), PAGE_HEADING);
 }
 
 /**
