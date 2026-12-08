@@ -526,6 +526,10 @@ The task of the lead (T10) does it; the rest of 021 stays.
 `tests/live/selector-states.json` gains `activePanelButton` (not checked: only with a panel open) and, if
 the boot lists show no `NewTab` in the tab bar, `tabBarNewTabButton`.
 
+The lab's `web-panel-form` state pressed `#panels button[data-name="PanelWeb"]`, which the hidden bar
+leaves at 0 x 0. It now presses the button with the synthetic sequence of 055 when the button has no
+box, the only opener the harness has, and clicks it as before when the bar is visible.
+
 ## Registration
 
 `src/modules/index.ts` registers `SingleColumn`; `src/config.json` gains `"single-column": { "enabled":
@@ -607,15 +611,17 @@ absence, wait one turn first.
 
 ## Risks
 
-| Risk | Mitigation |
+| Risk | Measured on the lab (2026-12-08) or mitigation |
 |---|---|
-| The combined condition of the stylesheet was not tried as one selector | T11, with each tab bar state |
-| Not verified: Debian, fullscreen, a private window, a panel floating on its own, tab bar and panel both on the right with these rules | T11, then the manual checklist |
-| `tabBarNewTabButton` and the keyboard take were measured only in Breaking wave | T11 in Still water and Swell |
-| Double click on `NewTab` not measured: the second click would close the menu | T11 |
-| That Tab reaches `NewTab` once it has `tabindex="0"` is not measured: Vivaldi may handle Tab itself | T11; if it does not, stop for Tore |
-| A horizontal tab bar: the selector, and the place of the "+" menu at the top of the window, are not measured | T11 |
-| The scenarios of 085 with the tab bar at the top are not measured, the wave choice included | T9, then T11 |
+| The combined condition of the stylesheet | Measured: the bar is hidden and the container 0 px with a left or right tab bar holding Library; the bar stays with the tab bar at the top, at the bottom or hidden, and the module off |
+| Debian, a private window | Left for the manual checklist; the driver attaches to one window and cannot reach a private one |
+| Fullscreen, a floating panel, tab bar and panel both on the right | Measured: fullscreen keeps the mark and hides the bar; a floating panel takes no room and fills its width; both on the right open and close |
+| An auto-hidden tab bar | The lab profile cannot reveal it from the driver; the rules applied while it was off screen. Left for the manual checklist |
+| `tabBarNewTabButton` and the keyboard take only in Breaking wave | Measured in Still water and Swell: the "+" menu opens with the three rows; Enter and Space open it with no click and no tab; a double click leaves the menu open |
+| That Tab reaches `NewTab` once it has `tabindex="0"` | Not measured; Vivaldi may keep Tab for itself. Left for the manual checklist |
+| A horizontal tab bar: the place of the "+" menu at the top of the window | Not measured |
+| The scenarios of 085 with the tab bar at the top | Measured: 4 of 4 pass |
+| A click on Library that opens nothing, in the first fresh lab process, about once every four runs | With the input counter the scenario tells the two apart: the input never reached the page, or the payload ignored it. Five runs after the counter were clean; the cause is not established, and a failed run now names the case |
 | Vivaldi re-renders or overflows the buttons of a hidden bar, for example after a window resize | Items read the bar at each opening; a missing one is disabled with a warning. Unmeasured |
-| The gap of about 47 px beside the **Add web panel** popup | Accepted as cosmetic; the live scenario of 055 must stay green |
+| The gap of about 47 px beside the **Add web panel** popup | Accepted as cosmetic; the live scenario of 055 stays green |
 | An auto-hidden tab bar slides away while the menu is open | The menu is a child of `#browser` and stays; checked in the manual step |

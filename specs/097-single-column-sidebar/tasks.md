@@ -44,12 +44,12 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
 
   Done on 2026-12-08 (macOS lab, Vivaldi 8.3.4191.52); Tore decided the amendments the same day. What
   stayed unmeasured is under [Risks](design.md#risks).
-- [ ] **T2. Live scenario (red), AC-11.**
+- [x] **T2. Live scenario (red), AC-11.**
   `tests/live/scenarios/library-opens-a-panel-with-the-panel-bar-hidden.live.ts`, `spec: '097'`, from
   [Live scenario hooks](design.md#live-scenario-hooks): open Library, choose Bookmarks, choose it again,
   then a web panel and again; read the container's width closed and open. It is added in the design pull
   request, since `every live check has a scenario` needs it for an Approved spec, and fails on the lab
-  until T8. The scenario is in `main` (PR #476) and has not been run yet.
+  until T8. The scenario is in `main` (PR #476); it ran on the lab in T11.
 - [x] **T3. LIVE label (AC-9).** `tests/modules/livefolders/LiveFolderRow.test.ts`, then
   `FolderRowElement.ts` and `live-folders.scss` with its tokens.
 - [x] **T4. Library button and menu (AC-2, AC-3, AC-4, AC-6, AC-10).** Move `PanelBar` to
@@ -87,16 +87,22 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
   web panel while the bar is hidden), 076 and 077 (the retired or rewritten checks), 085 (the button shows
   where the bar does and is not drawn in private windows: FR-9, FR-15, the wording of AC-19 to AC-22) and
   026 (the LIVE label), as in the design's table; rows and index kept consistent.
-- [ ] **T11. Lab, with Tore.** `npm run live -- --only 097`, then the scenarios of 053, 055, 076, 077 and 085.
+- [x] **T11. Lab, with Tore.** `npm run live -- --only 097`, then the scenarios of 053, 055, 076, 077 and 085.
   Classify each failure as product, scenario or lab. In an uncommitted scenario or probe, check what
   [Risks](design.md#risks) leaves open for the lab: the panel bar in each tab bar state and in a private
   window, a floating panel, tab bar and panel both on the right, the "+" menu in Still water and Swell,
   Enter, Space and double click on it, reaching `NewTab` with Tab, the "+" menu from a horizontal tab bar,
   and fullscreen. A result against the design stops for Tore.
-- [ ] **T12. Docs, status and version (lead).** `docs/architecture.md` (module row, the `settings-page`
+
+  Done on 2026-12-08. 053, 055, 076 and 085 pass; 097 passed five times after its scenario learned to
+  tell a click the page never saw from one it ignored. What the lab could not reach is under
+  [Risks](design.md#risks).
+- [x] **T12. Docs, status and version (lead).** `docs/architecture.md` (module row, the `settings-page`
   row), `docs/manual/settings.md` and `tab-bar.md`, README. Read the version on `main`, bump the minor in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; set 097 to `Implemented` when
   its last task is merged. `make check`.
+
+  Done on 2026-12-08 at 0.84.0; the status follows the merge, as for 096.
 - [ ] **T13. Manual checklist in Italian (lead), last.** From AC-12, AC-13 and AC-14, on macOS and Debian:
   con la barra delle schede a sinistra o a destra c'è una sola colonna, anche con un pannello aperto; con
   la barra in alto, in basso o nascosta la barra dei pannelli resta, con il pulsante VivArcDi Settings in
