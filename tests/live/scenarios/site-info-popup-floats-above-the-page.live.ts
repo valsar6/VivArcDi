@@ -1,6 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { SITE_INFO_POPUP, TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
-import { closePopup, floatReason, hiddenReason, inPlacement, openSiteInfo, PLACEMENTS, rectOf } from './addressPopups.js';
+import { closePopup, floatReason, hiddenReason, inPlacement, PLACEMENTS, rectOf } from './addressPopups.js';
+import { openSiteInfo } from './siteInfo.js';
 
 const POPUP = `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`;
 

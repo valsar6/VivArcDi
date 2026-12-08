@@ -11,7 +11,7 @@ class RecordingWindow {
   }
 }
 
-test('site controls forwards the click to the native button', () => {
+test('site controls opens its window and sends the native button nothing', () => {
   const native = new AddressElement('button');
   const popup = new RecordingWindow();
   const action = new SiteControlsAction(() => native as unknown as HTMLElement, popup);

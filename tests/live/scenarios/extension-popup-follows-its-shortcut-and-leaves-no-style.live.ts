@@ -1,9 +1,11 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
 import { rectOf } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
 import { afterOpen, atPosition, closeWindow, EXTENSION_SHORTCUT, expectGone, openWindow, popupCss, readBounds, writeBounds } from './popupWindows.js';
+import { withPinnedFixture } from './siteControls.js';
 
 const WITHIN = 2;
 const KEPT = '__vivarcdiLiveExtensionPopup';
@@ -82,25 +84,27 @@ const scenario: Scenario = {
   spec: '081',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      const problems: string[] = [];
-      const start = { before: { x: 0, y: 0 }, transform: '' };
-      try {
-        await openWindow(driver, 'extension');
-        await afterOpen(driver);
-        await driver.evaluate(`(() => { window.${KEPT} = document.querySelector(${JSON.stringify(popupCss(driver, 'extension'))}); return true; })()`);
-        start.before = await offset(driver);
-        start.transform = await transformOfPopup(driver);
-        const arrow = await driver.evaluate<string>(`getComputedStyle(window.${KEPT}, '::before').display`);
-        problems.push(...(arrow === 'none' ? [] : [`the arrow of the popup is shown (display ${arrow})`]));
-        problems.push(...(await followsResize(driver, start.before, start.transform)), ...(await followsRewrite(driver, start.before)), ...(await followsMove(driver)));
-      } finally {
-        await closeWindow(driver, 'extension');
-      }
-      await expectGone(driver, 'extension', 'the close');
-      problems.push(...(await styleLeft(driver, start.transform)), ...(await reopensClean(driver, start.before, start.transform)));
-      if (problems.length > 0) {
-        throw new Error(problems.join('; '));
-      }
+      await withPinnedFixture(driver, async () => {
+        const problems: string[] = [];
+        const start = { before: { x: 0, y: 0 }, transform: '' };
+        try {
+          await openWindow(driver, 'extension');
+          await afterOpen(driver);
+          await driver.evaluate(`(() => { window.${KEPT} = document.querySelector(${quoteForJavaScriptSource(popupCss(driver, 'extension'))}); return true; })()`);
+          start.before = await offset(driver);
+          start.transform = await transformOfPopup(driver);
+          const arrow = await driver.evaluate<string>(`getComputedStyle(window.${KEPT}, '::before').display`);
+          problems.push(...(arrow === 'none' ? [] : [`the arrow of the popup is shown (display ${arrow})`]));
+          problems.push(...(await followsResize(driver, start.before, start.transform)), ...(await followsRewrite(driver, start.before)), ...(await followsMove(driver)));
+        } finally {
+          await closeWindow(driver, 'extension');
+        }
+        await expectGone(driver, 'extension', 'the close');
+        problems.push(...(await styleLeft(driver, start.transform)), ...(await reopensClean(driver, start.before, start.transform)));
+        if (problems.length > 0) {
+          throw new Error(problems.join('; '));
+        }
+      });
     });
   },
 };

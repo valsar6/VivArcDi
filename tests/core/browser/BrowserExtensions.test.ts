@@ -193,7 +193,7 @@ test('rejects the management calls without the api', async () => {
   await assert.rejects(extensions.showExtensionOptions('abc', 7), /not available/);
 });
 
-test('browser extensions has no method that writes', async () => {
+test('browser extensions changes an extension only through set enabled', async () => {
   const { BrowserExtensions } = await loadSource();
   const names = Object.getOwnPropertyNames(BrowserExtensions.prototype).sort();
   assert.deepEqual(names, [

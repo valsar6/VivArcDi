@@ -148,10 +148,12 @@ holds both windows, both built when `options.siteControls` is on.
 ### Live scenarios that change behavior
 
 Vivaldi's site info popup is no longer opened by the Site controls button. Where a scenario tests that
-popup, the helpers `openSiteInfo` (`addressPopups.ts`) and `openWindow(driver, 'site')`
+popup, the helpers `openSiteInfo` (`siteInfo.ts`) and `openWindow(driver, 'site')`
 (`popupWindows.ts`) open it through the 082 info icon (click the field, then the info icon), and
 `anchorCss('site')` becomes the field. That this works in every placement is **not measured**. Where an
-extension shortcut is needed, a helper first pins the fixture through the panel.
+extension shortcut is needed, a helper first pins the fixture through the panel. The helpers are in
+`tests/live/scenarios/siteInfo.ts` (`openSiteInfo`, `popupsIn`) and `siteControls.ts` (the panel, the pin and its
+restore).
 
 | Scenario (spec) | Change |
 |---|---|

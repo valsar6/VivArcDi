@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-06 (Q-1 to Q-4 answered as recommended, recorded below) |
 | Amends | [082](../082-address-edit-popup/spec.md) (the ignored press lasts an interval, not the next task) and [078](../078-url-pill-actions/spec.md) (the `addressFieldBox` selector); see Contradictions |
+| Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): the site-controls button opens the 096 panel, not the native site info (US-1, Expected behavior, AC-8, AC-9); the press handling of this spec stays. The focus of a control the trigger ignores no longer opens the address panel (FR-2, AC-2). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -68,6 +69,7 @@ rule does not intend.
   SHALL NOT open the address panel for that `focusin`. The interval is a constant of the trigger (Q-1).
 - **FR-2.** A `focusin` with no ignored press before it within that interval SHALL still open the panel, so
   that the focus shortcut of Vivaldi keeps working (082/FR on the fallback).
+  Amended by [096](../096-site-controls-panel/spec.md) (Tore, 2026-12-08): not for a `focusin` of a control the trigger ignores (`ignore()` of 082).
 - **FR-3.** The ignored mark SHALL be cleared on its own after the interval, on `stop()`, and when the panel
   opens or closes, so that a mark never outlives its press by more than the interval.
 - **FR-4.** The selector `addressFieldBox` SHALL keep matching the right box of the field while our info
@@ -89,14 +91,14 @@ rule does not intend.
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN an ignored press is followed by a `focusin` of the field after the first task but within the interval, THE trigger SHALL NOT open the panel. | auto: `address edit trigger ignores a focusin that follows an ignored press within the interval` |
-| AC-2 | WHEN a `focusin` of the field comes with no ignored press, or after the interval, THE trigger SHALL open the panel. | auto: `address edit trigger opens on a focusin with no recent ignored press` |
+| AC-2 | WHEN a `focusin` of the field comes with no ignored press, or after the interval, THE trigger SHALL open the panel. Amended by [096](../096-site-controls-panel/spec.md) (Tore, 2026-12-08): WHEN the `focusin` is that of a control the trigger ignores (our button group, the info icon, Vivaldi's site info and bookmark buttons), for example reached with Tab, THE trigger SHALL NOT open the panel, with or without a press before; the focus of the address text still does. | auto: `address edit trigger opens on a focusin with no recent ignored press`; auto: `address edit trigger ignores the focus of a control inside the field` |
 | AC-3 | WHEN the interval elapses, on `stop()` and when the panel opens, THE ignored mark SHALL be cleared and its timer cancelled. | auto: `address edit trigger clears the ignored mark and its timer` |
 | AC-4 | WHEN a second ignored press comes before the interval ends, THE interval SHALL restart from the second press. | auto: `address edit trigger restarts the interval on a second ignored press` |
 | AC-5 | THE selector `addressFieldBox` SHALL NOT depend on the box being the last child of the field. | auto: `address field box selector does not use last-child` |
 | AC-6 | WHILE the panel's info button is the last child of the field, THE parent of the group SHALL still resolve to the right box. | auto: `address actions keep their parent while the panel info button is in the field` |
 | AC-7 | WHEN the address panel opens, THE group of 078 SHALL stay in the DOM and keep its rect. | auto: `address actions group stays in the dom while the address panel is open` |
-| AC-8 | WITH the narrow bar expanded by the hover in compact, WHEN the site controls button is clicked, THE native site info SHALL be open, THE address panel SHALL NOT, and our group SHALL be in the DOM; after Escape the group SHALL still be in the DOM. | live: `site controls open the site info in the expanded compact bar` |
-| AC-9 | WHEN the checks `popup follows its button while the list scrolls`, `popup window is placed for the right, compact and bottom bars`, `site info popup floats above the page` and `site settings window is visible with a narrow bar` run in compact, THEY SHALL NOT fail because our group left the DOM. | live: the four scenarios keep their names and their specs (078, 080, 081) |
+| AC-8 | WITH the narrow bar expanded by the hover in compact, WHEN the site controls button is clicked, THE native site info SHALL be open, THE address panel SHALL NOT, and our group SHALL be in the DOM; after Escape the group SHALL still be in the DOM. Superseded by [096](../096-site-controls-panel/spec.md) FR-1: the click SHALL open the site controls panel instead of the native site info; THE address panel SHALL NOT open, on the click or when Escape gives the focus back to the button, and our group SHALL stay in the DOM. | live: `site controls open their panel in the expanded compact bar` (renamed from `site controls open the site info in the expanded compact bar`) |
+| AC-9 | WHEN the checks `popup follows its button while the list scrolls`, `popup window is placed for the right, compact and bottom bars`, `site info popup floats above the page` and `site settings window is visible with a narrow bar` run in compact, THEY SHALL NOT fail because our group left the DOM. Amended by [096](../096-site-controls-panel/spec.md): the four scenarios open the site info through the info icon of 082. | live: the four scenarios keep their names and their specs (078, 080, 081) |
 
 AC-9 does not add a scenario: it records that those four scenarios are the proof that the symptom of #424 is
 gone, and they stay under their own specs (LiveChecks maps a name to one spec).

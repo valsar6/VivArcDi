@@ -6,6 +6,7 @@
 | Approved | Tore, 2026-11-28 (parts A and B); part C added the same day after the spike of Q-2 proved it feasible |
 | Spec | [spec.md](spec.md) |
 | Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the `addressFieldBox` guess in the Selectors table is superseded in part. |
+| Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the site-controls button toggles the 096 panel instead of pressing the native button; `ExtensionChoice`, the option `extensionId` and Amendment Q-9 are gone: one button per pinned, turned-on extension; the pins are stored. The test tables below carry the new names. |
 | Amendment Q-9 | [Design](#amendment-q-9-only-a-pinned-extension) approved by Tore, 2026-12-05 |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. It covers the site
@@ -284,23 +285,23 @@ not built and the other two buttons are unchanged.
 | AC-1 | `address buttons are drawn at the right of the field` | `tests/modules/addressactions/AddressActionBar.test.ts` |
 | AC-2 | `copy button copies the active address and confirms` | `tests/modules/addressactions/CopyLinkAction.test.ts` |
 | AC-3 | `copy button reports a failure` | same |
-| AC-5 | `site controls forwards the click to the native button` | `tests/modules/addressactions/SiteControlsAction.test.ts` |
+| AC-5 | `site controls opens its window and sends the native button nothing` (renamed by 096) | `tests/modules/addressactions/SiteControlsAction.test.ts` |
 | AC-7 | `site controls is not drawn without the native button` | `tests/modules/addressactions/AddressActions.test.ts` |
 | AC-8 | `address buttons come back after a re-render` | `tests/modules/addressactions/AddressActionBar.test.ts` |
 | AC-10 | `address buttons are disabled without an address` | same |
 | AC-12 | `address buttons are labelled and keyboard reachable` | same |
 | AC-13 | `a disabled address button is not drawn` | `tests/modules/addressactions/AddressActions.test.ts` |
-| AC-14 | `address buttons write nothing to storage` | same |
-| AC-15 | `extension shortcut runs the chosen action` | `tests/modules/addressactions/ExtensionShortcutAction.test.ts` |
+| AC-14 | `address buttons write nothing to storage but the pinned set` (renamed by 096) | same |
+| AC-15 | `extension shortcut runs the action of its extension` (renamed by 096) | `tests/modules/addressactions/ExtensionShortcutAction.test.ts` |
 | AC-16 | `extension shortcut is not drawn without the extension API` | `tests/modules/addressactions/AddressActions.test.ts` |
-| AC-19 | `extension shortcut shows the first visible extension` | `tests/modules/addressactions/ExtensionChoice.test.ts` |
+| AC-19 | `extension shortcut shows the icon and tooltip of each pinned extension` (renamed by 096) | `tests/modules/addressactions/AddressActions.test.ts` |
 | AC-20 | `extension shortcut falls back to the extension action only without a popup` | `tests/modules/addressactions/ExtensionShortcutAction.test.ts` |
 | AC-21 | `extension shortcut is not drawn in a private window` | `tests/modules/addressactions/AddressActions.test.ts` |
 
 | AC | Scenario | File |
 |---|---|---|
 | AC-4 | `copy button puts the address in the clipboard` | `tests/live/scenarios/copy-button-puts-the-address-in-the-clipboard.live.ts` |
-| AC-6 | `site controls opens the site info popup` | `tests/live/scenarios/site-controls-opens-the-site-info-popup.live.ts` |
+| AC-6 | `site controls opens the site info popup` | removed by 096 |
 | AC-9 | `address buttons survive a toolbar rebuild` | `tests/live/scenarios/address-buttons-survive-a-toolbar-rebuild.live.ts` |
 | AC-11 | `address buttons keep the field size` | `tests/live/scenarios/address-buttons-keep-the-field-size.live.ts` |
 | AC-17 | `extension shortcut opens the extension action` | `tests/live/scenarios/extension-shortcut-opens-the-extension-action.live.ts` |
@@ -353,6 +354,8 @@ Spec: [Amendment Q-7](spec.md#amendment-q-7-the-buttons-take-a-mouse-press-witho
 
 ## Amendment Q-9: only a pinned extension
 
+SUPERSEDED by [096 design](../096-site-controls-panel/design.md): `ExtensionChoice` is removed and `isOnToolbar` is not read. Kept as history.
+
 Spec: [Amendment Q-9](spec.md#amendment-q-9-only-a-pinned-extension-gets-the-shortcut) (FR-11 to FR-13, AC-26 to
 AC-29), approved by Tore on 2026-12-05. This design was approved by Tore on 2026-12-05. That Vivaldi draws a button only
 when `isOnToolbar` is true was read from the 8.4.4250.3 package, not run.
@@ -368,7 +371,7 @@ when `isOnToolbar` is true was read from the 8.4.4250.3 package, not run.
 - `AddressActionSet.#buildExtension` does not change. With every extension unpinned, `pick` returns `null`: nothing
   is drawn and nothing is logged (AC-27), as for an empty list. Where the unpinned first entry used to end in the
   "toolbar button not found" warning, a pinned one is now chosen.
-- FR-13: nothing is added to `BrowserExtensions`. The existing test `browser extensions has no method that writes`
+- FR-13: nothing is added to `BrowserExtensions`. The existing test `browser extensions has no method that writes` (renamed by 096 to `browser extensions changes an extension only through set enabled`)
   keeps its method list; no `setOnToolbar` in `src/`.
 
 ### Redraw after a pin change
@@ -394,9 +397,9 @@ label and action, while `AddressActionSet` already points its popup window at th
 
 | AC | Test | File |
 |---|---|---|
-| AC-26 | `extension shortcut skips an extension not pinned to the toolbar` | `tests/modules/addressactions/AddressActions.test.ts` |
+| AC-26 | `extension shortcut ignores the toolbar pinning of Vivaldi` (renamed by 096) | `tests/modules/addressactions/AddressActions.test.ts` |
 | AC-27 | `extension shortcut is not drawn without a pinned extension` | same |
-| AC-28 | `extension shortcut keeps its choice when pinning is not reported` | `tests/modules/addressactions/ExtensionChoice.test.ts` |
+| AC-28 | `extension shortcut keeps the pinned extensions when pinning is not reported` (renamed by 096) | `tests/modules/addressactions/AddressActions.test.ts` |
 
 AC-29 is `manual`. `ToolbarExtensionShape` in `fakes.ts` gains `isOnToolbar?: boolean`; `toolbarExtension()` still
 leaves it out by default. The module tests use two extensions, each with its native button in `ExtensionDocument`.

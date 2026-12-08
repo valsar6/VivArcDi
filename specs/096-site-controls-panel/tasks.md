@@ -90,7 +90,7 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   `ExtensionShortcutAction` type, `extensionId` removed from options and config, `ExtensionChoice` and its
   tests removed, and the test changes listed in
   [SiteSettingsPopupWindow stays](design.md#sitesettingspopupwindow-stays). `make check` green.
-- [ ] **T11. Existing live scenarios.** Change the helpers and scenarios of
+- [x] **T11. Existing live scenarios.** Change the helpers and scenarios of
   [Live scenarios that change behavior](design.md#live-scenarios-that-change-behavior): open the site info
   through the 082 info icon, pin the fixture before using a shortcut. The lead first amends the rows of
   078, 080, 081 and 093 with Tore's agreement, so that `make check` stays green.

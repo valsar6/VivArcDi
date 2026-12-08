@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-29 |
 | Spec | [spec.md](spec.md) |
+| Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): where the live scenarios below click the site-controls button to open the site info, `openSiteInfo` (now in `tests/live/scenarios/siteInfo.ts`) clicks the address field and then the info icon of 082; the final click of AC-11 opens the 096 panel. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A, step 1 only (Q-1),
 plus the component of Q-9 (amendment of 2026-11-29, approved by Tore): the earlier step 2 (release of

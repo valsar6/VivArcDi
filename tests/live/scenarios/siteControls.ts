@@ -1,0 +1,225 @@
+import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
+import { GROUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { hoverNarrowBar, leaveBar, waitStill } from './addressPopups.js';
+import { afterOpen, SITE_SHORTCUT } from './popupWindows.js';
+
+export const CONTROLS_PANEL = '[data-vivarcdi-site-controls][data-vivarcdi-popup="controls"]';
+export const FIXTURE_NAME = 'VivArcDi fixture extension';
+
+const MENU = `${CONTROLS_PANEL} [data-vivarcdi-panel-menu="extension"]`;
+const PINS_KEY = quoteForJavaScriptSource('vivarcdi.pinnedExtensions');
+const GONE_WAIT_MS = 3000;
+
+export interface Fixture {
+  id: string;
+  tile: string;
+  fieldButton: string;
+}
+
+function fixtureOf(id: string): Fixture {
+  const extension = `[data-extension-id="${id}"]`;
+  return {
+    id,
+    tile: `${CONTROLS_PANEL} section[data-vivarcdi-section="extensions"] button[data-vivarcdi-extension-tile]${extension}`,
+    fieldButton: `${TAB_BAR_FIELD} ${GROUP} button[data-vivarcdi-address-action="extensionShortcut"]${extension}`,
+  };
+}
+
+async function installedFixture(driver: Driver): Promise<Fixture | null> {
+  const id = await driver.evaluate<string | null>(`new Promise((resolve) => chrome.management.getAll((all) =>
+    resolve(all.find((item) => item.name === ${quoteForJavaScriptSource(FIXTURE_NAME)})?.id ?? null)))`);
+  return id === null ? null : fixtureOf(id);
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The fixture extension of the lab Vivaldi.
+ * @throws {Error} When it is not installed.
+ */
+export async function findFixture(driver: Driver): Promise<Fixture> {
+  const fixture = await installedFixture(driver);
+  if (fixture === null) {
+    throw new Error('the lab needs the fixture extension (--extension tests/live/fixtures/extension)');
+  }
+  return fixture;
+}
+
+/**
+ * @param driver The lab driver.
+ * @param expression JavaScript source that becomes truthy.
+ * @param problem The message when it does not.
+ * @throws {Error} With that message.
+ */
+export async function expectThat(driver: Driver, expression: string, problem: string): Promise<void> {
+  await driver.waitFor(expression).catch(() => Promise.reject(new Error(problem)));
+}
+
+/**
+ * Opens the site controls panel with a real click on the site-controls button of ours.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When the panel does not open.
+ */
+export async function openSiteControls(driver: Driver): Promise<void> {
+  await waitForButtons(driver, 'the site controls panel cannot be opened');
+  await hoverNarrowBar(driver);
+  await waitStill(driver, SITE_SHORTCUT);
+  await driver.click(SITE_SHORTCUT);
+  await expectThat(
+    driver,
+    `document.querySelector(${quoteForJavaScriptSource(CONTROLS_PANEL)})`,
+    'the site controls panel did not open after a click on the site controls button',
+  );
+  await afterOpen(driver);
+}
+
+/**
+ * Closes the site controls panel with Escape, if it is open, and moves the pointer off the bar.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When the panel stays open.
+ */
+export async function closeSiteControls(driver: Driver): Promise<void> {
+  if (await driver.exists(CONTROLS_PANEL)) {
+    await driver.press('Escape');
+    await driver
+      .waitFor(`!document.querySelector(${quoteForJavaScriptSource(CONTROLS_PANEL)})`, GONE_WAIT_MS)
+      .catch(() => Promise.reject(new Error('the site controls panel did not close on Escape')));
+  }
+  await leaveBar(driver).catch(() => undefined);
+}
+
+async function clickShown(driver: Driver, css: string): Promise<void> {
+  await expectThat(driver, `document.querySelector(${quoteForJavaScriptSource(css)})`, `${css} is not in the DOM`);
+  await driver.evaluate(`document.querySelector(${quoteForJavaScriptSource(css)}).scrollIntoView({ block: 'nearest' })`);
+  await driver.click(css);
+}
+
+/**
+ * Chooses an item in the menu of the fixture extension, in the open panel.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @param item The item id.
+ * @throws {Error} When the tile or the enabled item is not there.
+ */
+export async function chooseItem(driver: Driver, fixture: Fixture, item: string): Promise<void> {
+  if (!(await driver.exists(MENU))) {
+    await clickShown(driver, fixture.tile);
+  }
+  await clickShown(driver, `${MENU} button[data-vivarcdi-item="${item}"]:not([aria-disabled="true"])`);
+}
+
+/**
+ * Unpins the fixture extension in the open panel and waits until its button leaves the field.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @throws {Error} When the button stays.
+ */
+export async function unpinFromPanel(driver: Driver, fixture: Fixture): Promise<void> {
+  await chooseItem(driver, fixture, 'unpin');
+  await expectThat(
+    driver,
+    `!document.querySelector(${quoteForJavaScriptSource(fixture.fieldButton)})`,
+    'the address field keeps the button of the unpinned fixture extension',
+  );
+}
+
+/**
+ * Pins the fixture extension in the open panel and waits for its button in the field.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @throws {Error} When no button appears.
+ */
+export async function pinFromPanel(driver: Driver, fixture: Fixture): Promise<void> {
+  await chooseItem(driver, fixture, 'pin');
+  await expectThat(
+    driver,
+    `document.querySelector(${quoteForJavaScriptSource(fixture.fieldButton)})`,
+    'the address field of the tab bar has no button for the pinned fixture extension',
+  );
+}
+
+/**
+ * @param driver The lab driver.
+ * @returns The stored pins as JSON, or null when nothing is stored.
+ */
+export async function readPins(driver: Driver): Promise<string | null> {
+  return driver.evaluate<string | null>(
+    `chrome.storage.sync.get(${PINS_KEY}).then((items) => ${PINS_KEY} in items ? JSON.stringify(items[${PINS_KEY}]) : null)`,
+  );
+}
+
+async function writePins(driver: Driver, pins: string | null): Promise<void> {
+  const write = pins === null ? `chrome.storage.sync.remove(${PINS_KEY})` : `chrome.storage.sync.set({ [${PINS_KEY}]: JSON.parse(${quoteForJavaScriptSource(pins)}) })`;
+  await driver.evaluate(`${write}.then(() => true)`);
+}
+
+async function turnOn(driver: Driver, fixture: Fixture): Promise<void> {
+  await driver.evaluate(`new Promise((resolve) => chrome.management.setEnabled(${quoteForJavaScriptSource(fixture.id)}, true, () => resolve(true)))`);
+}
+
+async function unpinLeftover(driver: Driver, fixture: Fixture): Promise<void> {
+  if (await driver.exists(fixture.fieldButton)) {
+    await openSiteControls(driver);
+    await unpinFromPanel(driver, fixture);
+    await closeSiteControls(driver);
+  }
+}
+
+/**
+ * Puts back what a scenario changed: the panel closed, the fixture on and unpinned, the stored pins as they
+ * were. Never throws; a step that fails is noted.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @param pins The stored pins read before, from {@link readPins}.
+ */
+export async function restoreFixture(driver: Driver, fixture: Fixture, pins: string | null): Promise<void> {
+  const noted = (what: string, step: Promise<void>): Promise<void> =>
+    step.catch((error: unknown) => driver.note(`could not ${what}: ${String(error)}`));
+  await noted('close the panel', closeSiteControls(driver));
+  await noted('turn the fixture extension on', turnOn(driver, fixture));
+  await noted('unpin the fixture extension', unpinLeftover(driver, fixture));
+  await noted('put the pinned extensions back', writePins(driver, pins));
+}
+
+async function pinned(driver: Driver, fixture: Fixture, check: () => Promise<void>): Promise<void> {
+  const pins = await readPins(driver);
+  try {
+    await openSiteControls(driver);
+    if (!(await driver.exists(fixture.fieldButton))) {
+      await pinFromPanel(driver, fixture);
+    }
+    await closeSiteControls(driver);
+    await check();
+  } finally {
+    await restoreFixture(driver, fixture, pins);
+  }
+}
+
+/**
+ * Runs a check with the fixture extension pinned to the address field, then restores the pins, also when the
+ * check fails. Call it with the address field already in the tab bar.
+ *
+ * @param driver The lab driver.
+ * @param check What to look at.
+ * @throws {Error} When the fixture extension is not installed or cannot be pinned.
+ */
+export async function withPinnedFixture(driver: Driver, check: () => Promise<void>): Promise<void> {
+  await pinned(driver, await findFixture(driver), check);
+}
+
+/**
+ * Like {@link withPinnedFixture}, for a check that also holds in a lab without the fixture extension.
+ *
+ * @param driver The lab driver.
+ * @param check What to look at.
+ */
+export async function withFixturePinnedIfInstalled(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const fixture = await installedFixture(driver);
+  await (fixture === null ? check() : pinned(driver, fixture, check));
+}

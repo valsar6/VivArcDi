@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-12-06 (Q-1 to Q-4 answered as recommended in the spec) |
 | Spec | [spec.md](spec.md) |
+| Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the site-controls button opens the 096 panel; the live scenario of AC-8 is now `site controls open their panel in the expanded compact bar` (`site-controls-open-their-panel-in-the-expanded-compact-bar.live.ts`), and `AddressEditTrigger` also ignores the focus of a control. The section "Live scenario (AC-8)" is history. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions not reopened here: a
 fixed interval of 300 ms restarted by every ignored press (Q-1), `:not(:first-child)` for `addressFieldBox` (Q-2),

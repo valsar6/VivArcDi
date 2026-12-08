@@ -13,6 +13,7 @@ import {
   openWindow,
 } from './popupWindows.js';
 import type { Kind } from './popupWindows.js';
+import { withPinnedFixture } from './siteControls.js';
 
 type Way = [string, (driver: Driver, kind: Kind) => Promise<void>];
 
@@ -22,16 +23,17 @@ async function clickAgain(driver: Driver, kind: Kind): Promise<void> {
 }
 
 const PAGE_CLICK = 'a click over the page';
+const SECOND_CLICK = 'a second click of its button';
 
 const WAYS: Way[] = [
   ['a click on the tab strip', (driver): Promise<void> => clickOutside(driver, 'strip')],
   [PAGE_CLICK, clickInPage],
   ['the close button', clickCloseButton],
-  ['a second click of its button', clickAgain],
+  [SECOND_CLICK, clickAgain],
 ];
 
 function waysOf(kind: Kind): Way[] {
-  return WAYS.filter(([how]) => kind === 'site' || how !== PAGE_CLICK);
+  return WAYS.filter(([how]) => how !== (kind === 'site' ? SECOND_CLICK : PAGE_CLICK));
 }
 
 async function closeBy(driver: Driver, kind: Kind, [how, close]: Way): Promise<void> {
@@ -54,11 +56,13 @@ const scenario: Scenario = {
   spec: '081',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      for (const kind of KINDS) {
-        for (const way of waysOf(kind)) {
-          await closeBy(driver, kind, way);
+      await withPinnedFixture(driver, async () => {
+        for (const kind of KINDS) {
+          for (const way of waysOf(kind)) {
+            await closeBy(driver, kind, way);
+          }
         }
-      }
+      });
     });
   },
 };

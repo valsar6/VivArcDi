@@ -164,20 +164,6 @@ test('a disabled address button is not drawn', async () => {
   none.module.stop();
 });
 
-test('address buttons write nothing to storage', async () => {
-  const { module, box, tabs, clipboard, touched } = await started();
-  const [copy] = buttonsOf(box);
-  assert.ok(copy);
-  copy.dispatch('click');
-  await settle();
-  assert.deepEqual(clipboard.written, [URL]);
-  tabs.emit(2, { url: 'https://other.example/' });
-  tabs.activateTab(2);
-  await settle();
-  module.stop();
-  assert.deepEqual(touched, []);
-});
-
 interface ExtensionStart {
   priv: boolean;
   api: boolean;
@@ -208,6 +194,7 @@ interface ExtensionSetup {
   pinned: PinnedExtensions;
   tabs: AddressTabs;
   sink: SilentSink;
+  touched: string[];
   module: AddressActions;
 }
 
@@ -239,9 +226,9 @@ async function startedWithExtension(overrides: Partial<ExtensionStart> = {}): Pr
   const module = new AddressActions();
   await module.start(context);
   await settle();
-  const { box, tabs, sink } = setup;
+  const { box, tabs, sink, touched } = setup;
   const pinned = new PinnedExtensions(storage);
-  return { box, root, natives, extensions, pinned, tabs, sink, module };
+  return { box, root, natives, extensions, pinned, tabs, sink, touched, module };
 }
 
 const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
@@ -278,6 +265,39 @@ function choose(panel: PanelNode, extension: string, item: string): void {
 
 const two = (): ToolbarExtensionShape[] => [toolbarExtension('abc'), toolbarExtension('def')];
 
+test('address buttons write nothing to storage but the pinned set', async () => {
+  const { module, box, tabs, clipboard, touched } = await started();
+  const [copy] = buttonsOf(box);
+  assert.ok(copy);
+  copy.dispatch('click');
+  await settle();
+  assert.deepEqual(clipboard.written, [URL]);
+  tabs.emit(2, { url: 'https://other.example/' });
+  tabs.activateTab(2);
+  await settle();
+  module.stop();
+  assert.deepEqual(touched, []);
+
+  const written: string[] = [];
+  const memory = memoryStorage();
+  const storage = {
+    read: memory.read.bind(memory),
+    setItem: (key: string, value: string): void => {
+      written.push(key);
+      memory.setItem(key, value);
+    },
+  } as unknown as VersionedStorage;
+  const setup = await startedWithExtension({ list: two(), storage });
+  setup.tabs.activateTab(2);
+  await settle();
+  assert.deepEqual(written, []);
+  choose(await openPanel(setup), 'def', 'pin');
+  await settle();
+  assert.deepEqual(written, ['vivarcdi.pinnedExtensions']);
+  assert.deepEqual(setup.touched, []);
+  setup.module.stop();
+});
+
 test('extension shortcut is not drawn without the extension API', async () => {
   const drawn = await startedWithExtension();
   assert.deepEqual(idsOf(drawn.box), ['extensionShortcut', 'copyLink', 'siteControls']);
@@ -300,7 +320,7 @@ test('extension shortcut is not drawn in a private window', async () => {
   priv.module.stop();
 });
 
-test('extension shortcut skips an extension not pinned to the toolbar', async () => {
+test('extension shortcut ignores the toolbar pinning of Vivaldi', async () => {
   const list = [toolbarExtension('abc', { isOnToolbar: true }), toolbarExtension('def', { isOnToolbar: false })];
   const { box, module } = await startedWithExtension({ list, pins: ['def'] });
   assert.deepEqual(fieldExtensions(box), ['def']);
@@ -314,7 +334,7 @@ test('extension shortcut is not drawn without a pinned extension', async () => {
   module.stop();
 });
 
-test('extension shortcut shows the first visible extension', async () => {
+test('extension shortcut shows the icon and tooltip of each pinned extension', async () => {
   const list = [toolbarExtension('first', { badgeTooltip: 'First tip' }), toolbarExtension('second')];
   const { box, module } = await startedWithExtension({ list, pins: ['second', 'first'] });
   const [first, second] = buttonsOf(box) as PanelNode[];
@@ -326,7 +346,7 @@ test('extension shortcut shows the first visible extension', async () => {
   module.stop();
 });
 
-test('extension shortcut keeps its choice when pinning is not reported', async () => {
+test('extension shortcut keeps the pinned extensions when pinning is not reported', async () => {
   const list = two();
   assert.ok(list.every((extension) => !('isOnToolbar' in extension)));
   const { box, tabs, module } = await startedWithExtension({ list, pins: ['def'] });
