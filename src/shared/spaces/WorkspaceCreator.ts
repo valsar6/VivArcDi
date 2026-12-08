@@ -27,4 +27,18 @@ export class WorkspaceCreator extends MenuCommand {
       await this.listed(name);
     }, `creating "${name}"`);
   }
+
+  /**
+   * Opens Vivaldi's new-workspace form and leaves it open, with no name written and nothing saved,
+   * so that the user types the name.
+   *
+   * @returns `done` when the form is open, `deferred` when it is not a quiet moment, `failed` when a step failed; another call drives the menu again.
+   */
+  public openForm(): Promise<MenuResult> {
+    const { menu } = this.parts;
+    return this.attempt(async () => {
+      await menu.open();
+      await menu.startCreate();
+    }, 'opening the new space form', true);
+  }
 }

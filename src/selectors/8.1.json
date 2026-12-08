@@ -18,6 +18,7 @@
   "tabFavicon": ".tab-header .favicon",
   "addressField": "input.UrlBar-UrlField",
   "newTabButton": ".button-toolbar.newtab",
+  "tabBarNewTabButton": "#tabs-tabbar-container .button-toolbar.newtab > button",
   "workspaceButton": ".tabbar-workspace-button",
   "workspaceMenuButton": "button[data-name=\"WorkspaceButton\"]",
   "workspaceButtonName": "button[data-name=\"WorkspaceButton\"] span.button-title",

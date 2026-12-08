@@ -29,6 +29,10 @@ export class DomNode {
     return siblings[siblings.indexOf(this) + 1] ?? null;
   }
 
+  public get isConnected(): boolean {
+    return this.parentElement !== null;
+  }
+
   public append(...nodes: DomNode[]): void {
     nodes.forEach((node) => {
       node.remove();
