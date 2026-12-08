@@ -1,4 +1,5 @@
 import { ArchiveIcon } from './ArchiveIcon.js';
+import { ARCHIVE_TITLE } from './ArchiveLibraryItem.js';
 import { ARCHIVE_FOOTER_ATTRIBUTE } from './ArchivePanelView.js';
 import { KeptElement } from '../../core/dom/KeptElement.js';
 import type { KeptElementPlacement } from '../../core/dom/KeptElement.js';
@@ -20,7 +21,7 @@ export class ArchiveButton {
     footer.setAttribute(ARCHIVE_FOOTER_ATTRIBUTE, '');
     const button = document.createElement('button');
     button.setAttribute('type', 'button');
-    button.setAttribute('title', 'Archive (Cmd/Ctrl+Shift+A)');
+    button.setAttribute('title', ARCHIVE_TITLE);
     button.setAttribute('aria-label', 'Archive');
     button.append(ArchiveIcon.create(document));
     button.addEventListener('click', () => onOpen());

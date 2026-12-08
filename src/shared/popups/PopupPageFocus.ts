@@ -1,5 +1,5 @@
-import { systemTimers } from '../../../core/support/Timers.js';
-import type { Timers } from '../../../core/support/Timers.js';
+import { systemTimers } from '../../core/support/Timers.js';
+import type { Timers } from '../../core/support/Timers.js';
 
 export class PopupPageFocus {
   #handle: unknown = null;

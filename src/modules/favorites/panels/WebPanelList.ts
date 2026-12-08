@@ -1,5 +1,5 @@
 import type { BrowserPrefs } from '../../../core/browser/BrowserPrefs.js';
-import type { PanelBar } from './PanelBar.js';
+import type { PanelBar } from '../../../shared/panels/PanelBar.js';
 
 export const WEB_PANELS_KEY = 'vivaldi.panels.web.elements';
 

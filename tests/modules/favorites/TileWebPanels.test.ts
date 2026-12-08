@@ -7,7 +7,7 @@ import type { TileWebPanelsDependencies } from '../../../src/modules/favorites/T
 import { WebPanelList } from '../../../src/modules/favorites/panels/WebPanelList.js';
 import { silentLogger as logger } from './linked.js';
 import type { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
-import type { PanelDocument } from '../../../src/modules/favorites/panels/PanelBar.js';
+import type { PanelDocument } from '../../../src/shared/panels/PanelBar.js';
 
 interface Setup {
   panels: TileWebPanels;
