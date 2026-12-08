@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval with the design |
+| Status | Approved |
+| Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -26,7 +27,7 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
 
 ## Tasks
 
-- [ ] **T1. Probe on the lab.** Read-only probes with `npm run live -- --probe <file>` in a throwaway
+- [x] **T1. Probe on the lab.** Read-only probes with `npm run live -- --probe <file>` in a throwaway
   worktree, with `#switch` hidden by the probe. Measure:
   - the box model of `#panels-container` with a panel open: which element holds the width, where the panel
     sits, left and right, after a resize by hand; the rule that gives the 41 px back;
@@ -40,12 +41,15 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
 
   Record the results in `design.md` (replace each "unmeasured"). If a result contradicts an FR, stop for
   Tore.
+
+  Done on 2026-12-08 (macOS lab, Vivaldi 8.3.4191.52); Tore decided the amendments the same day. What
+  stayed unmeasured is under [Risks](design.md#risks).
 - [ ] **T2. Live scenario (red), AC-11.**
   `tests/live/scenarios/library-opens-a-panel-with-the-panel-bar-hidden.live.ts`, `spec: '097'`, from
   [Live scenario hooks](design.md#live-scenario-hooks): open Library, choose Bookmarks, choose it again,
   then a web panel and again; read the container's width closed and open. It is added in the design pull
   request, since `every live check has a scenario` needs it for an Approved spec, and fails on the lab
-  until T8.
+  until T8. The scenario is in `main` (PR #476) and has not been run yet.
 - [ ] **T3. LIVE label (AC-9).** `tests/modules/livefolders/LiveFolderRow.test.ts`, then
   `FolderRowElement.ts` and `live-folders.scss` with its tokens.
 - [ ] **T4. Library button and menu (AC-2, AC-3, AC-4, AC-6, AC-10).** Move `PanelBar` to
@@ -53,36 +57,45 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
   tests; move `PopupPageFocus` to `shared/popups/`; add `LibraryEntries`; `ArchiveLibraryItem` and the
   `onHosted` follow in `today-archive`; `SingleColumn`, `LibraryButton`, `LibraryIcon`, `BottomMenu`,
   `PanelItems` under `src/modules/singlecolumn/` (not registered yet); the selectors `panelSwitchButton`,
-  `panelsContainer`, `activePanelButton`. The tests of 055 keep their names.
+  `panelsContainer`, `activePanelButton`. A web panel's name comes from `aria-label`, not `title`. The tests of 055 keep their names.
 - [ ] **T5. Styles (AC-1).** `tests/styles/SingleColumn.test.ts`, then `single-column.scss`,
-  `_bottom-button.scss`, the tokens (`$bottom-start`, menu sizes and layer), `$icons` and `$expanded` with
-  their mapping in `VivaldiNames.test.ts`, `compact-breaking-wave.scss`, `column-scroll.scss`,
+  `_bottom-button.scss`, the tokens (`$bottom-start`, `$library-button`, menu sizes and layer), the six new
+  names of [Stylesheet](design.md#stylesheet-fr-1) with their mapping in `VivaldiNames.test.ts`, `compact-breaking-wave.scss`, `column-scroll.scss`,
   `today.scss`, `settings-button.scss`. The tests of 076, 077 and 085 keep their names; the assertions that
-  name `$archive-footer` or `#panels` follow the new selectors.
+  name `$archive-footer` or `#panels` follow the new selectors. The test of AC-1 also checks that every hiding
+  and width rule starts from the condition with the Library button in a left or right tab bar.
 - [ ] **T6. Settings item (AC-5, AC-7).** `SettingsButton` as a `LibraryEntry`, `WavePicker.contains`,
   `SettingsPage` registers it, `panelBar` leaves the catalog.
   `tests/modules/singlecolumn/LibraryEntries.test.ts` and the new test of `SettingsButton.test.ts`; remove
   the tests of 085 AC-1, AC-2 and AC-16, keep the others with their names. After T4.
 - [ ] **T7. Plus menu (AC-8, and the "+" part of AC-10).** `PlusButton`, the rows,
   `WorkspaceCreator.openForm` with `keepOpen` in `MenuCommand`, `FolderCommands.listening`, the selector
-  `bottomNewTabButton`. After T4.
+  `tabBarNewTabButton`. Its test also checks that modified and non-primary clicks reach Vivaldi. After T4.
 - [ ] **T8. Wiring.** `src/modules/index.ts`, `src/config.json` (module and style), `FeatureTexts.ts`,
   `FeatureGroups.ts`, `tests/live/selector-states.json`. Done when `make check` is green but for the live
   checks that T9 changes.
 - [ ] **T9. Existing live scenarios.** Retire the four scenarios of 085 and their helper code; retarget the
   compact bar scenarios and `favorites and footer stay fixed while the column scrolls` to either footer;
-  apply Tore's answers on the checks of 076 and 077 that no longer hold. In the same commit as the spec
+  retire or rewrite the checks of 076 and 077 that can no longer hold (Tore, 2026-12-08). In the same commit as the spec
   rows of T10.
 - [ ] **T10. Other specs (lead, with Tore).** Amendment notes in 021 (the option goes), 055 (removing a
-  web panel), 076, 077, 085 and 026, as in the design's table; rows and index kept consistent.
+  web panel while the bar is hidden), 076 and 077 (the retired or rewritten checks), 085 (no panel bar
+  button, private windows included) and 026 (the LIVE label), as in the design's table; rows and index kept
+  consistent.
 - [ ] **T11. Lab, with Tore.** `npm run live -- --only 097`, then the scenarios of 053, 055, 076 and 077.
-  Classify each failure as product, scenario or lab.
+  Classify each failure as product, scenario or lab. In an uncommitted scenario or probe, check what
+  [Risks](design.md#risks) leaves open for the lab: the panel bar in each tab bar state and in a private
+  window, a floating panel, tab bar and panel both on the right, the "+" menu in Still water and Swell,
+  Enter, Space and double click on it, and fullscreen. A result against the design stops for Tore.
 - [ ] **T12. Docs, status and version (lead).** `docs/architecture.md` (module row, the `settings-page`
   row), `docs/manual/settings.md` and `tab-bar.md`, README. Read the version on `main`, bump the minor in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; set 097 to `Implemented` when
   its last task is merged. `make check`.
 - [ ] **T13. Manual checklist in Italian (lead), last.** From AC-12, AC-13 and AC-14, on macOS and Debian:
-  una sola colonna al lato della finestra, anche con un pannello aperto; da Libreria si aprono Archivio,
-  Segnalibri, Download, Cronologia, Note, Elenco di lettura, Finestra, ogni pannello web e VivArcDi
-  Settings; un pannello aperto è segnato e scegliendolo di nuovo si chiude; il menu "+" crea una scheda,
-  una cartella con il nome pronto da scrivere e uno spazio; temi chiaro e scuro.
+  con la barra delle schede a sinistra o a destra c'è una sola colonna, anche con un pannello aperto; con
+  la barra in alto, in basso o nascosta, e in una finestra privata, la barra dei pannelli resta; da
+  Libreria si aprono Archivio, Segnalibri, Download, Cronologia, Note, Elenco di lettura, Finestra, ogni
+  pannello web e VivArcDi Settings; un pannello aperto è segnato e scegliendolo di nuovo si chiude; con
+  un'onda che mostra il "+" (Specchio d'acqua, Flutto, Cavallone) il menu crea una scheda, una cartella
+  con il nome pronto da scrivere e uno spazio, e Alt-clic fa ancora ciò che faceva Vivaldi; temi chiaro e
+  scuro.

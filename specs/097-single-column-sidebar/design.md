@@ -2,15 +2,18 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval |
-| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07) |
+| Status | Approved |
+| Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1 |
+| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07, amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [055](../055-tile-web-panel/spec.md), [076 design](../076-compact-breaking-wave/design.md), [077 design](../077-archive-icon/design.md), [085 design](../085-settings-button/design.md) |
 
-It says **how**; the spec says **what**. Everything marked **unmeasured** is a hypothesis until task T1
-records it; where T1 contradicts this document, the task stops and the design is amended before code.
+It says **how**; the spec says **what**. Task T1 measured what the first version marked as unmeasured;
+what is still open is said so where it matters and listed under [Risks](#risks).
 
-## Measured on the lab (Vivaldi 8.3, 2026-12-07)
+## Measured on the lab
+
+### Before the design (Vivaldi 8.3, 2026-12-07)
 
 - `#panels #switch button[data-name]`: `PanelBookmarks`, `PanelDownloads`, `PanelHistory`, `PanelNotes`,
   `PanelTranslate`, `PanelWindow`, `PanelReadingList`, `Divider`, `WEBPANEL_<id>` (one per web panel),
@@ -20,8 +23,46 @@ records it; where T1 contradicts this document, the task stops and the design is
   closes it. On a `WEBPANEL_` button it opens the web panel (`.panel.webpanel.visible` with a `webview`).
 - `#panels-container` is `left icons` and 41 px with no panel open, `left expanded` and 400 px with one
   open (the panel itself is 359 px). Hiding `#switch` alone leaves a 41 px strip.
-- **Not measured:** that a second press closes a web panel. The live check of AC-11 settles it; if it does
-  not close, FR-4 cannot be met by a press and the work stops for Tore.
+
+### T1 (Vivaldi 8.3.4191.52, window 1440 x 825, 2026-12-08)
+
+- `#panels-container` has the inline style `width: min(400px, 65vw); --controlsWidth: 41px`;
+  `#ui-region-panel` has inline `min-width` and `max-width` 359px; `.panel-group` and the region have
+  `contain: strict`.
+- With the rules of [Stylesheet](#stylesheet-fr-1), docked on the left the container is 404 px and the
+  panel 403 px. Docked and floating (`.overlay`), left and right, dragging included, were measured.
+- The button of the open panel matches `#panels #switch .button-toolbar.active > button[data-name]`,
+  built-in and web.
+- A second press closes a web panel: `.visible` is removed, `.panel.webpanel` and its `webview` stay,
+  hidden at 0 width.
+- A web panel button has its name in `aria-label` (`title` is the name, a line break and the address) and
+  its icon in `img.button-icon.favicon` (a data URL, or a `srcset` of `chrome://favicon2`). A built-in
+  button has `span.button-icon > svg`. The default profile has three web panels.
+- Vivaldi's PanelToggle gives a third state, `#panels-container.switcher`, already 0 px; presses from
+  Library work in it.
+- `WorkspaceButton` is at the top with no wave, in Still water, Ripple and Swell; the row of three exists
+  only in Breaking wave. `NewTab` is hidden with no wave, a full-width row mid-column in Still water, none
+  in Ripple, a full-width row at the bottom in Swell, 28 x 28 px at the bottom right in Breaking wave.
+- Bottom `NewTab`, **Breaking wave only**: `div.button-toolbar.newtab > button[data-name=NewTab]` with
+  `tabindex="-1"`; `.toolbar-tabbar-after .button-toolbar.newtab button` matches once. Capture listeners on
+  `document` stop Vivaldi for trusted pointer events and see Enter and Space (Vivaldi's own button opens no
+  tab from the keyboard). A script press let through by the listeners opens a tab.
+- **Add web panel** of 055: `.CustomizePanelPopup` is a child of `#panels-container`, is visible with the
+  bar hidden, has the address field focused, and adding works. A gap of about 47 px stays (cosmetic).
+- Quick Commands > "Customize Panels" opens the same popup (the command is listed only after a panel has
+  been opened once); switching a web panel off there removes it. Vivaldi's Settings > Panel has no web
+  panel list and the panel header has no remove. Right-click menus were not measured.
+- The new workspace form opens with the name field focused and "New Workspace" selected.
+- Tab bar states:
+
+| Tab bar | `#browser` | Container | Library footer |
+|---|---|---|---|
+| left, right | `tabs-left`, `tabs-right` | `.left`, `.right` (narrow: `.narrow`) | visible |
+| top, bottom | | `.top`, `.bottom` | in the DOM, off screen |
+| hidden | `tabs-off` | `.none` | 0 size |
+| auto-hide | `auto-hide tabs-left` | `.left` | off screen until revealed |
+
+Library did not exist at T1: the footer column is read as the footer the sidebar has today (inferred).
 
 ## Approach
 
@@ -31,19 +72,21 @@ turns it off in VivArcDi Settings to get the panel bar back (Q-3).
 
 ```text
 SingleColumn.start
-  #browser[data-vivarcdi-single-column] ──> single-column.scss hides #panels #switch
+  #browser[data-vivarcdi-single-column] ──> single-column.scss, only with a left or right
+                                           tab bar that holds the Library button
   LibraryButton (KeptElement in #tabs-container) ──> BottomMenu 'library'
         items: LibraryEntries 'archive'  <── today-archive
                PanelItems ──> shared PanelBar ──> press on the hidden button
                LibraryEntries 'settings' <── settings-page
-  PlusButton (takes the click of Vivaldi's bottom NewTab) ──> BottomMenu 'new'
+  PlusButton (takes the activation of Vivaldi's NewTab in the tab bar) ──> BottomMenu 'new'
         New tab ──> press on Vivaldi's NewTab
         New folder ──> FolderCommands ──> bookmark-folders
         New space ──> WorkspaceCreator.openForm
 ```
 
 No preference and no stored value is written (NFR-1). The stylesheet is injected for every window, so
-every hiding rule starts from the module's mark: with the module off, nothing is hidden.
+every hiding and width rule starts from the condition of [Stylesheet](#stylesheet-fr-1): the module's mark
+and a usable Library button. Without either, the panel bar is Vivaldi's.
 
 ### Rejected alternatives
 
@@ -52,14 +95,18 @@ every hiding rule starts from the module's mark: with the module off, nothing is
 - **Moving the wave picker and the settings opener to `shared/`.** They drag `PreviewDrawing`, the waves
   protocol and the icons with them. The two owning modules offer their own items instead.
 - **A VivArcDi "+" drawn over a hidden `NewTab`.** It breaks the guard and the layout of 076 and needs a
-  second button positioned by anchor. Taking the click of the real button keeps both. It is the fallback
-  only if T1 shows that the click cannot be taken, after a design amendment.
+  second button positioned by anchor. Taking the activation of the real button keeps both, and T1 showed
+  that it can be taken.
+- **A "+" where Vivaldi shows no `NewTab`** (no wave, Ripple). Decided against (Tore, 2026-12-08).
+- **A negative margin on the panel container.** Rejected by T1: on the right side it pushed the tab bar to
+  `x = -41` after a drag.
 - **Writing `vivaldi.panels.*` to hide the bar.** NFR-1.
 
 ### Module rules
 
 - `static override id = 'single-column'`, no options, `privateWindows` stays `never`: it draws the normal
-  tab bar, and a private window has the Library of [013](../013-incognito-mode/spec.md).
+  tab bar, and a private window has the Library of [013](../013-incognito-mode/spec.md). With no mark
+  there, the panel bar is visible (Q-7).
 - It stays off, with one warning and no mark, when `PanelBar.of` returns null, or the catalog lacks
   `tabsContainer`, or `#browser` is missing. The panel bar then stays visible.
 - `start` mounts the button, then sets the mark, then claims the bottom slot. `stop` undoes all three and
@@ -203,9 +250,11 @@ export class BottomMenu {
 the bar's. Without a web panel there is neither heading nor item.
 
 - `PanelItems.rows()` reads the bar at each opening of the menu, so panels added or removed since are seen.
-- A built-in item shows a copy of the `svg` of its hidden button; without one it has no icon.
-- A web panel item takes its title and icon from its button (FR-3). Which attribute or child holds them is
-  **unmeasured** (T1). Without a title the label is "Web panel"; without an icon a generic globe.
+- A built-in item shows a copy of the `span.button-icon > svg` of its hidden button; without one it has no
+  icon.
+- A web panel item takes its name from the button's `aria-label`, never from `title` (which also holds the
+  address), and a copy of its `img.button-icon.favicon` (FR-3). Without a name the label is "Web panel";
+  without an icon a generic globe.
 - A built-in button that is missing (NFR-3): the row is disabled with the reason "Not in Vivaldi's panel
   bar" and one warning per name and window.
 
@@ -232,10 +281,8 @@ public show(name: string): boolean;
 
 - The item of a panel is `role="menuitemcheckbox"`; `aria-checked="true"` when `isOpen(name)`, drawn with
   a tint and a check mark.
-- `isOpen` asks whether the panel's button matches `activePanelButton`. How Vivaldi marks the button of
-  the open panel is **unmeasured** (T1), for built-in and web panels. If the button carries no mark, the
-  task stops: the other source (the `.panel` that is visible) needs a name per panel, measured only for
-  Bookmarks.
+- `isOpen` asks whether the panel's button matches `activePanelButton`
+  (`.button-toolbar.active` around it), measured for built-in and web panels.
 - Choosing an open panel presses its button again. Nothing depends on the mark to open or close.
 - The state is read when the menu opens; the menu closes at the first choice, so nothing follows it.
 
@@ -271,8 +318,9 @@ export class SettingsButton implements LibraryEntry {
 
 ## The "+" menu (FR-8)
 
-`PlusButton` takes over the activation of Vivaldi's `NewTab` in the bottom toolbar
-(`bottomNewTabButton`). Vivaldi's element, its title and its look stay.
+`PlusButton` takes over the activation of Vivaldi's `NewTab` in the tab bar (`tabBarNewTabButton`),
+wherever the wave or the user's lists show it. Vivaldi's element, its title and its look stay. A hidden
+button (no wave) gets no event and Ripple has none, so there is no "+" menu there and no rule for it.
 
 ```ts
 export class PlusButton {
@@ -284,15 +332,19 @@ export class PlusButton {
 }
 ```
 
-- Capture listeners on `document` for the five events of the press. For a primary-button event whose target
-  is inside the selector: `preventDefault`, `stopPropagation`; on `click`, `activate(button)`. Middle and
-  right click are left to Vivaldi. Keyboard activation reaches it as a `click`.
-- That this keeps Vivaldi from opening a tab, and that Vivaldi has no `keydown` handler of its own on the
-  button, are **unmeasured** (T1).
+- Capture listeners on `document` for the five events of the press. Only an event inside the selector with
+  the primary button and none of `altKey`, `ctrlKey`, `metaKey`, `shiftKey` is taken: `preventDefault`,
+  `stopPropagation`, and on `click` `activate(button)`. A modified or non-primary click passes to Vivaldi
+  untouched, so Alt-click keeps "reopen closed tab" (that the first design's rule would have swallowed it
+  is inferred, not measured).
+- Enter and Space without a modifier: the listeners take `keydown` and `keyup` the same way and call
+  `activate` once, on `keydown`, since Vivaldi's button does nothing with them. That no `click` follows
+  them is to be checked in the lab (T11).
 - `passThrough` presses the last activated button with `ElementGestures.click` while the listeners let the
   events pass, and returns false when it is gone.
 - `aria-haspopup` and `aria-expanded` are set on the button when the menu opens and closes.
 - Cmd/Ctrl+T never passes through these listeners.
+- Vivaldi's button has `tabindex="-1"`: see [Risks](#risks).
 
 | Item id | Label | Does |
 |---|---|---|
@@ -316,7 +368,7 @@ export class WorkspaceCreator extends MenuCommand {
 - `single-column` builds `MenuParts` with an editor that always answers false, since nothing is renamed, so
   it needs no React internals.
 - A result other than `done` shows the notice `Could not open the new space form`.
-- Whether Vivaldi focuses the name field by itself is **unmeasured**; VivArcDi does not move the focus.
+- Vivaldi focuses the name field with "New Workspace" selected; VivArcDi does not move the focus.
 
 ## LIVE label (FR-9)
 
@@ -333,22 +385,65 @@ label is added there, beside the live icon and the warning mark of 026; `live-fo
 ## Stylesheet (FR-1)
 
 `src/styles/single-column.scss`, added to `styles` in `src/config.json`. Every rule that hides or resizes
-starts from `#{$browser}[data-vivarcdi-single-column]`.
+starts from `$column`: the module's mark and a Library button inside a left or right tab bar (an
+auto-hidden one included). With the tab bar at the top, at the bottom or hidden, in a private window and
+with the module off, none applies and the panel bar stays. The combined selector has not been tried in the
+lab (T11).
 
-| Rule | Declarations |
-|---|---|
-| `#{$panels} #{$switch}` | `display: none !important` |
-| `#{$panels-container}#{$icons}` | `width`, `min-width` and `flex-basis` 0 `!important` |
-| `#{$panels-container}#{$expanded}` | the width of the panel, without the bar; see below |
+```scss
+$column: '#{$browser}[data-vivarcdi-single-column]:has(#{$tab-bar} #{$library-button})';
+$container: '#{$column} #{$panels-container}';
 
-- The bar stays in the DOM, and no rule targets `.panel`.
-- `_vivaldi.scss` gains `$icons: '.icons'` and `$expanded: '.expanded'`, "style only" in
-  `tests/styles/VivaldiNames.test.ts`.
-- **The expanded width is unmeasured.** The container keeps 400 px while the panel is 359 px, so something
-  still reserves the 41 px. T1 records which element holds the width (inline style or rule), where the
-  panel sits inside the container, for the panel on the left and on the right, and after a resize by hand.
-  The rule must not fix the panel's width, which the user can change. If no rule makes the container as
-  wide as the panel and keeps resizing, the task stops for Tore.
+#{$column} #{$panels} #{$switch} {
+  display: none !important;
+}
+
+#{$container}#{$icons},
+#{$container}#{$overlay} {
+  width: 0 !important;
+  min-width: 0 !important;
+  border: 0 !important;
+}
+
+#{$container}#{$expanded}:not(#{$overlay}) #{$ui-region-panel} {
+  min-width: 100% !important;
+  max-width: 100% !important;
+}
+
+#{$container}#{$overlay}#{$expanded} {
+  #{$ui-region-panel} {
+    min-width: calc(100% + var(--controlsWidth)) !important;
+    max-width: calc(100% + var(--controlsWidth)) !important;
+    align-self: flex-start !important;
+  }
+
+  &#{$left} #{$panel-group} {
+    left: 0 !important;
+    box-sizing: content-box !important;
+    padding-right: var(--controlsWidth) !important;
+  }
+
+  &#{$right} {
+    #{$panel-group} {
+      right: 0 !important;
+      box-sizing: content-box !important;
+      padding-left: var(--controlsWidth) !important;
+    }
+
+    #{$ui-region-panel},
+    #{$panels} > #{$slide-bar} {
+      margin-left: calc(-1 * var(--controlsWidth)) !important;
+    }
+  }
+}
+```
+
+- The declarations are the ones T1 measured, with `$column` in place of `#browser`. `--controlsWidth` is
+  Vivaldi's own variable, so no width is written and the user's drag still works.
+- The bar stays in the DOM, no rule targets `.panel`, and `.switcher` needs no rule.
+- `_tokens.scss` gains `$library-button: '[data-vivarcdi-library]'`. `_vivaldi.scss` gains `$icons`,
+  `$expanded`, `$overlay` (`.overlay`), `$ui-region-panel` (`#ui-region-panel`), `$panel-group`
+  (`.panel-group`) and `$slide-bar` (`.SlideBar`), "style only" in `tests/styles/VivaldiNames.test.ts`.
 - The same file styles the two menus with the theme variables and fallbacks (NFR-2), a visible focus ring,
   the check mark and the disabled rows. `settings-button.scss` changes its parent from `#{$panels}` to
   `[data-vivarcdi-bottom-menu]` and gains the text of the item.
@@ -366,12 +461,12 @@ The task of the lead (T10) does it; the rest of 021 stays.
 |---|---|---|
 | `panelSwitchButton` | `#panels #switch button[data-name]` | measured |
 | `panelsContainer` | `#panels-container` | measured |
-| `activePanelButton` | from T1 | unmeasured |
-| `bottomNewTabButton` | `.toolbar-tabbar-after .button-toolbar.newtab button` | unmeasured (T1) |
+| `activePanelButton` | `#panels #switch .button-toolbar.active > button[data-name]` | measured |
+| `tabBarNewTabButton` | `#tabs-tabbar-container .button-toolbar.newtab > button` | measured in a narrower form, Breaking wave only |
 | `panelBar` | removed | |
 
 `tests/live/selector-states.json` gains `activePanelButton` (not checked: only with a panel open) and, if
-the boot lists have no `NewTab` below the strip, `bottomNewTabButton`.
+the boot lists show no `NewTab` in the tab bar, `tabBarNewTabButton`.
 
 ## Registration
 
@@ -397,15 +492,16 @@ panel bar.`; `FeatureGroups.ts` lists it under `sidebar`.
 
 | Spec | Effect |
 |---|---|
-| [085](../085-settings-button/spec.md) | AC-1, AC-2, AC-16 and the live AC-19 to AC-22 describe the panel bar button: retired with their tests and scenarios. The others keep their names |
+| [085](../085-settings-button/spec.md) | The panel bar button goes, private windows included (its FR-15). AC-1, AC-2, AC-16 and the live AC-19 to AC-22 describe it: retired with their tests and scenarios. The others keep their names |
 | [076](../076-compact-breaking-wave/spec.md) | The left button is Library and `NewTab` opens a menu: `the compact new-tab button opens a tab` and `the compact archive button opens the archive panel` no longer hold |
 | [077](../077-archive-icon/spec.md) | With the module on there is no Archive footer: `the archive footer is only an icon` and `the archive icon opens the archive panel` cannot pass on the lab. Its unit tests stay |
 | [053](../053-single-scroll/spec.md) | `favorites and footer stay fixed while the column scrolls` reads either footer |
-| [055](../055-tile-web-panel/spec.md) | "Removing a panel stays with Vivaldi: its own panel bar" is no longer reachable |
+| [055](../055-tile-web-panel/spec.md) | Kept. **Add web panel** works with the bar hidden. "Removing a panel stays with Vivaldi: its own panel bar" holds only where the bar shows; elsewhere Quick Commands > "Customize Panels" |
 | [021](../021-auto-hide-tab-bar/spec.md) | See above |
 
-`every live check has a scenario` ties each retired or renamed scenario to its `live:` row, so the spec
-rows and the scenarios change in the same commit. T10 proposes the wording to Tore.
+The checks of 076 and 077 that can no longer hold are retired or rewritten, with an amendment note in
+those specs (Tore, 2026-12-08). `every live check has a scenario` ties each retired or renamed scenario to
+its `live:` row, so the spec rows and the scenarios change in the same commit (T9, T10).
 
 ## Tests
 
@@ -426,8 +522,9 @@ Test names are the `auto:` texts. Each is written and seen red before the code.
 | AC-11 | live: `library opens a panel with the panel bar hidden` | `tests/live/scenarios/library-opens-a-panel-with-the-panel-bar-hidden.live.ts` |
 | AC-12 to AC-14 | manual | the Italian checklist of the last task |
 
-AC-1 reads the compiled CSS, so it proves the rules, not the pixels: the live scenario also reads the
-container's width with and without a panel. AC-9 goes from `LiveEntries.folder` to the drawn row, so it
+AC-1 reads the compiled CSS, so it proves the rules (each one under `$column`), not the pixels: the live
+scenario also reads the container's width with and without a panel, with no wave, the tab bar on the left
+and a docked panel. AC-9 goes from `LiveEntries.folder` to the drawn row, so it
 covers both modules.
 
 ## Live scenario hooks
@@ -447,10 +544,11 @@ covers both modules.
 
 | Risk | Mitigation |
 |---|---|
-| A second press does not close a web panel | The live check; stop for Tore |
-| No CSS rule gives the exact panel width | T1 first; stop for Tore |
-| The click of `NewTab` cannot be taken from Vivaldi | T1; the rejected overlay, after an amendment |
+| The combined condition of the stylesheet was not tried as one selector | T11, with each tab bar state |
+| Not verified: Debian, fullscreen, a private window, a panel floating on its own, tab bar and panel both on the right with these rules | T11, then the manual checklist |
+| `tabBarNewTabButton` and the keyboard take were measured only in Breaking wave | T11 in Still water and Swell |
+| Double click on `NewTab` not measured: the second click would close the menu | T11 |
+| Vivaldi's `NewTab` has `tabindex="-1"`, so Tab does not reach it (US-5) | Undecided, for Tore; nothing is changed on Vivaldi's button |
 | Vivaldi re-renders or overflows the buttons of a hidden bar, for example after a window resize | Items read the bar at each opening; a missing one is disabled with a warning. Unmeasured |
-| The **Add web panel** popup of 055 is anchored to a hidden button | T1 opens it with the bar hidden; its live scenario must stay green |
-| With the tab bar hidden or horizontal there is no Library button | Panel shortcuts of Vivaldi still work; Tore decides if that is enough |
+| The gap of about 47 px beside the **Add web panel** popup | Accepted as cosmetic; the live scenario of 055 must stay green |
 | An auto-hidden tab bar slides away while the menu is open | The menu is a child of `#browser` and stays; checked in the manual step |
