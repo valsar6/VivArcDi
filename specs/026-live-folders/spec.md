@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | First version 2026-11-08, never implemented; revision approved by Tore on 2026-11-12 (PR #148 merged with the proposed answers), implemented in 0.49.0 (PR #150); second revision (connect GitHub from the browser) approved by Tore on 2026-11-12 (PR #151 merged with the proposed answers) |
 | Implemented | 2026-11-12 |
+| Amended by | [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (2026-12-08): the row of a live folder carries the `LIVE` label after its name; the bookmark-folders module draws it from the `live: true` that live-folders publishes, so live-folders needs no code. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -95,7 +96,8 @@ filters. A double click renames it, as a folder of 012.
 **Content.** By default the folder lists every open pull request that the user created or whose review
 is requested from the user, in any repository the token can read, each pull request once, newest
 update first. Each row shows the GitHub favicon, the title and, under it, the author and the repository
-(`author · owner/repo`). A click opens the pull request as a link tab of the workspace, as a row of 009.
+(`author · owner/repo`). After the title the row carries the `LIVE` label
+([097](../097-single-column-sidebar/spec.md)). A click opens the pull request as a link tab of the workspace, as a row of 009.
 
 **Filter.** A right click on the live folder opens its menu:
 

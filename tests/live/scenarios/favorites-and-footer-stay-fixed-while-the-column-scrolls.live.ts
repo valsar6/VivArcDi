@@ -1,7 +1,9 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
+import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
 import { column, openTabs, pinOneTab, TOLERANCE } from './column.js';
 
-const FOOTER = '[data-vivarcdi-archive-footer]';
+const FOOTER = `:is([${ARCHIVE_FOOTER_ATTRIBUTE}], [${LIBRARY_FOOTER_ATTRIBUTE}])`;
 
 const scenario: Scenario = {
   name: 'favorites and footer stay fixed while the column scrolls',
@@ -21,7 +23,7 @@ const scenario: Scenario = {
       throw new Error(`the Favorites moved from ${before.pinned}px to ${after.pinned}px`);
     }
     if (Math.abs(after.footer - before.footer) > TOLERANCE) {
-      throw new Error(`the Archive footer moved from ${before.footer}px to ${after.footer}px`);
+      throw new Error(`the bottom footer moved from ${before.footer}px to ${after.footer}px`);
     }
   },
 };

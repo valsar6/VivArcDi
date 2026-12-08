@@ -11,7 +11,7 @@ import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
-export type Placement = 'left' | 'right' | 'compact';
+export type Placement = 'left' | 'right' | 'top' | 'bottom' | 'compact';
 
 export interface Rect {
   left: number;
@@ -27,7 +27,7 @@ export interface Sidebar {
 }
 
 export const PLACEMENTS: Placement[] = ['left', 'right', 'compact'];
-export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, compact: false };
+export const HAS_BOOKMARK_POPUP: Readonly<Record<Placement, boolean>> = { left: true, right: true, top: false, bottom: false, compact: false };
 export interface ScrollState {
   scrollTop: number;
   scrollLeft: number;
@@ -56,7 +56,6 @@ const FRAME_MS = 50;
 const LOAD_WAIT_MS = 10_000;
 const POSITION_PREF = 'vivaldi.tabs.bar.position';
 const POSITION_LEFT = 'left';
-const POSITION_RIGHT = 'right';
 const COMPACT_WIDTH = 48;
 const PAGE_AREA = '#webview-container';
 const NEUTRAL_AREA = '.toolbar-addressbar';
@@ -473,7 +472,7 @@ export async function scrollColumn(driver: Driver, offset: number): Promise<numb
 
 async function applyPosition(driver: Driver, position: string): Promise<void> {
   await setPref(driver, POSITION_PREF, position);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)})`);
+  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)}) || document.querySelector(${JSON.stringify(driver.selector('tabBar'))})?.classList.contains(${JSON.stringify(position)})`);
 }
 
 async function pointerOffBar(driver: Driver): Promise<void> {
@@ -527,11 +526,7 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
 export async function inPlacement(driver: Driver, placement: Placement, check: () => Promise<void>): Promise<void> {
   const original = await getPref<string>(driver, POSITION_PREF);
   try {
-    if (placement === 'right') {
-      await applyPosition(driver, POSITION_RIGHT);
-    } else {
-      await applyPosition(driver, POSITION_LEFT);
-    }
+    await applyPosition(driver, placement === 'compact' ? POSITION_LEFT : placement);
     await (placement === 'compact' ? inCompact(driver, check) : check());
   } catch (error) {
     throw new Error(`[${placement}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });

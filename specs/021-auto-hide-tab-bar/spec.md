@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | 2026-11-08 |
+| Amended by | [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (2026-12-08): the option `panel-bar.hideWithTabBar` goes, with FR-4 and AC-6; with 097 on, the single column keeps the panel bar with the tab bar. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -33,8 +34,6 @@ In VivArcDi: the installer or a module turns on Vivaldi's auto-hide for the tab 
 - **FR-1.** VivArcDi sets Vivaldi's auto-hide for the vertical tab bar as part of the Arc shortcuts (014), when the user runs the installer's shortcut step.
 - **FR-2.** A `tab-bar-tuning` stylesheet adjusts the overlay of the hidden bar, using the settings `width`, `hideDelayMs` and `shadow` in `config.json`.
 - **FR-3.** `auto-hide.enabled` false in `config.json` leaves Vivaldi's setting untouched.
-- **FR-4.** WHERE `panel-bar.hideWithTabBar` is true, the stylesheet hides the buttons of the panel bar while the
-  tab bar is hidden, so no icon shows at the left edge (proposed, see the open questions).
 
 ## Acceptance criteria
 
@@ -45,7 +44,6 @@ In VivArcDi: the installer or a module turns on Vivaldi's auto-hide for the tab 
 | AC-3 | WHILE the bar is shown over the page, THE page SHALL not move. | manual |
 | AC-4 | WHEN the user runs the shortcut step, THE installer SHALL turn on auto-hide in `Preferences`. | auto: `test_auto_hide_is_turned_on` |
 | AC-5 | WHERE `auto-hide.enabled` is false, THE installer SHALL leave the setting unchanged. | auto: `test_auto_hide_is_left_alone_when_disabled` |
-| AC-6 | WHEN the pointer reaches the left edge while the tab bar is hidden, THE panel bar buttons SHALL not appear before the tab bar. | manual |
 
 ## Out of scope
 
@@ -73,7 +71,8 @@ In VivArcDi: the installer or a module turns on Vivaldi's auto-hide for the tab 
   strip to its left. Arc has no such strip.
 - [x] Is that icon the panel bar of Vivaldi (web panel buttons) that stays at the edge while the tab bar is
   hidden? Yes, confirmed by Tore on 2026-11-08. Decision: while the tab bar is hidden, hide the
-  panel bar as well (`panel-bar.hideWithTabBar`, default true), and show it again together with the tab bar.
+  panel bar as well, and show it again together with the tab bar. The option `panel-bar.hideWithTabBar` is
+  removed by [097](../097-single-column-sidebar/spec.md), which owns the panel bar with the single column.
 
 ## References
 

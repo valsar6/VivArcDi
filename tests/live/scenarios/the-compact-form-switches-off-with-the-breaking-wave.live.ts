@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { WAVE, CompactBar } from './compactBar.js';
+import { BOTTOM_FOOTER, WAVE, CompactBar } from './compactBar.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -9,7 +9,7 @@ const MANUAL: ToolbarLists = { before: ['TabButton'], after: ['NewTab'] };
 async function expectVivaldisRows(driver: Driver, how: string): Promise<void> {
   const column = driver.selector('tabsContainer');
   const state = await driver.evaluate<{ last: boolean; position: string; style: string | null; marker: string | null }>(`(() => {
-    const footer = document.querySelector('[data-vivarcdi-archive-footer]');
+    const footer = document.querySelector(${JSON.stringify(BOTTOM_FOOTER)});
     const container = document.querySelector(${JSON.stringify(column)});
     return {
       last: container.lastElementChild === footer,

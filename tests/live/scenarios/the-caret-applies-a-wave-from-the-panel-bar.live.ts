@@ -1,5 +1,5 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { applyWaveFromCaret, expectIcon, expectSettingsButton } from './settingsButton.js';
+import { applyWaveFromCaret, expectIcon, expectSettingsButton, withPanelBarShown } from './settingsButton.js';
 import { Toolbars } from './toolbar.js';
 
 const START_WAVE = 'still-water';
@@ -8,19 +8,20 @@ const APPLIED_WAVE = 'swell';
 const scenario: Scenario = {
   name: 'the caret applies a wave from the panel bar',
   spec: '085',
-  run: async (driver) => {
-    const toolbars = new Toolbars(driver);
-    await toolbars.ready();
-    const original = await toolbars.read();
-    try {
-      await expectSettingsButton(driver);
-      await toolbars.choose(START_WAVE);
-      await expectIcon(driver, START_WAVE);
-      await applyWaveFromCaret(driver, APPLIED_WAVE);
-    } finally {
-      await toolbars.restore(original);
-    }
-  },
+  run: (driver) =>
+    withPanelBarShown(driver, async () => {
+      const toolbars = new Toolbars(driver);
+      await toolbars.ready();
+      const original = await toolbars.read();
+      try {
+        await expectSettingsButton(driver);
+        await toolbars.choose(START_WAVE);
+        await expectIcon(driver, START_WAVE);
+        await applyWaveFromCaret(driver, APPLIED_WAVE);
+      } finally {
+        await toolbars.restore(original);
+      }
+    }),
 };
 
 export default scenario;

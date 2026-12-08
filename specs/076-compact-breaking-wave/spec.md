@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat); amended 2026-11-28 (sizes, measures, anchoring) |
+| Amended by | [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (2026-12-08): with the module on, the left button of the row is Library and `NewTab` opens the "+" menu, so AC-7 and AC-9 and their scenarios are retired; the other live checks read either footer, the Archive icon or the Library button. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -172,9 +173,9 @@ Written in [EARS](../README.md#acceptance-criteria). `auto` names a test, `live`
 | AC-4 | THE compact form SHALL NOT call `vivaldi.prefs.set` nor change the two lists | auto: `compact breaking wave never writes preferences` |
 | AC-5 | WHEN a lab Vivaldi receives the Breaking wave lists with the attribute set, THE archive, the workspace and the new-tab buttons SHALL share one row, in that order, left to right | live: `the compact breaking wave puts three buttons on one row` |
 | AC-6 | WHILE the compact form is on, THE three buttons SHALL be square, 28 px (at least 24 px, at most 36 px) high, and the toolbar SHALL start no more than 8 px above the first button | live: `the compact breaking wave row has the height of an icon button` |
-| AC-7 | WHEN the compact form is on and a script clicks `NewTab`, THE browser SHALL open a new tab | live: `the compact new-tab button opens a tab` |
+| AC-7 | WHEN the compact form is on and a script clicks `NewTab`, THE browser SHALL open a new tab | retired by [097](../097-single-column-sidebar/spec.md): with the single column on, `NewTab` opens the "+" menu |
 | AC-8 | WHEN the compact form is on and a script clicks the workspace button, THE workspace popup SHALL open inside the window, within 16 px of the button and centered on it (the popup opens above the bar, since a bottom bar cannot open below) | live: `the compact workspace button opens its popup in place` |
-| AC-9 | WHEN the compact form is on and a script clicks the Archive button, THE archive panel SHALL open | live: `the compact archive button opens the archive panel` |
+| AC-9 | WHEN the compact form is on and a script clicks the Archive button, THE archive panel SHALL open | retired by [097](../097-single-column-sidebar/spec.md): with the single column on, the left button of the row is Library |
 | AC-10 | WHILE the compact form is on, THE three buttons SHALL keep the tooltip and the accessible name they have without it | live: `the compact buttons keep their labels` |
 | AC-11 | WHEN the tab bar is resized between its narrowest and widest widths, THE three buttons SHALL stay inside the bar, on one row where they fit and in a column below 116 px | live: `the compact breaking wave row survives a resize` |
 | AC-12 | WHEN the lists are replaced by Still water or by a manual edit, THE bottom bar SHALL return to Vivaldi's rows and THE Archive footer to the end of the tab list, without a reload | live: `the compact form switches off with the breaking wave` |

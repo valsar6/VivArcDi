@@ -1,8 +1,8 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { inPlacement, rectOf } from './addressPopups.js';
-import type { Rect } from './addressPopups.js';
+import type { Placement, Rect } from './addressPopups.js';
 import { getPref } from './compactBar.js';
-import { insideProblems, windowSize } from './popupWindows.js';
+import { atPosition, insideProblems, windowSize } from './popupWindows.js';
 import { waitForSettingsTab, waitForTitle } from './settingsPage.js';
 import type { PageTab } from './settingsPage.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
@@ -19,6 +19,7 @@ export const PAGE_TITLE = 'VivArcDi Settings';
 
 const ICON_ATTRIBUTE = 'data-vivarcdi-wave-icon';
 const POSITION_PREF = 'vivaldi.tabs.bar.position';
+const PANEL_BAR_POSITION = 'top';
 const FRAME_MS = 50;
 const NEAR = 2;
 const MAX_GAP = 16;
@@ -26,6 +27,17 @@ const ALIVE = 1;
 
 export function waveRow(wave: string): string {
   return `[data-vivarcdi-wave-row="${wave}"]`;
+}
+
+/**
+ * Puts the tab bar at the top, where the panel bar shows with the single-column module on, runs the
+ * body and puts the position back.
+ *
+ * @param driver The lab driver.
+ * @param body What to check while the panel bar shows.
+ */
+export async function withPanelBarShown(driver: Driver, body: () => Promise<void>): Promise<void> {
+  await atPosition(driver, PANEL_BAR_POSITION, body);
 }
 
 async function buttonProblem(driver: Driver): Promise<string | null> {
@@ -144,9 +156,10 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
 }
 
 /**
- * Changes the layout and checks that the button is in the panel bar afterwards. On Vivaldi 8.3 the lab
- * does not rebuild the panel bar when the tab bar moves, so the bar stays the same node and the button is
- * never put back; the put-back is proved by the unit test of AC-2 alone (spec 085, Q-5).
+ * Changes the layout and checks that the button is in the panel bar afterwards, moving the tab bar
+ * between the top and the bottom where the panel bar shows. On Vivaldi 8.3 the lab does not rebuild
+ * the panel bar when the tab bar moves, so the bar stays the same node and the button is never put
+ * back; the put-back is proved by the unit test of AC-2 alone (spec 085, Q-5).
  *
  * @param driver The lab driver.
  * @throws {Error} When the button is not in the panel bar after the layout change.
@@ -154,7 +167,7 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
 export async function expectButtonSurvivesRebuild(driver: Driver): Promise<void> {
   await expectSettingsButton(driver);
   const position = await getPref<string>(driver, POSITION_PREF);
-  const target = position === 'right' ? 'left' : 'right';
+  const target: Placement = position === 'bottom' ? 'top' : 'bottom';
   await inPlacement(driver, target, async () => {
     await driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, ${FRAME_MS})))`);
     await expectSettingsButton(driver);

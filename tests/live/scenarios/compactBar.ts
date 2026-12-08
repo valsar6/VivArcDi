@@ -1,12 +1,12 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { ARCHIVE_ATTRIBUTE, ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
+import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
+import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 
 export const WAVE = 'breaking-wave';
 export const WIDTH_PREF = 'vivaldi.tabs.bar.width';
 export const NARROW_PREF = 'vivaldi.tabs.bar.expand_on_hover';
 export const SHOW_NAME_PREF = 'vivaldi.workspaces.button.show_name';
-export const ARCHIVE_PANEL = `[${ARCHIVE_ATTRIBUTE}]`;
 export const MIN_BUTTON = 24;
 export const MAX_BUTTON = 36;
 const ROW_TOLERANCE = 2;
@@ -15,7 +15,7 @@ const PREF_WAIT_MS = 5000;
 const SETTLE_STEP_MS = 40;
 const SETTLE_LIMIT_MS = 2000;
 const EDGE_OFFSET = 2;
-const FOOTER = `[${ARCHIVE_FOOTER_ATTRIBUTE}]`;
+export const BOTTOM_FOOTER = `:is([${ARCHIVE_FOOTER_ATTRIBUTE}], [${LIBRARY_FOOTER_ATTRIBUTE}])`;
 
 export interface Box {
   x: number;
@@ -113,7 +113,7 @@ const LAYOUT = (driver: Driver): string => `(() => {
     return { x, y, width, height };
   };
   return {
-    archive: box(${JSON.stringify(`${FOOTER} button`)}),
+    archive: box(${JSON.stringify(`${BOTTOM_FOOTER} button`)}),
     workspace: box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('workspaceMenuButton')}`)}),
     newTab: box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('newTabButton')} button`)}),
     toolbar: box(${JSON.stringify(driver.selector('toolbarAfter'))}),
@@ -122,7 +122,7 @@ const LAYOUT = (driver: Driver): string => `(() => {
 })()`;
 
 const SETTLED = (driver: Driver): string => `(() => {
-  const row = [document.querySelector(${JSON.stringify(driver.selector('toolbarAfter'))}), document.querySelector(${JSON.stringify(FOOTER)})].filter((element) => element !== null);
+  const row = [document.querySelector(${JSON.stringify(driver.selector('toolbarAfter'))}), document.querySelector(${JSON.stringify(BOTTOM_FOOTER)})].filter((element) => element !== null);
   const moving = document.getAnimations().some((animation) =>
     animation.constructor.name === 'CSSTransition' &&
     animation.playState === 'running' &&
@@ -137,7 +137,7 @@ const SETTLED = (driver: Driver): string => `(() => {
     return [x, y, width, height].map((value) => Math.round(value * 10) / 10).join(',');
   };
   return [
-    box(${JSON.stringify(`${FOOTER} button`)}),
+    box(${JSON.stringify(`${BOTTOM_FOOTER} button`)}),
     box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('workspaceMenuButton')}`)}),
     box(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('newTabButton')} button`)}),
   ].join(' ');
@@ -152,7 +152,7 @@ const LABELS = (driver: Driver): string => `(() => {
     return { title, label, name: label || title || element.textContent.trim() };
   };
   return {
-    archive: read(${JSON.stringify(`${FOOTER} button`)}),
+    archive: read(${JSON.stringify(`${BOTTOM_FOOTER} button`)}),
     workspace: read(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('workspaceMenuButton')}`)}),
     newTab: read(${JSON.stringify(`${driver.selector('toolbarAfter')} ${driver.selector('newTabButton')} button`)}),
   };
@@ -185,7 +185,7 @@ export class CompactBar {
       await toolbars.choose(WAVE);
       await toolbars.waitFor(BREAKING_WAVE);
       await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(WAVE)}`);
-      await driver.waitForElement(FOOTER);
+      await driver.waitForElement(BOTTOM_FOOTER);
       await body(new CompactBar(driver));
     } finally {
       await toolbars.restore(original);
