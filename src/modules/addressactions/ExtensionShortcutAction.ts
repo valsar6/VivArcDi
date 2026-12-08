@@ -6,14 +6,14 @@ import type { PopupWindow } from './popups/PopupWindow.js';
 const SMALL = 16;
 const LARGE = 32;
 
-export const extensionButtonMissing = (id: string): string =>
-  `the toolbar button of extension ${id} was not found: the extension shortcut is off`;
-
 export const extensionPopupGone = (id: string): string =>
   `extension ${id} has a popup and its toolbar button is gone: nothing was run`;
 
+/** What the shortcut shows of an extension; without a badge tooltip the name is the label. */
+export type ShortcutExtension = Pick<ToolbarExtension, 'id' | 'name'> & Partial<Pick<ToolbarExtension, 'badgeTooltip'>>;
+
 export type ExtensionShortcutParts = [
-  extension: ToolbarExtension,
+  extension: ShortcutExtension,
   extensions: Pick<BrowserExtensions, 'execute' | 'iconUrl'>,
   find: (id: string) => HTMLElement | null,
   windowId: () => Promise<number>,
@@ -27,7 +27,7 @@ export class ExtensionShortcutAction implements AddressAction {
   public readonly icon: string;
   public readonly needsAddress = false;
   public readonly attributes: Readonly<Record<string, string>>;
-  #extension: ToolbarExtension;
+  #extension: ShortcutExtension;
   #extensions: Pick<BrowserExtensions, 'execute'>;
   #find: (id: string) => HTMLElement | null;
   #windowId: () => Promise<number>;
@@ -35,7 +35,7 @@ export class ExtensionShortcutAction implements AddressAction {
   #window: Pick<PopupWindow, 'toggle'>;
 
   /**
-   * A face on the toolbar button of an extension: a click opens its popup window under the face.
+   * A face on the toolbar button of an extension: a click opens its popup window under the clicked button.
    *
    * @param parts In order: the extension to show; what runs its action when the toolbar button is
    * gone; how to find the native toolbar button by id; the id of this window; the logger that
@@ -49,7 +49,7 @@ export class ExtensionShortcutAction implements AddressAction {
     this.#windowId = windowId;
     this.#logger = logger;
     this.#window = window;
-    this.label = extension.badgeTooltip === '' ? extension.name : extension.badgeTooltip;
+    this.label = extension.badgeTooltip || extension.name;
     this.attributes = { 'data-extension-id': extension.id };
     const small = extensions.iconUrl(extension.id, SMALL);
     const large = extensions.iconUrl(extension.id, LARGE);

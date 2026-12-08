@@ -1,7 +1,8 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { COPY_BUTTON, GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
-import { closePopup, hoverNarrowBar, inPlacement, openSiteInfo } from './addressPopups.js';
+import { hoverNarrowBar, inPlacement } from './addressPopups.js';
+import { closeSiteControls, openSiteControls, withFixturePinnedIfInstalled } from './siteControls.js';
 
 const BUTTON = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
 const COPY = `${TAB_BAR_FIELD} ${GROUP} ${COPY_BUTTON}`;
@@ -60,19 +61,21 @@ const scenario: Scenario = {
   spec: '080',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      await inPlacement(driver, 'compact', async () => {
-        await waitForButtons(driver, 'the site controls button cannot be clicked');
-        const rest = problem(await read(driver), 'at rest');
-        if (rest) {
-          throw new Error(rest);
-        }
-        await hoverNarrowBar(driver);
-        const hover = problem(await read(driver), 'with the pointer on the bar', false);
-        if (hover) {
-          throw new Error(hover);
-        }
-        await openSiteInfo(driver);
-        await closePopup(driver);
+      await withFixturePinnedIfInstalled(driver, async () => {
+        await inPlacement(driver, 'compact', async () => {
+          await waitForButtons(driver, 'the site controls button cannot be clicked');
+          const rest = problem(await read(driver), 'at rest');
+          if (rest) {
+            throw new Error(rest);
+          }
+          await hoverNarrowBar(driver);
+          const hover = problem(await read(driver), 'with the pointer on the bar', false);
+          if (hover) {
+            throw new Error(hover);
+          }
+          await openSiteControls(driver);
+          await closeSiteControls(driver);
+        });
       });
     });
   },

@@ -1,12 +1,13 @@
 import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
-import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle } from './addressPopups.js';
+import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle, waitStill } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
 import { closeBy, expectClosed } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS } from './column.js';
+import { openSiteInfo } from './siteInfo.js';
 
 export type Kind = 'site' | 'extension';
 
@@ -36,7 +37,6 @@ const PAGE_HEADING = 'h1';
 const OURS = '[data-vivarcdi-popup], [data-vivarcdi-popup-state], [data-vivarcdi-popup-close]';
 const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
-const FRAME_MS = 50;
 const ANIMATION_MS = 300;
 const NEAR = 16;
 const GRID = 5;
@@ -56,24 +56,11 @@ export function popupCss(driver: Driver, kind: Kind): string {
 
 /**
  * @param kind Which window.
- * @returns The selector of the button of ours that opens it.
+ * @returns The selector of the element it hangs from: the address field for the site info, which the info
+ *   icon of the address panel opens, and the extension shortcut of ours for an extension.
  */
 export function anchorCss(kind: Kind): string {
-  return kind === 'site' ? SITE_SHORTCUT : EXTENSION_SHORTCUT;
-}
-
-async function waitStill(driver: Driver, css: string): Promise<void> {
-  const deadline = Date.now() + OPEN_WAIT_MS;
-  while (Date.now() < deadline) {
-    const still = await driver.evaluate<boolean>(`new Promise((resolve) => {
-      const read = () => JSON.stringify(document.querySelector(${JSON.stringify(css)}).getBoundingClientRect());
-      const first = read();
-      requestAnimationFrame(() => setTimeout(() => resolve(read() === first), ${FRAME_MS}));
-    })`);
-    if (still) {
-      return;
-    }
-  }
+  return kind === 'site' ? TAB_BAR_FIELD : EXTENSION_SHORTCUT;
 }
 
 async function appears(driver: Driver, css: string): Promise<boolean> {
@@ -85,34 +72,34 @@ async function appears(driver: Driver, css: string): Promise<boolean> {
   }
 }
 
+async function openExtensionWindow(driver: Driver): Promise<void> {
+  const anchor = anchorCss('extension');
+  await waitForButtons(driver, 'a popup window cannot be opened');
+  await driver.waitForElement(anchor).catch(() => Promise.reject(new Error(NO_FIXTURE)));
+  await hoverNarrowBar(driver);
+  await waitStill(driver, anchor);
+  await driver.click(anchor);
+  if (await appears(driver, popupCss(driver, 'extension'))) {
+    return;
+  }
+  await pause(POPUP_WAIT_MS + SETTLE_MS);
+  await driver.click(anchor);
+  if (!(await appears(driver, popupCss(driver, 'extension')))) {
+    throw new Error('the extension popup did not open after a click on its button of ours');
+  }
+}
+
 /**
- * Opens a window with a real click on the button of ours, as a person does. The extension shortcut is clicked
- * a second time when the first click only ran the action of the fixture extension.
+ * Opens a window as a person does: the site info through the info icon of the address panel, an extension with
+ * a real click on its shortcut of ours. The shortcut is clicked a second time when the first click only ran
+ * the action of the fixture extension.
  *
  * @param driver The lab driver.
  * @param kind Which window.
  * @throws {Error} When the window does not open.
  */
 export async function openWindow(driver: Driver, kind: Kind): Promise<void> {
-  const anchor = anchorCss(kind);
-  await waitForButtons(driver, 'a popup window cannot be opened');
-  if (kind === 'extension') {
-    await driver.waitForElement(anchor).catch(() => Promise.reject(new Error(NO_FIXTURE)));
-  }
-  await hoverNarrowBar(driver);
-  await waitStill(driver, anchor);
-  await driver.click(anchor);
-  if (await appears(driver, popupCss(driver, kind))) {
-    return;
-  }
-  if (kind === 'extension') {
-    await pause(POPUP_WAIT_MS + SETTLE_MS);
-    await driver.click(anchor);
-    if (await appears(driver, popupCss(driver, kind))) {
-      return;
-    }
-  }
-  throw new Error(`the ${kind} popup did not open after a click on its button of ours`);
+  await (kind === 'site' ? openSiteInfo(driver) : openExtensionWindow(driver));
 }
 
 /**

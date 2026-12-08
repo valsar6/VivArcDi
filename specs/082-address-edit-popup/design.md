@@ -6,6 +6,7 @@
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered in the spec; D-1 to D-4 below answered the same day) |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30, with the amendment of the measured fixed native field) |
 | Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the ignored press of `AddressEditTrigger` lasts an interval, not the next task; marked below as superseded in part. |
+| Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the `focusin` rule of `AddressEditTrigger` also returns when the target is inside `ignore()`; marked below. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and not
 reopened here: wrap Vivaldi's native omnibox dropdown (Q-1), keep the native field and make it the panel with
@@ -145,7 +146,7 @@ Rules:
   ignored press, not "the next task"); otherwise it calls `open(field)`. The press that gave the focus is
   the activation, so `focusin` is the fallback only.
 - `focusin`: when `isOpen()` is false, the field contains the target and the last press was not ignored, it calls
-  `open(field)`. This is the focus shortcut of Vivaldi; a click already opened the panel synchronously on
+  `open(field)` (AMENDED by 096: not when the target is itself inside `ignore()`). This is the focus shortcut of Vivaldi; a click already opened the panel synchronously on
   `pointerdown`, so `isOpen()` is true before its `focusin`.
 - Both listeners are on the document, so a Vivaldi rebuild of the field needs no `KeptElement`. `stop()` removes
   them; while closed they are the only cost of this spec (NFR-2).

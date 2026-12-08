@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { activeUrl, COPY_BUTTON, GROUP, navigate, SITE_BUTTON, SITE_INFO_POPUP, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
+import { activeUrl, COPY_BUTTON, GROUP, navigate, SITE_BUTTON, TAB_BAR_FIELD } from './addressActions.js';
 import { closeBy } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { keepingToolbars, waitForGroup } from './keepToolbars.js';
@@ -242,16 +243,6 @@ export async function floatingMarks(driver: Driver): Promise<FloatingMarks> {
 }
 
 /**
- * @param placement Where the sidebar is.
- * @returns The popups that exist there, with how to open each: site info always, bookmark where the
- *   native button has one.
- */
-export function popupsIn(placement: Placement): Array<[string, (driver: Driver) => Promise<void>]> {
-  const popups: Array<[string, (driver: Driver) => Promise<void>]> = [['site info', openSiteInfo]];
-  return HAS_BOOKMARK_POPUP[placement] ? [...popups, ['bookmark', openBookmark]] : popups;
-}
-
-/**
  * Opens 40 tabs so the tab list overflows, runs the check and closes them again.
  *
  * @param driver The lab driver.
@@ -330,31 +321,22 @@ export async function leaveBar(driver: Driver): Promise<void> {
 }
 
 /**
- * Opens the site info popup with a real click on the site-controls button of ours. In a narrow bar the
- * pointer first goes onto the bar, which expands and moves the button, as it does for a person.
+ * Waits until an element stops moving between two frames, or gives up after a while.
  *
  * @param driver The lab driver.
- * @throws {Error} When no popup appears.
+ * @param css Selector of the element.
  */
-export async function openSiteInfo(driver: Driver): Promise<void> {
-  await waitForButtons(driver, 'the site controls button cannot be clicked');
-  await hoverNarrowBar(driver);
-  const ours = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
+export async function waitStill(driver: Driver, css: string): Promise<void> {
   const deadline = Date.now() + POPUP_WAIT_MS;
   while (Date.now() < deadline) {
     const still = await driver.evaluate<boolean>(`new Promise((resolve) => {
-      const read = () => JSON.stringify(document.querySelector(${JSON.stringify(ours)}).getBoundingClientRect());
+      const read = () => JSON.stringify(document.querySelector(${quoteForJavaScriptSource(css)}).getBoundingClientRect());
       const first = read();
       requestAnimationFrame(() => setTimeout(() => resolve(read() === first), ${FRAME_MS}));
     })`);
     if (still) {
-      break;
+      return;
     }
-  }
-  await driver.click(ours);
-  if (!(await waitForPopup(driver, `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`))) {
-    const expanded = await driver.evaluate<string | null>(`document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} .SiteInfoButton button`)})?.getAttribute('aria-expanded') ?? null`);
-    throw new Error(`the site info popup did not open after a click on the site controls button; aria-expanded of the native button is ${JSON.stringify(expanded)}`);
   }
 }
 

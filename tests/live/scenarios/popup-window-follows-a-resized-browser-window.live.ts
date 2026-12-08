@@ -4,6 +4,7 @@ import { withAddressInTabBar } from './addressActions.js';
 import { rectOf } from './addressPopups.js';
 import { afterOpen, closeWindow, insideProblems, KINDS, openWindow, popupCss, readBounds, windowSize, writeBounds } from './popupWindows.js';
 import type { Kind } from './popupWindows.js';
+import { withPinnedFixture } from './siteControls.js';
 
 const SIZES = [
   { width: 1000, height: 700, state: 'normal' },
@@ -30,18 +31,20 @@ const scenario: Scenario = {
   spec: '081',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      const original = await readBounds(driver);
-      for (const kind of KINDS) {
-        try {
-          await writeBounds(driver, SIZES[0] ?? original);
-          await openWindow(driver, kind);
-          await afterOpen(driver);
-          await followsSizes(driver, kind);
-        } finally {
-          await closeWindow(driver, kind);
-          await writeBounds(driver, original);
+      await withPinnedFixture(driver, async () => {
+        const original = await readBounds(driver);
+        for (const kind of KINDS) {
+          try {
+            await writeBounds(driver, SIZES[0] ?? original);
+            await openWindow(driver, kind);
+            await afterOpen(driver);
+            await followsSizes(driver, kind);
+          } finally {
+            await closeWindow(driver, kind);
+            await writeBounds(driver, original);
+          }
         }
-      }
+      });
     });
   },
 };

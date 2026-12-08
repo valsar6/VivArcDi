@@ -9,6 +9,7 @@
 | Amendment | Q-7 and Q-8 (issue #334, narrow bar click), 2026-11-30: **approved by Tore, 2026-11-30** (Q-7 yes, option A; Q-8 option 1, the keyboard is not covered). See [Amendment Q-7](#amendment-q-7-the-buttons-take-a-mouse-press-without-focus). |
 | Amendment 2 | Q-9 (extensions not pinned to the toolbar), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-9](#amendment-q-9-only-a-pinned-extension-gets-the-shortcut). |
 | Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the first-guess selector `addressFieldBox` with `:last-child` is superseded by `:not(:first-child)` (FR-4), so our info button of 082 in the field does not break the parent of the group. |
+| Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-07; these rows amended with his agreement, 2026-12-08): the site-controls button opens the 096 panel, not Vivaldi's site-info popup (FR-3, AC-5, AC-6, AC-24, AC-25); every pinned, turned-on extension gets a button (FR-4, FR-4a, FR-5, FR-9, FR-11, FR-12, the option `extensionId`, AC-15 to AC-17, AC-19, AC-26 to AC-29); the pins are stored (NFR-3, AC-14). Expected behavior and Out of scope read accordingly. The old text stays, marked where it stands. |
 | Implemented | |
 | Extends | [074](../074-toolbar-waves/spec.md): the `AddressField` that lives in the tab bar. Reuses the `CopyUrl` module (`src/modules/copyurl`). |
 
@@ -77,6 +78,9 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   (part C). It is the first visible extension of Vivaldi's toolbar, unless an option names another.
   It needs the native `Extensions` item in the navigation toolbar: without it nothing is drawn.
 
+Superseded by [096](../096-site-controls-panel/spec.md): Site controls opens the site controls panel, and every pinned, turned-on extension has its own
+button, drawn also without its native toolbar button.
+
 ## Requirements
 
 ### Functional
@@ -93,15 +97,18 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   composed, button 0) on the `button` inside the native `SiteInfoButton`, with the same helper as the
   extension shortcut (FR-4); a plain `click()` opens nothing and SHALL NOT be used. It SHALL NOT build
   its own popup.
+  Superseded by [096](../096-site-controls-panel/spec.md) FR-1: the button opens the site controls panel. Vivaldi's site-info popup is opened by the info icon of [082](../082-address-edit-popup/spec.md).
 - **FR-4.** WHERE an extension shortcut is enabled and an extension is chosen, WHEN its button is
   clicked, THE module SHALL run the action of that extension on the active tab, by dispatching the
   sequence `pointerdown`, `mousedown`, `pointerup`, `mouseup`, `click` (bubbling, composed, button 0) on
   the native button of that extension in `.toolbar-extensions`, so that a popup opens in Vivaldi's own
   `div.extension-popup`. A plain `click()` does nothing and SHALL NOT be the only means.
+  Amended by [096](../096-site-controls-panel/spec.md) FR-7 and FR-11: "an extension is chosen" reads as a pinned, turned-on extension, or the one whose Run is chosen in the panel.
 - **FR-4a.** The chosen extension SHALL be the one named by the option `extensionId` if it is in the
   toolbar and visible; otherwise the first extension that `vivaldi.extensionActionUtils.getToolbarExtensions`
   lists with `visible` true. Its button SHALL show the icon `chrome://extension-icon/<id>/16/0` (or the
   32 px one on a dense screen) and the tooltip of the extension (`badgeTooltip`, else its name).
+  Superseded by [096](../096-site-controls-panel/spec.md) FR-8 and FR-11: one button per pinned, turned-on extension, in Vivaldi's order, and no `extensionId`. The icon and tooltip rule stays.
 - **FR-4b.** IF the native button of the chosen extension is gone when the button is clicked and its
   action has no popup, THEN THE module SHALL call
   `vivaldi.extensionActionUtils.executeExtensionAction(id, windowId)` with the id of the current window;
@@ -112,6 +119,7 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   that button, and SHALL log one warning naming the cause. On the start page the native button is present
   but opens nothing; that is not detected. No extension at all is not a warning: nothing
   is drawn.
+  Amended by [096](../096-site-controls-panel/spec.md): the extension button no longer depends on the native button of `.toolbar-extensions`, and its absence logs nothing at drawing time; the click follows FR-4 and FR-4b. The rest stays.
 - **FR-6.** WHEN Vivaldi replaces the address field or its container, THE module SHALL draw the buttons
   again within one frame, with `KeptElement`, once per button.
 - **FR-7.** WHILE the active tab has no copyable address (a new tab, an empty address), THE copy-link
@@ -123,6 +131,7 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   extension shortcut draws nothing while the window has no visible extension. A fourth option,
   `extensionId` (string, default empty), names the extension of the shortcut; empty means the first
   visible one.
+  Amended by [096](../096-site-controls-panel/spec.md) FR-11: the option `extensionId` is removed; `extensionShortcut` says whether the field draws extension buttons, and it draws none until one is pinned.
 
 ### Non-functional
 
@@ -135,6 +144,7 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
   be allowed in private windows only where `CopyUrl` is (`privateWindows = 'allowed'`), and the
   extension shortcut SHALL NOT be drawn in a private window (an extension may be off there, and the
   module cannot tell).
+  Amended by [096](../096-site-controls-panel/spec.md) FR-8 and NFR-4: the module writes one thing, the pinned set in `chrome.storage.sync`, and none in a private window.
 - **NFR-4.** The module SHALL import `core/` and `shared/` only, take every selector from the
   catalog, and have a `src/styles` file listed in `src/config.json`.
 - **NFR-5.** The code SHALL be written test-first: each `auto:` test of this spec is written and seen
@@ -149,8 +159,8 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-2 | WHEN the copy-link button is clicked, THE module SHALL copy the address of the active tab and show "Copied". | auto: `copy button copies the active address and confirms` |
 | AC-3 | IF copying fails, THEN THE module SHALL show "Copy failed" and log the error. | auto: `copy button reports a failure` |
 | AC-4 | WHEN the copy-link button is clicked on a lab Vivaldi, THE clipboard SHALL hold the address of the active tab. | live: `copy button puts the address in the clipboard` |
-| AC-5 | WHEN the site-controls button is clicked, THE module SHALL dispatch the pointer sequence on the native `SiteInfoButton` button. | auto: `site controls forwards the click to the native button` |
-| AC-6 | WHEN the site-controls button is clicked on a lab Vivaldi, THE site-info popup SHALL open. | live: `site controls opens the site info popup` |
+| AC-5 | WHEN the site-controls button is clicked, THE module SHALL dispatch the pointer sequence on the native `SiteInfoButton` button. Superseded by [096](../096-site-controls-panel/spec.md) FR-1: the click opens the site controls panel and the native button receives nothing; without the native button the action does nothing. | auto: `site controls opens its window and sends the native button nothing` (renamed from `site controls forwards the click to the native button`) |
+| AC-6 | WHEN the site-controls button is clicked on a lab Vivaldi, THE site-info popup SHALL open. Superseded by [096](../096-site-controls-panel/spec.md) AC-1: the button no longer opens Vivaldi's popup. | none (the live scenario `site controls opens the site info popup` is removed) |
 | AC-7 | IF the native `SiteInfoButton` is missing, THEN THE site-controls button SHALL NOT be drawn and one warning SHALL be logged. | auto: `site controls is not drawn without the native button` |
 | AC-8 | WHEN Vivaldi replaces the address field, THE buttons SHALL be drawn again within one frame, once each. | auto: `address buttons come back after a re-render` |
 | AC-9 | WHEN Vivaldi rebuilds the toolbar on a lab Vivaldi (a wave of 074 is chosen), THE buttons SHALL be there, once each. | live: `address buttons survive a toolbar rebuild` |
@@ -158,12 +168,12 @@ again if Vivaldi rebuilds the field, and are drawn in the colors of the theme, l
 | AC-11 | THE buttons SHALL NOT change the size of the address field (measured with the group shown and with the group `display: none`). | live: `address buttons keep the field size` |
 | AC-12 | EACH button SHALL have an `aria-label`, a `title` and be reachable and activated by keyboard. | auto: `address buttons are labelled and keyboard reachable` |
 | AC-13 | A button turned off in the options SHALL NOT be drawn. | auto: `a disabled address button is not drawn` |
-| AC-14 | THE module SHALL write nothing to storage. | auto: `address buttons write nothing to storage` |
-| AC-15 | WHERE the extension shortcut is enabled and an extension is in the toolbar, THE module SHALL draw its button and, on a click, dispatch the pointer sequence on the native button of that extension. | auto: `extension shortcut runs the chosen action` |
-| AC-16 | IF `chrome.management`, `vivaldi.extensionActionUtils` or the native `.toolbar-extensions` button is not reachable, THEN THE extension shortcut SHALL NOT be drawn and one warning SHALL be logged. | auto: `extension shortcut is not drawn without the extension API` |
-| AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action, first without a popup and then, once the extension gives it one, with a popup that opens in Vivaldi's own popup. | live: `extension shortcut opens the extension action` |
+| AC-14 | THE module SHALL write nothing to storage. Amended by [096](../096-site-controls-panel/spec.md) NFR-4: except the pinned set, written when the user pins or unpins in the panel. | auto: `address buttons write nothing to storage but the pinned set` (renamed from `address buttons write nothing to storage`) |
+| AC-15 | WHERE the extension shortcut is enabled and an extension is in the toolbar, THE module SHALL draw its button and, on a click, dispatch the pointer sequence on the native button of that extension. Amended by [096](../096-site-controls-panel/spec.md) FR-11: "an extension is in the toolbar" reads "an extension is pinned in the panel and turned on", whatever Vivaldi's toolbar says; the click opens its window of [081](../081-popup-window/spec.md), which presses the native button. | auto: `extension shortcut runs the action of its extension` (renamed from `extension shortcut runs the chosen action`) |
+| AC-16 | IF `chrome.management`, `vivaldi.extensionActionUtils` or the native `.toolbar-extensions` button is not reachable, THEN THE extension shortcut SHALL NOT be drawn and one warning SHALL be logged. Amended by [096](../096-site-controls-panel/spec.md): a missing native `.toolbar-extensions` button no longer hides the shortcut and logs no warning here; the missing API still does. | auto: `extension shortcut is not drawn without the extension API` |
+| AC-17 | WHERE the lab Vivaldi has an extension installed, THE extension shortcut SHALL run its action, first without a popup and then, once the extension gives it one, with a popup that opens in Vivaldi's own popup. Amended by [096](../096-site-controls-panel/spec.md) FR-8: the scenario pins the fixture extension through the panel first. | live: `extension shortcut opens the extension action` |
 | AC-18 | THE icons SHALL look like Arc's in the light and the dark theme, and sit well in the field. | manual |
-| AC-19 | THE extension shortcut SHALL show the extension named by `extensionId`, else the first visible one, with its icon and tooltip. | auto: `extension shortcut shows the first visible extension` |
+| AC-19 | THE extension shortcut SHALL show the extension named by `extensionId`, else the first visible one, with its icon and tooltip. Superseded by [096](../096-site-controls-panel/spec.md) FR-8 and FR-11: the field shows every pinned, turned-on extension, in Vivaldi's order, each with its icon and tooltip; there is no `extensionId`. | auto: `extension shortcut shows the icon and tooltip of each pinned extension` (renamed from `extension shortcut shows the first visible extension`) |
 | AC-20 | IF the native button is gone at the click, THEN THE module SHALL call `executeExtensionAction` with the window id, which runs an action without a popup; for an action with a popup it runs nothing and the module only logs a warning. | auto: `extension shortcut falls back to the extension action only without a popup` |
 | AC-21 | THE extension shortcut SHALL NOT be drawn in a private window. | auto: `extension shortcut is not drawn in a private window` |
 
@@ -215,8 +225,8 @@ field may widen to 348 px anyway, which does not matter once the popup is open.
 |---|---|---|
 | AC-22 | WHEN a mouse button is pressed on a button of the group, THE module SHALL cancel the default of the `mousedown`. | auto: `address buttons do not take focus on a mouse press` |
 | AC-23 | WHEN a button of the group is clicked, or activated with Enter or Space, THE action SHALL still run once. | auto: `address buttons still run their action after a mouse press and from the keyboard` |
-| AC-24 | WHEN the bar is 243 px or 330 px wide and a button is pressed with a real pointer, THE popup of the site controls and the popup of the extension shortcut SHALL open. | live: `address buttons open their popup with a narrow bar` |
-| AC-25 | WHEN Tore clicks the site controls and the extension shortcut in a narrow bar on his own machine, THE popups SHALL open. | manual |
+| AC-24 | WHEN the bar is 243 px or 330 px wide and a button is pressed with a real pointer, THE popup of the site controls and the popup of the extension shortcut SHALL open. Amended by [096](../096-site-controls-panel/spec.md) FR-1: for the site controls it is the 096 panel that SHALL open; the scenario pins the fixture extension first. | live: `address buttons open their popup with a narrow bar` |
+| AC-25 | WHEN Tore clicks the site controls and the extension shortcut in a narrow bar on his own machine, THE popups SHALL open. Amended by [096](../096-site-controls-panel/spec.md): the site controls open the 096 panel, and the shortcut is that of a pinned extension. | manual |
 
 The live scenario sets the bar to each width, clicks with the real pointer and checks `aria-expanded` and the popup
 (`.SiteInfo.button-popup`, `div.extension-popup`); the extension part needs `--extension` as in AC-17.
@@ -258,18 +268,21 @@ button. FR-5 then draws no shortcut, even when a later extension is pinned.
 - **FR-11.** WHERE `getToolbarExtensions` reports `isOnToolbar` false for an extension, THE module
   SHALL NOT choose it, even when `extensionId` names it: the choice falls to the first extension that
   is visible, enabled and not reported as unpinned.
+  Superseded by [096](../096-site-controls-panel/spec.md) FR-8 and FR-11: `isOnToolbar` is not read; the pins of the panel decide.
 - **FR-12.** WHERE `getToolbarExtensions` reports no `isOnToolbar`, THE module SHALL choose as FR-4a
   says.
+  Superseded by [096](../096-site-controls-panel/spec.md) FR-8 and FR-11: there is no choice to make, whatever Vivaldi reports.
 - **FR-13.** THE module SHALL NOT pin or unpin an extension.
+  Amended by [096](../096-site-controls-panel/spec.md): it still holds for Vivaldi's toolbar; the pins of 096 are VivArcDi's own list.
 
 ### Acceptance criteria
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-26 | WHEN the first or the named extension is reported as not pinned, THE shortcut SHALL show the first pinned one | auto: `extension shortcut skips an extension not pinned to the toolbar` |
-| AC-27 | IF every extension is reported as not pinned, THEN THE shortcut SHALL NOT be drawn | auto: `extension shortcut is not drawn without a pinned extension` |
-| AC-28 | WHEN Vivaldi does not report pinning, THE choice SHALL be the one of FR-4a | auto: `extension shortcut keeps its choice when pinning is not reported` |
-| AC-29 | WHEN Tore unpins the first extension on Vivaldi 8.4 and keeps another pinned, THE shortcut SHALL show the pinned one | manual |
+| AC-26 | WHEN the first or the named extension is reported as not pinned, THE shortcut SHALL show the first pinned one. Superseded by [096](../096-site-controls-panel/spec.md) FR-11: Vivaldi's toolbar pinning is ignored; an extension pinned in the panel SHALL be shown also when it is reported as not on the toolbar. | auto: `extension shortcut ignores the toolbar pinning of Vivaldi` (renamed from `extension shortcut skips an extension not pinned to the toolbar`) |
+| AC-27 | IF every extension is reported as not pinned, THEN THE shortcut SHALL NOT be drawn. Amended by [096](../096-site-controls-panel/spec.md) FR-8: "pinned" is the pin of the panel; IF no extension is pinned there, THEN no extension button is drawn and nothing is logged. | auto: `extension shortcut is not drawn without a pinned extension` |
+| AC-28 | WHEN Vivaldi does not report pinning, THE choice SHALL be the one of FR-4a. Superseded by [096](../096-site-controls-panel/spec.md) FR-11: there is no choice; WHEN Vivaldi does not report toolbar pinning, THE field SHALL show the pinned extensions and keep them at a tab change. | auto: `extension shortcut keeps the pinned extensions when pinning is not reported` (renamed from `extension shortcut keeps its choice when pinning is not reported`) |
+| AC-29 | WHEN Tore unpins the first extension on Vivaldi 8.4 and keeps another pinned, THE shortcut SHALL show the pinned one. Superseded by [096](../096-site-controls-panel/spec.md) FR-11 and AC-22: unpinning from Vivaldi's toolbar does not change the field. | none |
 
 ### Alternatives
 
@@ -290,6 +303,7 @@ button. FR-5 then draws no shortcut, even when a later extension is pinned.
 - A QR code button (Q-4, to be looked at in another area), the PWA install button and the "show hidden extensions" toggles.
 - Changing the Vivaldi popup of site info, or building a popup of VivArcDi's own.
 - Showing every extension, or an extension menu: only one shortcut.
+  Both lines above are superseded by [096](../096-site-controls-panel/spec.md), which builds that panel and lists every extension.
 - The QR code button: the spike showed that `vivaldi.address_bar.show_qr_generator` set to true shows
   `div.button-toolbar.create-qr-code` on an `http` page (not on `file://`); it is for another spec (Q-4).
 - Extensions that are not unpacked MV3 ones, and a second or third extension: not measured.

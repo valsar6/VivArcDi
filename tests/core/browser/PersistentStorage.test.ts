@@ -4,6 +4,8 @@ import { PersistentStorage } from '../../../src/core/browser/PersistentStorage.j
 import type { StorageArea, StorageChangeListener, StorageHost } from '../../../src/core/browser/PersistentStorage.js';
 import { silentLogger } from '../../modules/reopen/fakes.js';
 import { DomDocument, asDocument } from '../dom.js';
+import { Logger } from '../../../src/core/support/Logger.js';
+import { SilentSink } from '../../loader/fakes.js';
 
 class FakeArea implements StorageArea {
   public items: Record<string, unknown>;
@@ -224,4 +226,47 @@ test('reloads nothing without a chrome.storage.local area', async () => {
   const local = await PersistentStorage.open(asDocument(localDocument(items)), undefined, silentLogger());
   await local.reload('vivarcdi.b');
   assert.equal(local.getItem('vivarcdi.b'), '2');
+});
+
+const syncHost = (local: FakeArea, sync: FakeArea): StorageHost => {
+  const host = hostOf(sync);
+  host.storage = { ...host.storage, local, sync };
+  return host;
+};
+
+test('reads and writes the sync area, never the local one', async () => {
+  const local = new FakeArea({ 'vivarcdi.a': 'local' });
+  const sync = new FakeArea({ 'vivarcdi.a': 'sync' });
+  const storage = await PersistentStorage.openSync(syncHost(local, sync), silentLogger());
+  assert.equal(storage.mode, 'persistent');
+  assert.equal(storage.getItem('vivarcdi.a'), 'sync');
+  assert.equal(await storage.save('vivarcdi.b', '2'), 'saved');
+  assert.deepEqual(sync.writes, [{ 'vivarcdi.b': '2' }]);
+  assert.deepEqual(local.writes, []);
+  sync.items = { 'vivarcdi.a': '10' };
+  await storage.reload('vivarcdi.a');
+  assert.equal(storage.getItem('vivarcdi.a'), '10');
+});
+
+test('the sync storage follows changes of the sync area only', async () => {
+  const sync = new FakeArea({ 'vivarcdi.a': '1' });
+  const storage = await PersistentStorage.openSync(syncHost(new FakeArea(), sync), silentLogger());
+  sync.listeners[0]?.({ 'vivarcdi.a': { newValue: 'local' } }, 'local');
+  assert.equal(storage.getItem('vivarcdi.a'), '1');
+  sync.listeners[0]?.({ 'vivarcdi.a': { newValue: '2' } }, 'sync');
+  assert.equal(storage.getItem('vivarcdi.a'), '2');
+});
+
+test('keeps values in memory and warns when there is no sync area or it cannot be read', async () => {
+  const sink = new SilentSink();
+  const denied = new FakeArea();
+  denied.failing = true;
+  for (const host of [undefined, { storage: { local: new FakeArea() } }, syncHost(new FakeArea(), denied)]) {
+    const storage = await PersistentStorage.openSync(host, new Logger('test', sink));
+    assert.equal(storage.mode, 'memory');
+    assert.equal(await storage.save('vivarcdi.a', '1'), 'memory');
+    assert.equal(storage.getItem('vivarcdi.a'), '1');
+  }
+  assert.equal(sink.lines.filter(([level]) => level === 'warn').length, 3);
+  assert.deepEqual(denied.writes, []);
 });

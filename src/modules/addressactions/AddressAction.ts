@@ -11,6 +11,9 @@ export interface AddressAction {
   readonly needsAddress: boolean;
   /** Extra attributes of the button. */
   readonly attributes?: Readonly<Record<string, string>>;
-  /** Runs the click; `anchor` is the button that was clicked, for the actions that open a popup window. */
-  run(anchor: HTMLElement): Promise<void> | void;
+  /**
+   * Runs the click; `anchor` is the button that was clicked, for the actions that open a popup window, and
+   * `byKeyboard` is true when Enter or Space activated it rather than a pointer.
+   */
+  run(anchor: HTMLElement, byKeyboard?: boolean): Promise<void> | void;
 }

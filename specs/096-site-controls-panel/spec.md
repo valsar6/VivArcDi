@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening) |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
@@ -87,8 +87,10 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
 
 The panel closes on Escape, on a click outside it, when the active tab changes, and after a page action
 (except QR code, which shows its code in the panel) or Run, which open their own popup. It also closes on
-a second click of the Site controls button. Focus returns to that button only after Escape or that second
-click; in every other case it stays where it is.
+a second click of the Site controls button. A panel opened with the keyboard gives the focus to its first
+control and returns it to that button after Escape or that second click; a panel opened with the pointer
+gives the focus to the panel itself and leaves no focus on the button, so that the bar of the address
+field goes back to its size. In every other case the focus stays where it is.
 
 Arc and VivArcDi differ on purpose in two points: Arc does not turn extensions off from this panel (Tore
 asked for it, 2026-12-07), and Arc's first row has Share, New boost and two captures; VivArcDi has
@@ -113,7 +115,9 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
     the language `chrome.tabs.detectLanguage(tabId)` returns (`"auto"` only when it is unknown) and the
     target is `chrome.i18n.getUILanguage()`; WHILE the tab is translated, the button reads Show original
     and calls `revertTranslatePage(tabId)`. A result other than `true` disables the button with a
-    tooltip.
+    tooltip. Vivaldi reports a page it translated from a language it cannot tell (`und` with
+    `unknown_language`) as translated: that case SHALL count as translated, so that Show original is
+    offered.
   - Capture: press Vivaldi's `CaptureImages` button with the native click of 078, and close the panel.
     The button is in the DOM only while the status bar is shown (not as an overlay) and no command
     replaces it: WHILE it is missing, Capture is disabled with a tooltip saying that it needs the status
@@ -163,9 +167,10 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   `vivaldi.contentBlocking.overrideBlockingCategoryForDomain(group, domain, category)` for the group of
   ad blocking, and SHALL then reload the page, as Vivaldi does, so that the new level acts at once.
 - **FR-13.** THE panel SHALL close on Escape, on a second click of the Site controls button, on a click
-  outside it, when the active tab changes, and after FR-3 or FR-7. WHEN it is closed with Escape or with
-  the button, focus SHALL return to the Site controls button; in every other case the module SHALL NOT
-  move the focus.
+  outside it, when the active tab changes, and after FR-3 or FR-7. WHEN the keyboard opened it and it is
+  closed with Escape or with the button, focus SHALL return to the Site controls button; a panel opened
+  with the pointer SHALL leave no focus on that button when it closes, and in every other case the module
+  SHALL NOT move the focus.
 - **FR-14.** Every button, tile and menu item SHALL be a `button`, reachable with Tab and the arrow keys
   inside the grid, operable with Enter and Space, with an `aria-label` and a visible focus ring.
 
@@ -206,7 +211,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-15 | THE address field SHALL show one button per pinned, turned-on extension, before Copy link, and no `extensionId` option SHALL exist; a pinned id that is not installed SHALL give no button and stay stored. | auto: `address field shows every pinned extension` |
 | AC-16 | THE Footer SHALL show the connection state and a ··· menu with Cookies and site data and All site settings, and no Install as app. | auto: `footer shows the connection state and its menu` |
 | AC-16a | THE Site settings rows SHALL read with `getOverridesForSite` and `getEffectiveBlockingCategories`, write with `setSitePermission` and `overrideBlockingCategoryForDomain`, and never write with `chrome.contentSettings`. | auto: `site settings rows use the vivaldi site permission calls` |
-| AC-17 | WHEN Escape is pressed or the Site controls button is clicked again, THE panel SHALL close and focus SHALL return to that button; WHEN outside is clicked or the active tab changes, THE panel SHALL close and the focus SHALL NOT be moved. | auto: `site controls panel closes and returns the focus` |
+| AC-17 | WHEN the keyboard opened the panel and Escape is pressed or the Site controls button is clicked again, THE panel SHALL close and focus SHALL return to that button; WHEN the panel was opened with the pointer, THE focus SHALL NOT stay on that button; WHEN outside is clicked or the active tab changes, THE panel SHALL close and the focus SHALL NOT be moved. | auto: `site controls panel closes and returns the focus` |
 | AC-18 | Every control of the panel SHALL be reachable and operable with the keyboard and have an `aria-label`. | auto: `site controls panel is operable by keyboard` |
 | AC-19 | WHILE the window is private, THE Extensions section and the pinned extension buttons SHALL NOT be shown. | auto: `private window shows no extensions` |
 | AC-20 | On the lab with the fixture extension, the panel opens outside the sidebar, lists the extension, turns it off and on, and pins it to the field. | live: `site controls panel manages the fixture extension` |

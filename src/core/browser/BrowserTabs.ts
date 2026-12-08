@@ -56,6 +56,7 @@ export interface ChromeApi extends BookmarksHost, StorageHost {
   tabs?: TabsApi | undefined;
   runtime?:
     | {
+        id?: string | undefined;
         lastError?: { message?: string } | undefined;
         onMessage?: ChromeEvent<RuntimeMessageListener | RuntimeReplyListener> | undefined;
         onConnect?: ChromeEvent<RuntimeConnectListener> | undefined;

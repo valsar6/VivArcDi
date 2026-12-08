@@ -22,7 +22,7 @@ export class AddressButton {
     Object.entries(action.attributes ?? {}).forEach(([name, value]) => this.#element.setAttribute(name, value));
     this.#element.innerHTML = action.icon;
     this.#element.addEventListener('mousedown', (event) => event.preventDefault());
-    this.#element.addEventListener('click', () => void action.run(this.#element));
+    this.#element.addEventListener('click', (event) => void action.run(this.#element, event.detail === 0));
   }
 
   /**

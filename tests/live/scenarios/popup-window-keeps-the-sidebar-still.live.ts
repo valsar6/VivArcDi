@@ -7,6 +7,7 @@ import { settledStripReading, stripDiffers, stripReading } from './stripReading.
 import { hoverNarrowBar, inPlacement, movedRects, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
 import { TOLERANCE } from './column.js';
 import { afterOpen, closeWindow, KINDS, openWindow } from './popupWindows.js';
+import { withPinnedFixture } from './siteControls.js';
 
 const OFFSET = 30;
 
@@ -40,32 +41,34 @@ const scenario: Scenario = {
   run: async (driver) => {
     await withLongList(driver, async () => {
       await withAddressInTabBar(driver, async () => {
-        for (const placement of PLACEMENTS) {
-          for (const kind of KINDS) {
-            await inPlacement(driver, placement, async () => {
-              await scrollColumn(driver, OFFSET);
-              await hoverNarrowBar(driver);
-              await settle(driver);
-              const reference = await settledStripReading(driver);
-              const before = await sidebarRects(driver);
-              const scrollBefore = await scrollState(driver);
-              const widthsBefore = await pageWidths(driver);
-              let closed: CloseOutcome;
-              try {
-                await openWindow(driver, kind);
-                await afterOpen(driver);
+        await withPinnedFixture(driver, async () => {
+          for (const placement of PLACEMENTS) {
+            for (const kind of KINDS) {
+              await inPlacement(driver, placement, async () => {
+                await scrollColumn(driver, OFFSET);
+                await hoverNarrowBar(driver);
                 await settle(driver);
-                const problems = [...movedRects(before, await sidebarRects(driver)), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...widthsDiffer(widthsBefore, await pageWidths(driver)), ...stripDiffers(reference, await stripReading(driver))];
-                if (problems.length > 0) {
-                  throw new Error(`with the ${kind} window open: ${problems.join('; ')}`);
+                const reference = await settledStripReading(driver);
+                const before = await sidebarRects(driver);
+                const scrollBefore = await scrollState(driver);
+                const widthsBefore = await pageWidths(driver);
+                let closed: CloseOutcome;
+                try {
+                  await openWindow(driver, kind);
+                  await afterOpen(driver);
+                  await settle(driver);
+                  const problems = [...movedRects(before, await sidebarRects(driver)), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...widthsDiffer(widthsBefore, await pageWidths(driver)), ...stripDiffers(reference, await stripReading(driver))];
+                  if (problems.length > 0) {
+                    throw new Error(`with the ${kind} window open: ${problems.join('; ')}`);
+                  }
+                } finally {
+                  closed = await closeWindow(driver, kind);
                 }
-              } finally {
-                closed = await closeWindow(driver, kind);
-              }
-              expectClosed(closed, `${kind} window`);
-            });
+                expectClosed(closed, `${kind} window`);
+              });
+            }
           }
-        }
+        });
       });
     });
   },

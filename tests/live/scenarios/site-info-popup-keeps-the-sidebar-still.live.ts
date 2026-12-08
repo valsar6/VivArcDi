@@ -1,6 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { closePopup, hoverNarrowBar, inPlacement, movedRects, openSiteInfo, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
+import { closePopup, hoverNarrowBar, inPlacement, movedRects, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, withLongList } from './addressPopups.js';
+import { openSiteInfo } from './siteInfo.js';
 
 const OFFSET = 30;
 

@@ -113,8 +113,6 @@ export class PointerFakes {
 
 export const EXTENSION_SELECTOR = '.toolbar-extensions button';
 export const EXTENSION_API_MISSING = 'the extension API is missing: the extension shortcut is off';
-export const extensionButtonMissing = (id: string): string =>
-  `the toolbar button of extension ${id} was not found: the extension shortcut is off`;
 export const extensionPopupGone = (id: string): string =>
   `extension ${id} has a popup and its toolbar button is gone: nothing was run`;
 
@@ -136,12 +134,6 @@ export interface ExtensionsShape {
   execute(id: string, windowId: number): Promise<{ popupUrl?: string }>;
 }
 
-export interface ExtensionChoiceSource {
-  ExtensionChoice: {
-    pick(list: readonly ToolbarExtensionShape[], wantedId: string): ToolbarExtensionShape | null;
-  };
-}
-
 export interface ExtensionShortcutSource {
   ExtensionShortcutAction: new (
     extension: ToolbarExtensionShape,
@@ -157,7 +149,7 @@ export interface ExtensionShortcutSource {
  * Loads a file of `src/` by its path, so that a test of a class that does not exist yet fails when it runs
  * and the type check of the other files stays green.
  *
- * @param path Path below `src/`, such as `modules/addressactions/ExtensionChoice`.
+ * @param path Path below `src/`, such as `modules/addressactions/ExtensionShortcutAction`.
  * @returns The module, typed by the caller with what the test expects of it.
  */
 export async function loadSource<T>(path: string): Promise<T> {

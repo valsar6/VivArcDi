@@ -12,6 +12,7 @@ import { OpenFolders } from '../../src/modules/folders/tree/OpenFolders.js';
 import { GithubConnection } from '../../src/modules/livefolders/GithubConnection.js';
 import { LiveFolderStore } from '../../src/modules/livefolders/LiveFolderStore.js';
 import { lockFor } from '../../src/modules/livefolders/RenewalLock.js';
+import { PinnedExtensions } from '../../src/modules/addressactions/PinnedExtensions.js';
 import { LittleArcRegistry } from '../../src/modules/littlearc/LittleArcRegistry.js';
 import { ArchiveStore } from '../../src/modules/today/ArchiveStore.js';
 import { MissingSpaces } from '../../src/modules/workspacesync/MissingSpaces.js';
@@ -72,6 +73,7 @@ const readEveryStore = (log: ReadLog): void => {
   open.load();
   open.useWorkspace('w1');
   new CreatedLinks(log).has('1');
+  new PinnedExtensions(log).has('abc');
   new LittleArcRegistry(log).has(1);
   new SyncBase(log).get('Work');
   new SpaceBase(log).get();
@@ -92,6 +94,7 @@ test('every stored JSON key reads through the shared reader', () => {
     'vivarcdi.openFolders',
     'vivarcdi.openFolders.w1',
     'vivarcdi.createdLinks',
+    'vivarcdi.pinnedExtensions',
     'vivarcdi.little-arc.windows',
     'vivarcdi.sync.base.Work',
     'vivarcdi.sync.base.spaces',

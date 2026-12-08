@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered as recorded below). Amendment of 2026-11-30 (the measured fixed native field replaces the transform wrapper and the hidden pill; AC-2, AC-6, AC-8, AC-10, AC-15, AC-16 and AC-17 corrected; AC-23 and AC-24 added), approved by Tore 2026-11-30 |
 | Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the part of the trigger rule that clears the ignored press on the next task is superseded: the mark lasts `IGNORE_FOCUS_MS` (300 ms) and restarts on every ignored press. AC IDs and test names of this spec do not change. |
+| Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -110,6 +111,7 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
   `position: fixed`, placed over its own resting rect, aligned to the start of the sidebar (to the end when the
   sidebar is on the right), and the height of the toolbar that holds it SHALL be frozen so that the layout does
   not move.
+  Amended by [096](../096-site-controls-panel/spec.md) (Tore, 2026-12-08): the focus of a control inside the field that the trigger ignores (our button group, the info icon, Vivaldi's site info and bookmark buttons) is not an activation; only the focus of the address text is.
 - **FR-3.** The panel SHALL be at least as wide as the pill and SHALL grow beyond the sidebar when the sidebar is
   narrower than the minimum width of the panel (Q-6): width = the larger of the pill width and a minimum of
   240 px, inside the window with the margin of 081/Q-7 (8 px).
@@ -206,7 +208,7 @@ the amendment.
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | THE class `AddressEditPopupWindow` SHALL extend `PopupWindow` and implement every hook of it. | auto: `address edit popup window extends popup window and implements every hook` |
-| AC-2 | WHEN the pill is pressed, or the focus shortcut of Vivaldi focuses the address field, THE native field SHALL be taken out of flow and placed over its resting rect, aligned to its start (its end for a sidebar on the right), and the layout SHALL NOT move. | auto: `address edit popup opens over the pill without moving the layout` (in `AddressEditTrigger.test.ts` for the activation and in `AddressFieldPanel.test.ts` for the placement) |
+| AC-2 | WHEN the pill is pressed, or the focus shortcut of Vivaldi focuses the address field, THE native field SHALL be taken out of flow and placed over its resting rect, aligned to its start (its end for a sidebar on the right), and the layout SHALL NOT move. Amended by [096](../096-site-controls-panel/spec.md) (Tore, 2026-12-08): the focus of a control the trigger ignores inside the field does not open the panel. | auto: `address edit popup opens over the pill without moving the layout` (in `AddressEditTrigger.test.ts` for the activation and in `AddressFieldPanel.test.ts` for the placement) |
 | AC-3 | THE panel width SHALL be the larger of the pill width and the minimum of 240 px, capped to the window minus twice the margin. | auto: `address edit popup width is the larger of the pill and the minimum` |
 | AC-4 | WHERE the sidebar is on the right, THE panel SHALL align to the end of the pill and stay inside the window. | auto: `address edit popup aligns to the end for a sidebar on the right` |
 | AC-5 | WHEN the panel opens, THE whole URL of the active tab SHALL be selected in the native input. | auto: `address edit popup selects the whole url on open` |

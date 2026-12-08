@@ -6,8 +6,7 @@ import { AddressButton } from './AddressButton.js';
 
 export const GROUP_ATTRIBUTE = 'data-vivarcdi-address-actions';
 
-const drawingOf = (actions: readonly AddressAction[]): string =>
-  JSON.stringify(actions.map(({ id, attributes }) => [id, attributes ?? {}]));
+const drawingOf = ({ id, label, attributes }: AddressAction): string => JSON.stringify([id, label, attributes ?? {}]);
 
 export interface AddressActionBarDependencies {
   document: Document;
@@ -21,8 +20,7 @@ export interface AddressActionBarDependencies {
 export class AddressActionBar {
   #document: Document;
   #group: HTMLElement;
-  #buttons: AddressButton[] = [];
-  #actions: readonly AddressAction[] = [];
+  #buttons = new Map<string, AddressButton>();
   #kept: KeptElement;
   #available = true;
 
@@ -46,24 +44,30 @@ export class AddressActionBar {
   }
 
   /**
-   * Draws the buttons again for another set of actions, keeping the group where it is.
+   * Draws another set of actions, keeping the group where it is. The button of an action with the same
+   * id, label and attributes is kept, so a popup window anchored to it keeps its anchor.
    *
    * @param actions The actions to draw, in order.
    */
   public replaceActions(actions: readonly AddressAction[]): void {
-    this.#buttons.forEach((button) => button.element.remove());
-    this.#actions = actions;
-    this.#buttons = actions.map((action) => new AddressButton(this.#document, action));
-    this.#group.append(...this.#buttons.map((button) => button.element));
+    const previous = this.#buttons;
+    previous.forEach((button) => button.element.remove());
+    this.#buttons = new Map(
+      actions.map((action) => {
+        const drawing = drawingOf(action);
+        return [drawing, previous.get(drawing) ?? new AddressButton(this.#document, action)];
+      }),
+    );
+    this.#group.append(...Array.from(this.#buttons.values(), (button) => button.element));
     this.setAddressAvailable(this.#available);
   }
 
   /**
    * @param actions The actions to compare with the drawn ones.
-   * @returns Whether the drawn actions have the same ids and attributes, in the same order.
+   * @returns Whether the drawn actions have the same ids, labels and attributes, in the same order.
    */
   public shows(actions: readonly AddressAction[]): boolean {
-    return drawingOf(actions) === drawingOf(this.#actions);
+    return JSON.stringify(actions.map(drawingOf)) === JSON.stringify([...this.#buttons.keys()]);
   }
 
   /**

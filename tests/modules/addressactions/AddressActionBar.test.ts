@@ -130,6 +130,21 @@ test('address buttons still run their action after a mouse press and from the ke
   bar.stop();
 });
 
+test('address buttons tell a keyboard activation from a pointer one', () => {
+  const heard: Array<boolean | undefined> = [];
+  const listening: AddressAction = {
+    ...action('siteControls'),
+    run: (_anchor, byKeyboard): void => void heard.push(byKeyboard),
+  };
+  const { bar, box } = started([listening]);
+  const [button] = buttonsOf(box());
+  assert.ok(button);
+  button.dispatch('click', { detail: 0 });
+  button.dispatch('click', { detail: 1 });
+  assert.deepEqual(heard, [true, false]);
+  bar.stop();
+});
+
 test('address actions group stays in the dom while the address panel is open', async () => {
   const selector = addressFieldBoxSelector();
   const field = new AddressElement('div');
@@ -158,5 +173,24 @@ test('address actions group stays in the dom while the address panel is open', a
   assert.equal(groupsOf(right).length, 1);
   assert.equal(groupsOf(right)[0], group);
   assert.equal(group.parent, right);
+  bar.stop();
+});
+
+test('address bar keeps the button of an action that did not change', () => {
+  const [copy, site] = [action('copyLink'), action('siteControls')];
+  const { bar, box } = started([copy, site]);
+  const [copyButton, siteButton] = buttonsOf(box());
+  const extension: AddressAction = { ...action('copyLink'), id: 'extensionShortcut', label: 'Extension' };
+  bar.replaceActions([extension, copy, site]);
+  assert.deepEqual(idsOf(box()), ['extensionShortcut', 'copyLink', 'siteControls']);
+  assert.equal(buttonsOf(box())[1], copyButton);
+  assert.equal(buttonsOf(box())[2], siteButton);
+  const renamed = { ...extension, label: 'Renamed' };
+  assert.equal(bar.shows([renamed, copy, site]), false);
+  const [extensionButton] = buttonsOf(box());
+  bar.replaceActions([renamed, site]);
+  assert.deepEqual(idsOf(box()), ['extensionShortcut', 'siteControls']);
+  assert.notEqual(buttonsOf(box())[0], extensionButton);
+  assert.equal(buttonsOf(box())[1], siteButton);
   bar.stop();
 });

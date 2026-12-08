@@ -1,6 +1,8 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
+import { withPinnedFixture } from './siteControls.js';
 
 const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
 const EXTENSION_POPUP = 'div.extension-popup';
@@ -25,46 +27,48 @@ const scenario: Scenario = {
   spec: '078',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      await driver.evaluate(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => chrome.tabs.update(tab.id, { url: ${JSON.stringify(ACTION_URL)} }, () => resolve(true))))`);
-      const navigated = Date.now() + NAVIGATE_WAIT_MS;
-      while ((await activeUrl(driver)) !== ACTION_URL) {
-        if (Date.now() > navigated) {
-          throw new Error(`the active tab did not reach ${ACTION_URL}`);
+      await withPinnedFixture(driver, async () => {
+        await driver.evaluate(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => chrome.tabs.update(tab.id, { url: ${quoteForJavaScriptSource(ACTION_URL)} }, () => resolve(true))))`);
+        const navigated = Date.now() + NAVIGATE_WAIT_MS;
+        while ((await activeUrl(driver)) !== ACTION_URL) {
+          if (Date.now() > navigated) {
+            throw new Error(`the active tab did not reach ${ACTION_URL}`);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
         }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;
-      try {
-        await driver.waitForElement(button);
-      } catch {
-        throw new Error(
-          'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut',
-        );
-      }
-      await driver.click(button);
-      try {
-        await driver.waitFor(`document.querySelector(${JSON.stringify(EXTENSION_POPUP)}) === null`, WAIT_MS);
-      } catch {
-        throw new Error('a popup opened at the first click, but the action had none');
-      }
-      let badge = await badgeText(driver);
-      const deadline = Date.now() + WAIT_MS;
-      while (badge !== '1') {
-        if (Date.now() > deadline) {
-          throw new Error(`the badge of the fixture extension is ${JSON.stringify(badge)} after the first click, expected "1"`);
+        const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;
+        try {
+          await driver.waitForElement(button);
+        } catch {
+          throw new Error(
+            'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut',
+          );
         }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        badge = await badgeText(driver);
-      }
-      await new Promise((resolve) => setTimeout(resolve, POPUP_SETTLE_MS));
-      await driver.click(button);
-      try {
-        await driver.waitForElement(EXTENSION_POPUP);
-      } catch {
-        throw new Error('the extension popup did not open at the second click');
-      } finally {
-        await driver.press('Escape').catch(() => undefined);
-      }
+        await driver.click(button);
+        try {
+          await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(EXTENSION_POPUP)}) === null`, WAIT_MS);
+        } catch {
+          throw new Error('a popup opened at the first click, but the action had none');
+        }
+        let badge = await badgeText(driver);
+        const deadline = Date.now() + WAIT_MS;
+        while (badge !== '1') {
+          if (Date.now() > deadline) {
+            throw new Error(`the badge of the fixture extension is ${JSON.stringify(badge)} after the first click, expected "1"`);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          badge = await badgeText(driver);
+        }
+        await new Promise((resolve) => setTimeout(resolve, POPUP_SETTLE_MS));
+        await driver.click(button);
+        try {
+          await driver.waitForElement(EXTENSION_POPUP);
+        } catch {
+          throw new Error('the extension popup did not open at the second click');
+        } finally {
+          await driver.press('Escape').catch(() => undefined);
+        }
+      });
     });
   },
 };

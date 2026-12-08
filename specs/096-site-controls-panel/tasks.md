@@ -61,46 +61,50 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   [Live scenario hooks](design.md#live-scenario-hooks). It is expected to fail on the lab until the panel
   exists (not run yet); `make check` passes. The check `every live check has a scenario` needs it, so it
   lands with the approval of the spec.
-- [ ] **T3. Extensions and sync-area storage.** `installed`, `setEnabled`, `showExtensionOptions` in
+- [x] **T3. Extensions and sync-area storage.** `installed`, `setEnabled`, `showExtensionOptions` in
   `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncAreaStorage` through `VivArcDi`,
   `WindowServices`, `ModuleStarter` and `Module`; `PinnedExtensions`, `ExtensionList`. Tests first,
   including that an id that is not installed stays stored. `showExtensionOptions` takes the extension id and
   the window id. Update the method-list test of
   `BrowserExtensions` and add the key to `every stored JSON key reads through the shared reader`.
-- [ ] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
+- [x] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
   signatures of the design) and their place in `ModuleContext`. Tests first, including that
   `chrome.contentSettings` is only read, that an unknown source language gives `auto`, and that a
   translation event with an error does not count as translated.
-- [ ] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
+- [x] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
   `SiteControlsPopupWindow`, `SiteControlsPlacer`, `SiteControlsPanel` with section slots, `PanelMenu`,
   `PanelKeys`, `PanelTexts`, `PanelIcons`, and `tests/modules/addressactions/panel/fakes.ts`. All texts and
   icons of the design go in here, so T6 to T8 do not edit shared files. The focus returns only after
   Escape or the button (AC-17): the test also checks that an outside press and a tab change do not move it.
-- [ ] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions;
+- [x] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions;
   Capture without its button is disabled with "Capture needs the status bar" and writes no preference.
-- [ ] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
-- [ ] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
+- [x] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
+- [x] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
   The blocking row reloads the tab after a successful write only (FR-15), tested in both cases.
-- [ ] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
+- [x] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
   `selector-states.json` entries, `site-controls.scss` with its tokens and its `styles` entry, and a style
   test (no literal color, every rule from the root, a focus outline).
-- [ ] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
+- [x] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
   window per pinned extension, cache), `AddressActions` (redraw from the cache, `NativePageButtons`,
   translated tabs from the events of `BrowserPageTools`), `AddressActionBar` (reused buttons), `AddressEditTrigger` (focus on our controls),
   `ExtensionShortcutAction` type, `extensionId` removed from options and config, `ExtensionChoice` and its
   tests removed, and the test changes listed in
   [SiteSettingsPopupWindow stays](design.md#sitesettingspopupwindow-stays). `make check` green.
-- [ ] **T11. Existing live scenarios.** Change the helpers and scenarios of
+- [x] **T11. Existing live scenarios.** Change the helpers and scenarios of
   [Live scenarios that change behavior](design.md#live-scenarios-that-change-behavior): open the site info
   through the 082 info icon, pin the fixture before using a shortcut. The lead first amends the rows of
   078, 080, 081 and 093 with Tore's agreement, so that `make check` stays green.
-- [ ] **T12. Lab run.** With Tore's agreement,
+- [x] **T12. Lab run.** With Tore's agreement,
   `npm run live -- --extension tests/live/fixtures/extension --only 096`, then `--only 078`, `080`, `081`,
   `092`, `093`. In an uncommitted scenario or probe on the throwaway profile, check what the design leaves
   open: a lookup with `getOverridesForSite` without the port after a write for `https://example.com:443`,
   what `chrome.tabs.detectLanguage` returns, and whether `translatePage` accepts `getUILanguage()` as
   returned. A result against the design stops for Tore.
-- [ ] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
+
+  Done on 2026-12-08 (Vivaldi 8.3.4191.52): 12 PASS, 17 FAIL. 096 and 093 pass. Most failures are the info
+  icon of issue #478; two come from the focus return (fixed after Tore's decision, FR-13); two fail on
+  `main` too. Results in [The lab run of T12](design.md#the-lab-run-of-t12).
+- [x] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
   services, the `chrome.storage.sync` area, with no promise of sync), the manual where the address buttons are described, `README.md` if it names
   them, the `address-actions` text of the settings page if it no longer fits; read the version on
   `origin/main` right before and bump the minor in `package.json`, `package-lock.json` and
@@ -117,10 +121,16 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
     pannello e "Show original" lo riporta com'era.
   - [ ] macOS (AC-21): con la barra di stato visibile, Cattura apre la selezione di Vivaldi (con la barra
     nascosta il pulsante e' spento e il suggerimento dice che serve la barra di stato).
+  - [ ] macOS (AC-21): aprire il pannello col mouse e chiuderlo con Esc: la barra laterale torna
+    stretta, il campo indirizzo non resta largo. Poi con la tastiera (Tab fino al pulsante, Invio): Esc
+    riporta il focus al pulsante.
+  - [ ] macOS (AC-21): dal menu ··· aprire "Cookies e dati dei siti" e premere Esc: chiudere il dialogo,
+    non il pannello (il lab non ha potuto distinguerlo).
   - [ ] macOS (AC-22): le proprie estensioni sono tutte elencate; spegnerne e riaccenderne una; fissarne
     una e vederla nel campo; cliccarla.
   - [ ] Debian (AC-23): ripetere i punti sopra; se il sistema non ha il foglio di condivisione, Condividi
     apre il menu con "Copy link" e "Send by email", ed entrambi funzionano.
-  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro.
+  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro; con il tema scuro, il
+    codice QR è leggibile (se il PNG è trasparente, non lo è).
 
   When Tore reports it green, the spec becomes `Implemented`.

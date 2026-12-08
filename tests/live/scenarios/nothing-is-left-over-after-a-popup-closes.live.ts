@@ -3,7 +3,8 @@ import { withAddressInTabBar } from './addressActions.js';
 import { expectClosed } from './closeOutcome.js';
 import type { CloseOutcome } from './closeOutcome.js';
 import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
-import { closePopup, floatingMarks, hoverNarrowBar, inPlacement, PLACEMENTS, popupsIn, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
+import { closePopup, floatingMarks, hoverNarrowBar, inPlacement, PLACEMENTS, scrollColumn, scrollDiffers, scrollState, settle, withLongList } from './addressPopups.js';
+import { popupsIn } from './siteInfo.js';
 
 const OFFSET = 30;
 

@@ -5,6 +5,7 @@ import { inPlacement } from './addressPopups.js';
 import type { Placement } from './addressPopups.js';
 import { afterOpen, atPosition, closeWindow, KINDS, openWindow, START, windowProblems } from './popupWindows.js';
 import type { How, Kind } from './popupWindows.js';
+import { withPinnedFixture } from './siteControls.js';
 
 async function check(driver: Driver, kind: Kind, how: How, compact: boolean): Promise<void> {
   try {
@@ -38,11 +39,13 @@ const scenario: Scenario = {
   spec: '081',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      await inSidebar(driver, 'right', { end: true, above: false });
-      await inSidebar(driver, 'compact', START);
-      for (const kind of KINDS) {
-        await atPosition(driver, 'bottom', () => check(driver, kind, { end: false, above: true }, false));
-      }
+      await withPinnedFixture(driver, async () => {
+        await inSidebar(driver, 'right', { end: true, above: false });
+        await inSidebar(driver, 'compact', START);
+        for (const kind of KINDS) {
+          await atPosition(driver, 'bottom', () => check(driver, kind, { end: false, above: true }, false));
+        }
+      });
     });
   },
 };

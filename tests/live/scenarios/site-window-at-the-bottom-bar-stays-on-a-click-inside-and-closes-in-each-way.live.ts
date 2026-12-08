@@ -11,7 +11,6 @@ import {
   expectGone,
   openWindow,
   popupCss,
-  SITE_SHORTCUT,
 } from './popupWindows.js';
 
 type Way = [string, (driver: Driver) => Promise<void>];
@@ -20,16 +19,10 @@ const INSIDE = 'data-lab-inside';
 const CONTROLS = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"]';
 const OURS = '[data-vivarcdi-popup="site"]';
 
-async function clickAgain(driver: Driver): Promise<void> {
-  await driver.click(SITE_SHORTCUT);
-  await afterOpen(driver);
-}
-
 const WAYS: Way[] = [
   ['a click on the tab strip', (driver): Promise<void> => clickOutside(driver, 'strip')],
   ['a click on the page', clickInPage],
   ['the close button', clickCloseButton],
-  ['a second click of the site-controls button', clickAgain],
 ];
 
 async function clickInside(driver: Driver): Promise<void> {

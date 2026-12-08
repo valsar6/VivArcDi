@@ -44,7 +44,7 @@ async function built(native: ExtensionButton | null): Promise<{
 
 const warnings = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
 
-test('extension shortcut runs the chosen action', async () => {
+test('extension shortcut runs the action of its extension', async () => {
   const native = new ExtensionButton('abc');
   const { action, extensions, sink, popup } = await built(native);
   assert.equal(action.id, 'extensionShortcut');

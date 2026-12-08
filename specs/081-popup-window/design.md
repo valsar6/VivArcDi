@@ -7,6 +7,7 @@
 | Amendment | 2026-12-07 (issue #453, the site popup on `#browser`; T21 to T26): approved by Tore, 2026-12-07 |
 | Revision | 2026-12-07, second click and inline position (T27 to T32): approved by Tore, 2026-12-07 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30) |
+| Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the command of the site-controls button toggles the 096 panel; `SiteSettingsPopupWindow` is opened only by the info icon of 082, anchored to the address field. In the live scenarios the site window has no second click, and the extension shortcut is pinned first (`tests/live/scenarios/siteControls.ts`). |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and
 not reopened here: wrap the native popup (Q-2 = C), host a new `div` under `#app` (Q-3, not needed in v1: D-1 and D-2), the transform

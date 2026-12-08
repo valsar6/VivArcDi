@@ -78,6 +78,11 @@ before it is overwritten (spec 037).
 `tabs.ownWindowId()` resolves the id of the window that runs the payload, or `null` when it cannot be
 read. `TabDataWriter` writes `vivExtData` only to tabs of that window, so two windows never write the
 same tab (spec 042).
+The context also gives `extensions`, a wrapper of `chrome.management` and `vivaldi.extensionActionUtils`
+(`src/core/browser/BrowserExtensions.ts`), `pageTools` for the QR code and the translation of a tab
+(`BrowserPageTools.ts`), `siteSettings` for the permissions of a site through `vivaldi.sitePermissions`
+and `vivaldi.contentBlocking` (`BrowserSiteSettings.ts`), and `syncAreaStorage`, a second versioned
+storage over `chrome.storage.sync` (spec 096).
 
 A module with options declares them as a static `options` schema (`src/core/boot/options/`): for
 each option its kind, its default and the values it accepts. The boot checks the module's section of
@@ -111,7 +116,7 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `folder-preview` | `folderpreview/` | Preview of a folder's links on hover | [008](../specs/008-folder-hover-preview/spec.md) |
 | `today-archive` | `today/` | Today tabs, archiving after a delay, the archive panel | [004](../specs/004-today-tabs-and-keyboard/spec.md) |
 | `copy-url` | `copyurl/` | Copies the address of the active tab | [014](../specs/014-arc-shortcuts/spec.md) |
-| `address-actions` | `addressactions/` | Copy link, site controls and an extension shortcut as buttons at the right of the address field in the tab bar; the site controls and the extension press Vivaldi's own native buttons and wrap the native popup in a `PopupWindow` (placement, animation, close button, outside click); with the `addressEdit` option on, the address field itself becomes the edit panel over the pill, with Vivaldi's own suggestions | [078](../specs/078-url-pill-actions/spec.md), [081](../specs/081-popup-window/spec.md), [082](../specs/082-address-edit-popup/spec.md), [093](../specs/093-site-controls-focus/spec.md) |
+| `address-actions` | `addressactions/` | Copy link, site controls and one button per pinned extension at the right of the address field in the tab bar; Vivaldi's own page buttons of that field are hidden and their actions live in the site controls panel (`panel/`), a `PopupWindow` of 081 with the page actions, the extension grid (run, pin, turn off, options), the site settings and the connection state; with the `addressEdit` option on, the address field itself becomes the edit panel over the pill, with Vivaldi's own suggestions | [078](../specs/078-url-pill-actions/spec.md), [081](../specs/081-popup-window/spec.md), [082](../specs/082-address-edit-popup/spec.md), [093](../specs/093-site-controls-focus/spec.md), [096](../specs/096-site-controls-panel/spec.md) |
 | `space-header` | `spaceheader/` | Header of the space: icon, name, collapse | [011](../specs/011-space-header/spec.md) |
 | `incognito` | `incognito/` | Arc-like private windows | [013](../specs/013-incognito-mode/spec.md) |
 | `little-arc` | `littlearc/` | Small window for quick links and the command bar | [005](../specs/005-little-arc/spec.md), [023](../specs/023-command-panel/spec.md) |
@@ -121,8 +126,11 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`), from the boot notice or from its button at the end of the panel bar; the button shows the icon of the current wave and its caret opens a list of the four waves, read from the service of `toolbar-waves` through `globalThis[Symbol.for('vivarcdi.waves')]`; hosts the window side of the page's bridges; keeps the page script `settings-keys` in the tab pages, which forwards the shortcut with the token of the window (not forwarded without `Mod` or `Alt`) | [075](../specs/075-settings-page/spec.md), [085](../specs/085-settings-button/spec.md) |
 | `workspace-label` | `workspacelabel/` | Marks `body` with `data-vivarcdi-workspace-name="hidden"` while `vivaldi.workspaces.button.show_name` is `false`; `styles/workspace-label.css` hides the name of the workspace button under that mark | [075](../specs/075-settings-page/spec.md) |
 
-`address-actions` reads the selectors `addressFieldBox`, `siteInfoButton` and `extensionButtons`; the
-copy logic of `copy-url` moved to `src/shared/clipboard/UrlCopier.ts`, which both modules use.
+`address-actions` reads the selectors `addressFieldBox`, `siteInfoButton`, `extensionButtons`,
+`addressFieldItems`, `nativePageButtons` and `captureButton`; the
+copy logic of `copy-url` moved to `src/shared/clipboard/UrlCopier.ts`, which both modules use. The pinned
+extensions of the site controls panel are VivArcDi's own list of ids in `chrome.storage.sync`, which
+Vivaldi does not promise to carry to another computer.
 
 `toolbar-waves` publishes its service on `globalThis[Symbol.for('vivarcdi.waves')]`, with the waves, the
 current wave, `choose` and `onChange`; the settings page of [075](../specs/075-settings-page/spec.md)

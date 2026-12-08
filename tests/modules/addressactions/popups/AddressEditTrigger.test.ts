@@ -217,3 +217,17 @@ test('address edit trigger restarts the interval on a second ignored press', () 
   const delays = [...scene.timers.pending.values()].map((timer) => timer.delayMs);
   assert.deepEqual(delays, [IGNORE_FOCUS_MS]);
 });
+
+test('address edit trigger ignores the focus of a control inside the field', () => {
+  const scene = setup();
+  scene.trigger.start();
+
+  for (const target of [scene.group, scene.info, scene.siteInfo, scene.bookmark]) {
+    focus(scene.document, target);
+  }
+  assert.deepEqual(scene.opened, []);
+  assert.equal(scene.timers.pending.size, 0);
+
+  focus(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [scene.field as unknown as HTMLElement]);
+});

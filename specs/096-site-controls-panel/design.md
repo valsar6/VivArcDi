@@ -102,16 +102,21 @@ export class SiteControlsPopupWindow extends PopupWindow {
 
 - The base class engages in the same task as `reveal`, so the panel is on screen within one frame of the
   click (NFR-1). The skeleton is built synchronously; tab, extensions and settings fill it as they arrive.
-- After `find()` engages the node, `focusFirst()` focuses the first page action (US-6).
+- After `find()` engages the node, a keyboard opening focuses the first page action (US-6) and a pointer
+  opening focuses the panel itself (`tabindex="-1"`, no ring): the keys still work and Share is not ringed
+  at every click, as the lab showed.
 - Escape: `preventDefault`, `stopPropagation`, `close()`. It closes the whole panel, also with a menu open.
 - Tab change: `tabs.onActivated` of this window closes the panel. Without the event the panel still closes
   by the other ways.
-- Focus return (FR-13, AC-17): only Escape and the Site controls button return it. The Escape handler
-  marks the close, and so does an override of `toggle` that finds the window open, before it calls
-  `super.toggle`. `releaseContent` calls `anchor.focus()` when the close is marked and the anchor is
-  connected, then clears the mark. Every other close (outside press, page focus, tab change, page action,
-  Run, another popup window, the stop of the module) leaves the focus alone: no timer and no stop flag are
-  needed.
+- Focus return (FR-13, AC-17): only Escape and the Site controls button return it, and only when the
+  keyboard opened the panel. `AddressButton` reports the activation (`event.detail === 0` for Enter and
+  Space) through `run(anchor, byKeyboard)`; `toggle` remembers it. The Escape handler marks the close, and
+  so does an override of `toggle` that finds the window open, before it calls `super.toggle`.
+  `releaseContent` calls `anchor.focus()` when the close is marked, the opening was from the keyboard and
+  the anchor is connected; after a pointer opening it blurs the anchor if it has the focus, because a
+  focused Site controls button keeps the narrow bar expanded (measured in T12: the field stays 348 px in a
+  42 px bar). Every other close (outside press, page focus, tab change, page action, Run, another popup
+  window, the stop of the module) leaves the focus alone: no timer and no stop flag are needed.
 - `SiteControlsPlacer` writes `--vivarcdi-popup-top`, `--vivarcdi-popup-left` and
   `--vivarcdi-popup-max-height` on our node, only when a value changes, and reports `flags()`. The base
   class re-places on resize, scroll and size change (a menu or the QR code opening).
@@ -148,10 +153,12 @@ holds both windows, both built when `options.siteControls` is on.
 ### Live scenarios that change behavior
 
 Vivaldi's site info popup is no longer opened by the Site controls button. Where a scenario tests that
-popup, the helpers `openSiteInfo` (`addressPopups.ts`) and `openWindow(driver, 'site')`
+popup, the helpers `openSiteInfo` (`siteInfo.ts`) and `openWindow(driver, 'site')`
 (`popupWindows.ts`) open it through the 082 info icon (click the field, then the info icon), and
 `anchorCss('site')` becomes the field. That this works in every placement is **not measured**. Where an
-extension shortcut is needed, a helper first pins the fixture through the panel.
+extension shortcut is needed, a helper first pins the fixture through the panel. The helpers are in
+`tests/live/scenarios/siteInfo.ts` (`openSiteInfo`, `popupsIn`) and `siteControls.ts` (the panel, the pin and its
+restore).
 
 | Scenario (spec) | Change |
 |---|---|
@@ -260,7 +267,7 @@ translated state; two events of `vivaldi.tabsPrivate` report it.
 
 | Event | Use |
 |---|---|
-| `onPageTranslated(tabId, source, target, error)` | translated when `error` is `no_error`; else not translated, and logged |
+| `onPageTranslated(tabId, source, target, error)` | translated when `error` is `no_error`, or when the source is `und` and the error is `unknown_language` (measured in T12: the page is translated, and `onIsPageTranslatedChanged` does not come); else not translated, and logged |
 | `onIsPageTranslatedChanged(tabId, translated)` | sets or clears the state |
 
 - The success value `no_error`, and that Vivaldi itself counts a tab as translated only then, are read in
@@ -612,6 +619,25 @@ Other tests, named by the task: the new methods in `tests/core/browser/`, the sy
 `PersistentStorage`, `PinnedExtensions` (an id that is not installed stays stored), `ExtensionList`, the reused buttons of
 `AddressActionBar`, and the focus on our controls in `popups/AddressEditTrigger.test.ts`.
 
+## The lab run of T12
+
+Run on 2026-12-08, Vivaldi 8.3.4191.52, commit `e177c5cd`, against `origin/main` `8c77d33e`: 12 PASS, 17 FAIL.
+- `site controls panel manages the fixture extension` (AC-20) and 093 pass; the layout matches the mockup
+  in the light and the dark theme (4 page-action buttons in a row, 4 tiles per row, inline menu, rows with a
+  round icon, footer pill).
+- Fourteen failures open Vivaldi's site info through the info icon of the 082 address panel, which cannot
+  be clicked because Vivaldi's `.toolbar-insideinput` covers it (pre-existing, identical on `main`; issue
+  #478). With a scripted click, 19 of the 22 rerun scenarios pass. Opened on `https`, that popup covers the
+  tab strip (081 AC-11), which a `file:///` page hides.
+- Two failures came from the focus return keeping the narrow bar expanded (fixed: FR-13, AC-17).
+- Two fail on `main` too: `extension shortcut opens the extension action` on its second click, and
+  `popup window is placed for the right, compact and bottom bars` at the bottom bar.
+- Measured: `getOverridesForSite` finds the entry with and without the port and with a trailing slash, and an
+  immediate read sees the write; `chrome.tabs.detectLanguage` gives `fr` and `de`; `translatePage` accepts
+  `en-US`, `it-IT` and `pt-BR` and reduces them; a blocking click changes the level and reloads the page;
+  Cookies and site data is a native window above the panel, and an Escape sent to `window.html` closes the
+  panel and leaves the dialog (a physical Escape is in T14).
+
 ## Risks
 
 - **No native toolbar button.** Loaded extensions have a native button in `.toolbar-extensions` (measured).
@@ -620,15 +646,17 @@ Other tests, named by the task: the new methods in `tests/core/browser/`, the sy
 - **Order and state of the list.** The order after a manual reorder, and what `getAll` and
   `getToolbarExtensions` return with an extension turned off, are not measured. If the toolbar list omits a
   turned-off extension, its tile moves to the end.
-- **Not measured at all:** private window, compact mode, the bar on the right.
+- **Not measured at all:** private window, the bar on the right; compact mode only for the focus return.
+- **Info icon of 082 (issue #478).** The live checks that open Vivaldi's site info through the info icon of
+  the address panel fail until #478 is fixed; their error says so.
 - **Translate button rule.** Classes are weak. Another item with exactly `button-toolbar` and a UUID would
   be hidden; a change of Vivaldi shows Translate again.
-- **Translation languages.** `chrome.tabs.detectLanguage` is not measured from `window.html`. Vivaldi maps
-  its UI language through a table before it translates (read in the bundle); whether `translatePage`
-  accepts a regional code such as `en-US` as returned by `getUILanguage` is not measured.
-- **Writes never executed:** `clipboard.write` of the QR image and `overrideBlockingCategoryForDomain`.
+- **Translation languages.** `detectLanguage` gives `fr` and `de` (T12) and `translatePage` accepts
+  regional codes; a code Vivaldi's table does not know (`zz-ZZ`) translated to English without an error.
+- **Writes never executed:** `clipboard.write` of the QR image.
 - **Blocking row.** The reload after a change of level discards what the user typed in the page.
-- **Site origin.** The lookup of an exception without the port is not verified (T12).
+- **The QR image on a dark theme.** Whether `generateQRCode` returns a white background is not measured; a
+  transparent PNG would not read on the dark theme.
 - **Many pins.** The spec sets no limit; each button takes 22 px from the address.
 - **Narrow bar.** When the hover bar collapses while the panel is open, the anchor moves.
 - **Private window.** Site settings are written with the same call there; whether the exception stays in the

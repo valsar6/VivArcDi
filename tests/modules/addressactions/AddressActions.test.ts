@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import { Logger } from '../../../src/core/support/Logger.js';
 import type { ModuleContext } from '../../../src/core/boot/Module.js';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
-import { CopyDocument, FakeClipboard } from '../copyurl/fakes.js';
+import { FakeClipboard } from '../copyurl/fakes.js';
+import type { CopyDocument } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
 import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
+import { NATIVE_PAGE_BUTTON_ATTRIBUTE, PAGE_BUTTONS_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
+import { PinnedExtensions } from '../../../src/modules/addressactions/PinnedExtensions.js';
+import type { VersionedStorage } from '../../../src/core/browser/StoredFormat.js';
 import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
 import type { AddressActionsOptions } from '../../../src/modules/addressactions/AddressActionsOptions.js';
 import {
@@ -15,19 +19,20 @@ import {
   EXTENSION_API_MISSING,
   ExtensionButton,
   ExtensionDocument,
-  FakeExtensions,
   FloatingScene,
   POPUP_SELECTOR,
   PointerFakes,
   QuietResizeObserver,
   RecordingObserver,
+  SEQUENCE,
   SITE_INFO_MISSING,
   buttonsOf,
-  extensionButtonMissing,
   idsOf,
   toolbarExtension,
 } from './fakes.js';
 import type { ToolbarExtensionShape } from './fakes.js';
+import { ModuleDocument, ModuleExtensions, OWN_ID, WINDOW_ID, memoryStorage, windowServices } from './moduleFakes.js';
+import { PanelNode } from './panel/fakes.js';
 
 class FakeObserver {
   public observe(): void {}
@@ -36,16 +41,22 @@ class FakeObserver {
 }
 
 const pointers = new PointerFakes();
-let savedObserver: unknown;
+const REPLACED_GLOBALS = ['MutationObserver', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'];
+let saved: Array<[string, unknown]> = [];
 
 beforeEach(() => {
-  savedObserver = Reflect.get(globalThis, 'MutationObserver');
-  Object.assign(globalThis, { MutationObserver: FakeObserver });
+  saved = REPLACED_GLOBALS.map((name): [string, unknown] => [name, Reflect.get(globalThis, name) as unknown]);
+  Object.assign(globalThis, {
+    MutationObserver: FakeObserver,
+    ResizeObserver: QuietResizeObserver,
+    requestAnimationFrame: (): number => 0,
+    cancelAnimationFrame: (): void => undefined,
+  });
   pointers.install();
 });
 
 afterEach(() => {
-  Object.assign(globalThis, { MutationObserver: savedObserver });
+  saved.forEach(([name, value]) => Object.assign(globalThis, { [name]: value }));
   pointers.restore();
 });
 
@@ -65,6 +76,10 @@ const selectors = new SelectorCatalog(
     tabWebview: '.tab-webview',
     addressNativeControls: '.address-native-control',
     sidebarEnd: '#sidebar-end',
+    addressFieldItems: '.address-field-item',
+    captureButton: '.capture-button',
+    extensionPopup: '.extension-popup',
+    tabStrip: '.tab-strip',
   },
   'test',
 );
@@ -101,7 +116,7 @@ function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true):
   if (withNative) {
     elements['#site-info'] = native;
   }
-  const document = new CopyDocument(elements, clipboard);
+  const document = new ExtensionDocument(elements, clipboard, []);
   const active = { id: 2, active: true, currentWindow: true, url: URL };
   const tabs = new AddressTabs([active]);
   const sink = new SilentSink();
@@ -114,6 +129,9 @@ function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true):
     options: { ...ADDRESS_ACTIONS_OPTIONS.defaults, extensionShortcut: false, ...options },
     tabs,
     storage,
+    syncAreaStorage: storage,
+    extensions: new ModuleExtensions([]),
+    ...windowServices(),
   } as unknown as ModuleContext<AddressActionsOptions>;
   return { context, box, native, field, tabs, clipboard, sink, touched };
 }
@@ -146,7 +164,108 @@ test('a disabled address button is not drawn', async () => {
   none.module.stop();
 });
 
-test('address buttons write nothing to storage', async () => {
+interface ExtensionStart {
+  priv: boolean;
+  api: boolean;
+  list: ToolbarExtensionShape[];
+  pins: string[];
+  storage: VersionedStorage | null;
+  others: ModuleExtensions['others'];
+  natives: string[];
+  off: string[];
+}
+
+const plainStart = (): ExtensionStart => ({
+  priv: false,
+  api: true,
+  list: [toolbarExtension('abc')],
+  pins: ['abc'],
+  storage: null,
+  others: [],
+  natives: [],
+  off: [],
+});
+
+interface ExtensionSetup {
+  box: AddressElement;
+  root: PanelNode;
+  natives: ExtensionButton[];
+  extensions: ModuleExtensions;
+  pinned: PinnedExtensions;
+  tabs: AddressTabs;
+  sink: SilentSink;
+  touched: string[];
+  module: AddressActions;
+}
+
+function storedPins(ids: string[]): VersionedStorage {
+  const storage = memoryStorage();
+  const pinned = new PinnedExtensions(storage);
+  ids.forEach((id) => pinned.pin(id));
+  return storage;
+}
+
+async function startedWithExtension(overrides: Partial<ExtensionStart> = {}): Promise<ExtensionSetup> {
+  const start = { ...plainStart(), ...overrides };
+  const { priv, api, list, pins, others, off } = start;
+  const setup = setUp({ extensionShortcut: true });
+  const storage = start.storage ?? storedPins(pins);
+  const natives = start.natives.map((id) => new ExtensionButton(id));
+  const root = new PanelNode('div');
+  const elements = { ...(setup.context.document as unknown as CopyDocument).elements, '#browser': root };
+  const document = new ModuleDocument(elements, setup.clipboard, natives);
+  const extensions = Object.assign(new ModuleExtensions(list), { works: api, others });
+  off.forEach((id) => extensions.off.add(id));
+  const context = {
+    ...setup.context,
+    ...windowServices(priv),
+    document,
+    extensions,
+    syncAreaStorage: storage,
+  } as unknown as ModuleContext<AddressActionsOptions>;
+  const module = new AddressActions();
+  await module.start(context);
+  await settle();
+  const { box, tabs, sink, touched } = setup;
+  const pinned = new PinnedExtensions(storage);
+  return { box, root, natives, extensions, pinned, tabs, sink, touched, module };
+}
+
+const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
+
+const fieldExtensions = (box: AddressElement): Array<string | null> =>
+  buttonsOf(box)
+    .filter((button) => button.hasAttribute('data-extension-id'))
+    .map((button) => button.getAttribute('data-extension-id'));
+
+function siteButton(box: AddressElement): PanelNode {
+  const button = buttonsOf(box).at(-1);
+  assert.equal(button?.getAttribute('data-vivarcdi-address-action'), 'siteControls');
+  return button as PanelNode;
+}
+
+const panelOf = (root: PanelNode): PanelNode | null => root.querySelector('[data-vivarcdi-site-controls]');
+
+async function openPanel({ box, root }: ExtensionSetup): Promise<PanelNode> {
+  siteButton(box).click();
+  await settle();
+  const panel = panelOf(root);
+  assert.ok(panel);
+  return panel;
+}
+
+function choose(panel: PanelNode, extension: string, item: string): void {
+  const tile = panel.querySelector(`button[data-vivarcdi-extension-tile][data-extension-id="${extension}"]`);
+  assert.ok(tile, `the grid has no tile ${extension}`);
+  if (tile.getAttribute('aria-expanded') !== 'true') tile.click();
+  const button = panel.querySelector(`button[data-vivarcdi-item="${item}"]`);
+  assert.ok(button, `the menu has no item ${item}`);
+  button.click();
+}
+
+const two = (): ToolbarExtensionShape[] => [toolbarExtension('abc'), toolbarExtension('def')];
+
+test('address buttons write nothing to storage but the pinned set', async () => {
   const { module, box, tabs, clipboard, touched } = await started();
   const [copy] = buttonsOf(box);
   assert.ok(copy);
@@ -158,57 +277,26 @@ test('address buttons write nothing to storage', async () => {
   await settle();
   module.stop();
   assert.deepEqual(touched, []);
-});
 
-interface ExtensionSetup {
-  box: AddressElement;
-  native: ExtensionButton | null;
-  extensions: FakeExtensions;
-  tabs: AddressTabs;
-  sink: SilentSink;
-  module: AddressActions;
-}
-
-interface ExtensionStart {
-  priv?: boolean;
-  api?: boolean;
-  withButton?: boolean;
-  list?: ToolbarExtensionShape[];
-  extensionId?: string;
-}
-
-const PLAIN_START: Required<ExtensionStart> = {
-  priv: false,
-  api: true,
-  withButton: true,
-  list: [toolbarExtension('abc')],
-  extensionId: '',
-};
-
-async function startedWithExtension(start: ExtensionStart = {}): Promise<ExtensionSetup> {
-  const { priv, api, withButton, list, extensionId } = { ...PLAIN_START, ...start };
-  const setup = setUp({ extensionShortcut: true, extensionId });
-  const natives = withButton ? list.map(({ id }) => new ExtensionButton(id)) : [];
-  const elements = { ...(setup.context.document as unknown as CopyDocument).elements };
-  const clipboard = setup.clipboard;
-  const document = new ExtensionDocument(elements, clipboard, natives);
-  const extensions = new FakeExtensions(list);
-  extensions.works = api;
-  const windowId = 1;
-  const context = {
-    ...setup.context,
-    document,
-    extensions,
-    runtime: { isPrivateWindow: async (): Promise<boolean> => priv, currentWindowId: async (): Promise<number> => windowId },
-    windows: { available: true, current: async (): Promise<{ id: number; incognito: boolean }> => ({ id: windowId, incognito: priv }) },
-  } as unknown as ModuleContext<AddressActionsOptions>;
-  const module = new AddressActions();
-  await module.start(context);
+  const written: string[] = [];
+  const memory = memoryStorage();
+  const storage = {
+    read: memory.read.bind(memory),
+    setItem: (key: string, value: string): void => {
+      written.push(key);
+      memory.setItem(key, value);
+    },
+  } as unknown as VersionedStorage;
+  const setup = await startedWithExtension({ list: two(), storage });
+  setup.tabs.activateTab(2);
   await settle();
-  return { box: setup.box, native: natives[0] ?? null, extensions, tabs: setup.tabs, sink: setup.sink, module };
-}
-
-const warningsOf = (sink: SilentSink): unknown[] => sink.lines.filter(([level]) => level === 'warn').map((line) => line.at(-1));
+  assert.deepEqual(written, []);
+  choose(await openPanel(setup), 'def', 'pin');
+  await settle();
+  assert.deepEqual(written, ['vivarcdi.pinnedExtensions']);
+  assert.deepEqual(setup.touched, []);
+  setup.module.stop();
+});
 
 test('extension shortcut is not drawn without the extension API', async () => {
   const drawn = await startedWithExtension();
@@ -216,12 +304,10 @@ test('extension shortcut is not drawn without the extension API', async () => {
   drawn.module.stop();
   const noApi = await startedWithExtension({ api: false });
   assert.deepEqual(idsOf(noApi.box), ['copyLink', 'siteControls']);
+  noApi.tabs.activateTab(2);
+  await settle();
   assert.deepEqual(warningsOf(noApi.sink), [EXTENSION_API_MISSING]);
   noApi.module.stop();
-  const noButton = await startedWithExtension({ withButton: false });
-  assert.deepEqual(idsOf(noButton.box), ['copyLink', 'siteControls']);
-  assert.deepEqual(warningsOf(noButton.sink), [extensionButtonMissing('abc')]);
-  noButton.module.stop();
 });
 
 test('extension shortcut is not drawn in a private window', async () => {
@@ -234,54 +320,189 @@ test('extension shortcut is not drawn in a private window', async () => {
   priv.module.stop();
 });
 
-const shownExtension = (box: AddressElement): string | null | undefined =>
-  buttonsOf(box)[0]?.getAttribute('data-extension-id');
-
-const pinnedPair = (first: boolean, second: boolean): ToolbarExtensionShape[] => [
-  toolbarExtension('abc', { isOnToolbar: first }),
-  toolbarExtension('def', { isOnToolbar: second }),
-];
-
-test('extension shortcut skips an extension not pinned to the toolbar', async () => {
-  for (const extensionId of ['', 'abc']) {
-    const unpinned = await startedWithExtension({ list: pinnedPair(false, true), extensionId });
-    assert.equal(shownExtension(unpinned.box), 'def');
-    unpinned.module.stop();
-  }
-  const running = await startedWithExtension({ list: pinnedPair(true, false) });
-  assert.equal(shownExtension(running.box), 'abc');
-  running.extensions.list = pinnedPair(false, true);
-  running.tabs.activateTab(2);
-  await settle();
-  assert.equal(shownExtension(running.box), 'def');
-  assert.deepEqual(idsOf(running.box), ['extensionShortcut', 'copyLink', 'siteControls']);
-  running.module.stop();
+test('extension shortcut ignores the toolbar pinning of Vivaldi', async () => {
+  const list = [toolbarExtension('abc', { isOnToolbar: true }), toolbarExtension('def', { isOnToolbar: false })];
+  const { box, module } = await startedWithExtension({ list, pins: ['def'] });
+  assert.deepEqual(fieldExtensions(box), ['def']);
+  module.stop();
 });
 
 test('extension shortcut is not drawn without a pinned extension', async () => {
-  const { box, sink, module } = await startedWithExtension({ list: pinnedPair(false, false) });
+  const { box, sink, module } = await startedWithExtension({ list: two(), pins: [] });
   assert.deepEqual(idsOf(box), ['copyLink', 'siteControls']);
   assert.deepEqual(warningsOf(sink), []);
   module.stop();
 });
 
-const REPLACED_GLOBALS = ['MutationObserver', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'];
+test('extension shortcut shows the icon and tooltip of each pinned extension', async () => {
+  const list = [toolbarExtension('first', { badgeTooltip: 'First tip' }), toolbarExtension('second')];
+  const { box, module } = await startedWithExtension({ list, pins: ['second', 'first'] });
+  const [first, second] = buttonsOf(box) as PanelNode[];
+  assert.deepEqual(fieldExtensions(box), ['first', 'second']);
+  assert.equal(first?.getAttribute('aria-label'), 'First tip');
+  assert.equal(second?.getAttribute('aria-label'), 'Extension second');
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/0'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/0'));
+  module.stop();
+});
+
+test('extension shortcut keeps the pinned extensions when pinning is not reported', async () => {
+  const list = two();
+  assert.ok(list.every((extension) => !('isOnToolbar' in extension)));
+  const { box, tabs, module } = await startedWithExtension({ list, pins: ['def'] });
+  assert.deepEqual(fieldExtensions(box), ['def']);
+  tabs.activateTab(2);
+  await settle();
+  assert.deepEqual(fieldExtensions(box), ['def']);
+  module.stop();
+});
+
+test('pin and unpin update the address field', async () => {
+  const setup = await startedWithExtension({ list: two(), pins: [] });
+  const { box, root, pinned, module } = setup;
+  const anchor = siteButton(box);
+  const panel = await openPanel(setup);
+  choose(panel, 'def', 'pin');
+  assert.deepEqual(fieldExtensions(box), ['def']);
+  choose(panel, 'abc', 'pin');
+  assert.deepEqual(fieldExtensions(box), ['abc', 'def']);
+  choose(panel, 'abc', 'unpin');
+  assert.deepEqual(fieldExtensions(box), ['def']);
+  assert.equal(siteButton(box), anchor);
+  assert.equal(panelOf(root), panel);
+  assert.deepEqual(pinned.ids(), ['def']);
+  module.stop();
+});
+
+test('address field shows every pinned extension', async () => {
+  const theme = { id: 'theme', name: 'Theme', type: 'theme', enabled: true, mayDisable: true, optionsUrl: '' };
+  const own = { ...theme, id: OWN_ID, type: 'extension' };
+  const list = [toolbarExtension('abc'), toolbarExtension('def'), toolbarExtension('off')];
+  const pins = ['off', 'def', 'gone', 'theme', OWN_ID, 'abc'];
+  const setup = await startedWithExtension({ list, pins, off: ['off'], others: [theme, own] });
+  const { box, pinned, extensions, tabs, module } = setup;
+  assert.deepEqual(idsOf(box), ['extensionShortcut', 'extensionShortcut', 'copyLink', 'siteControls']);
+  assert.deepEqual(fieldExtensions(box), ['abc', 'def']);
+  extensions.off.add('def');
+  tabs.activateTab(2);
+  await settle();
+  assert.deepEqual(fieldExtensions(box), ['abc']);
+  assert.deepEqual(pinned.ids(), pins);
+  assert.equal('extensionId' in ADDRESS_ACTIONS_OPTIONS.defaults, false);
+  module.stop();
+});
+
+test('private window shows no extensions', async () => {
+  const touched: string[] = [];
+  const storage = new Proxy({}, { get: (_target, key): undefined => void touched.push(String(key)) });
+  const setup = await startedWithExtension({ priv: true, storage: storage as VersionedStorage });
+  const panel = await openPanel(setup);
+  const sections = panel.querySelectorAll('section').map((node) => node.getAttribute('data-vivarcdi-section'));
+  assert.deepEqual(sections, ['page-actions', 'site-settings', 'footer']);
+  assert.deepEqual(idsOf(setup.box), ['copyLink', 'siteControls']);
+  assert.equal(setup.extensions.reads, 0);
+  assert.deepEqual(touched, []);
+  setup.module.stop();
+});
+
+test('the extensions are read once at each opening of the panel', async () => {
+  const setup = await startedWithExtension({ list: two() });
+  const before = setup.extensions.reads;
+  await openPanel(setup);
+  assert.equal(setup.extensions.reads, before + 1);
+  setup.module.stop();
+  assert.equal(panelOf(setup.root), null);
+});
+
+test('turning an extension off in the panel drops its button', async () => {
+  const setup = await startedWithExtension({ list: two(), pins: ['abc', 'def'] });
+  choose(await openPanel(setup), 'abc', 'turn-off');
+  await settle();
+  assert.deepEqual(fieldExtensions(setup.box), ['def']);
+  setup.module.stop();
+});
+
+test('run from the panel opens the popup of the extension through its native button', async () => {
+  const setup = await startedWithExtension({ list: two(), pins: [], natives: ['def'] });
+  choose(await openPanel(setup), 'def', 'run');
+  await settle();
+  assert.equal(panelOf(setup.root), null);
+  assert.deepEqual(setup.natives[0]?.received, SEQUENCE);
+  assert.deepEqual(setup.extensions.executed, []);
+  setup.module.stop();
+});
+
+test('run without a native toolbar button runs the action in this window', async () => {
+  const setup = await startedWithExtension({ pins: [] });
+  choose(await openPanel(setup), 'abc', 'run');
+  await settle();
+  assert.deepEqual(setup.extensions.executed, [['abc', WINDOW_ID]]);
+  setup.module.stop();
+});
+
+test('the site controls panel closes on a tab change of this window only', async () => {
+  const setup = await startedWithExtension();
+  const panel = await openPanel(setup);
+  setup.tabs.activatedListeners.forEach((listener) => listener({ tabId: 9, windowId: WINDOW_ID + 1 }));
+  assert.equal(panelOf(setup.root), panel);
+  setup.tabs.activateTab(2);
+  assert.equal(panelOf(setup.root), null);
+  setup.module.stop();
+});
 
 async function withFloatingGlobals(run: () => Promise<void>): Promise<void> {
-  const saved = REPLACED_GLOBALS.map((name): [string, unknown] => [name, Reflect.get(globalThis, name) as unknown]);
   RecordingObserver.instances = [];
-  Object.assign(globalThis, {
-    MutationObserver: RecordingObserver,
-    ResizeObserver: QuietResizeObserver,
-    requestAnimationFrame: (): number => 0,
-    cancelAnimationFrame: (): void => undefined,
-  });
-  try {
-    await run();
-  } finally {
-    saved.forEach(([name, value]) => Object.assign(globalThis, { [name]: value }));
-  }
+  Object.assign(globalThis, { MutationObserver: RecordingObserver });
+  await run();
 }
+
+test('a change of the interface redraws the buttons without reading the extensions', async () => {
+  await withFloatingGlobals(async () => {
+    const frames: Array<() => void> = [];
+    Object.assign(globalThis, { requestAnimationFrame: (run: () => void): number => frames.push(run) });
+    const { extensions, module } = await startedWithExtension();
+    const before = extensions.reads;
+    RecordingObserver.instances.forEach((observer) => observer.callback());
+    frames.splice(0).forEach((run) => run());
+    await settle();
+    assert.equal(extensions.reads, before);
+    module.stop();
+  });
+});
+
+test('address actions mark the native page buttons while they run', async () => {
+  const setup = setUp();
+  const translate = new AddressElement('div');
+  translate.setAttribute('class', 'button-toolbar 0f0e0d0c-0b0a-0908-0706-050403020100');
+  const document = setup.context.document as unknown as ExtensionDocument;
+  Object.assign(document, {
+    querySelectorAll: (selector: string): AddressElement[] => (selector === '.address-field-item' ? [translate] : []),
+  });
+  const module = new AddressActions();
+  await module.start(setup.context);
+  const root = document.elements['#browser'];
+  assert.equal(root?.hasAttribute(PAGE_BUTTONS_ATTRIBUTE), true);
+  assert.equal(translate.hasAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE), true);
+  module.stop();
+  assert.equal(root?.hasAttribute(PAGE_BUTTONS_ATTRIBUTE), false);
+  assert.equal(translate.hasAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE), false);
+});
+
+test('address actions follow the translations from their start to their stop', async () => {
+  const setup = setUp();
+  const listeners = new Set<unknown>();
+  const pageTools = {
+    onTranslationChanged: (listener: unknown): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+  const module = new AddressActions();
+  await module.start({ ...setup.context, pageTools } as unknown as ModuleContext<AddressActionsOptions>);
+  assert.equal(listeners.size, 1);
+  module.stop();
+  assert.equal(listeners.size, 0);
+});
 
 async function startedWithPopup(available: boolean): Promise<{ scene: FloatingScene; module: AddressActions }> {
   const setup = setUp();
