@@ -7,11 +7,17 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
-<a id="0.88.3"></a>
-## [0.88.3] - 2026-12-09
+<a id="0.89.1"></a>
+## [0.89.1] - 2026-12-09
 
 ### Fixed
 - Two nightly live checks no longer fail because of how they are written.
+
+<a id="0.89.0"></a>
+## [0.89.0] - 2026-12-08
+
+### Added
+- A draft specification so that every release carries its macOS and Debian packages.
 
 <a id="0.88.2"></a>
 ## [0.88.2] - 2026-12-08

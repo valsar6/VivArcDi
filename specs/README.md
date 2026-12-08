@@ -105,6 +105,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [096 Site controls panel with the extensions](096-site-controls-panel/spec.md) | 3 | Approved |
 | [097 Single-column sidebar](097-single-column-sidebar/spec.md) | 3 | Approved |
 | [098 Public beta](098-public-beta/spec.md) | Tooling | Approved |
+| [099 Releases always carry their packages](099-release-assets/spec.md) | Tooling | Draft |
 
 ## Layout
 
