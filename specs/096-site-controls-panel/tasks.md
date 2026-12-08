@@ -104,7 +104,7 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   Done on 2026-12-08 (Vivaldi 8.3.4191.52): 12 PASS, 17 FAIL. 096 and 093 pass. Most failures are the info
   icon of issue #478; two come from the focus return (fixed after Tore's decision, FR-13); two fail on
   `main` too. Results in [The lab run of T12](design.md#the-lab-run-of-t12).
-- [ ] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
+- [x] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
   services, the `chrome.storage.sync` area, with no promise of sync), the manual where the address buttons are described, `README.md` if it names
   them, the `address-actions` text of the settings page if it no longer fits; read the version on
   `origin/main` right before and bump the minor in `package.json`, `package-lock.json` and
