@@ -19,7 +19,9 @@ const TITLE = /^## (.*)$/;
 const VERSION_TITLE = /^\[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/;
 const SECTION = /^### (Added|Changed|Fixed|Removed)$/;
 const ITEM = /^- /;
-const RELEASES = 'https://github.com/valsar6/VivArcDi/releases';
+const MARKDOWN_TARGET = /\]\((https?:\/\/[^)\s]+)\)/g;
+const RELEASES_ORIGIN = 'https://github.com';
+const RELEASES_PATH = '/valsar6/VivArcDi/releases';
 
 export class Changelog {
   private constructor(
@@ -144,5 +146,18 @@ function compare(left: string, right: string): number {
 
 function linksReleases(lines: readonly string[], headings: readonly Heading[]): boolean {
   const boundary = headings[0]?.line ?? lines.length;
-  return lines.slice(0, boundary).some((line) => line.includes(RELEASES));
+  return lines.slice(0, boundary).some((line) => markdownTargets(line).some(isReleasesUrl));
+}
+
+function markdownTargets(line: string): string[] {
+  return [...line.matchAll(MARKDOWN_TARGET)].map((match) => match[1] ?? '');
+}
+
+function isReleasesUrl(target: string): boolean {
+  try {
+    const url = new URL(target);
+    return url.origin === RELEASES_ORIGIN && url.pathname === RELEASES_PATH;
+  } catch {
+    return false;
+  }
 }
