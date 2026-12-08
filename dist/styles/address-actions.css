@@ -111,6 +111,7 @@
 
 #browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-edit-info] {
   position: absolute;
+  z-index: 3;
   top: 4px;
   right: 4px;
   width: 22px;
