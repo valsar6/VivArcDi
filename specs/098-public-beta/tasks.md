@@ -35,7 +35,7 @@ T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manua
 
 ## Tasks
 
-- [ ] **T1. README and the disclaimers (AC-1, AC-14; FR-2, FR-5, FR-7).** Rewrite `README.md` in the
+- [x] **T1. README and the disclaimers (AC-1, AC-14; FR-2, FR-5, FR-7).** Rewrite `README.md` in the
   order of [The README](design.md#the-readme-fr-2-fr-5-fr-7-ac-1-ac-14): the head with **Beta** in the
   tagline, the one paragraph, the existing GIF, install in three steps, what works as six links to the
   manual, the two links (missing and compatibility), the disclaimer paragraph word for word, the
@@ -45,7 +45,7 @@ T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manua
   keeping one line to `docs/commands.md` and one to `docs/manual/settings.md`. Write the same
   disclaimer paragraph under `## Before you install` in `docs/manual/getting-started.md`. Under 200
   lines (`wc -l`). "What works" names a feature only while its spec is `Implemented`.
-- [ ] **T2. Compatibility, missing features, roadmap stub (AC-2 to AC-7 pages; FR-1, FR-3, NFR-4).**
+- [x] **T2. Compatibility, missing features, roadmap stub (AC-2 to AC-7 pages; FR-1, FR-3, NFR-4).**
   `docs/compatibility.md` with the exact three-column table of
   [docs/compatibility.md](design.md#docscompatibilitymd-fr-1-ac-2-ac-3-ac-15-nfr-4), the supported
   versions of the beta date (stable and snapshot, both on selector file `8.1`), the "Not supported
@@ -58,23 +58,23 @@ T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manua
   `docs/manual/README.md` agree with the index by hand, and point its `config.json` sentence at
   `settings.md`. Re-read the index and the version numbers when writing; nothing here is checked by a
   test until T8.
-- [ ] **T3. CHANGELOG (AC-8, AC-9 page; FR-4, Q-5).** `CHANGELOG.md` with the intro, the "Before the
+- [x] **T3. CHANGELOG (AC-8, AC-9 page; FR-4, Q-5).** `CHANGELOG.md` with the intro, the "Before the
   beta" line to the GitHub releases and the `0.87.0` entry in the format of
   [CHANGELOG.md](design.md#changelogmd-fr-4-ac-8-ac-9-q-5): anchor, heading, `### Added` with the
   documentation of this spec. Newest first; no backfill.
-- [ ] **T4. Issue forms and repository files (AC-12, AC-13; FR-6).**
+- [x] **T4. Issue forms and repository files (AC-12, AC-13; FR-6).**
   `.github/ISSUE_TEMPLATE/bug-report.yml` with the fields of
   [Issue forms](design.md#issue-forms-and-repository-files-fr-6-ac-12-ac-13),
   `.github/ISSUE_TEMPLATE/feature-request.yml` (the link to `docs/not-yet.md` and the spec flow),
   `.github/PULL_REQUEST_TEMPLATE.md` (spec link, task ticks, `make check`), `SECURITY.md` (the
   advisory form, the supported versions, what is in scope) and `CODE_OF_CONDUCT.md` (Contributor
   Covenant 2.1, the contact). No emojis.
-- [ ] **T5. Command line docs (FR-2).** `docs/commands.md` takes the "Advanced: command line
+- [x] **T5. Command line docs (FR-2).** `docs/commands.md` takes the "Advanced: command line
   installer" block of the README: install, update and uninstall, release builds, the commands table,
   `--quiet`, `--mode`, updates. It gains an `## Uninstall` anchor that the README links. The
   `config.json` options block moves to a `## Options in config.json` section of
   `docs/manual/settings.md`, with the warning rules of the README. Relative links only.
-- [ ] **T6. Release-notes unit and the workflow step (AC-10, AC-11; FR-4, NFR-1).** Alone: this is
+- [x] **T6. Release-notes unit and the workflow step (AC-10, AC-11; FR-4, NFR-1).** Alone: this is
   the only task that touches code. Write `tests/release/ReleaseNotes.test.ts` first and see it fail.
   Then `scripts/release/ReleaseNotes.ts` (`compose(version, repo)` with the two blocks of
   [Release notes](design.md#release-notes-the-unit-and-the-workflow-fr-4-ac-10-ac-11-nfr-1)), the
@@ -83,13 +83,13 @@ T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manua
   `npm ci`, the prepend guard and the single `gh release edit`. The `release` job, the tag, the title,
   `--generate-notes`, the release status, the update check and `/releases/latest` stay as they are.
   A unit test covers 0.87.0, 1.0.0 and the URL.
-- [ ] **T7. Version and docs (lead).** Read the version on `origin/main` right before; bump the minor
+- [x] **T7. Version and docs (lead).** Read the version on `origin/main` right before; bump the minor
   in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py` (`0.86.0` to `0.87.0`);
   renumber the first changelog entry and its anchor if the bump is not what T3 wrote;
   `npm run release -- check --base origin/main --branch features/public-beta`; `make check` green;
   set the spec to `Implemented` when its last task is merged, as 096 and 097 did. NFR-1 is read as no
   payload version change, per the design.
-- [ ] **T8. Structure test and parser (AC-1 to AC-13; FR-9).** Alone, after T1 to T7.
+- [x] **T8. Structure test and parser (AC-1 to AC-13; FR-9).** Alone, after T1 to T7.
   `tests/structure/support/PublicBetaInput.ts`, `PublicBetaInputReader.ts`, `Compatibility.ts`,
   `MissingFeatures.ts`, `Changelog.ts`, `Repository.ts`, then `tests/structure/PublicBeta.test.ts`
   with the thirteen tests named as in [Acceptance criteria and tests](design.md#acceptance-criteria-and-tests).
