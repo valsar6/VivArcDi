@@ -2,6 +2,16 @@
 
 [Back to the manual](README.md)
 
+## Before you install
+
+VivArcDi modifies Vivaldi's own files. It is not made or supported by Vivaldi and may break when
+Vivaldi updates. It is not affiliated with or endorsed by Arc, The Browser Company, Atlassian or
+Vivaldi. macOS support was verified by the author; Debian is used daily by the author.
+
+To remove VivArcDi, uninstall it from the
+[VivArcDi app or the package you installed it with](../commands.md#uninstall); with the command line
+installer, run `python3 installer uninstall`.
+
 ## What you need
 
 - Vivaldi stable or snapshot, installed from the official `.dmg` on macOS or the official `.deb` on
@@ -33,8 +43,8 @@ Vivaldi's Quick Commands, Cmd/Ctrl+S for the tab bar and the other keys listed i
 [Today tabs, archive and keyboard](today-and-keyboard.md#arc-keyboard-shortcuts). Your own shortcuts
 are saved and can be restored from the same window.
 
-Restart Vivaldi. The step-by-step instructions, the command line installer and the apt setup are in
-the [README](../../README.md#install).
+Restart Vivaldi. The step-by-step instructions are in the [README](../../README.md#install), and the
+command line installer and the apt repository setup are in [Commands](../commands.md).
 
 ## Check that it works
 
@@ -69,7 +79,7 @@ copy, use `chrome.storage.local.remove` on its key.
 ## Turn a feature off
 
 Each feature is a module in `config.json` with an `enabled` option. Set it to `false` and run the
-install again. The options of every module are in the [README](../../README.md#configuration).
+install again. The options of every module are in [Settings](settings.md#options-in-configjson).
 
 A value that a module does not accept (a word where a number goes, a size out of its range, a name
 that is not among the choices) is replaced by the module's default, so a mistake never breaks the
