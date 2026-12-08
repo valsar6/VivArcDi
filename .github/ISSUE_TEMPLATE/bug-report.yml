@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a problem with VivArcDi.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. VivArcDi changes Vivaldi's own files, so the diagnosis
+        below saves a round of questions. If the problem looks like a setting, read
+        [the manual](https://github.com/valsar6/VivArcDi/blob/main/docs/manual/README.md) first.
+  - type: input
+    id: vivaldi-version
+    attributes:
+      label: Vivaldi version
+      description: "Vivaldi menu > Help > About"
+      placeholder: "8.3.4191.52"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: System and version
+      description: macOS or Debian and the version.
+      placeholder: "macOS 15.2 or Debian 13"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How VivArcDi was installed
+      options:
+        - macOS app
+        - Homebrew
+        - Debian package
+        - apt repository
+        - Command line installer
+        - From source
+    validations:
+      required: true
+  - type: textarea
+    id: diagnosis
+    attributes:
+      label: Diagnosis
+      description: "Copy it from VivArcDi Settings, or run `python3 installer status` and paste the output."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the open and closed issues
+          required: true
