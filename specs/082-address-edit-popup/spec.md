@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered as recorded below). Amendment of 2026-11-30 (the measured fixed native field replaces the transform wrapper and the hidden pill; AC-2, AC-6, AC-8, AC-10, AC-15, AC-16 and AC-17 corrected; AC-23 and AC-24 added), approved by Tore 2026-11-30 |
 | Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the part of the trigger rule that clears the ignored press on the next task is superseded: the mark lasts `IGNORE_FOCUS_MS` (300 ms) and restarts on every ignored press. AC IDs and test names of this spec do not change. |
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
+| Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Pending Tore's approval. |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -231,6 +232,7 @@ the amendment.
 | AC-22 | WHEN Tore clicks the address in a narrow sidebar, on the left, on the right and in compact, THE panel SHALL look and behave as in Arc: pill gone, the URL selected, the list below, the sidebar still, no jump on close. | manual |
 | AC-23 | WHEN the panel opens, THE component SHALL freeze the toolbar height with an inline `min-height` measured before, SHALL write it again when Vivaldi rewrites it at most once per frame, and on close or stop SHALL restore the `style` of the field, its input and the toolbar exactly as found. | auto: `address edit popup freezes the toolbar height and restores it` |
 | AC-24 | WHEN the address is typed, Vivaldi's list SHALL open inside the fixed panel, unclipped and capped to the window; Down SHALL move the highlight (`aria-activedescendant`), the first item SHALL be highlighted, Escape SHALL close the panel and the list and give the focus to the page, and Enter SHALL navigate the active tab. | live: `address edit popup keeps the native dropdown unclipped and driven by the keyboard` |
+| AC-25 | WHEN a real press lands on the centre of the info icon of the panel, THE element under that point SHALL be the icon or a descendant of it, and the press SHALL open the site settings popup window of 081. | live: `address edit popup info icon takes the press` |
 
 ## Out of scope
 
@@ -359,6 +361,37 @@ The right sidebar, compact mode, a window resize while the panel is open, an out
 Vivaldi's dropdown, private windows, a real keyboard (the lab delivered the keys by CDP), whether Vivaldi rewrites
 the toolbar `min-height` during a long open, and the animation. AC-16, AC-17, AC-20, AC-21 and AC-24 cover them on
 the lab; AC-22 is Tore's own check.
+
+## Amendment of 2026-12-08: the info icon takes the press (issue #478)
+
+Found on the lab (Vivaldi 8.3.4191.52, 2026-12-08, already on `origin/main` with spec 082; Tore's measures
+quoted from [#478](https://github.com/valsar6/VivArcDi/issues/478)). The info icon that AC-6 requires opens the
+site settings popup when clicked by script, but a real press never reaches it: Vivaldi's right
+`.toolbar-insideinput` of the field paints above the icon, so 16 live checks of 081 and 096 time out (issue
+#424).
+
+### What changes
+
+| | Before | Amended |
+|---|---|---|
+| The info icon | AC-6 requires it and the popup; no check pressed it for real | AC-25: the hit test at the centre of the icon returns the icon or a descendant, and the press opens the site settings popup of 081 |
+| Criteria | AC-1 to AC-24 | AC-25 added; AC-6 unchanged |
+
+### Measured on the lab
+
+Vivaldi 8.3.4191.52, macOS, 2026-12-08 (Tore's run, quoted from issue #478; not repeated here):
+
+- At the centre of our info icon the hit element is Vivaldi's `.toolbar-insideinput` (z-index 2), so the press
+  never reaches the button. Rects: icon [368,139,390,161], box [293,138,391,160].
+- Our compiled rule for the icon sets its position and size and no `z-index` (measured on the stylesheet,
+  2026-12-08).
+- Opened by script on an `https` page, the site info popup covers the tab strip: a separate defect of the 081
+  placement, out of scope here (left bar: popup [47,168,377,481], strip [47,287,395,332]).
+
+### Out of scope
+
+- The site info popup over the tab strip on `https` pages (081 FR-3, AC-11): its own amendment or issue.
+- Whether the button draws a glyph of its own: not measured.
 
 ## References
 
