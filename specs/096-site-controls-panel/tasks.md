@@ -146,9 +146,10 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
   2. `TranslatePageAction`: close the panel, then `nativeClick` the button that
      `NativePageButtons.find(document)` returns; Show original still calls `revertTranslation`;
      `unavailable()` when the button or `revertTranslatePage` is missing (AC-5). `NativePageButtons.find`
-     returns the marked element; `SiteControlsWindowBuilder` passes the finder to the page actions.
-  3. `site-controls.scss`: the hiding rule of the marked button as measured in step 6; the style test
-     covers it. The named buttons keep `display: none`.
+     returns the inner `button` of the marked item (the wrapper holds no handler);
+     `SiteControlsWindowBuilder` passes the finder to the page actions.
+  3. `site-controls.scss`: hide the marked item with `visibility: hidden` and show its `.button-popup`,
+     as measured in step 6; the style test covers it. The named buttons keep `display: none`.
   4. `BrowserPageTools`: remove `translate`, `sourceLanguage` and `interfaceLanguage`; `canTranslate`
      reads `revertTranslatePage` only; the JSDoc of `ModuleContext.pageTools` follows.
   5. `make check` green on the tests of the touched files.
@@ -156,5 +157,12 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
      `TranslatePopup`, whether it is a child of the button, and where it appears; then
      `npm run live -- --extension tests/live/fixtures/extension --only 096`. A result against Q-7 stops
      for Tore.
+
+     Done on 2026-12-08 (Vivaldi 8.3.4191.52), with an uncommitted scenario that puts the address field
+     in the tab bar (`withAddressInTabBar`) and loads German Wikipedia (UI en-US): the item is a
+     `div.button-toolbar <uuid>` with an inner `button.ToolbarButton-Button`; a click on the wrapper does
+     nothing, on the inner button it opens `.TranslatePopup` (300×235) as a child of the item, visible
+     under the `visibility` rule. Follow-up code commit `7e0e0828` clicks the inner button. `--only 096`
+     was not run.
   7. Docs and version as in T13; the manual item of T14 is checked with the dialog; the spec becomes
      `Implemented` with T14.
