@@ -108,7 +108,9 @@ const scenario: Scenario = {
         throw new Error(`the last of ${seen.rows} pinned rows has no separator mark`);
       }
       const before = await driver.evaluate<number[]>(DISCARDED);
-      await driver.click(`${driver.selector('pinnedGroup')} ${LAST} ${MINUS}`);
+      const minus = `${driver.selector('pinnedGroup')} ${LAST} ${MINUS}`;
+      await driver.hover(minus);
+      await driver.click(minus);
       const fresh = `${DISCARDED}.then((all) => all.filter((found) => !${escapeUnsafeChars(JSON.stringify(before))}.includes(found)))`;
       try {
         await driver.waitFor(`${fresh}.then((all) => all.length > 0)`);
