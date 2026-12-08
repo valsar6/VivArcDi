@@ -109,13 +109,17 @@ T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manua
     descrivono: versioni supportate e cosa ottiene una versione fuori elenco; ogni funzione mancante
     con il comportamento in Arc e i criteri; l'elenco di cio' che non arrivera' mai con i motivi; i
     link ai mockup funzionano.
-  - [ ] GitHub (AC-16): #423 e #424 sono chiuse, ogni fallimento e' classificato come prodotto,
-    scenario o lab, e ogni canale non verde e' elencato come non supportato con il suo link.
+  - [ ] GitHub (AC-16): nessun difetto di prodotto delle live stable tocca Preferiti, schede fissate,
+    Peek, Little Arc, Oggi o l'installazione, e ogni fallimento non ancora classificato e' elencato tra
+    i problemi noti di docs/compatibility.md.
   - [ ] GitHub (AC-17): la pagina Settings del repository mostra la descrizione, gli argomenti
     vivaldi, arc, browser-mod, macos e debian, e la wiki disabilitata.
   - [ ] macOS (AC-18): passano le checklist manuali di 016 e 017; lo smoke test su Vivaldi 8.3 stable
     apre Preferiti, schede fissate, Peek, Little Arc e Oggi.
-  - [ ] Debian (AC-18): passano le stesse checklist e lo stesso smoke test; `make check` e' verde e le
-    live notturne sono verdi su ogni versione elencata in docs/compatibility.md.
+  - [ ] Debian (AC-18): passano le stesse checklist e lo stesso smoke test; `make check` e' verde e AC-16
+    e' soddisfatto.
 
   When Tore reports it green, the beta starts and the announcement follows (Q-4, out of scope here).
+
+- [x] **T10. Amendment of 2026-12-08.** `In progress`, the two items of the never list, snapshot best
+  effort and the known problems. Satisfies FR-1, FR-3, AC-4, AC-19.

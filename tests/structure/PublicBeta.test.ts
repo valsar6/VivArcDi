@@ -118,6 +118,18 @@ test('a feature row with a stale status is reported', () => {
   ]);
 });
 
+test('a feature in progress needs an approved spec', () => {
+  const folder = '019-space-theme-color';
+  const page = MissingFeatures.parse(
+    notYetPage([featureRow(folder, 'Theme color', 'In progress', NO_CRITERIA)], []),
+  );
+  const folders = [specFolder(folder, '| AC-1 | THE page SHALL exist |')];
+  assert.deepEqual(page.problems(indexRow(folder, '3', 'Approved'), folders), []);
+  assert.deepEqual(page.problems(indexRow(folder, '3', 'Draft'), folders), [
+    `${folder}: the page says In progress, the index says Draft`,
+  ]);
+});
+
 test('every unbuilt feature spec is listed in the missing features page', () => {
   const page = MissingFeatures.parse(notYetPage([], []));
   const problems = page.problems(indexRow('099-some-feature', '3', 'Approved'), [

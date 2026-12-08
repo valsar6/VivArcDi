@@ -6,6 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-08 (in chat) |
+| Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-10, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -66,16 +67,16 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 
 ### Functional
 
-- **FR-1. Compatibility.** `docs/compatibility.md` SHALL list each Vivaldi version supported at the beta
-  date, its channel, and the selector file it uses, plus the minimum macOS and Debian versions. Supported
-  SHALL mean: a selector file covers the version (the newest file in `src/selectors/index.json` that is not
-  newer than it) and the nightly live checks are green on it on the beta date. The page SHALL say what a
-  version outside that list gets: a Vivaldi newer than every file uses the newest file and may break, a
-  Vivaldi older than every file leaves VivArcDi inactive (`docs/architecture.md` lines 227-235), and how
-  to report the result. Issues [#423](https://github.com/valsar6/VivArcDi/issues/423) and
-  [#424](https://github.com/valsar6/VivArcDi/issues/424) SHALL be closed before the beta, each failure
-  classified as product, scenario or lab; a channel whose product failures cannot be fixed is listed as
-  not supported yet, with its issue link.
+- **FR-1. Compatibility.** `docs/compatibility.md` SHALL list each Vivaldi version of the beta, its
+  channel, and the selector file it uses, plus the minimum macOS and Debian versions. A stable version
+  SHALL be called supported when a selector file covers it (the newest file in
+  `src/selectors/index.json` that is not newer than it) and no product failure of its nightly live checks
+  touches a main flow (FR-8), with the other failures listed as known problems. A snapshot
+  is best effort: tried, and it may break; its live checks do not block the beta. The page SHALL list the
+  known problems of the beta, including the failures not yet classified, and say what a version outside
+  the list gets: a Vivaldi newer than every file uses the newest file and may break, a Vivaldi older than
+  every file leaves VivArcDi inactive (`docs/architecture.md` lines 227-235), and how to report the
+  result.
 - **FR-2. README.** `README.md` SHALL be under 200 lines and its first screen SHALL hold: one sentence on
   what VivArcDi is, the before/after GIF that exists, install in three steps (Vivaldi, VivArcDi, open it and
   click Install), a short "what works", a link to what is missing (FR-3) and to compatibility (FR-1), the
@@ -85,9 +86,13 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   replaced by a link to `docs/not-yet.md`.
 - **FR-3. What is missing.** `docs/not-yet.md` SHALL list every missing Arc feature with how it works in
   Arc, its spec link, its status and the acceptance criteria that define it (`NNN/AC-n`, resolved against
-  the spec). It SHALL also list what will never come, with the reason: Arc Max AI (a Vivaldi-side service,
-  not an interface), Easels (no Vivaldi host for it), shared spaces (no shared backend), and the mobile
-  browsers (VivArcDi patches Vivaldi's desktop interface). It SHALL be the single source for unbuilt
+  the spec). The status is the one of the spec index, or `In progress` for an `Approved` spec whose code
+  is already in `main` and waits for the author's verification; the page SHALL define it. A spec that
+  becomes `Implemented` leaves the page. It SHALL also list what will never come, with the reason: Arc Max AI (a Vivaldi-side service,
+  not an interface), Easels (no Vivaldi host for it), shared spaces (no shared backend), a separate
+  profile for each space (Vivaldi's workspaces share one profile, which a mod of the window cannot
+  split), the two-finger swipe between spaces (no gesture event reaches the window, and the swipe already
+  goes back and forward), and the mobile browsers (VivArcDi patches Vivaldi's desktop interface). It SHALL be the single source for unbuilt
   features: `docs/manual/roadmap.md` becomes a two-line page that links to it, so the manual chapter and
   the mockup links keep working. Every spec of Phase 1-5 in the index with status `Draft` or `Approved`
   SHALL have a row, except those the page lists as not an Arc feature (090 today, a token fix).
@@ -121,9 +126,11 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   ([016](../016-plug-and-play-installer/spec.md)) and the package managers
   ([017](../017-package-managers/spec.md)) pass on macOS and Debian; (b) one smoke test of the main flow
   passes on Vivaldi 8.3 stable: Favorites, pinned tabs, Peek, Little Arc and Today; (c) Debian rests on
-  Tore's statement that he uses it daily; (d) `make check` is green and the nightly live checks are green
-  on every version listed in FR-1; and (e) #423 and #424 are closed per FR-1. The `manual` criteria of
-  every other Implemented spec do not block the beta: they are an objective for `1.0`.
+  Tore's statement that he uses it daily; (d) `make check` is green; and (e) no product failure of the
+  stable live checks touches a main flow (Favorites, pinned tabs, Peek, Little Arc, Today, installation),
+  and every failure not yet classified is listed as a known problem on the compatibility page. The
+  `manual` criteria of every other Implemented spec do not block the beta: they are an objective for
+  `1.0`.
 - **FR-9. Consistency checks.** The checks of FR-1, FR-2, FR-3 and FR-4 SHALL live in `tests/structure/`
   as one test file with a parser in `tests/structure/support/`, and the parser SHALL have its own tests on
   fake text, so a wrong page is proved by a failing input. The checks SHALL read files only: no network,
@@ -149,7 +156,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-1 | THE `README.md` SHALL stay under 200 lines | auto: `the README stays under two hundred lines` |
 | AC-2 | IF a version is listed as supported in `docs/compatibility.md`, THEN a selector file in `src/selectors/index.json` SHALL cover it | auto: `every supported Vivaldi version has a selector file` |
 | AC-3 | IF a supported version has no covering selector file, THEN THE parser SHALL report the version | auto: `a supported version without a selector file is reported` |
-| AC-4 | THE rows of `docs/not-yet.md` SHALL agree with the spec index: same folder, same status | auto: `the missing features agree with the spec index` |
+| AC-4 | THE rows of `docs/not-yet.md` SHALL agree with the spec index: same folder, same status, where `In progress` stands for `Approved` | auto: `the missing features agree with the spec index` |
 | AC-5 | IF a row of `docs/not-yet.md` disagrees with the index, THEN THE parser SHALL report the row | auto: `a feature row with a stale status is reported` |
 | AC-6 | IF a Phase 1-5 spec is `Draft` or `Approved` and the page does not list it as not an Arc feature, THEN it SHALL have a row in `docs/not-yet.md` | auto: `every unbuilt feature spec is listed in the missing features page` |
 | AC-7 | IF a row cites `NNN/AC-n`, THEN that criterion SHALL exist in the linked spec | auto: `the missing features cite criteria that exist` |
@@ -161,9 +168,10 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-13 | THE repository SHALL ship a security policy and a code of conduct | auto: `the repository ships a security policy and a code of conduct` |
 | AC-14 | THE README first screen SHALL say what VivArcDi is, install it in three steps, link what is missing and compatibility, carry the disclaimers, the unsigned macOS note, the word "Beta" and how macOS and Debian were verified | manual: the first screen read on github.com, against FR-2, FR-4, FR-5 and FR-7 |
 | AC-15 | `docs/compatibility.md` and `docs/not-yet.md` SHALL read as FR-1 and FR-3 describe: supported versions and what an unsupported one gets, each missing feature with its Arc behavior and criteria, the never list with reasons | manual: both pages read on github.com |
-| AC-16 | Issues #423 and #424 SHALL be closed, each failure classified, and every ungreen channel listed as not supported | manual: the two issues closed and the page checked against them |
+| AC-16 | NO product failure of the stable live checks SHALL touch a main flow (Favorites, pinned tabs, Peek, Little Arc, Today, installation), and every failure not yet classified SHALL be listed as a known problem | manual: the latest stable nightly read against `docs/compatibility.md` |
 | AC-17 | THE repository SHALL carry the description and topics of FR-6 and have the wiki disabled | manual: Settings read on github.com |
-| AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and the nightly runs |
+| AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and AC-16 |
+| AC-19 | IF a row of `docs/not-yet.md` says `In progress` and the index does not say `Approved`, THEN THE parser SHALL report the row | auto: `a feature in progress needs an approved spec` |
 
 ## Out of scope
 
@@ -219,6 +227,20 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   [006](../006-versioning-and-releases/spec.md) plus code to read `/releases`, all for a label.
   Answered (Tore, 2026-12-08): keep normal releases; the word "Beta" appears in the README, in the notes
   of every release and in the announcement title; `0.x` already says it is not `1.0`.
+
+- [x] **Q-7. Two more items that will never come.** A separate profile for each space and the two-finger
+  swipe between spaces.
+  Answered (Tore, 2026-12-08): add both. The swipe was dropped after the probe of 2026-11-08; the profile
+  reason is deduced from the architecture and is to be corrected if a way is found.
+- [x] **Q-8. A status for what is built but not verified.**
+  Answered (Tore, 2026-12-08): add `In progress`, defined on the page.
+- [x] **Q-9. Snapshot builds.** This narrows Q-2.
+  Answered (Tore, 2026-12-08): the stable build must have green live checks to be called supported; the
+  snapshot is best effort. Unclassified failures do not block the beta (AC-16).
+
+- [x] **Q-10. When the stable build is supported.** This replaces the green-checks rule of Q-2 and Q-9.
+  Answered (Tore, 2026-12-09): it is supported when no product failure touches a main flow, with the
+  known problems listed.
 
 ## References
 
