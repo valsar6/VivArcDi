@@ -37,6 +37,33 @@ interface MenuWait {
 
 const menuItem = (name: string): string => `${MENU} button[data-vivarcdi-menu-item="${name}"]`;
 
+const documentOrigin = (driver: Driver): Promise<number> => driver.evaluate<number>('performance.timeOrigin');
+
+async function clickOnReloadedDocument(driver: Driver): Promise<void> {
+  try {
+    await driver.waitForElement(MARK);
+    await driver.waitForElement(LIBRARY);
+    await driver.click(LIBRARY);
+    await expectMenu(driver);
+  } catch (error) {
+    const message = `the window document reloaded and the second click on ${LIBRARY} opened nothing: ${String(error)}`;
+    throw new Error(message, { cause: error });
+  }
+}
+
+async function openLibraryMenu(driver: Driver): Promise<void> {
+  const origin = await documentOrigin(driver);
+  await driver.click(LIBRARY);
+  try {
+    await expectMenu(driver);
+  } catch (error) {
+    if ((await documentOrigin(driver)) === origin) {
+      throw error;
+    }
+    await clickOnReloadedDocument(driver);
+  }
+}
+
 const boxOf = (selector: string): string =>
   `(() => { const box = document.querySelector(${quoteForJavaScriptSource(selector)})?.getBoundingClientRect();
     return box ? [box.x, box.y, box.width, box.height].join(',') : null; })()`;
@@ -134,8 +161,7 @@ async function expectMenu(driver: Driver): Promise<void> {
 
 async function chooseFromLibrary(driver: Driver, name: string, open: boolean): Promise<void> {
   const item = menuItem(name);
-  await driver.click(LIBRARY);
-  await expectMenu(driver);
+  await openLibraryMenu(driver);
   await driver.waitForElement(item);
   const checked = await driver.evaluate<boolean>(`(() => {
     const element = document.querySelector(${quoteForJavaScriptSource(item)});
