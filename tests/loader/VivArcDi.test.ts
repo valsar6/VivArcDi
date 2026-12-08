@@ -171,3 +171,13 @@ test('warns when the sync area cannot save', async () => {
   assert.equal(toastsOf(browser).length, 1);
   await app.stop();
 });
+
+test('the module context carries the page tools and the site settings, off without their apis', async () => {
+  seen.length = 0;
+  const { app } = createApp({ modules: { follower: { enabled: true } } });
+  await app.start();
+  assert.equal(seen[0]?.pageTools.canMakeQrCode(), false);
+  assert.equal(seen[0]?.pageTools.canTranslate(), false);
+  assert.equal(seen[0]?.siteSettings.available(), false);
+  await app.stop();
+});

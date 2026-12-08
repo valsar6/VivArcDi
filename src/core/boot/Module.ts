@@ -2,6 +2,8 @@ import type { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import type { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
 import type { BrowserHistory } from '../browser/BrowserHistory.js';
 import type { BrowserExtensions } from '../browser/BrowserExtensions.js';
+import type { BrowserPageTools } from '../browser/BrowserPageTools.js';
+import type { BrowserSiteSettings } from '../browser/BrowserSiteSettings.js';
 import type { BrowserPrefs } from '../browser/BrowserPrefs.js';
 import type { BrowserRuntime } from '../browser/BrowserRuntime.js';
 import type { BrowserSearch } from '../browser/BrowserSearch.js';
@@ -50,6 +52,10 @@ export interface ModuleContext<O extends object = RawOptions> {
   prefs: BrowserPrefs;
   /** The installed extensions, those of Vivaldi's toolbar and their actions; check `extensions.available()` first. */
   extensions: BrowserExtensions;
+  /** QR code and translation of a page; check `canMakeQrCode()` and `canTranslate()` first. */
+  pageTools: BrowserPageTools;
+  /** Permissions, blocking level and connection of a site; check `siteSettings.available()` first. */
+  siteSettings: BrowserSiteSettings;
   /** Strings that survive a restart, shared by all modules; `read` loads JSON values (spec 037). */
   storage: VersionedStorage;
   /** Like `storage`, over `chrome.storage.sync`: a separate set of keys (spec 096). */

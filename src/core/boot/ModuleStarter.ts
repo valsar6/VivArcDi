@@ -1,6 +1,8 @@
 import type { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import type { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
 import { BrowserExtensions } from '../browser/BrowserExtensions.js';
+import { BrowserPageTools } from '../browser/BrowserPageTools.js';
+import { BrowserSiteSettings } from '../browser/BrowserSiteSettings.js';
 import type { BrowserPrefs } from '../browser/BrowserPrefs.js';
 import type { BrowserRuntime } from '../browser/BrowserRuntime.js';
 import type { BrowserHistory } from '../browser/BrowserHistory.js';
@@ -34,11 +36,15 @@ export interface ModuleServices {
   prefs: BrowserPrefs;
   /** The extensions given to modules. */
   extensions: BrowserExtensions;
+  /** The page tools given to modules. */
+  pageTools: BrowserPageTools;
+  /** The site settings given to modules. */
+  siteSettings: BrowserSiteSettings;
   /** Loads payload files. */
   payload: PayloadSource;
 }
 
-type OptionalServices = 'windows' | 'search' | 'extensions';
+type OptionalServices = 'windows' | 'search' | 'extensions' | 'pageTools' | 'siteSettings';
 
 export class ModuleStarter {
   #services: ModuleServices;
@@ -47,7 +53,8 @@ export class ModuleStarter {
   /**
    * Builds a starter from the services of a window, filling in the APIs that were not given.
    *
-   * @param services The services shared by the modules; windows, search and extensions may be missing.
+   * @param services The services shared by the modules; windows, search, extensions, page tools and site
+   * settings may be missing.
    * @param logger The application logger.
    * @returns The starter.
    */
@@ -61,6 +68,8 @@ export class ModuleStarter {
         windows: services.windows ?? new BrowserWindows(undefined),
         search: services.search ?? new BrowserSearch(undefined),
         extensions: services.extensions ?? new BrowserExtensions(undefined, undefined),
+        pageTools: services.pageTools ?? new BrowserPageTools(undefined, undefined),
+        siteSettings: services.siteSettings ?? new BrowserSiteSettings(undefined, undefined, logger),
       },
       logger,
     );

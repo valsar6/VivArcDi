@@ -1,14 +1,16 @@
 import { BookmarkWriter } from '../browser/bookmarks/BookmarkWriter.js';
 import { BrowserBookmarks } from '../browser/bookmarks/BrowserBookmarks.js';
-import { BrowserExtensions } from '../browser/BrowserExtensions.js';
+import type { BrowserExtensions } from '../browser/BrowserExtensions.js';
+import type { BrowserPageTools } from '../browser/BrowserPageTools.js';
+import type { BrowserSiteSettings } from '../browser/BrowserSiteSettings.js';
 import { BrowserPrefs } from '../browser/BrowserPrefs.js';
-import type { PrefsApi } from '../browser/BrowserPrefs.js';
 import { BrowserRuntime } from '../browser/BrowserRuntime.js';
 import { BrowserHistory } from '../browser/BrowserHistory.js';
-import { BrowserSearch } from '../browser/BrowserSearch.js';
+import type { BrowserSearch } from '../browser/BrowserSearch.js';
 import { BrowserTabs } from '../browser/BrowserTabs.js';
 import type { ChromeApi } from '../browser/BrowserTabs.js';
-import { BrowserWindows } from '../browser/BrowserWindows.js';
+import type { BrowserWindows } from '../browser/BrowserWindows.js';
+import { BrowserApis } from './BrowserApis.js';
 import { ActiveWorkspace } from '../workspaces/ActiveWorkspace.js';
 import { WorkspaceNames } from '../workspaces/WorkspaceNames.js';
 import { BootReport } from './BootReport.js';
@@ -60,6 +62,10 @@ export interface VivArcDiDependencies extends Partial<WindowStorages> {
   prefs?: BrowserPrefs;
   /** The extensions given to modules. */
   extensions?: BrowserExtensions;
+  /** The page tools given to modules. */
+  pageTools?: BrowserPageTools;
+  /** The site settings given to modules. */
+  siteSettings?: BrowserSiteSettings;
   /** Changes the module options of `config.json` before the modules start. */
   overrides?: ModuleOverrides | undefined;
 }
@@ -100,6 +106,8 @@ export class VivArcDi {
     history = new BrowserHistory(undefined),
     prefs = new BrowserPrefs(undefined),
     extensions,
+    pageTools,
+    siteSettings,
     storage,
     syncAreaStorage,
     overrides,
@@ -117,7 +125,8 @@ export class VivArcDi {
     this.#activeWorkspace = new ActiveWorkspace(tabs, workspaceLogger, (workspaceId): boolean =>
       !this.#workspaces.listed || this.#workspaces.has(workspaceId));
     this.#starter = ModuleStarter.of(
-      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, payload: loader }, logger);
+      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, pageTools, siteSettings, payload: loader },
+      logger);
     this.#styles = new StyleInjector(document, loader);
   }
 
@@ -144,25 +153,12 @@ export class VivArcDi {
       registry,
       logger,
       document,
-      tabs: new BrowserTabs(chromeApi),
-      bookmarks: new BrowserBookmarks(chromeApi),
-      bookmarkWriter: new BookmarkWriter(chromeApi),
-      runtime: new BrowserRuntime(chromeApi),
-      windows: new BrowserWindows(chromeApi),
-      search: new BrowserSearch(chromeApi),
-      history: new BrowserHistory(chromeApi),
-      prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
-      extensions: BrowserExtensions.fromGlobals(chromeApi),
+      ...BrowserApis.fromGlobals(chromeApi, logger),
       ...(await WindowServices.openStorages(document, chromeApi, logger)),
       overrides,
     });
     await app.start();
     return app;
-  }
-
-  static #prefsApi(chromeApi: ChromeApi | undefined): PrefsApi | undefined {
-    const vivaldi = (globalThis as { vivaldi?: { prefs?: PrefsApi } }).vivaldi;
-    return vivaldi?.prefs ?? chromeApi?.vivaldiPrivate?.prefs;
   }
 
   /**
