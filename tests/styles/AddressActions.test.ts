@@ -13,6 +13,7 @@ const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const EXTENSION_SHORTCUT = '[data-vivarcdi-address-action=extensionShortcut]';
 const ADDRESS_PANEL = '[data-vivarcdi-popup=address]';
 const ADDRESS_GROUP = '[data-vivarcdi-address-actions]';
+const PANEL_INFO = '[data-vivarcdi-address-edit-info]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
@@ -211,4 +212,15 @@ test('root site popup rule overrides the inline position of Vivaldi', () => {
   rules()
     .filter(({ selector }) => selector.includes('.UrlBar-AddressField .button-popup'))
     .forEach(({ selector, body }) => assert.equal(body.includes('!important'), false, selector));
+});
+
+test('address edit popup info icon paints above the native box', () => {
+  const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
+  const token = /\$address-panel-info-z-index:\s*(\d+)/.exec(tokens);
+  assert.ok(token, 'the info icon layer token exists');
+  const value = Number(token[1]);
+  assert.ok(value > 2, 'the icon paints above the native box, measured at z-index 2 on 8.3.4191.52');
+  const rule = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(PANEL_INFO));
+  assert.ok(rule, 'the info icon has a rule in the address panel');
+  assert.match(rule.body, new RegExp(`(?:^|\\s)z-index: ${value}(?:\\s|;)`), rule.body);
 });
