@@ -145,22 +145,27 @@ The release list still shows the incomplete release at the top; its notes list o
 
 ## Open questions
 
-- [ ] **Q-1. How to keep an empty release from being the latest.** Recommended: create it as not
+- [x] **Q-1. How to keep an empty release from being the latest.** Recommended: create it as not
   latest and mark it once both files are there (FR-1, FR-5). Smaller option: make `release` need both
   package builds and attach the files when it creates the release; no release is ever empty, but a
   macOS failure then holds back the Debian package and the tag, and a version overtaken by the next
   merge is never released. A draft release is not recommended: a draft creates no tag, which the
   `release` job uses to know that a version is done.
-- [ ] **Q-2. Retrying the macOS build by itself.** Recommended: no; the check says what is missing and
+  Answered (Tore, 2026-12-09): as recommended.
+- [x] **Q-2. Retrying the macOS build by itself.** Recommended: no; the check says what is missing and
   "Re-run failed jobs" repairs it, as it did for `v0.84.0`. Options: a second macOS job when the first
   is cancelled, or another runner label; neither was measured to help.
-- [ ] **Q-3. The releases that are empty today.** Recommended: leave them, newer versions replace
+  Answered (Tore, 2026-12-09): as recommended.
+- [x] **Q-3. The releases that are empty today.** Recommended: leave them, newer versions replace
   them. Do not run their old jobs again before FR-7 exists: `publish-tap` would move the cask back.
-- [ ] **Q-4. Where a missing file is reported.** Recommended: a failed job, which GitHub already
+  Answered (Tore, 2026-12-09): as recommended.
+- [x] **Q-4. Where a missing file is reported.** Recommended: a failed job, which GitHub already
   mails to the maintainer, in the run of the release and in a small daily workflow. Option: also open
   an issue, as the snapshot watch ([047](../047-snapshot-watch/spec.md)) does.
-- [ ] **Q-5. Debian users while macOS is missing.** With FR-5 the app shows no update notice until
+  Answered (Tore, 2026-12-09): as recommended.
+- [x] **Q-5. Debian users while macOS is missing.** With FR-5 the app shows no update notice until
   both files exist, while apt already offers the new version. Recommended: accept it.
+  Answered (Tore, 2026-12-09): as recommended.
 
 ## References
 
