@@ -445,3 +445,12 @@ bump, and the [public beta spec](spec.md) was itself merged from a `features/` b
 | The README drops a fact that only it carried | The pages that take each block are listed above; T9 reads the README against FR-2, FR-4, FR-5 and FR-7 |
 | The claims of the design are measured today and the beta is later | The version numbers and the index rows are re-read when the pages are written; the test keeps them true afterwards |
 | The image of Q-1 is not the one the spec's After describes | 079 is Draft; this spec writes the non-affiliation line and keeps the image until 079 ships |
+
+## Amendment of 2026-12-08 (Q-7 to Q-9)
+
+- `docs/not-yet.md` takes the status `In progress` and defines it. `MissingFeatures` accepts it only
+  where the index says `Approved` (AC-19). Whether the code is in `main` is not checked by a test.
+- The never list holds six bullets.
+- `docs/compatibility.md` keeps its version table, calls a stable build supported when no
+  product failure touches a main flow (Q-10), calls the
+  snapshot best effort, and replaces "Not supported yet" with "Known problems" (FR-1, AC-16).
