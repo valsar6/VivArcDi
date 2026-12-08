@@ -132,6 +132,21 @@ test('does not count a translation event with an error as translated', () => {
   assert.deepEqual(seen, [[4, false, 'network']]);
 });
 
+test('counts a page translated from an undetermined language as translated', () => {
+  const { tools, translated } = setUp();
+  const { seen } = changesOf(tools);
+  translated.emit(4, 'und', 'it', 'unknown_language');
+  assert.deepEqual(seen, [[4, true]]);
+});
+
+test('does not count an unknown language or an undetermined source alone as translated', () => {
+  const { tools, translated } = setUp();
+  const { seen } = changesOf(tools);
+  translated.emit(4, 'fr', 'it', 'unknown_language');
+  translated.emit(4, 'und', 'it', 'network');
+  assert.deepEqual(seen, [[4, false, 'unknown_language'], [4, false, 'network']]);
+});
+
 test('follows the translated state of a tab until the listener is removed', () => {
   const { tools, translated, changed } = setUp();
   const { seen, remove } = changesOf(tools);

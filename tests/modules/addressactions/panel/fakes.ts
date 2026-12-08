@@ -52,6 +52,10 @@ export class PanelNode extends PanelElement {
     if (this.owner !== null) this.owner.activeElement = this;
   }
 
+  public blur(): void {
+    if (this.owner?.activeElement === this) this.owner.activeElement = null;
+  }
+
   public click(): void {
     this.fire('click');
   }

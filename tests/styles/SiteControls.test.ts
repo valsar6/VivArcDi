@@ -53,6 +53,10 @@ test('site controls give the focused button an outline', () => {
   assert.match(focus.body, /outline: [^;]*solid var\(--vivarcdi-panel-accent\)/);
 });
 
+test('site controls panel shows no outline when it takes the focus itself', () => {
+  assert.match(bodyOf(`${PANEL}:focus`), /outline: none/);
+});
+
 test('site controls panel is placed from the popup variables and scrolls', () => {
   const panel = rules().find(({ selector }) => selector === PANEL);
   assert.ok(panel, 'the panel has a rule');

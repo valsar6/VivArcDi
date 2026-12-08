@@ -11,6 +11,8 @@ export interface PanelView {
   stop(): void;
   /** Gives the focus to the first control. */
   focusFirst(): void;
+  /** Gives the focus to the panel itself, so that its keys work and no control is ringed. */
+  focusPanel(): void;
 }
 
 export interface SiteControlsWindowParts {
@@ -25,11 +27,13 @@ export class SiteControlsPopupWindow extends PopupWindow {
   #view: PanelView | null = null;
   #button: HTMLElement | null = null;
   #stopTabs: (() => void) | null = null;
-  #returnsFocus = false;
+  #byKeyboard = false;
+  #dismissed = false;
 
   /**
    * The site controls panel: the popup window whose node is our own. The focus goes back to the button
-   * only when Escape or the button closes it.
+   * only when the keyboard opened the panel and Escape or the button closes it; after a pointer opening no
+   * focus is left on the button, which would keep a narrow bar expanded.
    *
    * @param dependencies What every popup window needs.
    * @param parts How to build the panel and how to follow the active tab.
@@ -40,24 +44,34 @@ export class SiteControlsPopupWindow extends PopupWindow {
   }
 
   /**
-   * Closes the panel and returns the focus when it is open, opens it otherwise.
+   * Closes the panel when it is open, opens it otherwise.
    *
    * @param anchor The Site controls button.
+   * @param byKeyboard True when the keyboard activated the button.
    */
-  public override toggle(anchor: HTMLElement): void {
-    this.#returnsFocus = this.isOpen();
+  public override toggle(anchor: HTMLElement, byKeyboard = false): void {
+    if (this.isOpen()) {
+      this.#dismissed = true;
+    } else {
+      this.#byKeyboard = byKeyboard;
+    }
     super.toggle(anchor);
   }
 
   /**
-   * Opens the panel and gives the focus to its first control.
+   * Opens the panel and gives the focus to its first control after a keyboard activation, to the panel
+   * itself otherwise.
    *
    * @param anchor The Site controls button.
    */
   public override open(anchor: HTMLElement): void {
     if (this.isOpen()) return;
     super.open(anchor);
-    this.#view?.focusFirst();
+    if (this.#byKeyboard) {
+      this.#view?.focusFirst();
+    } else {
+      this.#view?.focusPanel();
+    }
   }
 
   protected override get kind(): PopupKind {
@@ -94,16 +108,27 @@ export class SiteControlsPopupWindow extends PopupWindow {
 
   protected override releaseContent(): void {
     const view = this.#view;
-    const button = this.#returnsFocus ? this.#button : null;
+    const button = this.#button;
+    const byKeyboard = this.#byKeyboard;
+    const dismissed = this.#dismissed;
     this.#view = null;
     this.#button = null;
-    this.#returnsFocus = false;
+    this.#byKeyboard = false;
+    this.#dismissed = false;
     this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
     this.#stopTabs?.();
     this.#stopTabs = null;
     view?.stop();
     view?.element.remove();
-    if (button?.isConnected === true) button.focus();
+    if (button !== null) this.#settleFocus(button, byKeyboard, dismissed);
+  }
+
+  #settleFocus(button: HTMLElement, byKeyboard: boolean, dismissed: boolean): void {
+    if (!byKeyboard) {
+      if (this.dependencies.document.activeElement === button) button.blur();
+    } else if (dismissed && button.isConnected) {
+      button.focus();
+    }
   }
 
   #closeFrom(view: PanelView): void {
@@ -114,7 +139,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
     if ((event as KeyboardEvent).key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    this.#returnsFocus = true;
+    this.#dismissed = true;
     this.close();
   };
 }

@@ -33,3 +33,21 @@ test('the site info opens through the info icon once the address field stops mov
 
   assert.deepEqual(calls, ['field moving', 'field moving', 'field still', 'click address', 'click info']);
 });
+
+test('a site info popup that does not open is reported as the known issue 478', async () => {
+  const driver = fakeDriver([]);
+  driver.waitFor = async (expression: string): Promise<void> => {
+    if (expression.includes('siteInfoPopup')) throw new Error('Timed out');
+  };
+
+  await assert.rejects(openSiteInfo(driver), /product defect.*known failure, issue #478/);
+});
+
+test('an info icon that cannot be clicked is reported as the known issue 478', async () => {
+  const driver = fakeDriver([]);
+  driver.click = async (css: string): Promise<void> => {
+    if (css.includes('info')) throw new Error('nothing to click');
+  };
+
+  await assert.rejects(openSiteInfo(driver), /known failure, issue #478.*nothing to click/);
+});

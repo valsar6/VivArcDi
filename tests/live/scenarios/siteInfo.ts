@@ -4,6 +4,7 @@ import { TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { INFO, openPanel, openPanelByFocus } from './addressEdit.js';
 import { HAS_BOOKMARK_POPUP, hoverNarrowBar, openBookmark, waitStill } from './addressPopups.js';
 import type { Placement } from './addressPopups.js';
+import { productDefect } from './productDefect.js';
 
 const POPUP_WAIT_MS = 3000;
 
@@ -18,18 +19,27 @@ async function atBottom(driver: Driver): Promise<boolean> {
  * field cannot be clicked, so it takes the focus instead.
  *
  * @param driver The lab driver.
- * @throws {Error} When the address panel or the popup does not appear.
+ * @throws {Error} When the address panel does not appear, or the popup does not, which is issue #478.
  */
 export async function openSiteInfo(driver: Driver): Promise<void> {
   await waitForButtons(driver, 'the site info cannot be opened');
   await hoverNarrowBar(driver);
   await waitStill(driver, TAB_BAR_FIELD);
   await ((await atBottom(driver)) ? openPanelByFocus(driver) : openPanel(driver));
+  await clickInfoIcon(driver).catch((error: unknown) =>
+    Promise.reject(
+      productDefect(
+        'opening the site info',
+        `known failure, issue #478: the info icon of the address panel cannot be clicked: ${String(error)}`,
+      ),
+    ),
+  );
+}
+
+async function clickInfoIcon(driver: Driver): Promise<void> {
   await driver.click(INFO);
   const popup = quoteForJavaScriptSource(driver.selector('siteInfoPopup'));
-  await driver.waitFor(`document.querySelector(${popup})`, POPUP_WAIT_MS).catch(() =>
-    Promise.reject(new Error('the site info popup did not open after a click on the info icon of the address panel')),
-  );
+  await driver.waitFor(`document.querySelector(${popup})`, POPUP_WAIT_MS);
 }
 
 /**

@@ -3,6 +3,11 @@ import type { ChromeEvent } from './BrowserTabs.js';
 const UNKNOWN_SOURCE = 'auto';
 const UNDETERMINED = 'und';
 const NO_ERROR = 'no_error';
+const UNKNOWN_LANGUAGE = 'unknown_language';
+
+/** Vivaldi translates a page whose language it cannot tell and reports it as this error. */
+const isTranslated = (source: string, error: string): boolean =>
+  error === NO_ERROR || (source === UNDETERMINED && error === UNKNOWN_LANGUAGE);
 
 export interface LastErrorHost {
   lastError?: { message?: string } | undefined;
@@ -175,8 +180,8 @@ export class BrowserPageTools {
   public onTranslationChanged(listener: (tabId: number, translated: boolean, error?: string) => void): () => void {
     const finished = this.#vivaldi?.tabsPrivate?.onPageTranslated;
     const changed = this.#vivaldi?.tabsPrivate?.onIsPageTranslatedChanged;
-    const onFinished: PageTranslatedListener = (tabId, _source, _target, error) => {
-      if (error === NO_ERROR) {
+    const onFinished: PageTranslatedListener = (tabId, source, _target, error) => {
+      if (isTranslated(source, error)) {
         listener(tabId, true);
       } else {
         listener(tabId, false, error);

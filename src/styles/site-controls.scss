@@ -60,6 +60,10 @@
   cursor: pointer;
 }
 
+#{$root} #{$site-controls}:focus {
+  outline: none;
+}
+
 #{$root} #{$site-controls} button:focus-visible {
   outline: $site-controls-ring solid var(--vivarcdi-panel-accent);
   outline-offset: $site-controls-line;

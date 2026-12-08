@@ -94,12 +94,16 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   [Live scenarios that change behavior](design.md#live-scenarios-that-change-behavior): open the site info
   through the 082 info icon, pin the fixture before using a shortcut. The lead first amends the rows of
   078, 080, 081 and 093 with Tore's agreement, so that `make check` stays green.
-- [ ] **T12. Lab run.** With Tore's agreement,
+- [x] **T12. Lab run.** With Tore's agreement,
   `npm run live -- --extension tests/live/fixtures/extension --only 096`, then `--only 078`, `080`, `081`,
   `092`, `093`. In an uncommitted scenario or probe on the throwaway profile, check what the design leaves
   open: a lookup with `getOverridesForSite` without the port after a write for `https://example.com:443`,
   what `chrome.tabs.detectLanguage` returns, and whether `translatePage` accepts `getUILanguage()` as
   returned. A result against the design stops for Tore.
+
+  Done on 2026-12-08 (Vivaldi 8.3.4191.52): 12 PASS, 17 FAIL. 096 and 093 pass. Most failures are the info
+  icon of issue #478; two come from the focus return (fixed after Tore's decision, FR-13); two fail on
+  `main` too. Results in [The lab run of T12](design.md#the-lab-run-of-t12).
 - [ ] **T13. Docs and version (lead).** `docs/architecture.md` (module row, selectors, the two new
   services, the `chrome.storage.sync` area, with no promise of sync), the manual where the address buttons are described, `README.md` if it names
   them, the `address-actions` text of the settings page if it no longer fits; read the version on
@@ -117,10 +121,16 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
     pannello e "Show original" lo riporta com'era.
   - [ ] macOS (AC-21): con la barra di stato visibile, Cattura apre la selezione di Vivaldi (con la barra
     nascosta il pulsante e' spento e il suggerimento dice che serve la barra di stato).
+  - [ ] macOS (AC-21): aprire il pannello col mouse e chiuderlo con Esc: la barra laterale torna
+    stretta, il campo indirizzo non resta largo. Poi con la tastiera (Tab fino al pulsante, Invio): Esc
+    riporta il focus al pulsante.
+  - [ ] macOS (AC-21): dal menu ··· aprire "Cookies e dati dei siti" e premere Esc: chiudere il dialogo,
+    non il pannello (il lab non ha potuto distinguerlo).
   - [ ] macOS (AC-22): le proprie estensioni sono tutte elencate; spegnerne e riaccenderne una; fissarne
     una e vederla nel campo; cliccarla.
   - [ ] Debian (AC-23): ripetere i punti sopra; se il sistema non ha il foglio di condivisione, Condividi
     apre il menu con "Copy link" e "Send by email", ed entrambi funzionano.
-  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro.
+  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro; con il tema scuro, il
+    codice QR è leggibile (se il PNG è trasparente, non lo è).
 
   When Tore reports it green, the spec becomes `Implemented`.

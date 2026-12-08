@@ -130,6 +130,21 @@ test('address buttons still run their action after a mouse press and from the ke
   bar.stop();
 });
 
+test('address buttons tell a keyboard activation from a pointer one', () => {
+  const heard: Array<boolean | undefined> = [];
+  const listening: AddressAction = {
+    ...action('siteControls'),
+    run: (_anchor, byKeyboard): void => void heard.push(byKeyboard),
+  };
+  const { bar, box } = started([listening]);
+  const [button] = buttonsOf(box());
+  assert.ok(button);
+  button.dispatch('click', { detail: 0 });
+  button.dispatch('click', { detail: 1 });
+  assert.deepEqual(heard, [true, false]);
+  bar.stop();
+});
+
 test('address actions group stays in the dom while the address panel is open', async () => {
   const selector = addressFieldBoxSelector();
   const field = new AddressElement('div');

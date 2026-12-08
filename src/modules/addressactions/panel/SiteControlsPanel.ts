@@ -78,6 +78,7 @@ export class SiteControlsPanel implements PanelView {
     this.element.setAttribute(PANEL_ATTRIBUTE, '');
     this.element.setAttribute('role', 'dialog');
     this.element.setAttribute('aria-label', PANEL_TEXTS.panel);
+    this.element.setAttribute('tabindex', '-1');
     this.#build(parts, this.#host(parts));
   }
 
@@ -103,6 +104,13 @@ export class SiteControlsPanel implements PanelView {
    */
   public focusFirst(): void {
     this.element.querySelector<HTMLElement>('button')?.focus();
+  }
+
+  /**
+   * Gives the focus to the panel itself.
+   */
+  public focusPanel(): void {
+    this.element.focus();
   }
 
   #host({ document, anchor, close, activeTab }: SiteControlsPanelParts): PanelHost {

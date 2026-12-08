@@ -102,6 +102,13 @@ test('site controls panel is operable by keyboard', () => {
   assert.deepEqual(sections.extensions.activated, ['']);
 });
 
+test('site controls panel takes the focus itself, outside the tab order', () => {
+  const { document, panel, root } = built();
+  panel.focusPanel();
+  assert.equal(document.activeElement, root);
+  assert.equal(root.getAttribute('tabindex'), '-1');
+});
+
 test('site controls panel leaves out the extensions without their factory', () => {
   const { root, sections } = built(false);
   assert.deepEqual(sectionIds(root), ['page-actions', 'site-settings', 'footer']);

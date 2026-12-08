@@ -37,6 +37,10 @@ class FakeView implements PanelView {
   public focusFirst(): void {
     this.first.focus();
   }
+
+  public focusPanel(): void {
+    this.node.focus();
+  }
 }
 
 interface Built {
@@ -95,7 +99,7 @@ test('site controls button toggles the site controls panel', () => {
   assert.equal(view.node.properties.get('--vivarcdi-popup-top'), '68px');
   assert.equal(view.node.properties.get('--vivarcdi-popup-left'), '100px');
   assert.equal(view.starts, 1);
-  assert.equal(setup.scene.document.activeElement, view.first);
+  assert.equal(setup.scene.document.activeElement, view.node);
   assert.equal(setup.scene.root.querySelector(`[${POPUP_CLOSE_ATTRIBUTE}]`), null);
   setup.scene.document.press(setup.scene.anchor);
   action.run(setup.anchor);
@@ -103,36 +107,67 @@ test('site controls button toggles the site controls panel', () => {
   assert.equal(setup.views.length, 1);
 });
 
+const secondClick: Closing = (setup): void => {
+  setup.scene.document.press(setup.scene.anchor);
+  setup.window.toggle(setup.anchor);
+};
+
+const RETURNING: Array<[string, Closing]> = [
+  ['escape', (setup): unknown => setup.scene.document.key('Escape')],
+  ['second click', secondClick],
+];
+
+const LEAVING: Array<[string, Closing]> = [
+  ['outside press', (setup): void => setup.scene.document.press(new PanelNode())],
+  ['tab change', (setup): void => setup.tabListeners.forEach((listener) => listener())],
+  ['page action or run', (setup): void => setup.views[0]?.close()],
+  ['another popup window', (setup): void => setup.scene.window().open(setup.anchor)],
+  ['stop of the module', (setup): void => setup.window.stop()],
+];
+
+function closedAndGone(setup: Built, name: string): void {
+  assert.equal(setup.window.isOpen(), false, name);
+  assert.equal(panelsOf(setup), 0, name);
+  assert.equal(setup.tabListeners.size, 0, name);
+}
+
 test('site controls panel closes and returns the focus', () => {
-  const returning: Array<[string, Closing]> = [
-    ['escape', (setup): unknown => setup.scene.document.key('Escape')],
-    [
-      'second click',
-      (setup): void => {
-        setup.scene.document.press(setup.scene.anchor);
-        setup.window.toggle(setup.anchor);
-      },
-    ],
-  ];
-  const leaving: Array<[string, Closing]> = [
-    ['outside press', (setup): void => setup.scene.document.press(new PanelNode())],
-    ['tab change', (setup): void => setup.tabListeners.forEach((listener) => listener())],
-    ['page action or run', (setup): void => setup.views[0]?.close()],
-    ['another popup window', (setup): void => setup.scene.window().open(setup.anchor)],
-    ['stop of the module', (setup): void => setup.window.stop()],
-  ];
-  for (const [name, close] of [...returning, ...leaving]) {
+  for (const [name, close] of [...RETURNING, ...LEAVING]) {
     const setup = built();
-    setup.window.toggle(setup.anchor);
+    setup.window.toggle(setup.anchor, true);
+    assert.equal(setup.scene.document.activeElement, setup.views[0]?.first, name);
     const elsewhere = setup.scene.document.createElement('input');
     elsewhere.focus();
     close(setup);
-    const returns = returning.some(([other]) => other === name);
+    const returns = RETURNING.some(([other]) => other === name);
     assert.equal(setup.scene.document.activeElement, returns ? setup.scene.anchor : elsewhere, name);
-    assert.equal(setup.window.isOpen(), false, name);
-    assert.equal(panelsOf(setup), 0, name);
-    assert.equal(setup.tabListeners.size, 0, name);
+    closedAndGone(setup, name);
   }
+});
+
+test('a panel opened with the mouse leaves no focus on the button', () => {
+  for (const [name, close] of [...RETURNING, ...LEAVING]) {
+    for (const onButton of [false, true]) {
+      const setup = built();
+      setup.window.toggle(setup.anchor);
+      assert.equal(setup.scene.document.activeElement, setup.views[0]?.node, name);
+      const elsewhere = setup.scene.document.createElement('input');
+      const focused = onButton ? setup.scene.anchor : elsewhere;
+      focused.focus();
+      close(setup);
+      assert.equal(setup.scene.document.activeElement, onButton ? null : elsewhere, name);
+      closedAndGone(setup, name);
+    }
+  }
+});
+
+test('the keyboard opening of one panel does not carry over to the next', () => {
+  const setup = built();
+  setup.window.toggle(setup.anchor, true);
+  setup.window.close();
+  setup.window.toggle(setup.anchor);
+  setup.scene.document.key('Escape');
+  assert.notEqual(setup.scene.document.activeElement, setup.scene.anchor);
 });
 
 test('escape stops at the panel and other keys pass', () => {
@@ -148,7 +183,7 @@ test('escape stops at the panel and other keys pass', () => {
 
 test('focus does not return to a button that left the page', () => {
   const setup = built();
-  setup.window.open(setup.anchor);
+  setup.window.toggle(setup.anchor, true);
   setup.scene.anchor.remove();
   setup.scene.document.activeElement = null;
   setup.scene.document.key('Escape');
