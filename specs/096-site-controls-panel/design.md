@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat) |
+| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat), including the Translate dialog (Tore's approval of 2026-12-08) |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07; amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [078 design](../078-url-pill-actions/design.md), [081 design](../081-popup-window/design.md), [093 design](../093-site-controls-focus/design.md) |
@@ -47,7 +47,7 @@ outside press, the page-focus close and the second click come from the base clas
 | `panel/PageAction.ts` | interface | One page action |
 | `panel/SharePageAction.ts` | `SharePageAction` | Share and its fallback menu |
 | `panel/QrCodePageAction.ts` | `QrCodePageAction` | QR image and Copy image |
-| `panel/TranslatePageAction.ts` | `TranslatePageAction` | Translate and Show original |
+| `panel/TranslatePageAction.ts` | `TranslatePageAction` | Presses the native Translate button; Show original |
 | `panel/CapturePageAction.ts` | `CapturePageAction` | Presses `CaptureImages` |
 | `panel/ExtensionGrid.ts` | `ExtensionGrid` | Tiles, the + tile, the selected tile |
 | `panel/ExtensionMenuItems.ts` | `ExtensionMenuItems` | The items of one extension's state |
@@ -55,7 +55,7 @@ outside press, the page-focus close and the second click come from the base clas
 | `panel/PanelFooter.ts` | `PanelFooter` | Connection pill and the ··· menu |
 | `ExtensionList.ts` | `ExtensionList` | Filter and order of the installed extensions |
 | `PinnedExtensions.ts` | `PinnedExtensions` | The pinned ids in `chrome.storage.sync` |
-| `NativePageButtons.ts` | `NativePageButtons` | Marks what CSS hides |
+| `NativePageButtons.ts` | `NativePageButtons` | Marks what CSS hides and finds the marked Translate button |
 | `core/browser/BrowserPageTools.ts` | `BrowserPageTools` | QR code, translation and its languages |
 | `core/browser/BrowserSiteSettings.ts` | `BrowserSiteSettings` | `sitePermissions`, `contentBlocking`, default reads |
 
@@ -246,8 +246,8 @@ export interface PageAction {
 | Email | `tabs.create({ url: 'mailto:?subject=<title>&body=<url>' })`, both encoded |
 | QR code | `BrowserPageTools.qrCode(url, tabId)` returns the data URL; an inline box shows the image and "Copy image". The panel stays |
 | Copy image | The base64 is decoded with `atob` into a `image/png` blob for `clipboard.write` with a `ClipboardItem`. Without `ClipboardItem` the button is disabled |
-| Translate | `sourceLanguage(tabId)`, then `translate(tabId, source, interfaceLanguage())`; `true` closes the panel. Any other result keeps it open and disables the button |
-| Show original | Shown for a translated tab: `revertTranslation(tabId)`, close |
+| Translate | Closes the panel, then `nativeClick` on the native Translate button: Vivaldi's dialog opens with the target language, always or never translate and the detected language. The module does not call `translatePage` |
+| Show original | Shown for a translated tab (from the dialog or from Vivaldi): `revertTranslation(tabId)`, close |
 | Capture | Closes the panel first, so it is not on screen when the selection opens, then `nativeClick(captureButton)` |
 
 Share (measured): `navigator.share` is a function on macOS and undefined on Debian, so the code only tests
@@ -261,9 +261,9 @@ Capture (measured): the button is
 shown as an overlay the button is not in the DOM, and no command replaces it: `unavailable()` returns the
 tooltip "Capture needs the status bar" whenever `captureButton` matches nothing. No preference is written.
 
-Translation (measured): `translatePage(tabId, source, target)` and `revertTranslatePage(tabId)` of
-`vivaldi.tabsPrivate` resolve to a boolean, and `true` does not exclude an error. There is no getter of the
-translated state; two events of `vivaldi.tabsPrivate` report it.
+Translation (measured): `revertTranslatePage(tabId)` of `vivaldi.tabsPrivate` resolves to a boolean;
+`translatePage(tabId, source, target)` exists too, but the module no longer calls it (FR-3). There is no
+getter of the translated state; two events of `vivaldi.tabsPrivate` report it.
 
 | Event | Use |
 |---|---|
@@ -274,14 +274,35 @@ translated state; two events of `vivaldi.tabsPrivate` report it.
   the bundle.
 - The module listens from its start and holds a `Set` of translated tab ids for the window, cleared also on
   a navigation of the tab (`tabs.onUpdated` with a `url`). A translation made before the module started is
-  not known.
-- Source: `chrome.tabs.detectLanguage(tabId)`; `und`, an empty answer or a failure gives `auto`. The call
-  was **not part of T1**.
-- Target: `chrome.i18n.getUILanguage()`, passed as returned. `navigator.language` is not used: it gives the
-  language asked from web pages. Note: Vivaldi's own button prefers the preference
-  `vivaldi.translate.target_language` and falls back to the UI language; the spec asks for the UI language.
+  not known. A translation made from Vivaldi's dialog reaches the same events, so reopening the panel shows
+  Show original.
 - Missing API or native button (AC-5): `unavailable()` says why; `PageActionsRow` disables the button with
   the tooltip and logs once per action and window: `page action <id> is off: <missing>`.
+
+The dialog (Q-7, read in Vivaldi's `bundle.js` and measured on the lab, both on 2026-12-08): the Translate
+button of the address field toggles Vivaldi's `TranslatePopup`, a `.button-popup` with `TranslatePopup-*`
+classes: a "To:" target-language select, "Always translate X" and "Never translate X" for the source
+language, the status of a translation, Translate, an Options menu and Show original.
+`COMMAND_TAB_TRANSLATE_PAGE` is not a way to open it: its action calls `tabsPrivate.translatePage` with the
+configured target, which is what FR-3 did before.
+
+How the action opens it, measured in T15 (lab 8.3.4191.52, German Wikipedia, UI language en-US, the address
+field in the tab bar as the live scenario helper puts it):
+
+- Vivaldi draws the item as a `div.button-toolbar <uuid>` whose inner `button.ToolbarButton-Button` (title
+  "Translate Page", `aria-haspopup`) holds the handlers. `nativeClick` on the wrapper does nothing; on the
+  inner button it sets `aria-expanded` and opens the dialog. `NativePageButtons.find(document)` returns that
+  inner button.
+- The dialog is a child of the item, not a portal: `.button-popup` holding `.TranslatePopup`, 300×235 px,
+  with "To:", "Always translate German", Translate and Options. It stays visible while the item is hidden
+  because the marked button is hidden with `visibility: hidden` and its `.button-popup` shown with
+  `visibility: visible`, as `address-actions.scss` already does for `.SiteInfoButton`; `display: none` would
+  have hidden the dialog with it. The named buttons (`.create-qr-code`, `.PwaInstallButton`) keep
+  `display: none`.
+- With the field in the tab bar the `.toolbar-insideinput` holds 13 items and the translate item is marked;
+  with the field in the main bar the `addressFieldItems` selector matches nothing, as 096 already says.
+- The panel is closed before the press and while the dialog translates; Show original appears on the next
+  opening.
 
 `BrowserPageTools`:
 
@@ -291,13 +312,13 @@ export class BrowserPageTools {
   public canMakeQrCode(): boolean;
   public canTranslate(): boolean;
   public qrCode(url: string, tabId: number): Promise<string>;
-  public interfaceLanguage(): string;
-  public sourceLanguage(tabId: number): Promise<string>;
-  public translate(tabId: number, source: string, target: string): Promise<boolean>;
   public revertTranslation(tabId: number): Promise<boolean>;
   public onTranslationChanged(listener: (tabId: number, translated: boolean, error?: string) => void): () => void;
 }
 ```
+
+`translate`, `sourceLanguage` and `interfaceLanguage` are removed: the source and the target are chosen in
+Vivaldi's dialog. `canTranslate` now checks `revertTranslatePage` only, for Show original.
 
 `qrCode` calls `vivaldi.utilities.generateQRCode(url, "dataurl", tabId)`.
 
@@ -651,8 +672,9 @@ Run on 2026-12-08, Vivaldi 8.3.4191.52, commit `e177c5cd`, against `origin/main`
   the address panel fail until #478 is fixed; their error says so.
 - **Translate button rule.** Classes are weak. Another item with exactly `button-toolbar` and a UUID would
   be hidden; a change of Vivaldi shows Translate again.
-- **Translation languages.** `detectLanguage` gives `fr` and `de` (T12) and `translatePage` accepts
-  regional codes; a code Vivaldi's table does not know (`zz-ZZ`) translated to English without an error.
+- **Translate dialog and the pointer.** The dialog opens from the inner button and is visible while the item
+  is hidden (measured with a synthetic click). Whether it survives Vivaldi hiding `.toolbar-insideinput` when
+  the real pointer leaves the field was not measured; T14 checks it.
 - **Writes never executed:** `clipboard.write` of the QR image.
 - **Blocking row.** The reload after a change of level discards what the user typed in the page.
 - **The QR image on a dark theme.** Whether `generateQRCode` returns a white background is not measured; a
