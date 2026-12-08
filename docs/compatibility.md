@@ -5,26 +5,34 @@ that names the elements of that version. This page says which Vivaldi versions a
 systems, and what a version outside the list gets. What VivArcDi adds once it runs is in the
 [manual](manual/README.md).
 
-## Supported Vivaldi versions
+## Vivaldi versions of the beta
 
 | Vivaldi | Channel | Selector file |
 |---|---|---|
 | 8.3.4191.52 | stable | 8.1 |
 | 8.4.4250.3 | snapshot | 8.1 |
 
-Supported means the versions above, with green nightly live checks on the beta date. The selector file
-is the newest file in [`src/selectors/index.json`](../src/selectors/index.json) that is not newer than
-the running Vivaldi; `8.1` is the only one today. The rule is the one of
-[the selectors](architecture.md#selectors).
+A version is supported when its nightly live checks are green. The selector file is the newest file in
+[`src/selectors/index.json`](../src/selectors/index.json) that is not newer than the running Vivaldi;
+`8.1` is the only one today. The rule is the one of [the selectors](architecture.md#selectors).
 
 ## Not supported yet
 
-None: both channels above are supported.
+Neither version above is supported yet: some nightly live checks still fail on both. VivArcDi runs on
+them, but the popups of the address field, the buttons around it and a few controls of the tab bar can
+misbehave, mostly with the tab bar at the right, at the bottom or at the top.
 
-A channel whose failures cannot be fixed is listed here, with the issue that tracks them, so that a
-reader knows what to expect before installing. The two channels were checked for the beta in
-[#423](https://github.com/valsar6/VivArcDi/issues/423) (snapshot) and
-[#424](https://github.com/valsar6/VivArcDi/issues/424) (stable).
+| Problem | Channel | Issue |
+|---|---|---|
+| Extension popups do not open on a second click or with the bar at the bottom | both | [#480](https://github.com/valsar6/VivArcDi/issues/480) |
+| The extension shortcut of the address field is hidden with the bar at the top or bottom | both | [#468](https://github.com/valsar6/VivArcDi/issues/468) |
+| The back, forward and reload buttons above the address field can be covered | both | [#488](https://github.com/valsar6/VivArcDi/issues/488) |
+| The minus of the pinned group can be covered by a tab header | both | [#489](https://github.com/valsar6/VivArcDi/issues/489) |
+| The site info popup does not open in one live check | stable | [#490](https://github.com/valsar6/VivArcDi/issues/490) |
+| The info icon of the address panel falls outside the window with the bar on the right | snapshot | [#487](https://github.com/valsar6/VivArcDi/issues/487) |
+
+The snapshot also fails checks on popup placement and on the Library menu that have no issue of their
+own yet.
 
 ## A version outside this list
 

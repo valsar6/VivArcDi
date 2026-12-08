@@ -13,9 +13,9 @@ is prepared before the advisory is published. Do not disclose the problem public
 
 ## Supported versions
 
-Only the Vivaldi versions listed as supported in [docs/compatibility.md](docs/compatibility.md) are
-covered, and each of them has green nightly live checks on the beta date. A Vivaldi version outside
-that list, or a build of VivArcDi taken from a source other than this repository, is not supported.
+Security reports are accepted for the latest VivArcDi release on the Vivaldi versions listed in
+[docs/compatibility.md](docs/compatibility.md). A Vivaldi version outside that list, or a build of
+VivArcDi taken from a source other than this repository, is not covered.
 
 ## What is in scope
 
