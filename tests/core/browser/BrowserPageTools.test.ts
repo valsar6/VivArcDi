@@ -25,7 +25,7 @@ interface Setup {
   changed: FakeEvent;
 }
 
-function setUp({ lastError, language = 'fr' }: { lastError?: string; language?: string | undefined } = {}): Setup {
+function setUp({ lastError }: { lastError?: string } = {}): Setup {
   const calls: unknown[][] = [];
   const translated = new FakeEvent();
   const changed = new FakeEvent();
@@ -35,8 +35,6 @@ function setUp({ lastError, language = 'fr' }: { lastError?: string; language?: 
   };
   const chromeApi: PageChromeHost = {
     runtime: { lastError: lastError === undefined ? undefined : { message: lastError } },
-    i18n: { getUILanguage: () => 'it-IT' },
-    tabs: { detectLanguage: (tabId, callback) => answer('detectLanguage', [tabId], language, callback) },
   };
   const vivaldiApi: VivaldiPageHost = {
     utilities: {
@@ -44,7 +42,6 @@ function setUp({ lastError, language = 'fr' }: { lastError?: string; language?: 
         answer('generateQRCode', [data, destination, tabId], 'data:image/png;base64,AA==', callback),
     },
     tabsPrivate: {
-      translatePage: (tabId, source, target, callback) => answer('translatePage', [tabId, source, target], true, callback),
       revertTranslatePage: (tabId, callback) => answer('revertTranslatePage', [tabId], true, callback),
       onPageTranslated: translated,
       onIsPageTranslatedChanged: changed,
@@ -65,41 +62,15 @@ test('asks for the qr code of a page as a data url', async () => {
   assert.deepEqual(calls, [['generateQRCode', 'https://example.com/', 'dataurl', 4]]);
 });
 
-test('translates a tab and reverts its translation', async () => {
+test('reverts the translation of a tab', async () => {
   const { tools, calls } = setUp();
-  assert.equal(await tools.translate(4, 'fr', 'it-IT'), true);
   assert.equal(await tools.revertTranslation(4), true);
-  assert.deepEqual(calls, [['translatePage', 4, 'fr', 'it-IT'], ['revertTranslatePage', 4]]);
-});
-
-test('gives the interface language as the browser returns it', () => {
-  assert.equal(setUp().tools.interfaceLanguage(), 'it-IT');
-});
-
-test('gives the detected language of a tab', async () => {
-  assert.equal(await setUp().tools.sourceLanguage(4), 'fr');
-});
-
-test('gives auto when the source language is unknown', async () => {
-  for (const language of ['und', '']) {
-    assert.equal(await setUp({ language }).tools.sourceLanguage(4), 'auto');
-  }
-  assert.equal(await setUp({ lastError: 'boom' }).tools.sourceLanguage(4), 'auto');
-  assert.equal(await new BrowserPageTools(undefined, undefined).sourceLanguage(4), 'auto');
-  const throwing: PageChromeHost = {
-    tabs: {
-      detectLanguage: () => {
-        throw new Error('no such tab');
-      },
-    },
-  };
-  assert.equal(await new BrowserPageTools(throwing, undefined).sourceLanguage(4), 'auto');
+  assert.deepEqual(calls, [['revertTranslatePage', 4]]);
 });
 
 test('rejects the page calls with the last error of the api', async () => {
   const { tools } = setUp({ lastError: 'boom' });
   await assert.rejects(tools.qrCode('https://example.com/', 4), /boom/);
-  await assert.rejects(tools.translate(4, 'fr', 'it'), /boom/);
   await assert.rejects(tools.revertTranslation(4), /boom/);
 });
 
@@ -113,9 +84,7 @@ test('says what it can do', () => {
 test('rejects the page calls without the api', async () => {
   const none = new BrowserPageTools({}, {});
   await assert.rejects(none.qrCode('https://example.com/', 4), /not available/);
-  await assert.rejects(none.translate(4, 'fr', 'it'), /not available/);
   await assert.rejects(none.revertTranslation(4), /not available/);
-  assert.throws(() => none.interfaceLanguage(), /not available/);
 });
 
 test('counts a translated page without an error as translated', () => {

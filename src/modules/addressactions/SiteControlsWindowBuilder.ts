@@ -2,6 +2,7 @@ import type { ModuleContext } from '../../core/boot/Module.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import type { CopyLinkAction } from './CopyLinkAction.js';
 import type { ExtensionButtons } from './ExtensionButtons.js';
+import { NativePageButtons } from './NativePageButtons.js';
 import { ExtensionGrid } from './panel/ExtensionGrid.js';
 import { pageActionsSection } from './panel/PageActionsRow.js';
 import { PanelFooter } from './panel/PanelFooter.js';
@@ -44,9 +45,10 @@ export class SiteControlsWindowBuilder {
     const { document, selectors, tabs, logger, pageTools, siteSettings } = parts.context;
     const { copyLink, translated } = parts;
     const captureButton = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('captureButton'));
+    const translateButton = (): HTMLElement | null => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
     return {
-      pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, logger }),
+      pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),
       footer: (host) => new PanelFooter(host, settings),

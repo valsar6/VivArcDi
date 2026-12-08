@@ -52,9 +52,9 @@ const marked = (items: FakeElement[]): boolean[] => items.map((element) => eleme
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-function hidingSelectors(): string[] {
+function rulesWith(declaration: string): string[] {
   return [...stylesheet().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)]
-    .filter(([, , body]) => /display: none/.test(body ?? ''))
+    .filter(([, , body]) => (body ?? '').includes(declaration))
     .flatMap(([, selector]) => (selector ?? '').split(/,\n/))
     .map((selector) => selector.trim())
     .filter((selector) => selector.includes(PAGE_BUTTONS_ATTRIBUTE));
@@ -68,12 +68,20 @@ test('native page buttons are hidden in the tab bar field only', () => {
   assert.equal(root.hasAttribute(PAGE_BUTTONS_ATTRIBUTE), true);
   assert.deepEqual(marked(items), [true, true]);
   const scope = `${ROOT}[${PAGE_BUTTONS_ATTRIBUTE}] ${FIELD}`;
-  assert.deepEqual(hidingSelectors().sort(), [
-    `${scope} :is(.create-qr-code, .PwaInstallButton)`,
-    `${scope} [${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`,
-  ]);
+  assert.deepEqual(rulesWith('display: none').sort(), [`${scope} :is(.create-qr-code, .PwaInstallButton)`]);
+  assert.deepEqual(rulesWith('visibility: hidden'), [`${scope} [${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`]);
+  assert.deepEqual(rulesWith('visibility: visible'), [`${scope} [${NATIVE_PAGE_BUTTON_ATTRIBUTE}] .button-popup`]);
   assert.equal(catalog['nativePageButtons'], `${FIELD} :is(.create-qr-code, .PwaInstallButton)`);
   buttons.stop();
+});
+
+test('find returns the button inside the marked translate item', () => {
+  const inner = { tagName: 'BUTTON' } as unknown as HTMLElement;
+  const marked = { querySelector: (selector: string): HTMLElement | null => (selector === 'button' ? inner : null) };
+  const document = { querySelector: (): unknown => marked };
+  assert.equal(NativePageButtons.find(document as unknown as Document), inner);
+  const empty = { querySelector: (): null => null };
+  assert.equal(NativePageButtons.find(empty as unknown as Document), null);
 });
 
 test('native page buttons leave the other items of the field unmarked', () => {

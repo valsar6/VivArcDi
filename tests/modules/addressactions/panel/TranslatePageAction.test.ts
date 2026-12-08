@@ -1,12 +1,29 @@
-import { test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BrowserPageTools } from '../../../../src/core/browser/BrowserPageTools.js';
 import type { TabUpdateListener } from '../../../../src/core/browser/BrowserTabs.js';
 import { PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { TranslatedTabs } from '../../../../src/modules/addressactions/panel/TranslatePageAction.js';
+import { PointerFakes } from '../fakes.js';
+import { handle, PanelNode } from './fakes.js';
 import { button, opened, pageActions, RecordingLogger, settle, TAB } from './pageActionFakes.js';
+import type { RowSetup } from './pageActionFakes.js';
 
 type Listener = Parameters<BrowserPageTools['onTranslationChanged']>[0];
+
+const pointers = new PointerFakes();
+
+beforeEach(() => pointers.install());
+afterEach(() => pointers.restore());
+
+function recordPresses(setup: RowSetup): void {
+  Object.assign(setup.translate, {
+    dispatchEvent: (event: Event): boolean => {
+      setup.events.push(event.type);
+      return true;
+    },
+  });
+}
 
 interface Followed {
   tabs: TranslatedTabs;
@@ -45,55 +62,64 @@ function translatedTabs(): Followed {
   };
 }
 
-test('translate toggles the translation of the tab', async () => {
+test('translate opens the native translate dialog', async () => {
+  const setup = await opened();
+  recordPresses(setup);
+  button(setup.slot, 'translate').click();
+  await settle();
+  assert.deepEqual(setup.tools.calls, []);
+  assert.deepEqual(setup.events, ['close', 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']);
+});
+
+test('show original reverts the translated tab', async () => {
   const state = translatedTabs();
   const setup = pageActions({ translated: (id) => state.tabs.has(id) });
+  state.announce(Number(TAB.id), true);
   const first = setup.open();
   await settle();
-  assert.equal(button(first.slot, 'translate').getAttribute('aria-label'), PANEL_TEXTS.translate);
-  button(first.slot, 'translate').click();
-  await settle();
-  assert.deepEqual(setup.tools.calls, [['translate', TAB.id, 'de', 'it']]);
-  assert.deepEqual(setup.events, ['close']);
-
-  state.announce(Number(TAB.id), true);
-  const second = setup.open();
-  await settle();
-  const toggle = button(second.slot, 'translate');
+  const toggle = button(first.slot, 'translate');
   assert.equal(toggle.getAttribute('aria-label'), PANEL_TEXTS.showOriginal);
   assert.equal(toggle.querySelector('span')?.textContent, PANEL_TEXTS.showOriginal);
   toggle.click();
   await settle();
   assert.deepEqual(setup.tools.calls.at(-1), ['revertTranslation', TAB.id]);
-  assert.deepEqual(setup.events, ['close', 'close']);
+  assert.deepEqual(setup.events, ['close']);
 
   state.announce(Number(TAB.id), false);
-  setup.tools.source = 'auto';
-  const third = setup.open();
+  const second = setup.open();
   await settle();
-  button(third.slot, 'translate').click();
-  await settle();
-  assert.deepEqual(setup.tools.calls.at(-1), ['translate', TAB.id, 'auto', 'it']);
+  assert.equal(button(second.slot, 'translate').getAttribute('aria-label'), PANEL_TEXTS.translate);
 });
 
-test('a refused translation keeps the panel open and disables the button', async () => {
-  const setup = await opened();
+test('a refused revert keeps the panel open and disables the button', async () => {
+  const setup = await opened({ translated: () => true });
   setup.tools.accepts = false;
   button(setup.slot, 'translate').click();
   await settle();
   assert.deepEqual(setup.events, []);
   assert.equal(button(setup.slot, 'translate').getAttribute('aria-disabled'), 'true');
-  assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.translationRefused);
+  assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.revertRefused);
 });
 
-test('a translation call that fails is logged and disables the button', async () => {
-  const setup = await opened();
-  setup.tools.failing.add('translate');
+test('a revert call that fails is logged and disables the button', async () => {
+  const setup = await opened({ translated: () => true });
+  setup.tools.failing.add('revertTranslation');
   button(setup.slot, 'translate').click();
   await settle();
-  assert.deepEqual(setup.logger.errors, [[PANEL_LOGS.translationError('translate failed')]]);
-  assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.translationRefused);
+  assert.deepEqual(setup.logger.errors, [[PANEL_LOGS.revertError('revertTranslation failed')]]);
+  assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.revertRefused);
   assert.deepEqual(setup.events, []);
+});
+
+test('translate whose button went away is disabled when clicked', async () => {
+  let shown: HTMLElement | null = handle(new PanelNode('button'));
+  const setup = await opened({ translateButton: (): HTMLElement | null => shown });
+  shown = null;
+  button(setup.slot, 'translate').click();
+  await settle();
+  assert.deepEqual(setup.events, []);
+  assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.noTranslateButton);
+  assert.equal(setup.logger.warnings.length, 1);
 });
 
 test('translated tabs follow the translation events and forget a navigated tab', () => {

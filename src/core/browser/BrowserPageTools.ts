@@ -1,6 +1,5 @@
 import type { ChromeEvent } from './BrowserTabs.js';
 
-const UNKNOWN_SOURCE = 'auto';
 const UNDETERMINED = 'und';
 const NO_ERROR = 'no_error';
 const UNKNOWN_LANGUAGE = 'unknown_language';
@@ -15,8 +14,6 @@ export interface LastErrorHost {
 
 export interface PageChromeHost {
   runtime?: LastErrorHost | undefined;
-  i18n?: { getUILanguage(): string } | undefined;
-  tabs?: { detectLanguage?: ((tabId: number, callback: (language?: string) => void) => void) | undefined } | undefined;
 }
 
 type PageTranslatedListener = (tabId: number, source: string, target: string, error: string) => void;
@@ -24,7 +21,6 @@ type PageTranslatedListener = (tabId: number, source: string, target: string, er
 type TranslatedChangedListener = (tabId: number, translated: boolean) => void;
 
 export interface TabTranslation {
-  translatePage(tabId: number, source: string, target: string, callback: (success: boolean) => void): void;
   revertTranslatePage(tabId: number, callback: (success: boolean) => void): void;
   onPageTranslated?: ChromeEvent<PageTranslatedListener> | undefined;
   onIsPageTranslatedChanged?: ChromeEvent<TranslatedChangedListener> | undefined;
@@ -95,11 +91,10 @@ export class BrowserPageTools {
   }
 
   /**
-   * @returns Whether a page can be translated and reverted, and the interface language is known.
+   * @returns Whether Vivaldi can show the original of a translated page.
    */
   public canTranslate(): boolean {
-    const tabs = this.#vivaldi?.tabsPrivate;
-    return tabs?.translatePage !== undefined && tabs.revertTranslatePage !== undefined && this.#chrome?.i18n !== undefined;
+    return this.#vivaldi?.tabsPrivate?.revertTranslatePage !== undefined;
   }
 
   /**
@@ -116,49 +111,6 @@ export class BrowserPageTools {
       }
       utilities.generateQRCode(url, 'dataurl', tabId, callback);
     });
-  }
-
-  /**
-   * @returns The language of Vivaldi's interface, such as `en-US`.
-   * @throws {Error} When `chrome.i18n` is not available.
-   */
-  public interfaceLanguage(): string {
-    const i18n = this.#chrome?.i18n;
-    if (i18n === undefined) {
-      throw new Error('chrome.i18n is not available');
-    }
-    return i18n.getUILanguage();
-  }
-
-  /**
-   * @param tabId Tab id.
-   * @returns The detected language of the page, or `auto` when it cannot be told. Never rejects.
-   */
-  public async sourceLanguage(tabId: number): Promise<string> {
-    try {
-      const language = await answerOf<string | undefined>(this.#chrome?.runtime, (callback) => {
-        const tabs = this.#chrome?.tabs;
-        if (tabs?.detectLanguage === undefined) {
-          callback(undefined);
-        } else {
-          tabs.detectLanguage(tabId, callback);
-        }
-      });
-      return language === undefined || language === '' || language === UNDETERMINED ? UNKNOWN_SOURCE : language;
-    } catch {
-      return UNKNOWN_SOURCE;
-    }
-  }
-
-  /**
-   * @param tabId Tab id.
-   * @param source The language of the page, or `auto`.
-   * @param target The language wanted.
-   * @returns Whether Vivaldi took the request; the outcome arrives through `onTranslationChanged`.
-   * @throws {Error} When the api is not available or reports an error.
-   */
-  public translate(tabId: number, source: string, target: string): Promise<boolean> {
-    return answerOf(this.#chrome?.runtime, (callback) => this.#translation().translatePage(tabId, source, target, callback));
   }
 
   /**

@@ -79,8 +79,8 @@ before it is overwritten (spec 037).
 read. `TabDataWriter` writes `vivExtData` only to tabs of that window, so two windows never write the
 same tab (spec 042).
 The context also gives `extensions`, a wrapper of `chrome.management` and `vivaldi.extensionActionUtils`
-(`src/core/browser/BrowserExtensions.ts`), `pageTools` for the QR code and the translation of a tab
-(`BrowserPageTools.ts`), `siteSettings` for the permissions of a site through `vivaldi.sitePermissions`
+(`src/core/browser/BrowserExtensions.ts`), `pageTools` for the QR code and the original of a translated
+tab (`BrowserPageTools.ts`), `siteSettings` for the permissions of a site through `vivaldi.sitePermissions`
 and `vivaldi.contentBlocking` (`BrowserSiteSettings.ts`), and `syncAreaStorage`, a second versioned
 storage over `chrome.storage.sync` (spec 096).
 
