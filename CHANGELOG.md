@@ -12,6 +12,8 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Fixed
 - The missing-features page no longer describes the Arc Light theme, which already ships.
+- The features that already ship but are not yet verified are marked In progress, not missing.
+- Two more items are listed as never coming, and the compatibility page lists the known problems.
 
 <a id="0.88.1"></a>
 ## [0.88.1] - 2026-12-08

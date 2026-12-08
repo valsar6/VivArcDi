@@ -2,7 +2,9 @@
 
 VivArcDi does not have every Arc feature yet. This page is the single list of what is missing: each
 feature names how it works in Arc, its spec and the acceptance criteria that define it, with the status
-of [the spec index](../specs/README.md). What the project will never build is listed with its reason,
+of [the spec index](../specs/README.md). **Draft** is still open for discussion, **Approved** is decided
+and not built, and **In progress** means the code is already in `main`, the spec is not yet Implemented
+and it waits for the author's verification: it ships, and may still change. What the project will never build is listed with its reason,
 below. The [manual](manual/README.md) shows what VivArcDi does today.
 
 ## Missing features
@@ -15,18 +17,18 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | [Command panel](#command-panel) | One shortcut opens a search box and an action list: run an action on the tab, switch to an open tab or search a site. | [023 Command panel with tab actions](../specs/023-command-panel/spec.md) | Draft | 023/AC-1, 023/AC-2 |
 | [Boosts and Zap](#boosts-and-zap) | Boost this site changes its colors and font, and Zap hides an element you click on every page of the site. | [024 Site boosts and zap](../specs/024-site-boosts-and-zap/spec.md) | Approved | 024/AC-1, 024/AC-3 |
 | [Annotated screenshots](#annotated-screenshots) | A capture opens an editor to draw on it before copying or saving. | [025 Annotated screenshots](../specs/025-annotated-screenshots/spec.md) | Approved | 025/AC-1, 025/AC-2 |
-| Folder menu | A right click on a folder opens a menu to rename, re-icon, duplicate, move, nest, turn into a space or delete it. | [033 Folder menu](../specs/033-folder-menu/spec.md) | Approved | 033/AC-1, 033/AC-7 |
-| Call Picture in Picture with the participants | The Picture in Picture window of a call shows the shared screen and every participant, with the call buttons. | [072 Call Picture in Picture with the participants](../specs/072-call-pip-participants/spec.md) | Approved | 072/AC-1, 072/AC-2 |
-| Toolbar waves | Four layouts move Vivaldi's buttons around the tab strip, in Arc's shapes. | [074 Toolbar waves](../specs/074-toolbar-waves/spec.md) | Approved | 074/AC-3, 074/AC-12 |
-| Compact Breaking wave | The Breaking wave puts the trash, the space switcher and New Tab on one compact row, as Arc's bottom bar. | [076 Compact Breaking wave](../specs/076-compact-breaking-wave/spec.md) | Approved | 076/AC-5, 076/AC-6 |
-| Archive button as an icon | The Archive control is an icon in the footer of the tab bar. | [077 Archive button as an icon](../specs/077-archive-icon/spec.md) | Approved | 077/AC-1, 077/AC-2 |
-| Address field actions | Copy link and the site controls sit at the right end of the address field. | [078 Address field actions](../specs/078-url-pill-actions/spec.md) | Approved | 078/AC-1, 078/AC-2 |
+| Folder menu | A right click on a folder opens a menu to rename, re-icon, duplicate, move, nest, turn into a space or delete it. | [033 Folder menu](../specs/033-folder-menu/spec.md) | In progress | 033/AC-1, 033/AC-7 |
+| Call Picture in Picture with the participants | The Picture in Picture window of a call shows the shared screen and every participant, with the call buttons. | [072 Call Picture in Picture with the participants](../specs/072-call-pip-participants/spec.md) | In progress | 072/AC-1, 072/AC-2 |
+| Toolbar waves | The sidebar keeps back, forward and reload in one row at the top, and the archive, the spaces and new tab at the bottom. | [074 Toolbar waves](../specs/074-toolbar-waves/spec.md) | In progress | 074/AC-3, 074/AC-12 |
+| Compact Breaking wave | The bottom of the sidebar is one row of icons: the archive at the left, a small space switcher in the middle and the + at the right. | [076 Compact Breaking wave](../specs/076-compact-breaking-wave/spec.md) | In progress | 076/AC-5, 076/AC-6 |
+| Archive button as an icon | The archive is an icon, a box with a sparkle, at the left of the bottom row of the sidebar. | [077 Archive button as an icon](../specs/077-archive-icon/spec.md) | In progress | 077/AC-1, 077/AC-2 |
+| Address field actions | Small icons at the right end of the address field copy the link and open the controls of the site. | [078 Address field actions](../specs/078-url-pill-actions/spec.md) | In progress | 078/AC-1, 078/AC-2 |
 | Application icon | The user picks the icon of the application among a set of designs. | [079 Application icon](../specs/079-app-icon/spec.md) | Draft | 079/AC-1, 079/AC-20 |
-| Address field popups above the sidebar | The popups of the address field float above the page, free of the sidebar. | [080 Address field popups float above the sidebar](../specs/080-address-popups-escape-sidebar/spec.md) | Approved | 080/AC-4, 080/AC-9 |
-| Popup windows outside the sidebar | The site and extension popups live in a window of their own, placed under their button. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | Approved | 081/AC-2, 081/AC-7 |
-| Nested folders and folder icons | Folders hold folders, each level indented, and carry their own icon, as Arc's do. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | Approved | 094/AC-1, 094/AC-16 |
-| Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | Approved | 096/AC-1, 096/AC-2 |
-| Single-column sidebar | The sidebar is one column: a Library button at the bottom and a "+" menu that adds a tab, a folder or a space. | [097 Single-column sidebar: Library, the + menu and Live labels](../specs/097-single-column-sidebar/spec.md) | Approved | 097/AC-1, 097/AC-3 |
+| Address field popups above the sidebar | A popup opened from the address field floats under it, over the page, and the sidebar does not cut it. | [080 Address field popups float above the sidebar](../specs/080-address-popups-escape-sidebar/spec.md) | In progress | 080/AC-4, 080/AC-9 |
+| Popup windows outside the sidebar | The popup of the site controls or of an extension opens under its button and extends past the sidebar. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | In progress | 081/AC-2, 081/AC-7 |
+| Nested folders and folder icons | Folders hold folders, each level indented, and each folder can take a symbol of its own. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | In progress | 094/AC-1, 094/AC-16 |
+| Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | In progress | 096/AC-1, 096/AC-2 |
+| Single-column sidebar | The sidebar is one column: a Library button at the bottom left and a + that adds a tab, a folder or a space. | [097 Single-column sidebar: Library, the + menu and Live labels](../specs/097-single-column-sidebar/spec.md) | In progress | 097/AC-1, 097/AC-3 |
 
 ## Not an Arc feature
 
@@ -39,6 +41,10 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 - **Arc Max AI.** It is a service on Vivaldi's side, not an interface VivArcDi can draw.
 - **Easels.** There is no Vivaldi host for Arc's canvas of free-form notes.
 - **Shared spaces.** There is no shared backend behind VivArcDi to collaborate through.
+- **A separate profile for each space.** In Vivaldi the profile belongs to the browser, and its
+  workspaces share it: a mod of the window cannot give each space its own cookies and sessions.
+- **The two-finger swipe between spaces.** No gesture event reaches Vivaldi's window, and the swipe
+  already goes back and forward in the page.
 - **The mobile browsers.** VivArcDi patches Vivaldi's desktop interface; the mobile browsers have no
   such interface to patch.
 
