@@ -89,7 +89,6 @@
       "copyLink": true,
       "siteControls": true,
       "extensionShortcut": true,
-      "extensionId": "",
       "toastMs": 2000,
       "addressEdit": true
     },

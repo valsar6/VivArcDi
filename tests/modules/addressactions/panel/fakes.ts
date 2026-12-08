@@ -80,8 +80,8 @@ export class PanelNode extends PanelElement {
 
   #bubble(type: string, event: Event, fired: FiredEvent): void {
     this.listeners.get(type)?.forEach((listener) => listener(event));
-    const parent = this.parent as PanelNode | null;
-    if (!fired.stopped && parent !== null) parent.#bubble(type, event, fired);
+    const parent = this.parent;
+    if (!fired.stopped && parent instanceof PanelNode) parent.#bubble(type, event, fired);
   }
 }
 

@@ -26,6 +26,12 @@ test('browser runtime reads the message of the last error', () => {
   assert.equal(new BrowserRuntime(undefined).lastError, null);
 });
 
+test('browser runtime gives the id of the extension that runs the document', () => {
+  const chromeApi = { runtime: { id: 'abc' } } as unknown as ChromeApi;
+  assert.equal(new BrowserRuntime(chromeApi).extensionId, 'abc');
+  assert.equal(new BrowserRuntime(undefined).extensionId, '');
+});
+
 test('rejects when the window cannot be read', async () => {
   await assert.rejects(runtimeWith((callback) => callback(undefined), { message: 'boom' }).isPrivateWindow(), /boom/);
   await assert.rejects(new BrowserRuntime(undefined).isPrivateWindow(), /not available/);

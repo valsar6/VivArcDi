@@ -160,3 +160,22 @@ test('address actions group stays in the dom while the address panel is open', a
   assert.equal(group.parent, right);
   bar.stop();
 });
+
+test('address bar keeps the button of an action that did not change', () => {
+  const [copy, site] = [action('copyLink'), action('siteControls')];
+  const { bar, box } = started([copy, site]);
+  const [copyButton, siteButton] = buttonsOf(box());
+  const extension: AddressAction = { ...action('copyLink'), id: 'extensionShortcut', label: 'Extension' };
+  bar.replaceActions([extension, copy, site]);
+  assert.deepEqual(idsOf(box()), ['extensionShortcut', 'copyLink', 'siteControls']);
+  assert.equal(buttonsOf(box())[1], copyButton);
+  assert.equal(buttonsOf(box())[2], siteButton);
+  const renamed = { ...extension, label: 'Renamed' };
+  assert.equal(bar.shows([renamed, copy, site]), false);
+  const [extensionButton] = buttonsOf(box());
+  bar.replaceActions([renamed, site]);
+  assert.deepEqual(idsOf(box()), ['extensionShortcut', 'siteControls']);
+  assert.notEqual(buttonsOf(box())[0], extensionButton);
+  assert.equal(buttonsOf(box())[1], siteButton);
+  bar.stop();
+});

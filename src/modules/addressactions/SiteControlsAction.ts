@@ -11,10 +11,10 @@ export class SiteControlsAction implements AddressAction {
   #window: Pick<PopupWindow, 'toggle'>;
 
   /**
-   * Opens the site info popup of Vivaldi in its popup window, under the button that was clicked.
+   * Opens the site controls panel in its popup window, under the button that was clicked.
    *
-   * @param find Finds the native button that listens to the pointer.
-   * @param window The popup window of the site info popup.
+   * @param find Finds the native site info button, without which the action does nothing.
+   * @param window The popup window of the panel.
    */
   constructor(find: () => HTMLElement | null, window: Pick<PopupWindow, 'toggle'>) {
     this.#find = find;

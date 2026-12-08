@@ -16,7 +16,8 @@ export interface AddressEditTriggerDependencies {
  * Notices that the resting address pill was activated and asks the address edit window to open over it.
  *
  * A trusted press on the field is the activation; the `focusin` of Vivaldi's focus shortcut is the fallback
- * only, and a press on a control inside the field is left to that control for `IGNORE_FOCUS_MS`.
+ * only, and a press on a control inside the field is left to that control for `IGNORE_FOCUS_MS`. The focus of
+ * such a control never opens the window.
  */
 export class AddressEditTrigger {
   #timers: Timers;
@@ -81,7 +82,7 @@ export class AddressEditTrigger {
     if (field === null || !this.#inside(field, event.target)) {
       return;
     }
-    if (this.#ignored) {
+    if (this.#ignored || this.#isIgnored(event.target)) {
       return;
     }
     this.#clearMark();
