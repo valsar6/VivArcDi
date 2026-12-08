@@ -1,0 +1,88 @@
+# What is missing
+
+VivArcDi does not have every Arc feature yet. This page is the single list of what is missing: each
+feature names how it works in Arc, its spec and the acceptance criteria that define it, with the status
+of [the spec index](../specs/README.md). What the project will never build is listed with its reason,
+below. The [manual](manual/README.md) shows what VivArcDi does today.
+
+## Missing features
+
+| Feature | In Arc | Spec | Status | Criteria |
+|---|---|---|---|---|
+| [Theme color per space](#theme-color-per-space) | Each space has its own color, and a picker like Arc's sets it. | [019 Space theme color](../specs/019-space-theme-color/spec.md) | Draft | 019/AC-1, 019/AC-6 |
+| [Auto-hide tab bar](#auto-hide-tab-bar) | The vertical sidebar hides to give the page the width and returns when the pointer touches the left edge. | [021 Auto-hide tab bar](../specs/021-auto-hide-tab-bar/spec.md) | Approved | 021/AC-1, 021/AC-2 |
+| [Split view by drag](#split-view-by-drag) | Drag a tab to the edge of the page to tile the two side by side, and pin the pair with a name and an icon. | [022 Split from a dragged tab](../specs/022-split-from-drag/spec.md) | Draft | 022/AC-1, 022/AC-3 |
+| [Command panel](#command-panel) | One shortcut opens a search box and an action list: run an action on the tab, switch to an open tab or search a site. | [023 Command panel with tab actions](../specs/023-command-panel/spec.md) | Draft | 023/AC-1, 023/AC-2 |
+| [Boosts and Zap](#boosts-and-zap) | Boost this site changes its colors and font, and Zap hides an element you click on every page of the site. | [024 Site boosts and zap](../specs/024-site-boosts-and-zap/spec.md) | Approved | 024/AC-1, 024/AC-3 |
+| [Annotated screenshots](#annotated-screenshots) | A capture opens an editor to draw on it before copying or saving. | [025 Annotated screenshots](../specs/025-annotated-screenshots/spec.md) | Approved | 025/AC-1, 025/AC-2 |
+| Folder menu | A right click on a folder opens a menu to rename, re-icon, duplicate, move, nest, turn into a space or delete it. | [033 Folder menu](../specs/033-folder-menu/spec.md) | Approved | 033/AC-1, 033/AC-7 |
+| Call Picture in Picture with the participants | The Picture in Picture window of a call shows the shared screen and every participant, with the call buttons. | [072 Call Picture in Picture with the participants](../specs/072-call-pip-participants/spec.md) | Approved | 072/AC-1, 072/AC-2 |
+| Toolbar waves | Four layouts move Vivaldi's buttons around the tab strip, in Arc's shapes. | [074 Toolbar waves](../specs/074-toolbar-waves/spec.md) | Approved | 074/AC-3, 074/AC-12 |
+| Compact Breaking wave | The Breaking wave puts the trash, the space switcher and New Tab on one compact row, as Arc's bottom bar. | [076 Compact Breaking wave](../specs/076-compact-breaking-wave/spec.md) | Approved | 076/AC-5, 076/AC-6 |
+| Archive button as an icon | The Archive control is an icon in the footer of the tab bar. | [077 Archive button as an icon](../specs/077-archive-icon/spec.md) | Approved | 077/AC-1, 077/AC-2 |
+| Address field actions | Copy link and the site controls sit at the right end of the address field. | [078 Address field actions](../specs/078-url-pill-actions/spec.md) | Approved | 078/AC-1, 078/AC-2 |
+| Application icon | Arc lets the user pick the application icon; VivArcDi would offer its own marks for Vivaldi. | [079 Application icon](../specs/079-app-icon/spec.md) | Draft | 079/AC-1, 079/AC-20 |
+| Address field popups above the sidebar | The popups of the address field float above the page, free of the sidebar. | [080 Address field popups float above the sidebar](../specs/080-address-popups-escape-sidebar/spec.md) | Approved | 080/AC-4, 080/AC-9 |
+| Popup windows outside the sidebar | The site and extension popups live in a window of their own, placed under their button. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | Approved | 081/AC-2, 081/AC-7 |
+| Nested folders and folder icons | Folders hold folders, each level indented, and carry their own icon, as Arc's do. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | Approved | 094/AC-1, 094/AC-16 |
+| Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | Approved | 096/AC-1, 096/AC-2 |
+| Single-column sidebar | The sidebar is one column: a Library button at the bottom and a "+" menu that adds a tab, a folder or a space. | [097 Single-column sidebar: Library, the + menu and Live labels](../specs/097-single-column-sidebar/spec.md) | Approved | 097/AC-1, 097/AC-3 |
+
+## Not an Arc feature
+
+| Spec | Why |
+|---|---|
+| [090 GitHub token refresh](../specs/090-github-token-refresh/spec.md) | A fix to the GitHub token, not a behavior Arc has. |
+
+## What will never come
+
+- **Arc Max AI.** It is a service on Vivaldi's side, not an interface VivArcDi can draw.
+- **Easels.** There is no Vivaldi host for Arc's canvas of free-form notes.
+- **Shared spaces.** There is no shared backend behind VivArcDi to collaborate through.
+- **The mobile browsers.** VivArcDi patches Vivaldi's desktop interface; the mobile browsers have no
+  such interface to patch.
+
+## Arc Light theme
+
+One command gives all of Vivaldi a light Arc look, not only the tab bar: a native Vivaldi theme
+"VivArcDi Light" for menus, panels and fields, and a soft diagonal gradient behind the tab bar and
+around the page, from warm coral to pale aqua. The page sits in a white frame with round corners.
+Another command brings your previous theme back. [029 Arc Light theme](../specs/029-arc-light-theme/spec.md)
+describes it.
+
+## Theme color per space
+
+Each workspace gets its own color, so you see where you are without reading its name. **Edit Theme
+Color…** in the menu of the space header opens a picker like Arc's: light, dark or automatic mode, a
+color area with a handle that changes the colors live, nine preset swatches, an intensity slider and a
+grain dial. Switching workspace switches the color.
+
+![Mockup: Edit Theme Color in the space header menu, then three colors](manual/images/mockups/theme-color.gif)
+
+## Auto-hide tab bar
+
+Hide the tab bar with Cmd/Ctrl+S to give the page the whole width. Move the pointer to the left edge
+and the bar slides over the page; move away and it hides again. A button or Cmd/Ctrl+S keeps it open.
+
+## Split view by drag
+
+Drag a tab onto the left or right edge of the page to see both side by side, or onto the top or bottom
+edge to stack them. The pair shows as one row in the tab list, and **Pin split** keeps it as one pinned
+entry with its own name and icon.
+
+## Command panel
+
+A panel like Arc's Command Bar, opened with a shortcut still to choose. Type an action such as "pin" and
+run it on the current tab (Pin, Unpin, Favorite, Pin to folder, Archive, Copy URL, Copy as Markdown
+link), switch to an open tab by part of its title, or type a site name and a query to search that site.
+
+## Boosts and Zap
+
+**Boost this site** (Cmd/Ctrl+Shift+B) opens a small panel with a font, a background and a text color
+for the site. **Zap** turns the pointer into a picker: click an element to hide it on every page of the
+site, also after a restart.
+
+## Annotated screenshots
+
+After Vivaldi's own capture, draw on the picture with an arrow, a box, a pen or text, then copy it with
+Cmd/Ctrl+C or save it with Cmd/Ctrl+S.
