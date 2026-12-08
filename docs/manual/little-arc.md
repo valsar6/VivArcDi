@@ -44,7 +44,7 @@ Little Arc works while Vivaldi is open. A key that works from every app is not p
 - A Little Arc window nobody touched for six hours closes by itself.
 
 The command bar, the size, the idle time and links from other apps are options of `little-arc`
-([README](../../README.md#little-arc)).
+([options in config.json](settings.md#options-in-configjson)).
 
 ## Light and dark
 

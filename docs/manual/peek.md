@@ -15,7 +15,7 @@ was, dimmed. The panel holds the real page: you can scroll it, type in it and fo
 - In a Favorite or pinned page, a link that asks for a new window (`target="_blank"`) opens in
   [Little Arc](little-arc.md) instead, with the `little-arc` module on.
 
-Options in `config.json` extend Peek to every tab; see the [README](../../README.md#peek).
+Options in `config.json` extend Peek to every tab; see the [options in config.json](settings.md#options-in-configjson).
 
 ## Inside Peek
 
