@@ -48,10 +48,12 @@ export interface ModuleContext<O extends object = RawOptions> {
   history: BrowserHistory;
   /** Vivaldi's preferences, readable and, when `prefs.canSet`, writable; check `prefs.available` first. */
   prefs: BrowserPrefs;
-  /** The extensions of Vivaldi's toolbar and their actions, read-only; check `extensions.available()` first. */
+  /** The installed extensions, those of Vivaldi's toolbar and their actions; check `extensions.available()` first. */
   extensions: BrowserExtensions;
   /** Strings that survive a restart, shared by all modules; `read` loads JSON values (spec 037). */
   storage: VersionedStorage;
+  /** Like `storage`, over `chrome.storage.sync`: a separate set of keys (spec 096). */
+  syncAreaStorage: VersionedStorage;
   /** Tells the user something through the window's one shared toast. */
   notices: NoticeBoard;
   /** Reports a change of Vivaldi's interface that the module depends on (spec 070). */

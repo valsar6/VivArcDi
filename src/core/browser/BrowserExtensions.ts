@@ -13,14 +13,29 @@ export interface ExecutedAction {
   popupUrl?: string;
 }
 
+export interface InstalledExtension {
+  id: string;
+  name: string;
+  type: string;
+  enabled: boolean;
+  mayDisable: boolean;
+  optionsUrl: string;
+}
+
+export interface ChromeManagement {
+  getAll(callback: (list: InstalledExtension[]) => void): void;
+  setEnabled(id: string, enabled: boolean, callback: () => void): void;
+}
+
 export interface ChromeManagementHost {
-  management?: object | undefined;
+  management?: ChromeManagement | undefined;
   runtime?: { lastError?: { message?: string } | undefined } | undefined;
 }
 
 export interface ExtensionActionUtils {
   getToolbarExtensions(callback: (list: ToolbarExtension[]) => void): void;
   executeExtensionAction(id: string, windowId: number, callback: (result?: ExecutedAction) => void): void;
+  showExtensionOptions(id: string, windowId: number): void;
 }
 
 export interface VivaldiExtensionsHost {
@@ -32,7 +47,7 @@ export class BrowserExtensions {
   #utils: ExtensionActionUtils | undefined;
 
   /**
-   * Read-only access to the extensions of Vivaldi's toolbar and to their actions. It is the only place
+   * The installed extensions, those of Vivaldi's toolbar and their actions. It is the only place
    * that touches `vivaldi.extensionActionUtils` and `chrome.management`.
    *
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
@@ -64,7 +79,7 @@ export class BrowserExtensions {
    */
   public toolbarExtensions(): Promise<ToolbarExtension[]> {
     return new Promise((resolve, reject) => {
-      this.#require().getToolbarExtensions((list) => this.#settle(list, resolve, reject));
+      this.#require().utils.getToolbarExtensions((list) => this.#settle(list, resolve, reject));
     });
   }
 
@@ -87,7 +102,45 @@ export class BrowserExtensions {
    */
   public execute(id: string, windowId: number): Promise<ExecutedAction> {
     return new Promise((resolve, reject) => {
-      this.#require().executeExtensionAction(id, windowId, (result) => this.#settle(result ?? {}, resolve, reject));
+      this.#require().utils.executeExtensionAction(id, windowId, (result) => this.#settle(result ?? {}, resolve, reject));
+    });
+  }
+
+  /**
+   * @returns Every installed item, themes and apps included, as `chrome.management.getAll` gives it.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  public installed(): Promise<InstalledExtension[]> {
+    return new Promise((resolve, reject) => {
+      this.#require().management.getAll((list) => this.#settle(list, resolve, reject));
+    });
+  }
+
+  /**
+   * @param id The extension id.
+   * @param enabled Whether the extension is to be on.
+   * @returns Resolves when the extension is in that state.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  public setEnabled(id: string, enabled: boolean): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.#require().management.setEnabled(id, enabled, () => this.#settle(undefined, resolve, reject));
+    });
+  }
+
+  /**
+   * Opens the options of an extension as Vivaldi does, in a new active tab. The call takes no
+   * callback, so only a failure it reports at once is seen.
+   *
+   * @param id The extension id.
+   * @param windowId The window that receives the tab.
+   * @returns Resolves when Vivaldi has taken the call.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  public showExtensionOptions(id: string, windowId: number): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.#require().utils.showExtensionOptions(id, windowId);
+      this.#settle(undefined, resolve, reject);
     });
   }
 
@@ -100,10 +153,11 @@ export class BrowserExtensions {
     }
   }
 
-  #require(): ExtensionActionUtils {
-    if (this.#chrome?.management === undefined || this.#utils === undefined) {
+  #require(): { management: ChromeManagement; utils: ExtensionActionUtils } {
+    const management = this.#chrome?.management;
+    if (management === undefined || this.#utils === undefined) {
       throw new Error('the extension api is not available');
     }
-    return this.#utils;
+    return { management, utils: this.#utils };
   }
 }

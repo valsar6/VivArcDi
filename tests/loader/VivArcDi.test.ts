@@ -151,3 +151,23 @@ test('shows no notice when saving works', async () => {
   assert.equal(toastsOf(browser).length, 0);
   await app.stop();
 });
+
+test('the module context carries a storage over the sync area, apart from the local one', async () => {
+  seen.length = 0;
+  const written: string[] = [];
+  const syncAreaStorage = { ...savingStorage('persistent'), save: async (key: string): Promise<'saved'> => (written.push(key), 'saved') };
+  const { app, browser } = createApp({ modules: { follower: { enabled: true } }, syncAreaStorage });
+  await app.start();
+  seen[0]?.syncAreaStorage.setItem('vivarcdi.a', '1');
+  seen[0]?.storage.setItem('vivarcdi.b', '2');
+  assert.deepEqual(written, ['vivarcdi.a']);
+  assert.equal(toastsOf(browser).length, 0);
+  await app.stop();
+});
+
+test('warns when the sync area cannot save', async () => {
+  const { app, browser } = createApp({ syncAreaStorage: savingStorage('memory') });
+  await app.start();
+  assert.equal(toastsOf(browser).length, 1);
+  await app.stop();
+});

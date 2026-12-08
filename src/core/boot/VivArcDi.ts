@@ -20,11 +20,10 @@ import { Logger } from '../support/Logger.js';
 import type { ModuleRegistry, EnabledModule } from './ModuleRegistry.js';
 import { ModuleStarter } from './ModuleStarter.js';
 import { ModuleSettings } from './ModuleSettings.js';
-import { PersistentStorage } from '../browser/PersistentStorage.js';
-import type { SavingStorage } from '../browser/SavingStorage.js';
 import type { Notices } from '../dom/Notices.js';
 import { WindowKind } from './WindowKind.js';
 import { WindowServices } from './WindowServices.js';
+import type { WindowStorages } from './WindowServices.js';
 import { ResourceLoader } from './ResourceLoader.js';
 import type { PayloadSource } from './ResourceLoader.js';
 import { SelectorCatalog } from '../dom/SelectorCatalog.js';
@@ -34,7 +33,7 @@ import { UiReadiness } from './UiReadiness.js';
 
 const WORKSPACE_TABS = 'the workspace cannot follow the tabs';
 
-export interface VivArcDiDependencies {
+export interface VivArcDiDependencies extends Partial<WindowStorages> {
   /** Loads payload files. */
   loader: PayloadSource;
   /** Available modules. */
@@ -59,10 +58,8 @@ export interface VivArcDiDependencies {
   history?: BrowserHistory;
   /** Vivaldi's preferences given to modules. */
   prefs?: BrowserPrefs;
-  /** The toolbar extensions given to modules. */
+  /** The extensions given to modules. */
   extensions?: BrowserExtensions;
-  /** The persistent storage given to modules. */
-  storage?: SavingStorage;
   /** Changes the module options of `config.json` before the modules start. */
   overrides?: ModuleOverrides | undefined;
 }
@@ -74,7 +71,7 @@ export class VivArcDi {
   #document: Document;
   #kind: WindowKind;
   #overrides: ModuleOverrides | undefined;
-  #storage: SavingStorage;
+  #storages: WindowStorages;
   #tabs: BrowserTabs;
   #notices: Notices | null = null;
   #styles: StyleInjector;
@@ -103,7 +100,8 @@ export class VivArcDi {
     history = new BrowserHistory(undefined),
     prefs = new BrowserPrefs(undefined),
     extensions,
-    storage = new PersistentStorage(new Map(), null, undefined, logger),
+    storage,
+    syncAreaStorage,
     overrides,
   }: VivArcDiDependencies) {
     this.#loader = loader;
@@ -112,7 +110,7 @@ export class VivArcDi {
     this.#document = document;
     this.#kind = new WindowKind(runtime, logger);
     this.#overrides = overrides;
-    this.#storage = storage;
+    this.#storages = WindowServices.storagesOf({ storage, syncAreaStorage }, logger);
     this.#tabs = tabs;
     const workspaceLogger = logger.child('workspaces');
     this.#workspaces = new WorkspaceNames(prefs, (): void => undefined, workspaceLogger);
@@ -155,7 +153,7 @@ export class VivArcDi {
       history: new BrowserHistory(chromeApi),
       prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
       extensions: BrowserExtensions.fromGlobals(chromeApi),
-      storage: await PersistentStorage.open(document, chromeApi, logger),
+      ...(await WindowServices.openStorages(document, chromeApi, logger)),
       overrides,
     });
     await app.start();
@@ -191,7 +189,7 @@ export class VivArcDi {
     }
     const summary = report.summarize(outcome);
     report.notify(outcome, this.#notices);
-    await BootDiagnostic.save(this.#storage, await this.#kind.isPrivate(), summary);
+    await BootDiagnostic.save(this.#storages.storage, await this.#kind.isPrivate(), summary);
   }
 
   async #run(report: BootReport): Promise<'active' | 'inactive'> {
@@ -211,7 +209,7 @@ export class VivArcDi {
     report.enter('interface');
     await new UiReadiness(this.#document).waitFor(selectors.get('browser'));
     config.styles.forEach((path) => this.#styles.inject(path));
-    const services = WindowServices.open(this.#document, selectors, this.#storage, this.#logger);
+    const services = WindowServices.open(this.#document, selectors, this.#storages, this.#logger);
     this.#notices = services.notices;
     if (this.#tabs.available) {
       await this.#workspaces.start();

@@ -32,7 +32,7 @@ export interface ModuleServices {
   history: BrowserHistory;
   /** Vivaldi's preferences given to modules. */
   prefs: BrowserPrefs;
-  /** The extensions of Vivaldi's toolbar given to modules. */
+  /** The extensions given to modules. */
   extensions: BrowserExtensions;
   /** Loads payload files. */
   payload: PayloadSource;
@@ -105,7 +105,7 @@ export class ModuleStarter {
    * @returns How the module ended: started, failed, or off by invalid options.
    */
   public async start(entry: EnabledModule, start: StartServices): Promise<ModuleOutcome> {
-    const { settings, selectors, build, storage, notices, activeWorkspace, shape } = start;
+    const { settings, selectors, build, storage, syncAreaStorage, notices, activeWorkspace, shape } = start;
     const options = settings.optionsOf(entry.id);
     const logger = this.#logger.child(entry.id);
     if (options === null) {
@@ -121,6 +121,7 @@ export class ModuleStarter {
         build,
         modules: settings.all,
         storage,
+        syncAreaStorage,
         notices,
         activeWorkspace,
         shape,

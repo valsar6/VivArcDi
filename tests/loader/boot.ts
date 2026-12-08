@@ -87,6 +87,7 @@ export const savingStorage = (mode: StorageMode): SavingStorage => ({
 
 export interface AppOptions {
   storage?: SavingStorage;
+  syncAreaStorage?: SavingStorage;
   runtime?: BrowserRuntime;
   vivaldiVersion?: string;
   modules?: Record<string, ModuleOptions>;
@@ -115,15 +116,21 @@ function documentOf(hasBrowser: boolean): { browser: FakeElement; document: Fake
   return { browser, document: new FakeDocument(hasBrowser ? { '#browser': browser } : {}) };
 }
 
+const persistentUnlessGiven = ({
+  storage = savingStorage('persistent'),
+  syncAreaStorage = savingStorage('persistent'),
+}: Pick<AppOptions, 'storage' | 'syncAreaStorage'>): Required<Pick<AppOptions, 'storage' | 'syncAreaStorage'>> =>
+  ({ storage, syncAreaStorage });
+
 export function createApp({
   vivaldiVersion = '8.1.3740.12',
   modules,
   runtime,
-  storage = savingStorage('persistent'),
   missing = [],
   browser: hasBrowser = true,
   marker = ActivationMarker,
   overrides,
+  ...storages
 }: AppOptions = {}): {
   app: VivArcDi;
   browser: FakeElement;
@@ -139,7 +146,7 @@ export function createApp({
     registry,
     logger: new Logger('test', sink),
     document: document as unknown as Document,
-    storage,
+    ...persistentUnlessGiven(storages),
     ...(runtime === undefined ? {} : { runtime }),
     overrides,
   });
