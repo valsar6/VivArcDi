@@ -7,6 +7,7 @@
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-11-30, with the amendment of the measured fixed native field) |
 | Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the ignored press of `AddressEditTrigger` lasts an interval, not the next task; marked below as superseded in part. |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the `focusin` rule of `AddressEditTrigger` also returns when the target is inside `ignore()`; marked below. |
+| Amendment | 2026-12-08, AC-25 (issue [#478](https://github.com/valsar6/VivArcDi/issues/478)): the info icon paints above Vivaldi's right `.toolbar-insideinput`; approved by Tore, 2026-12-08 (see the amendment below). |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and not
 reopened here: wrap Vivaldi's native omnibox dropdown (Q-1), keep the native field and make it the panel with
@@ -470,3 +471,42 @@ checked with `npm run release -- check --base origin/main --branch features/addr
 The right sidebar, compact mode, a resize while open, an outside click on the page closing Vivaldi's dropdown,
 private windows, a real keyboard, a long open with Vivaldi rewriting the toolbar, and the animation: AC-16,
 AC-17, AC-20, AC-21, AC-24 (lab) and AC-22 (Tore). None of them is claimed by the design.
+
+## Amendment of 2026-12-08: the info icon paints above the native box (AC-25)
+
+Approved with the spec amendment of 2026-12-08. `AddressEditInfoButton` appends our `button` to the field, and
+`AddressFieldPanel` places that field `fixed` with `z-index: 99999`, so the field is the stacking context of the
+button. Vivaldi's right `.toolbar-insideinput` (`addressFieldBox`, `src/selectors/8.1.json`) is a sibling in the
+same context; on the lab (8.3.4191.52) it paints at `z-index: 2` and its box [293,138,391,160] covers the centre
+of the icon [368,139,390,161] (issue #478). Our rule set the icon's position and size and no `z-index`, so the
+button stayed at `auto` and lost the hit test: the live driver's real click at the centre never reached it, while
+a scripted `click` on the node did and hid the defect from the unit test.
+
+### What changes
+
+| File | Before | After |
+|---|---|---|
+| `src/styles/_tokens.scss` | No token | `$address-panel-info-z-index: 3`: one above the measured `2` of Vivaldi's box |
+| `src/styles/address-actions.scss` | The info rule sets position, offsets, width and height | It also sets `z-index: $address-panel-info-z-index` |
+| `tests/styles/AddressActions.test.ts` | No check on the icon's `z-index` | A test asserts the rule's value is the token's, above `2` |
+| `tests/live/scenarios/siteInfo.ts` | `openSiteInfo` wraps every failure as "known failure, issue #478" | The wrapper goes; its failures report as the product defects they are |
+| `tests/live/SiteControlsScenario.test.ts` | Two tests prove the #478 wrapper | Removed with the wrapper; AC-25's check proves the icon |
+| `specs/096-site-controls-panel/design.md` | The T12 run records the icon failure as pre-existing #478 | A line records that this amendment fixes #478 |
+
+### Choices
+
+- **A `z-index` on our icon, not `pointer-events: none` on Vivaldi's box.** That box also holds the native bookmark
+  button and its popup, which 082 keeps in place; taking its hits would break them. A `z-index` changes only our
+  button's paint order inside the field's stacking context.
+- **3, not 2.** Equal values would depend on the append order; one above the measured value does not.
+- **A token.** The value couples us to Vivaldi's interface; the token names it and the styles test can assert it
+  without repeating the number (070).
+- **The live check stays the only end-to-end proof.** A unit test cannot hit-test; the scenario of AC-25 presses
+  the icon for real in the left, right and compact bars, and the 16 scenarios of 081 and 096 under #478 press it
+  in every placement, the bottom bar included.
+
+### Risks
+
+- Vivaldi may raise its box above 3 in a later release: only the styles test and the live check of AC-25 notice.
+- The value `2` is Tore's measure on 8.3.4191.52. The analysis left a probe unrun; the implementation re-measures
+  it before writing the token, with Tore's agreement for the lab.

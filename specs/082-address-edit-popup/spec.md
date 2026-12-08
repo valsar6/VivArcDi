@@ -8,7 +8,7 @@
 | Approved | Tore, 2026-11-30 (Q-1 to Q-9 answered as recorded below). Amendment of 2026-11-30 (the measured fixed native field replaces the transform wrapper and the hidden pill; AC-2, AC-6, AC-8, AC-10, AC-15, AC-16 and AC-17 corrected; AC-23 and AC-24 added), approved by Tore 2026-11-30 |
 | Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the part of the trigger rule that clears the ignored press on the next task is superseded: the mark lasts `IGNORE_FOCUS_MS` (300 ms) and restarts on every ignored press. AC IDs and test names of this spec do not change. |
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
-| Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Pending Tore's approval. |
+| Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Approved by Tore, 2026-12-08 |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -364,9 +364,10 @@ the lab; AC-22 is Tore's own check.
 
 ## Amendment of 2026-12-08: the info icon takes the press (issue #478)
 
-Found on the lab (Vivaldi 8.3.4191.52, 2026-12-08, already on `origin/main` with spec 082; Tore's measures
-quoted from [#478](https://github.com/valsar6/VivArcDi/issues/478)). The info icon that AC-6 requires opens the
-site settings popup when clicked by script, but a real press never reaches it: Vivaldi's right
+Approved by Tore on 2026-12-08. Found on the lab (Vivaldi 8.3.4191.52, 2026-12-08, already on `origin/main`
+with spec 082; Tore's measures quoted from
+[#478](https://github.com/valsar6/VivArcDi/issues/478)). The info icon that AC-6 requires opens the site settings
+popup when clicked by script, but a real press never reaches it: Vivaldi's right
 `.toolbar-insideinput` of the field paints above the icon, so 16 live checks of 081 and 096 time out (issue
 #424).
 

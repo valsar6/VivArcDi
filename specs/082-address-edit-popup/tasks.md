@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered) |
+| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered); amendment of 2026-12-08 (AC-25, issue #478) approved by Tore, 2026-12-08 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -181,3 +181,24 @@ A control run on `origin/main` is the way to attribute them if a change to 078/0
 Measured here and left open by the design: the dropdown cap in a 900x400 and a 760x560 window holds; Escape leaves
 no dropdown and gives the page the focus; the right sidebar, compact and the resize behave; the focus shortcut is
 proven only programmatically, not through its key binding.
+
+## Amendment of 2026-12-08: the info icon takes the press (AC-25)
+
+Branch `fix/info-icon-press` from `origin/main` (patch version bump, T15). Spec and design amendments approved by
+Tore on 2026-12-08. The live scenario of AC-25 is already in the repository (it fails until T12 lands, by
+design); the wrapper it replaces is T13.
+
+- [ ] **T12. Token and rule.** `src/styles/_tokens.scss` (`$address-panel-info-z-index: 3`) and the info rule in
+  `src/styles/address-actions.scss`; the styles test in `tests/styles/AddressActions.test.ts` is written first
+  and seen to fail on the rule without `z-index`. Re-measure Vivaldi's `z-index` on the lab before choosing the
+  value (Tore's agreement, the unrun probe of the analysis); if it is not 2, the token changes and the test's
+  threshold follows the measure.
+- [ ] **T13. The live helper and its tests.** Remove the "known failure, issue #478" wrapper from `openSiteInfo`
+  in `tests/live/scenarios/siteInfo.ts` and the two wrapper tests in `tests/live/SiteControlsScenario.test.ts`.
+- [ ] **T14. Docs.** A line in the T12 section of `specs/096-site-controls-panel/design.md` recording that #478 is
+  fixed by this amendment; tick these tasks.
+- [ ] **T15. Version.** Patch bump in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`,
+  read from `origin/main` right before the bump;
+  `npm run release -- check --base origin/main --branch fix/info-icon-press`.
+- [ ] **T16. Lab.** `npm run live` with Tore's agreement: AC-25 and the 16 scenarios of 081 and 096 that failed on
+  #478, on the left, right, compact and bottom bars. Tore clicks the icon himself (AC-22 covers the panel).
