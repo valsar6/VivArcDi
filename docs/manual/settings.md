@@ -101,3 +101,26 @@ system. Your theme, the colors of VivArcDi and the application icon do not chang
 no dark version looks the same. It is Vivaldi's own preference, so Vivaldi's settings always agree. If
 you turned on Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme. In a private
 window the choice is shown and disabled.
+
+## Options in config.json
+
+`src/config.json` (`config.json` in a release build) lists the stylesheets to load and the modules to enable:
+
+```json
+{
+  "styles": ["styles/base.css", "styles/favorites.css"],
+  "modules": {
+    "activation-marker": { "enabled": true },
+    "favorites-grid": { "enabled": true, "folder": "Favorites", "maxTiles": 12 },
+    "pinned-tabs": { "enabled": true }
+  }
+}
+```
+
+After editing it in a release build, run [`install`](../commands.md) again. In a source checkout, run `make build`
+first.
+
+Every option has a default, and a module starts only when `enabled` is `true`. A value that an option
+does not accept (the wrong type, a number out of its range, a name that is not among the choices) is
+replaced by the default and leaves a warning in the console of `window.html`; an unknown option is
+ignored with a warning.
