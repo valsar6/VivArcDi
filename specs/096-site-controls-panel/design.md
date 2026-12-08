@@ -279,24 +279,30 @@ getter of the translated state; two events of `vivaldi.tabsPrivate` report it.
 - Missing API or native button (AC-5): `unavailable()` says why; `PageActionsRow` disables the button with
   the tooltip and logs once per action and window: `page action <id> is off: <missing>`.
 
-The dialog (Q-7, read in Vivaldi's `bundle.js` on 2026-12-08, not measured): the Translate button of the
-address field toggles Vivaldi's `TranslatePopup`, a `.button-popup` with `TranslatePopup-*` classes: a
-"To:" target-language select, "Always translate X" and "Never translate X" for the source language, the
-status of a translation, Translate, an Options menu and Show original. `COMMAND_TAB_TRANSLATE_PAGE` is not
-a way to open it: its action calls `tabsPrivate.translatePage` with the configured target, which is what
-FR-3 did before. Whether the dialog is a child of the button or under `#browser` is not read.
+The dialog (Q-7, read in Vivaldi's `bundle.js` and measured on the lab, both on 2026-12-08): the Translate
+button of the address field toggles Vivaldi's `TranslatePopup`, a `.button-popup` with `TranslatePopup-*`
+classes: a "To:" target-language select, "Always translate X" and "Never translate X" for the source
+language, the status of a translation, Translate, an Options menu and Show original.
+`COMMAND_TAB_TRANSLATE_PAGE` is not a way to open it: its action calls `tabsPrivate.translatePage` with the
+configured target, which is what FR-3 did before.
 
-How the action opens it, measured in T15 on the lab:
+How the action opens it, measured in T15 (lab 8.3.4191.52, German Wikipedia, UI language en-US, the address
+field in the tab bar as the live scenario helper puts it):
 
-- The action closes the panel, then `nativeClick`s the element that `NativePageButtons` marks; the class
-  gains `find(document)` so the rule that recognizes the button stays in one place.
-- WHERE the dialog shows with the button hidden by `display: none`, the hiding stays as it is. WHERE it does
-  not, the marked button is hidden with `visibility: hidden` and its `.button-popup` shown with
-  `visibility: visible`, as `address-actions.scss` already does for `.SiteInfoButton`; the named buttons
-  (`.create-qr-code`, `.PwaInstallButton`) keep `display: none`. If the button then shifts the field, or the
-  dialog still does not show, the popup is adopted with a placer as `SiteSettingsPopupWindow` does, and the
-  design stops for Tore if neither works.
-- The panel is closed while the dialog translates; Show original appears on the next opening.
+- Vivaldi draws the item as a `div.button-toolbar <uuid>` whose inner `button.ToolbarButton-Button` (title
+  "Translate Page", `aria-haspopup`) holds the handlers. `nativeClick` on the wrapper does nothing; on the
+  inner button it sets `aria-expanded` and opens the dialog. `NativePageButtons.find(document)` returns that
+  inner button.
+- The dialog is a child of the item, not a portal: `.button-popup` holding `.TranslatePopup`, 300×235 px,
+  with "To:", "Always translate German", Translate and Options. It stays visible while the item is hidden
+  because the marked button is hidden with `visibility: hidden` and its `.button-popup` shown with
+  `visibility: visible`, as `address-actions.scss` already does for `.SiteInfoButton`; `display: none` would
+  have hidden the dialog with it. The named buttons (`.create-qr-code`, `.PwaInstallButton`) keep
+  `display: none`.
+- With the field in the tab bar the `.toolbar-insideinput` holds 13 items and the translate item is marked;
+  with the field in the main bar the `addressFieldItems` selector matches nothing, as 096 already says.
+- The panel is closed before the press and while the dialog translates; Show original appears on the next
+  opening.
 
 `BrowserPageTools`:
 
@@ -666,10 +672,9 @@ Run on 2026-12-08, Vivaldi 8.3.4191.52, commit `e177c5cd`, against `origin/main`
   the address panel fail until #478 is fixed; their error says so.
 - **Translate button rule.** Classes are weak. Another item with exactly `button-toolbar` and a UUID would
   be hidden; a change of Vivaldi shows Translate again.
-- **Translate dialog from a hidden button.** That `nativeClick` on the marked button opens the
-  `.button-popup` while the button is hidden, and where Vivaldi places it, are not measured: T15 measures
-  them. The fallbacks are the visibility rule of the design, then adopting the popup. The dialog can also
-  close if Vivaldi hides `.toolbar-insideinput` when the pointer leaves the field.
+- **Translate dialog and the pointer.** The dialog opens from the inner button and is visible while the item
+  is hidden (measured with a synthetic click). Whether it survives Vivaldi hiding `.toolbar-insideinput` when
+  the real pointer leaves the field was not measured; T14 checks it.
 - **Writes never executed:** `clipboard.write` of the QR image.
 - **Blocking row.** The reload after a change of level discards what the user typed in the page.
 - **The QR image on a dark theme.** Whether `generateQRCode` returns a white background is not measured; a
