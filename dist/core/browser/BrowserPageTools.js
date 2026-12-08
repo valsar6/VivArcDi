@@ -1,4 +1,3 @@
-const UNKNOWN_SOURCE = "auto";
 const UNDETERMINED = "und";
 const NO_ERROR = "no_error";
 const UNKNOWN_LANGUAGE = "unknown_language";
@@ -44,11 +43,10 @@ class BrowserPageTools {
     return this.#vivaldi?.utilities?.generateQRCode !== void 0;
   }
   /**
-   * @returns Whether a page can be translated and reverted, and the interface language is known.
+   * @returns Whether Vivaldi can show the original of a translated page.
    */
   canTranslate() {
-    const tabs = this.#vivaldi?.tabsPrivate;
-    return tabs?.translatePage !== void 0 && tabs.revertTranslatePage !== void 0 && this.#chrome?.i18n !== void 0;
+    return this.#vivaldi?.tabsPrivate?.revertTranslatePage !== void 0;
   }
   /**
    * @param url The address to encode.
@@ -64,46 +62,6 @@ class BrowserPageTools {
       }
       utilities.generateQRCode(url, "dataurl", tabId, callback);
     });
-  }
-  /**
-   * @returns The language of Vivaldi's interface, such as `en-US`.
-   * @throws {Error} When `chrome.i18n` is not available.
-   */
-  interfaceLanguage() {
-    const i18n = this.#chrome?.i18n;
-    if (i18n === void 0) {
-      throw new Error("chrome.i18n is not available");
-    }
-    return i18n.getUILanguage();
-  }
-  /**
-   * @param tabId Tab id.
-   * @returns The detected language of the page, or `auto` when it cannot be told. Never rejects.
-   */
-  async sourceLanguage(tabId) {
-    try {
-      const language = await answerOf(this.#chrome?.runtime, (callback) => {
-        const tabs = this.#chrome?.tabs;
-        if (tabs?.detectLanguage === void 0) {
-          callback(void 0);
-        } else {
-          tabs.detectLanguage(tabId, callback);
-        }
-      });
-      return language === void 0 || language === "" || language === UNDETERMINED ? UNKNOWN_SOURCE : language;
-    } catch {
-      return UNKNOWN_SOURCE;
-    }
-  }
-  /**
-   * @param tabId Tab id.
-   * @param source The language of the page, or `auto`.
-   * @param target The language wanted.
-   * @returns Whether Vivaldi took the request; the outcome arrives through `onTranslationChanged`.
-   * @throws {Error} When the api is not available or reports an error.
-   */
-  translate(tabId, source, target) {
-    return answerOf(this.#chrome?.runtime, (callback) => this.#translation().translatePage(tabId, source, target, callback));
   }
   /**
    * @param tabId Tab id.

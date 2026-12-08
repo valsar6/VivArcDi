@@ -1,6 +1,8 @@
+import { nativeClick } from "../NativeClick.js";
 import { setPanelDisabled } from "./PanelMenu.js";
 import { PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
-const MISSING_API = "vivaldi.tabsPrivate.translatePage";
+const MISSING_API = "vivaldi.tabsPrivate.revertTranslatePage";
+const MISSING_BUTTON = "the native Translate button";
 class TranslatedTabs {
   #pageTools;
   #tabs;
@@ -57,9 +59,9 @@ class TranslatePageAction {
   #parts;
   #button = null;
   /**
-   * Translates the page into the language of the interface, or shows the original of a translated one.
+   * Opens Vivaldi's translate dialog, or shows the original of a translated page.
    *
-   * @param parts The page tools and the translated tabs.
+   * @param parts The page tools, the translated tabs, the native button and the panel.
    */
   constructor(parts) {
     this.#parts = parts;
@@ -75,7 +77,10 @@ class TranslatePageAction {
    * @returns Why no page can be translated, or null.
    */
   unavailable() {
-    return this.#parts.pageTools.canTranslate() ? null : { tooltip: PANEL_REASONS.noApi, missing: MISSING_API };
+    if (!this.#parts.pageTools.canTranslate()) {
+      return { tooltip: PANEL_REASONS.noApi, missing: MISSING_API };
+    }
+    return this.#parts.translateButton() === null ? { tooltip: PANEL_REASONS.noTranslateButton, missing: MISSING_BUTTON } : null;
   }
   /**
    * @param place The button, turned off when Vivaldi refuses.
@@ -85,23 +90,25 @@ class TranslatePageAction {
   }
   /**
    * @param tab The tab of the panel.
-   * @returns `close` when Vivaldi took the request, `stay` with the button off otherwise. Never rejects.
+   * @returns `close` when Vivaldi reverted the page, `stay` otherwise. Never rejects.
    */
   async run(tab) {
     if (tab.id === void 0) return "stay";
-    try {
-      if (await this.#toggle(tab, tab.id)) return "close";
-    } catch (error) {
-      this.#parts.logger.error(PANEL_LOGS.translationError(error.message));
-    }
-    if (this.#button !== null) setPanelDisabled(this.#button, PANEL_REASONS.translationRefused);
+    if (this.#isTranslated(tab)) return this.#revert(tab.id);
+    const native = this.#parts.translateButton();
+    if (native === null) return "stay";
+    this.#parts.close();
+    nativeClick(native);
     return "stay";
   }
-  async #toggle(tab, tabId) {
-    const { pageTools } = this.#parts;
-    if (this.#isTranslated(tab)) return pageTools.revertTranslation(tabId);
-    const source = await pageTools.sourceLanguage(tabId);
-    return pageTools.translate(tabId, source, pageTools.interfaceLanguage());
+  async #revert(tabId) {
+    try {
+      if (await this.#parts.pageTools.revertTranslation(tabId)) return "close";
+    } catch (error) {
+      this.#parts.logger.error(PANEL_LOGS.revertError(error.message));
+    }
+    if (this.#button !== null) setPanelDisabled(this.#button, PANEL_REASONS.revertRefused);
+    return "stay";
   }
   #isTranslated({ id }) {
     return id !== void 0 && this.#parts.translated.has(id);

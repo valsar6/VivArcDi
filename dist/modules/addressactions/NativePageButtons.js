@@ -14,6 +14,16 @@ class NativePageButtons {
   #task;
   #unwatch = null;
   /**
+   * Vivaldi draws the item as a `.button-toolbar` div whose inner button holds the click handlers.
+   *
+   * @param document The document of the window.
+   * @returns The button of the marked Translate item, or null while it is not drawn.
+   */
+  static find(document) {
+    const marked = document.querySelector(`[${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`);
+    return marked?.querySelector("button") ?? marked;
+  }
+  /**
    * Marks what the stylesheet hides of Vivaldi's page buttons in the address field of the tab bar. The
    * Translate button has no class of its own, so it is recognized by the shape of its classes and marked.
    *

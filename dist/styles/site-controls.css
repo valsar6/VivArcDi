@@ -1,6 +1,13 @@
-#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton),
-#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] {
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton) {
   display: none;
+}
+
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] {
+  visibility: hidden;
+}
+
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] .button-popup {
+  visibility: visible;
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-site-controls] {

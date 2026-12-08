@@ -27,7 +27,7 @@ function actionsOf(host, parts) {
       clipboardItem: view?.ClipboardItem,
       logger
     }),
-    new TranslatePageAction(parts),
+    new TranslatePageAction({ ...parts, close }),
     new CapturePageAction(captureButton, close)
   ];
 }

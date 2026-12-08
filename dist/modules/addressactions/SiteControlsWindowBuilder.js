@@ -1,3 +1,4 @@
+import { NativePageButtons } from "./NativePageButtons.js";
 import { ExtensionGrid } from "./panel/ExtensionGrid.js";
 import { pageActionsSection } from "./panel/PageActionsRow.js";
 import { PanelFooter } from "./panel/PanelFooter.js";
@@ -24,9 +25,10 @@ class SiteControlsWindowBuilder {
     const { document, selectors, tabs, logger, pageTools, siteSettings } = parts.context;
     const { copyLink, translated } = parts;
     const captureButton = () => document.querySelector(selectors.get("captureButton"));
+    const translateButton = () => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
     return {
-      pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, logger }),
+      pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),
       footer: (host) => new PanelFooter(host, settings)

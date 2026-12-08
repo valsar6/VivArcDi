@@ -44,7 +44,8 @@ const BLOCKING_VALUES = {
 const PANEL_REASONS = {
   noApi: "Not available in this Vivaldi",
   noStatusBar: "Capture needs the status bar",
-  translationRefused: "Vivaldi could not translate this page",
+  noTranslateButton: "Translate needs its button in the address field",
+  revertRefused: "Vivaldi could not show the original page",
   cannotTurnOff: "This extension cannot be turned off",
   changeFailed: "Could not change this extension",
   noOrigin: "Not available on this page"
@@ -53,6 +54,7 @@ const PANEL_LOGS = {
   extensionsUnread: "could not read the extensions",
   pageActionOff: (id, missing) => `page action ${id} is off: ${missing}`,
   translationError: (error) => `could not translate the page: ${error}`,
+  revertError: (error) => `could not show the original page: ${error}`,
   extensionNotTurned: (turn, id) => `could not turn ${turn} extension ${id}`,
   settingFailed: (what, name) => `could not ${what} the setting ${name}`
 };
