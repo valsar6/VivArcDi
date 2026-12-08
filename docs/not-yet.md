@@ -21,7 +21,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Compact Breaking wave | The Breaking wave puts the trash, the space switcher and New Tab on one compact row, as Arc's bottom bar. | [076 Compact Breaking wave](../specs/076-compact-breaking-wave/spec.md) | Approved | 076/AC-5, 076/AC-6 |
 | Archive button as an icon | The Archive control is an icon in the footer of the tab bar. | [077 Archive button as an icon](../specs/077-archive-icon/spec.md) | Approved | 077/AC-1, 077/AC-2 |
 | Address field actions | Copy link and the site controls sit at the right end of the address field. | [078 Address field actions](../specs/078-url-pill-actions/spec.md) | Approved | 078/AC-1, 078/AC-2 |
-| Application icon | Arc lets the user pick the application icon; VivArcDi would offer its own marks for Vivaldi. | [079 Application icon](../specs/079-app-icon/spec.md) | Draft | 079/AC-1, 079/AC-20 |
+| Application icon | The user picks the icon of the application among a set of designs. | [079 Application icon](../specs/079-app-icon/spec.md) | Draft | 079/AC-1, 079/AC-20 |
 | Address field popups above the sidebar | The popups of the address field float above the page, free of the sidebar. | [080 Address field popups float above the sidebar](../specs/080-address-popups-escape-sidebar/spec.md) | Approved | 080/AC-4, 080/AC-9 |
 | Popup windows outside the sidebar | The site and extension popups live in a window of their own, placed under their button. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | Approved | 081/AC-2, 081/AC-7 |
 | Nested folders and folder icons | Folders hold folders, each level indented, and carry their own icon, as Arc's do. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | Approved | 094/AC-1, 094/AC-16 |
@@ -41,14 +41,6 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 - **Shared spaces.** There is no shared backend behind VivArcDi to collaborate through.
 - **The mobile browsers.** VivArcDi patches Vivaldi's desktop interface; the mobile browsers have no
   such interface to patch.
-
-## Arc Light theme
-
-One command gives all of Vivaldi a light Arc look, not only the tab bar: a native Vivaldi theme
-"VivArcDi Light" for menus, panels and fields, and a soft diagonal gradient behind the tab bar and
-around the page, from warm coral to pale aqua. The page sits in a white frame with round corners.
-Another command brings your previous theme back. [029 Arc Light theme](../specs/029-arc-light-theme/spec.md)
-describes it.
 
 ## Theme color per space
 
