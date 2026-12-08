@@ -52,7 +52,7 @@ test('page action without its api is disabled', async () => {
   assert.deepEqual(setup.events, []);
   assert.deepEqual(setup.logger.warnings, [
     [PANEL_LOGS.pageActionOff('qr', 'vivaldi.utilities.generateQRCode')],
-    [PANEL_LOGS.pageActionOff('translate', 'vivaldi.tabsPrivate.translatePage')],
+    [PANEL_LOGS.pageActionOff('translate', 'vivaldi.tabsPrivate.revertTranslatePage')],
     [PANEL_LOGS.pageActionOff('capture', 'the CaptureImages button')],
   ]);
 });
@@ -81,7 +81,7 @@ test('page actions stay idle without a tab and log a tab that cannot be read', a
 });
 
 test('an outcome that arrives after the panel is gone closes nothing', async () => {
-  const setup = await opened();
+  const setup = await opened({ translated: () => true });
   button(setup.slot, 'translate').click();
   setup.section.stop();
   await settle();

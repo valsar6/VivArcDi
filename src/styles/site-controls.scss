@@ -1,9 +1,16 @@
 @use 'sass:math';
 @use 'tokens' as *;
 
-#{$root}#{$page-buttons} #{$page-buttons-named},
-#{$root}#{$page-buttons} #{$page-buttons-marked} {
+#{$root}#{$page-buttons} #{$page-buttons-named} {
   display: none;
+}
+
+#{$root}#{$page-buttons} #{$page-buttons-marked} {
+  visibility: hidden;
+}
+
+#{$root}#{$page-buttons} #{$page-buttons-marked-popup} {
+  visibility: visible;
 }
 
 #{$root} #{$site-controls} {

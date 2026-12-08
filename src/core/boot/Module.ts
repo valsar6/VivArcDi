@@ -52,7 +52,7 @@ export interface ModuleContext<O extends object = RawOptions> {
   prefs: BrowserPrefs;
   /** The installed extensions, those of Vivaldi's toolbar and their actions; check `extensions.available()` first. */
   extensions: BrowserExtensions;
-  /** QR code and translation of a page; check `canMakeQrCode()` and `canTranslate()` first. */
+  /** QR code and the original of a translated page; check `canMakeQrCode()` and `canTranslate()` first. */
   pageTools: BrowserPageTools;
   /** Permissions, blocking level and connection of a site; check `siteSettings.available()` first. */
   siteSettings: BrowserSiteSettings;

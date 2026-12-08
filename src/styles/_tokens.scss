@@ -406,6 +406,7 @@ $tab-bar-address-field: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .Url
 $page-buttons: '[data-vivarcdi-page-buttons]';
 $page-buttons-named: '#{$tab-bar-address-field} :is(.create-qr-code, .PwaInstallButton)';
 $page-buttons-marked: '#{$tab-bar-address-field} [data-vivarcdi-native-page-button]';
+$page-buttons-marked-popup: '#{$page-buttons-marked} .button-popup';
 $site-controls: '[data-vivarcdi-site-controls]';
 $panel-footer: 'section[data-vivarcdi-section="footer"]';
 $panel-page-action: '[data-vivarcdi-page-action]';

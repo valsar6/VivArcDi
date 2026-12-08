@@ -15,8 +15,7 @@ export class FakePageTools {
   public qrAvailable = true;
   public translationAvailable = true;
   public accepts = true;
-  public failing = new Set<'qrCode' | 'translate' | 'revertTranslation'>();
-  public source = 'de';
+  public failing = new Set<'qrCode' | 'revertTranslation'>();
 
   public canMakeQrCode(): boolean {
     return this.qrAvailable;
@@ -31,25 +30,12 @@ export class FakePageTools {
     return QR_DATA_URL;
   }
 
-  public async sourceLanguage(): Promise<string> {
-    return this.source;
-  }
-
-  public interfaceLanguage(): string {
-    return 'it';
-  }
-
-  public async translate(tabId: number, source: string, target: string): Promise<boolean> {
-    this.#record('translate', tabId, source, target);
-    return this.accepts;
-  }
-
   public async revertTranslation(tabId: number): Promise<boolean> {
     this.#record('revertTranslation', tabId);
     return this.accepts;
   }
 
-  #record(call: 'qrCode' | 'translate' | 'revertTranslation', ...args: unknown[]): void {
+  #record(call: 'qrCode' | 'revertTranslation', ...args: unknown[]): void {
     this.calls.push([call, ...args]);
     if (this.failing.has(call)) throw new Error(`${call} failed`);
   }
@@ -83,6 +69,7 @@ export interface RowOptions {
   writeFails?: boolean;
   createFails?: boolean;
   captureButton?: () => HTMLElement | null;
+  translateButton?: () => HTMLElement | null;
   translated?: (tabId: number) => boolean;
   tools?: FakePageTools;
 }
@@ -95,6 +82,7 @@ export interface RowSetup {
   created: string[];
   written: FakeClipboardItem[];
   capture: PanelNode;
+  translate: PanelNode;
   open: () => { slot: PanelNode; section: PanelSection };
 }
 
@@ -136,6 +124,7 @@ export function pageActions(options: RowOptions = {}): RowSetup {
   const created: string[] = [];
   const written: FakeClipboardItem[] = [];
   const capture = new PanelNode('button', document);
+  const translate = new PanelNode('button', document);
   Object.assign(document.defaultView, view(options, written));
   const parts: PageActionsParts = {
     pageTools: tools,
@@ -149,6 +138,7 @@ export function pageActions(options: RowOptions = {}): RowSetup {
     },
     copyLink: { run: async (): Promise<void> => void events.push('copy link') },
     captureButton: options.captureButton ?? ((): HTMLElement => handle(capture)),
+    translateButton: options.translateButton ?? ((): HTMLElement => handle(translate)),
     logger: logger.handle(),
   };
   const factory = pageActionsSection(parts);
@@ -158,7 +148,7 @@ export function pageActions(options: RowOptions = {}): RowSetup {
     section.start(handle(slot));
     return { slot, section };
   };
-  return { document, tools, logger, events, created, written, capture, open };
+  return { document, tools, logger, events, created, written, capture, translate, open };
 }
 
 export async function opened(options: RowOptions = {}): Promise<RowSetup & { slot: PanelNode; section: PanelSection }> {

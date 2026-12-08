@@ -24,16 +24,7 @@ const LOOKS: Record<PageActionId, { name: string; icon: string }> = {
 };
 
 export interface PageActionsParts {
-  pageTools: Pick<
-    BrowserPageTools,
-    | 'canMakeQrCode'
-    | 'qrCode'
-    | 'canTranslate'
-    | 'sourceLanguage'
-    | 'interfaceLanguage'
-    | 'translate'
-    | 'revertTranslation'
-  >;
+  pageTools: Pick<BrowserPageTools, 'canMakeQrCode' | 'qrCode' | 'canTranslate' | 'revertTranslation'>;
   /** The translated tabs of the window, followed from the start of the module. */
   translated: Pick<TranslatedTabs, 'has'>;
   tabs: Pick<BrowserTabs, 'create'>;
@@ -41,6 +32,8 @@ export interface PageActionsParts {
   copyLink: Pick<CopyLinkAction, 'run'>;
   /** Vivaldi's capture button of the status bar, null while it is not drawn. */
   captureButton: () => HTMLElement | null;
+  /** Vivaldi's Translate button of the address field, null while it is not drawn. */
+  translateButton: () => HTMLElement | null;
   logger: Logger;
 }
 
@@ -70,7 +63,7 @@ function actionsOf(host: PanelHost, parts: PageActionsParts): PageAction[] {
       clipboardItem: view?.ClipboardItem,
       logger,
     }),
-    new TranslatePageAction(parts),
+    new TranslatePageAction({ ...parts, close }),
     new CapturePageAction(captureButton, close),
   ];
 }
