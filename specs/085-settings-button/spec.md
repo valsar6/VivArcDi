@@ -9,6 +9,7 @@
 | Approved | Tore, 2026-12-02 (in chat) |
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the button hangs in the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), not directly in `#panels`, and fits its 40 px; AC-19 reads the toolbar |
 | Amended | Tore, 2026-12-06 (in chat, after the lab measured no rebuild): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
+| Amended | Tore, 2026-12-08 (with [097 Single-column sidebar](../097-single-column-sidebar/spec.md)): the button shows where the panel bar does, since 097 hides the bar with the tab bar at the left or right, and it is not drawn in a private window; FR-9 and FR-15 say so, and AC-19 to AC-22 say where the bar shows |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -160,7 +161,8 @@ The design will decide the details; these directions are part of the decision:
 - **FR-8.** Arrow keys move between rows, Enter chooses, Escape and an outside click close the
   popover, and focus returns to the button; an outside click does not open the page.
 - **FR-9.** When the service is not published the main button still opens the page, the caret is not
-  drawn and the container states why accessibly; no notice or dialog appears.
+  drawn and the container states why accessibly; no notice or dialog appears. This holds in a normal
+  window; in a private window there is no button (FR-15).
 - **FR-10.** DOM marks are `data-vivarcdi-*` attributes, not classes; Vivaldi selectors come only from
   the catalog; the panel bar container name is added to the catalog.
 - **FR-11.** When the catalog lacks the panel bar name, or the panel bar is absent, the module logs at
@@ -171,8 +173,10 @@ The design will decide the details; these directions are part of the decision:
   from Vivaldi's variables and fallbacks.
 - **FR-14.** The `settings-page` options gain `button` (boolean, `true` by default), read from
   `config.json`; with it off no button is drawn and the shortcut still works.
-- **FR-15.** The button and the popover work in a private window for opening the page; the waves
-  choice is unavailable there because the service is not published, which FR-9 covers.
+- **FR-15.** In a private window no button is drawn; the page still opens from the shortcut, and the
+  waves choice is unavailable because the service is not published, which FR-9 covers. The button
+  and the popover work in a normal window wherever the panel bar shows, which with
+  [097](../097-single-column-sidebar/spec.md) on is a tab bar at the top, at the bottom or hidden.
 
 ### Non-functional
 
@@ -216,16 +220,19 @@ before the code.
 | AC-16 | IF the catalog lacks the panel bar name, THEN THE module SHALL log one warning, draw no button and leave the rest of the payload working | auto: `draws no settings button without the panel bar selector` |
 | AC-17 | THE settings-page module SHALL read the waves service through `Symbol.for('vivarcdi.waves')` and SHALL NOT import the toolbar-waves module | auto: `reads the waves service without importing its module` |
 | AC-18 | WHERE the `button` option is off, THE module SHALL draw no button and change nothing else | auto: `draws no settings button when its option is off` |
-| AC-19 | WHEN the payload runs in a lab Vivaldi with a wave current, THE panel bar SHALL show the VivArcDi button with the icon of that wave | live: `the panel bar shows the VivArcDi settings button` |
-| AC-20 | WHEN a script clicks the button in the lab, THE VivArcDi Settings page SHALL open | live: `the panel bar button opens the VivArcDi Settings page` |
-| AC-21 | WHEN a script opens the caret and chooses a wave, THE lab toolbar lists SHALL change to that wave and THE button SHALL show its icon | live: `the caret applies a wave from the panel bar` |
-| AC-22 | WHEN the lab changes the layout of the tab bar or of the panels, THE button SHALL still be in the panel bar without a reload, WHETHER OR NOT Vivaldi replaced the panel bar | live: `the settings button survives a panel bar rebuild` |
+| AC-19 | WHERE the panel bar shows, WHEN the payload runs in a lab Vivaldi with a wave current, THE panel bar SHALL show the VivArcDi button with the icon of that wave | live: `the panel bar shows the VivArcDi settings button` |
+| AC-20 | WHERE the panel bar shows, WHEN a script clicks the button in the lab, THE VivArcDi Settings page SHALL open | live: `the panel bar button opens the VivArcDi Settings page` |
+| AC-21 | WHERE the panel bar shows, WHEN a script opens the caret and chooses a wave, THE lab toolbar lists SHALL change to that wave and THE button SHALL show its icon | live: `the caret applies a wave from the panel bar` |
+| AC-22 | WHERE the panel bar shows, WHEN the lab changes the layout of the tab bar or of the panels, THE button SHALL still be in the panel bar without a reload, WHETHER OR NOT Vivaldi replaced the panel bar | live: `the settings button survives a panel bar rebuild` |
 | AC-23 | WHEN Tore looks at the button, the caret and the popover in light and dark on macOS and Debian, they SHALL look like part of Vivaldi's panel bar and the four waves SHALL be legible | manual |
 
 AC-23 is the only `manual` criterion: whether the CTA looks like part of Vivaldi cannot be asserted
 by a test; the structure and the colors are covered by AC-7, AC-14 and AC-15. AC-22 is the live
 counterpart of AC-2. AC-19 to AC-21 need the waves service, which the lab has when the toolbar lists
-are writable.
+are writable. With [097](../097-single-column-sidebar/spec.md) on, the panel bar shows only with the
+tab bar at the top, at the bottom or hidden, and a private window draws no button (FR-9, FR-15); the
+scenarios of AC-19 to AC-22 put the tab bar at the top, and AC-22 moves it between the top and the
+bottom.
 
 The checklist Tore runs on macOS and Debian for AC-23: the button sits at the end of the panel bar's icon toolbar
 and looks like its other buttons; the caret appears on hover and is reachable with the keyboard; the

@@ -4,7 +4,7 @@ import { PopupAnchorPress } from './PopupAnchorPress.js';
 import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
 import { PopupCloseButton } from './PopupCloseButton.js';
 import { PopupGiveUp } from './PopupGiveUp.js';
-import { PopupPageFocus } from './PopupPageFocus.js';
+import { PopupPageFocus } from '../../../shared/popups/PopupPageFocus.js';
 import { followPlacement } from './PopupWindowParts.js';
 import type { Engaged, Placer, PopupKind, PopupWindowDependencies } from './PopupWindowParts.js';
 

@@ -47,6 +47,12 @@ const MAPPING: Record<string, Mapping> = {
   'toolbar-spacer': { rule: 'style only' },
   'toolbar-spacer-flexible': { rule: 'style only' },
   'tabbar-nested-buttons': { rule: 'style only' },
+  icons: { rule: 'style only' },
+  expanded: { rule: 'style only' },
+  overlay: { rule: 'style only' },
+  'ui-region-panel': { rule: 'style only' },
+  'panel-group': { rule: 'style only' },
+  'slide-bar': { rule: 'style only' },
 };
 
 const read = (path: string): string => readFileSync(path, 'utf8');

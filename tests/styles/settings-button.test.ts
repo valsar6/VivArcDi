@@ -7,6 +7,7 @@ import * as sass from 'sass';
 const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const SHEET = 'settings-button.scss';
 const PANEL_BAR = '#panels';
+const MENU = '[data-vivarcdi-bottom-menu]';
 const CONTAINER = '[data-vivarcdi-settings-button]';
 const OPEN = '[data-vivarcdi-settings-open]';
 const CARET = '[data-vivarcdi-settings-caret]';
@@ -51,6 +52,9 @@ test("takes the button colors from Vivaldi's variables", () => {
   assert.match(popover.body, new RegExp(`z-index: ${LAYER}`));
   assert.match(popover.body, /var\(--colorBgIntense,/);
   assert.ok(rules.some(({ selector }) => selector.startsWith(`${PANEL_BAR} ${CONTAINER}`)), 'the container is drawn in the panel bar');
+  for (const mark of [CONTAINER, `${CONTAINER} ${OPEN}`, `${CONTAINER} ${CARET}`]) {
+    assert.ok(rules.some(({ selector }) => selector.split(/,\n/).includes(`${MENU} ${mark}`)), `${mark} is drawn in the Library menu`);
+  }
 });
 
 test('shows the caret on hover and focus and always to the keyboard', () => {

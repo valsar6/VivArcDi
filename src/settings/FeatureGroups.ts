@@ -9,7 +9,7 @@ export interface GroupStyle {
 }
 
 const MODULES_BY_GROUP: Record<Exclude<GroupId, 'neutral'>, readonly string[]> = {
-  sidebar: ['sidebar-look', 'column-scroll', 'space-header', 'favorites-grid', 'pinned-tabs'],
+  sidebar: ['sidebar-look', 'column-scroll', 'space-header', 'favorites-grid', 'pinned-tabs', 'single-column'],
   'address-bar': ['address-actions', 'copy-url', 'little-arc'],
   tabs: ['peek', 'reopen-pinned', 'toolbar-waves', 'workspace-label', 'activation-marker'],
   pages: ['bookmark-folders', 'live-folders', 'folder-preview', 'today-archive'],

@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Decision | Tore, 2026-11-28 (from testing on his own Vivaldi) |
 | Approved | Tore, 2026-11-28 |
+| Amended by | [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (2026-12-08): with the module on there is no Archive footer in the tab bar, since the Library button takes its place, so AC-9 and AC-10 and their scenarios cannot pass on the lab and are retired; the unit tests stay. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -112,8 +113,8 @@ criterion has a named check, and the check is written and run red before any cod
 | AC-8 | THE button SHALL define hover and focus states with theme variables and no fixed color | auto: `archive icon button follows the theme` |
 | AC-12 | THE stylesheet SHALL align the archive button to the start of the footer, with no centering rule at any width | auto: `archive icon button is aligned to the start` |
 | AC-13 | THE icon SHALL have a 1.3 stroke width with round joins and caps, and its drawing SHALL be the archive box with the sparkle | auto: `archive icon draws the box with the sparkle` |
-| AC-9 | WHEN a lab Vivaldi runs with the payload, THE archive footer SHALL be at most 36 px wide and 36 px high at the full and at the narrow width of the tab bar, and its left edge SHALL be at the same distance from the bar's left edge in both | live: `the archive footer is only an icon` |
-| AC-10 | WHEN a script clicks the archive icon in a lab Vivaldi, THE archive panel SHALL open | live: `the archive icon opens the archive panel` |
+| AC-9 | WHEN a lab Vivaldi runs with the payload, THE archive footer SHALL be at most 36 px wide and 36 px high at the full and at the narrow width of the tab bar, and its left edge SHALL be at the same distance from the bar's left edge in both | retired by [097](../097-single-column-sidebar/spec.md): with the module on there is no Archive footer in the tab bar |
+| AC-10 | WHEN a script clicks the archive icon in a lab Vivaldi, THE archive panel SHALL open | retired by [097](../097-single-column-sidebar/spec.md): with the module on there is no Archive footer in the tab bar |
 | AC-11 | WHEN Tore looks at the icon in the light and dark themes on macOS and Debian, THE icon SHALL be legible and in the colors of the tab bar | manual |
 
 AC-11 is the only `manual` criterion and checks legibility only; the drawing and the alignment are settled by FR-7, FR-8, AC-12 and AC-13. The accessible name, the tooltip text and the absence of text are

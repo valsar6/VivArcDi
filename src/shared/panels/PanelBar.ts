@@ -1,15 +1,23 @@
-import type { SelectorCatalog } from '../../../core/dom/SelectorCatalog.js';
+import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 
-export const PANEL_SELECTOR_NAMES = ['panelAddButton', 'panelAddressField', 'panelAddSubmit', 'webPanelButton'] as const;
+export const PANEL_SELECTOR_NAMES = ['panelAddButton', 'panelAddressField', 'panelAddSubmit', 'webPanelButton', 'panelSwitchButton', 'activePanelButton'] as const;
 
 export interface PanelSelectors {
   addButton: string;
   addressField: string;
   addSubmit: string;
   panelButton: string;
+  switchButton: string;
+  activeButton: string;
 }
 
 export type PanelDocument = Pick<Document, 'querySelector' | 'querySelectorAll' | 'defaultView'>;
+
+export interface WebPanelButton {
+  id: string;
+  title: string;
+  icon: Element | null;
+}
 
 const PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const;
 
@@ -43,6 +51,8 @@ export class PanelBar {
       addressField: catalog.get('panelAddressField'),
       addSubmit: catalog.get('panelAddSubmit'),
       panelButton: catalog.get('webPanelButton'),
+      switchButton: catalog.get('panelSwitchButton'),
+      activeButton: catalog.get('activePanelButton'),
     });
   }
 
@@ -58,6 +68,20 @@ export class PanelBar {
    */
   public panelIds(): string[] {
     return [...this.#document.querySelectorAll(this.#selectors.panelButton)].map((button) => button.getAttribute('data-name') ?? '').filter((id) => id !== '');
+  }
+
+  /**
+   * @returns The web panels with their names and icons, as the bar holds them.
+   */
+  public webPanels(): WebPanelButton[] {
+    return [...this.#document.querySelectorAll(this.#selectors.panelButton)].flatMap((button) => {
+      const id = button.getAttribute('data-name');
+      if (id === null || id === '') {
+        return [];
+      }
+      const title = button.getAttribute('aria-label')?.trim() ?? '';
+      return [{ id, title, icon: button.querySelector('img.button-icon.favicon') }];
+    });
   }
 
   /**
@@ -97,18 +121,45 @@ export class PanelBar {
   }
 
   /**
-   * Clicks the button of a panel, which brings up its side panel.
+   * Presses the bar button of a panel, which brings up its side panel or, when it is open, puts it away.
    *
-   * @param id The id of the panel, such as `WEBPANEL_<uuid>`.
+   * @param name The `data-name` of the panel, such as `PanelBookmarks` or `WEBPANEL_<uuid>`.
    * @returns Whether the panel has a button in the bar.
    */
-  public show(id: string): boolean {
-    const button = [...this.#document.querySelectorAll<HTMLElement>(this.#selectors.panelButton)].find((candidate) => candidate.getAttribute('data-name') === id);
-    if (button === undefined) {
+  public show(name: string): boolean {
+    const button = this.button(name);
+    if (button === null) {
       return false;
     }
     this.#press(button);
     return true;
+  }
+
+  /**
+   * @param name The `data-name` of a panel.
+   * @returns Whether the panel of that name is open.
+   */
+  public isOpen(name: string): boolean {
+    return this.button(name)?.matches(this.#selectors.activeButton) === true;
+  }
+
+  /**
+   * @param name The `data-name` of a panel.
+   * @returns Its button in the bar, or null when the bar has none.
+   */
+  public button(name: string): HTMLElement | null {
+    return [...this.#document.querySelectorAll<HTMLElement>(this.#selectors.switchButton)].find((candidate) => candidate.getAttribute('data-name') === name) ?? null;
+  }
+
+  /**
+   * @param prefix The start of the `data-name` of the panels, such as `WEBPANEL_`.
+   * @returns The names of the panels that have a button starting that way.
+   */
+  public names(prefix: string): string[] {
+    return [...this.#document.querySelectorAll(this.#selectors.switchButton)].flatMap((candidate) => {
+      const name = candidate.getAttribute('data-name');
+      return name?.startsWith(prefix) === true ? [name] : [];
+    });
   }
 
   #click(selector: string): boolean {
@@ -126,7 +177,7 @@ export class PanelBar {
     for (const type of PRESS) {
       const Kind = (type.startsWith('pointer') ? view?.PointerEvent : view?.MouseEvent) ?? Event;
       const buttons = type.endsWith('down') ? 1 : 0;
-      element.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, view, button: 0, buttons, clientX: x + width / 2, clientY: y + height / 2 }));
+      element.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, composed: true, view, button: 0, buttons, clientX: x + width / 2, clientY: y + height / 2 }));
     }
   }
 }

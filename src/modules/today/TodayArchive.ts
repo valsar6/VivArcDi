@@ -4,6 +4,7 @@ import type { ModuleContext } from '../../core/boot/Module.js';
 import { WorkspaceTabs } from '../../core/workspaces/WorkspaceTabs.js';
 import { ActivityStamps } from './ActivityStamps.js';
 import { ArchiveButton } from './ArchiveButton.js';
+import { ArchiveLibraryItem } from './ArchiveLibraryItem.js';
 import { ArchiveKeys } from './ArchiveKeys.js';
 import { ArchivePanelView } from './ArchivePanelView.js';
 import { ArchiveRestorer } from './ArchiveRestorer.js';
@@ -12,6 +13,7 @@ import type { ArchiveEntry } from './ArchiveStore.js';
 import { ArchiveSweeper, repeatEvery } from './ArchiveSweeper.js';
 import type { RepeatTimer } from './ArchiveSweeper.js';
 import { ClearSeparator } from './ClearSeparator.js';
+import { LibraryEntries } from '../../shared/library/LibraryEntries.js';
 import { TODAY_ARCHIVE_OPTIONS } from './TodayArchiveOptions.js';
 import type { TodayArchiveOptions } from './TodayArchiveOptions.js';
 
@@ -114,12 +116,28 @@ export class TodayArchive extends Module<TodayArchiveOptions> {
     const onClear = (): void => void this.#clear();
     const platform = document.defaultView?.navigator.platform ?? '';
     this.#startPart(new ClearSeparator({ document, selectors, onClear, platform, logger, ...frames }));
-    if (selectors.has('tabsContainer')) {
-      this.#startPart(new ArchiveButton(document, selectors.get('tabsContainer'), toggle, { root: browser, ...frames }));
-    }
+    this.#followLibrary(context, browser, toggle);
     const keys = new ArchiveKeys(context, { open: toggle, clear: onClear });
     this.#stops.push(() => keys.stop());
     await keys.start();
+  }
+
+  #followLibrary(context: ModuleContext<TodayArchiveOptions>, browser: HTMLElement, toggle: () => void): void {
+    const { document, selectors } = context;
+    const frames = this.#clock.frames === undefined ? {} : { timing: this.#clock.frames };
+    const footer = selectors.has('tabsContainer') ? new ArchiveButton(document, selectors.get('tabsContainer'), toggle, { root: browser, ...frames }) : null;
+    if (footer !== null) {
+      this.#startPart(footer);
+    }
+    const entries = LibraryEntries.of(document);
+    this.#stops.push(entries.add(new ArchiveLibraryItem(document, toggle)));
+    this.#stops.push(entries.onHosted((hosted) => {
+      if (hosted) {
+        footer?.stop();
+      } else {
+        footer?.start();
+      }
+    }));
   }
 
   #startPart(part: { start: () => void; stop: () => void }): void {

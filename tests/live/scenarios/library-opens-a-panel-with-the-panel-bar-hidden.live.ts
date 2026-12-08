@@ -14,6 +14,14 @@ const WEB_PANEL = '.panel.webpanel.visible';
 const WEB_VIEW = `${WEB_PANEL} webview`;
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
+const FRAME = 'new Promise((resolve) => requestAnimationFrame(resolve))';
+const COUNTED_EVENTS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const;
+const INPUT_COUNTS = '__vivarcdiLiveInputCounts';
+const INPUT_LISTENER = '__vivarcdiLiveInputListener';
+const EVENTS_SOURCE = `[${COUNTED_EVENTS.map((type) => quoteForJavaScriptSource(type)).join(', ')}]`;
+
+type CountedEvent = (typeof COUNTED_EVENTS)[number];
+type InputCounts = Record<CountedEvent, number>;
 
 interface PanelChoice {
   name: string;
@@ -28,7 +36,108 @@ interface Widths {
   content: boolean;
 }
 
+interface MenuWait {
+  open: boolean;
+  appeared: boolean;
+  expanded: string | null;
+}
+
+type MenuAttempt = { opened: true } | { opened: false; counts: InputCounts; error: Error };
+
 const menuItem = (name: string): string => `${MENU} button[data-vivarcdi-menu-item="${name}"]`;
+
+const documentOrigin = (driver: Driver): Promise<number> => driver.evaluate<number>('performance.timeOrigin');
+
+const inputCountsText = (counts: InputCounts): string =>
+  COUNTED_EVENTS.map((type) => `${type} ${counts[type]}`).join(', ');
+
+async function startInputCount(driver: Driver): Promise<void> {
+  await driver.evaluate(`(() => {
+    const counts = {};
+    for (const type of ${EVENTS_SOURCE}) counts[type] = 0;
+    const listener = (event) => { counts[event.type] += 1; };
+    window[${quoteForJavaScriptSource(INPUT_COUNTS)}] = counts;
+    window[${quoteForJavaScriptSource(INPUT_LISTENER)}] = listener;
+    for (const type of ${EVENTS_SOURCE}) document.addEventListener(type, listener, true);
+  })()`);
+}
+
+async function stopInputCount(driver: Driver): Promise<InputCounts> {
+  return driver.evaluate<InputCounts>(`(() => {
+    const listener = window[${quoteForJavaScriptSource(INPUT_LISTENER)}];
+    for (const type of ${EVENTS_SOURCE}) document.removeEventListener(type, listener, true);
+    const counts = window[${quoteForJavaScriptSource(INPUT_COUNTS)}];
+    delete window[${quoteForJavaScriptSource(INPUT_LISTENER)}];
+    delete window[${quoteForJavaScriptSource(INPUT_COUNTS)}];
+    return counts;
+  })()`);
+}
+
+async function clickCounting(driver: Driver): Promise<InputCounts> {
+  await startInputCount(driver);
+  try {
+    await driver.click(LIBRARY);
+  } catch (error) {
+    await stopInputCount(driver);
+    throw error;
+  }
+  return stopInputCount(driver);
+}
+
+async function clickAndExpect(driver: Driver): Promise<MenuAttempt> {
+  const counts = await clickCounting(driver);
+  try {
+    await expectMenu(driver);
+    return { opened: true };
+  } catch (error) {
+    const failure = error instanceof Error ? error : new Error(String(error));
+    return { opened: false, counts, error: failure };
+  }
+}
+
+async function clickOnReloadedDocument(driver: Driver): Promise<void> {
+  try {
+    await driver.waitForElement(MARK);
+    await driver.waitForElement(LIBRARY);
+    await clickCounting(driver);
+    await expectMenu(driver);
+  } catch (error) {
+    const message = `the window document reloaded and the second click on ${LIBRARY} opened nothing: ${String(error)}`;
+    throw new Error(message, { cause: error });
+  }
+}
+
+async function clickWithoutDelivery(driver: Driver, first: InputCounts): Promise<void> {
+  await driver.waitForElement(MARK);
+  await driver.waitForElement(LIBRARY);
+  const second = await clickAndExpect(driver);
+  if (second.opened) {
+    return;
+  }
+  const message = `the input was not delivered both times: the first click ${inputCountsText(first)}, the second click ${inputCountsText(second.counts)}`;
+  throw new Error(message, { cause: second.error });
+}
+
+async function openLibraryMenu(driver: Driver): Promise<void> {
+  const origin = await documentOrigin(driver);
+  const first = await clickAndExpect(driver);
+  if (first.opened) {
+    return;
+  }
+  if ((await documentOrigin(driver)) !== origin) {
+    await clickOnReloadedDocument(driver);
+    return;
+  }
+  if (first.counts.mousedown > 0) {
+    const message = `${first.error.message}; the input reached the page: ${inputCountsText(first.counts)}`;
+    throw new Error(message, { cause: first.error });
+  }
+  await clickWithoutDelivery(driver, first.counts);
+}
+
+const boxOf = (selector: string): string =>
+  `(() => { const box = document.querySelector(${quoteForJavaScriptSource(selector)})?.getBoundingClientRect();
+    return box ? [box.x, box.y, box.width, box.height].join(',') : null; })()`;
 
 const widthOf = (selector: string): string =>
   `document.querySelector(${quoteForJavaScriptSource(selector)})?.getBoundingClientRect().width ?? null`;
@@ -67,9 +176,63 @@ async function expectHiddenBar(driver: Driver): Promise<void> {
   }
 }
 
+async function expectNoMenuAndStillButton(driver: Driver): Promise<void> {
+  if (await driver.exists(MENU)) {
+    throw new Error('the Library menu is open before the first click');
+  }
+  const deadline = Date.now() + WAIT_MS;
+  let previous = await driver.evaluate<string | null>(boxOf(LIBRARY));
+  while (true) {
+    await driver.evaluate(FRAME);
+    const current = await driver.evaluate<string | null>(boxOf(LIBRARY));
+    if (current !== null && current === previous) {
+      return;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`the Library button is not at rest: its box went from ${JSON.stringify(previous)} to ${JSON.stringify(current)}`);
+    }
+    previous = current;
+  }
+}
+
+async function expectMenu(driver: Driver): Promise<void> {
+  const wait = await driver.evaluate<MenuWait>(`(async () => {
+    const menu = ${quoteForJavaScriptSource(MENU)};
+    const button = ${quoteForJavaScriptSource(LIBRARY)};
+    let appeared = document.querySelector(menu) !== null;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node.matches(menu) || node.querySelector(menu) !== null)) appeared = true;
+        }
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    try {
+      const deadline = Date.now() + ${WAIT_MS};
+      while (document.querySelector(menu) === null && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, ${POLL_MS}));
+      }
+      return {
+        open: document.querySelector(menu) !== null,
+        appeared,
+        expanded: document.querySelector(button)?.getAttribute('aria-expanded') ?? null,
+      };
+    } finally {
+      observer.disconnect();
+    }
+  })()`);
+  if (!wait.open) {
+    throw new Error(`the Library menu did not open; it appeared at some point: ${wait.appeared ? 'yes' : 'no'}, the button says aria-expanded ${JSON.stringify(wait.expanded)}`);
+  }
+  if (wait.expanded !== 'true') {
+    throw new Error(`the Library menu is open, but the Library button says aria-expanded ${JSON.stringify(wait.expanded)}`);
+  }
+}
+
 async function chooseFromLibrary(driver: Driver, name: string, open: boolean): Promise<void> {
   const item = menuItem(name);
-  await driver.click(LIBRARY);
+  await openLibraryMenu(driver);
   await driver.waitForElement(item);
   const checked = await driver.evaluate<boolean>(`(() => {
     const element = document.querySelector(${quoteForJavaScriptSource(item)});
@@ -125,6 +288,7 @@ const scenario: Scenario = {
     const bookmarks = { name: 'PanelBookmarks', panel: BOOKMARKS_PANEL, content: BOOKMARKS_PANEL };
     const web = { name: await firstWebPanel(driver), panel: WEB_PANEL, content: WEB_VIEW };
     await expectWidths(driver, bookmarks, isClosed, 'with no panel open the container is not 0 px wide');
+    await expectNoMenuAndStillButton(driver);
     await openAndClose(driver, bookmarks);
     await openAndClose(driver, web);
   },

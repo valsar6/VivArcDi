@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-21 (revised after the probes, approved again 2026-11-21) |
+| Amended by | [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (2026-12-08): **Add web panel** still works with the panel bar hidden, but removing a web panel stays with Vivaldi's own bar and menu only where the bar shows; elsewhere it is Quick Commands > "Customize Panels". |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -34,7 +35,9 @@ Right-click on a tile opens VivArcDi's menu (031 FR-4). It gains **Open as web p
   panel on it. The tile stays in the grid and in every workspace.
 - A tile whose page is already a web panel shows **Show web panel** in place of the command; it brings
   up the panel that exists, and adds nothing.
-- Removing a panel stays with Vivaldi: its own panel bar and menu.
+- Removing a panel stays with Vivaldi: its own panel bar and menu where the bar shows. With
+  [097](../097-single-column-sidebar/spec.md) on the bar is hidden, so it is Quick Commands >
+  "Customize Panels".
 - The panel is Vivaldi's own: its width, position and mobile layout are Vivaldi's, and nothing is
   drawn by VivArcDi inside it.
 - Pages that are not web pages (`vivaldi://`, `file://`) do not get the command.

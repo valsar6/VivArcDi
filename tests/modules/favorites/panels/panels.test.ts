@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PanelBar } from '../../../../src/modules/favorites/panels/PanelBar.js';
-import type { PanelSelectors } from '../../../../src/modules/favorites/panels/PanelBar.js';
+import { PanelBar } from '../../../../src/shared/panels/PanelBar.js';
+import type { PanelSelectors } from '../../../../src/shared/panels/PanelBar.js';
 import { WebPanelForm } from '../../../../src/modules/favorites/panels/WebPanelForm.js';
 import { WebPanelList } from '../../../../src/modules/favorites/panels/WebPanelList.js';
 
-const SELECTORS: PanelSelectors = { addButton: 'add', addressField: 'address', addSubmit: 'submit', panelButton: 'panel' };
+const SELECTORS: PanelSelectors = { addButton: 'add', addressField: 'address', addSubmit: 'submit', panelButton: 'panel', switchButton: 'panel', activeButton: 'active' };
 
 class Element {
   public clicks = 0;
   public value = '';
   public events: string[] = [];
+  public composed: boolean[] = [];
   constructor(public name: string | null = null, private onClick: () => void = (): void => undefined) {}
   public getAttribute(): string | null {
     return this.name;
@@ -20,6 +21,7 @@ class Element {
   }
   public dispatchEvent(event: Event): boolean {
     this.events.push(event.type);
+    this.composed.push(event.composed);
     if (event.type === 'click') {
       this.clicks += 1;
       this.onClick();
@@ -115,4 +117,5 @@ test('presses panel bar buttons like a real click', () => {
   assert.deepEqual(add.events, sequence);
   assert.deepEqual(panel.events, sequence);
   assert.deepEqual(submit.events, sequence);
+  assert.deepEqual(panel.composed, sequence.map(() => true));
 });

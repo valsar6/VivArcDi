@@ -7,11 +7,14 @@ export const LINK_MINUS_ATTRIBUTE = 'data-vivarcdi-link-minus';
 export const FOLDER_MINUS_ATTRIBUTE = 'data-vivarcdi-folder-minus';
 export const LIVE_FOLDER_ATTRIBUTE = 'data-vivarcdi-live-folder';
 export const LIVE_WARNING_ATTRIBUTE = 'data-vivarcdi-live-warning';
+const LIVE_LABEL_ATTRIBUTE = 'data-vivarcdi-live-label';
 export const ICON_CLASS = 'vivarcdi-folders-icon';
 const FOLDER_GLYPH_CLASS = 'vivarcdi-folders-folder-glyph';
 
 const LINK_LABEL = 'Close tab';
 const FOLDER_LABEL = 'Close tabs';
+const LIVE_LABEL = 'LIVE';
+const LIVE_NAME_SUFFIX = ', live folder';
 const SUBTITLE_ATTRIBUTE = 'data-vivarcdi-link-subtitle';
 const OPEN_TAB_INDENT = 1;
 
@@ -21,8 +24,8 @@ export class FolderRowElement {
 
   /**
    * Builds the element of a row with plain DOM calls. A folder row has its icon (the pull-request
-   * icon for a live folder), its name or the field that edits it, the warning mark of a live
-   * folder whose refresh failed, and a close minus when it owns open link rows. A link row has
+   * icon for a live folder), its name or the field that edits it, the LIVE label of a live folder,
+   * the warning mark of a live folder whose refresh failed, and a close minus when it owns open link rows. A link row has
    * its icon, its title with the subtitle under it when it has one, and the close minus when its
    * tab is open.
    *
@@ -61,9 +64,13 @@ export class FolderRowElement {
     element.setAttribute('aria-expanded', String(row.open));
     element.toggleAttribute(LIVE_FOLDER_ATTRIBUTE, row.live === true);
     const name = this.#editor.isEditing(row.id) ? this.#editor.field() : this.#title(row.title);
+    const live = row.live === true ? [this.#liveLabel()] : [];
+    if (row.live === true) {
+      element.setAttribute('aria-label', `${row.title}${LIVE_NAME_SUFFIX}`);
+    }
     const warning = row.warning === undefined ? [] : [this.#warningMark(row.warning)];
     const minus = hasOpenLinks ? [this.#minusButton(FOLDER_MINUS_ATTRIBUTE, FOLDER_LABEL)] : [];
-    element.append(this.#folderIcon(row), name, ...warning, ...minus);
+    element.append(this.#folderIcon(row), name, ...live, ...warning, ...minus);
   }
 
   #fillLink(element: HTMLElement, row: LinkRow): void {
@@ -100,6 +107,14 @@ export class FolderRowElement {
     holder.className = 'vivarcdi-folders-folder-frame';
     holder.append(frame, glyph);
     return holder;
+  }
+
+  #liveLabel(): HTMLElement {
+    const label = this.#document.createElement('span');
+    label.setAttribute(LIVE_LABEL_ATTRIBUTE, '');
+    label.setAttribute('aria-hidden', 'true');
+    label.textContent = LIVE_LABEL;
+    return label;
   }
 
   #warningMark(reason: string): HTMLElement {

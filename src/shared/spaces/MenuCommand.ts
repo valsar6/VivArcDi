@@ -27,8 +27,8 @@ export abstract class MenuCommand {
 
   /**
    * Base of the commands that drive Vivaldi's workspace menu. They run one at a time, only at a
-   * quiet moment, close the menu after each run and, after a failed step, warn once and stay ready
-   * for another try.
+   * quiet moment, close the menu after each run unless the command keeps it open and, after a
+   * failed step, warn once and stay ready for another try.
    *
    * @param parts Everything the command collaborates with.
    */
@@ -36,19 +36,22 @@ export abstract class MenuCommand {
     this.parts = parts;
   }
 
-  protected async attempt(job: () => Promise<void>, what: string): Promise<MenuResult> {
+  protected async attempt(job: () => Promise<void>, what: string, keepOpen = false): Promise<MenuResult> {
     if (this.#busy || !this.parts.quiet.now) {
       return 'deferred';
     }
     this.#busy = true;
     try {
       await job();
+      if (!keepOpen) {
+        await this.parts.menu.close();
+      }
       return 'done';
     } catch (error) {
       this.parts.warnings.failed(what, error);
+      await this.parts.menu.close();
       return 'failed';
     } finally {
-      await this.parts.menu.close();
       this.#busy = false;
     }
   }

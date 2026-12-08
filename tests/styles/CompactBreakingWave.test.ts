@@ -11,19 +11,21 @@ const read = (path: string): string => readFileSync(path, 'utf8');
 const style = (name: string): string => read(`${STYLES}${name}`);
 const compiled = (): string => sass.compile(`${STYLES}${STYLESHEET}`).css;
 const GUARD = 'body[data-vivarcdi-wave="breaking-wave"]';
-const BUTTONS = ['$archive-footer', '$workspace-button', '$new-tab-button'];
+const BUTTONS = ['$bottom-start', '$workspace-button', '$new-tab-button'];
 const selectors = (): string[] =>
   [...compiled().matchAll(/([^{}]+)\{/g)]
     .flatMap(([, list]) => (list ?? '').split(/,\n/))
     .map((selector) => selector.trim().replace(/=([\w-]+)\]/g, '="$1"]'))
     .filter((selector) => !selector.startsWith('@'));
 
-const tokenValue = (name: string): string => {
+function tokenValue(name: string): string {
   const pattern = new RegExp(`^\\${name}:\\s*(.+);$`, 'm');
   const found = pattern.exec(style('_tokens.scss')) ?? pattern.exec(style('_vivaldi.scss'));
   assert.ok(found, `${name} is defined in a token file`);
-  return (found[1] ?? '').replace(/^'(.*)'$/, '$1');
-};
+  return (found[1] ?? '')
+    .replace(/^'(.*)'$/, '$1')
+    .replace(/#\{(\$[\w-]+)\}/g, (_match, inner: string) => tokenValue(inner));
+}
 
 const TOKENS: Array<[string, string]> = [
   ['$breaking-wave', GUARD],

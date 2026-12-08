@@ -21,6 +21,13 @@ export class FolderCommands {
   }
 
   /**
+   * @returns Whether the folders section listens, so that a new folder would be created.
+   */
+  public get listening(): boolean {
+    return this.#newFolderListeners.size > 0;
+  }
+
+  /**
    * Asks the folders section to create a folder in the active workspace and name it.
    */
   public requestNewFolder(): void {

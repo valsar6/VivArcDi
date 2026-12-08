@@ -1,4 +1,4 @@
-import type { PanelBar } from './PanelBar.js';
+import type { PanelBar } from '../../../shared/panels/PanelBar.js';
 
 export interface WebPanelFormDependencies {
   bar: Pick<PanelBar, 'openForm' | 'fill' | 'submit' | 'panelIds'>;

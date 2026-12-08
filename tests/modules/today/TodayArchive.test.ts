@@ -8,6 +8,7 @@ import { ARCHIVE_STORAGE_KEY } from '../../../src/modules/today/ArchiveStore.js'
 import { TodayArchive } from '../../../src/modules/today/TodayArchive.js';
 import { TODAY_ARCHIVE_OPTIONS } from '../../../src/modules/today/TodayArchiveOptions.js';
 import type { TodayArchiveOptions } from '../../../src/modules/today/TodayArchiveOptions.js';
+import { LibraryEntries, MENU_ITEM_ATTRIBUTE } from '../../../src/shared/library/LibraryEntries.js';
 import { asDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { FakeLoader, silentNotices } from '../../loader/fakes.js';
@@ -168,4 +169,60 @@ test('does nothing on the Clear shortcut without Today tabs', async () => {
   await pressClear(tabs, storage, 'metaKey');
   assert.deepEqual(tabs.removedIds(), []);
   assert.equal(storage.getItem(ARCHIVE_STORAGE_KEY), null);
+});
+
+async function withLibrary(run: (dom: TodayDocument, library: LibraryEntries, module: TodayArchive) => void): Promise<void> {
+  const original = globalThis.MutationObserver;
+  globalThis.MutationObserver = class {
+    public observe(): void {}
+    public disconnect(): void {}
+  } as unknown as typeof MutationObserver;
+  try {
+    const dom = new TodayDocument();
+    const bar = dom.list as DomNode & { getBoundingClientRect?: () => DOMRect };
+    bar.getBoundingClientRect = (): DOMRect => ({ top: 0, left: 0, right: 240, bottom: 800 }) as DOMRect;
+    const elements = new Map<string, DomNode>([
+      ['#browser', dom.parent],
+      ['#bar', dom.list],
+      ['#tabs-container', dom.list],
+    ]);
+    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null) as typeof dom.querySelector;
+    const module = new TodayArchive({ now: (): number => NOW, repeat: new ManualTimer().repeat, frames: immediateFrames });
+    await module.start(context(new TodayTabs(TABS()), new MemoryStorage(), dom));
+    run(dom, LibraryEntries.of(asDocument(dom)), module);
+    module.stop();
+  } finally {
+    globalThis.MutationObserver = original;
+  }
+}
+
+const hasFooter = (dom: TodayDocument): boolean => dom.list.children.some((child) => child.hasAttribute('data-vivarcdi-archive-footer'));
+
+test('the archive shortcut still opens the archive', async () => {
+  await withLibrary((dom, library) => {
+    library.setHosted(true);
+    assert.equal(hasFooter(dom), false);
+    dom.listeners.get('keydown')?.forEach((listener) => listener(event('keydown', { key: 'A', metaKey: true, shiftKey: true }) as unknown as Event));
+    assert.ok(dom.panel());
+    library.setHosted(false);
+  });
+});
+
+test('offers the archive to the library and takes its footer back when the library goes', async () => {
+  let after: LibraryEntries | null = null;
+  await withLibrary((dom, library) => {
+    after = library;
+    library.setHosted(true);
+    let closed = 0;
+    const item = library.get('archive')?.render(() => void (closed += 1)) as unknown as DomNode;
+    assert.equal(item.getAttribute(MENU_ITEM_ATTRIBUTE), 'archive');
+    assert.equal(item.getAttribute('role'), 'menuitem');
+    assert.equal(item.children.at(-1)?.textContent, 'Archive');
+    item.click();
+    assert.equal(closed, 1);
+    assert.ok(dom.panel());
+    library.setHosted(false);
+    assert.equal(hasFooter(dom), true);
+  });
+  assert.equal((after as LibraryEntries | null)?.get('archive'), undefined);
 });

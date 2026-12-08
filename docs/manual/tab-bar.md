@@ -12,8 +12,9 @@ order inside Vivaldi's vertical tab bar.
 2. [Space header](#space-header)
 3. [Folders](#folders), with the [folder panel](#folder-panel)
 4. [Pinned tabs](#pinned-tabs)
-5. **+ New Tab** and the Today tabs, see [Today archive](today-and-keyboard.md#today-archive)
-6. The archive button
+5. **+ New Tab**, the [+ menu](#the--menu) and the Today tabs, see
+   [Today archive](today-and-keyboard.md#today-archive)
+6. The [Library](#library) button
 
 Turn on the vertical tab bar first: Settings > Tabs > Tab Bar Position > **Left**. Each Vivaldi
 workspace plays the part of an Arc space.
@@ -66,7 +67,8 @@ every workspace.
 - **Open a tile as a web panel.** Right-click a tile and choose **Open as web panel**: the page
   appears in Vivaldi's side panel in its mobile layout, as if you had added it with the **+** of the
   panel bar. A tile whose page is already a panel shows **Show web panel**, which brings it up. To
-  remove a panel use Vivaldi's panel bar.
+  remove a panel use Vivaldi's panel bar where it shows, otherwise Quick Commands > **Customize
+  Panels**.
 
 ![Mockup: a Today tab dragged between two tiles becomes a Favorite](images/mockups/drag-tab-to-favorites.gif)
 
@@ -105,13 +107,17 @@ You can point a workspace at any existing folder in `config.json` (see the
   menu close it for real too.
 - **Close a folder's links** with the same **minus** on the folder row while its links are open: their
   tabs close and the folder closes again, without removing the folder or its bookmarks.
-- **Scroll** the column as one list, as in Arc: the Favorites stay in place at the top, the Archive footer
+- **Scroll** the column as one list, as in Arc: the Favorites stay in place at the top, the Library footer
   at the bottom, and the folders and the Today tabs between them scroll together, however long the
   folders are. The scroll bar is thin and shows only while you scroll.
 
 A folder can hold folders: each level is indented a little more, folder names are bold and a click opens
 or closes a nested folder as it does a top-level one. The icon you give a folder is kept by VivArcDi,
 not by Vivaldi, and follows the folder to your other computer through [sync](sync.md#folder-icons).
+
+A [live folder](live-folders.md) is a folder too: its row shows a small **LIVE** label after the name,
+so you can see at a glance that it fills itself, and a screen reader reads its name as
+`<name>, live folder`.
 
 Every change below is a real bookmark, so it shows in Vivaldi's Bookmarks panel:
 
@@ -174,6 +180,49 @@ Pinned tabs are rows below the folders. Each workspace has its own.
   change the page it opens first.
 - In a pinned tab, a link to another site opens in [Peek](peek.md), so the tab keeps its page; a link
   that asks for a new window opens in [Little Arc](little-arc.md).
+
+## Library
+
+At the bottom of the sidebar, in the place of the Archive icon, a books button named **Library**. In
+Breaking wave it is the first button of the bottom row. A click opens a menu above it:
+
+- **Archive**, the [archive panel](today-and-keyboard.md#today-archive); Cmd/Ctrl+Shift+A opens it
+  directly too;
+- **Bookmarks**, **Downloads**, **History**, **Notes**, **Reading list** and **Window**, Vivaldi's own
+  panels;
+- **Web panels**, one item per web panel with its icon and name, under that heading; the group is left
+  out when you have none;
+- **VivArcDi Settings**, with the icon of the current wave and its
+  [wave picker](settings.md#the-library-item).
+
+An item opens its panel or page and closes the menu. A panel that is already open is marked with a
+check: choose it again to close it. The arrow keys move between the items, Home and End go to the ends,
+Enter or Space chooses, and Escape or a click outside closes the menu without opening anything.
+
+Where Library is shown, Vivaldi's panel bar of icons is hidden and the sidebar is one column. An open
+panel still slides in beside the page and fills the width Vivaldi gives it; with no panel open the
+column takes no room. With the tab bar at the top, at the bottom or hidden, and in a private window,
+there is no Library and the panel bar stays as Vivaldi draws it. In a private window Library belongs
+to [incognito mode](incognito.md) and opens Vivaldi's Downloads panel.
+
+Turn the `single-column` feature off in [VivArcDi Settings](settings.md#sections) to get the panel bar
+and the Archive icon back.
+
+## The + menu
+
+Where Vivaldi shows the **+ New Tab** button (the Still water, Swell and Breaking wave layouts, and a
+horizontal tab bar), a click opens a menu above it:
+
+- **New tab** opens a tab, as the button did before;
+- **New folder** adds a folder to the current workspace, with its name ready to type, as the `+` on the
+  space header does (see [Folders](#folders));
+- **New space** opens Vivaldi's new-workspace form, with the name left to you.
+
+The arrow keys move between the items, Enter or Space chooses, and Escape or a click outside closes the
+menu. While the `single-column` feature is on, **+ New Tab** is reachable with Tab, also after Vivaldi
+redraws it; Enter or Space opens the same menu. A modified or non-primary click stays Vivaldi's:
+Alt-click still reopens the closed tab, and Cmd/Ctrl+T still opens a tab directly. With the default
+layout (no wave) or Ripple, Vivaldi shows no **+ New Tab** button, so there is no menu.
 
 ## Names and icons
 

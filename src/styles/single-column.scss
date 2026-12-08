@@ -1,0 +1,149 @@
+@use 'bottom-button' as *;
+@use 'tokens' as *;
+
+$column: '#{$browser}[data-vivarcdi-single-column]:has(#{$tab-bar} #{$library-button})';
+$container: '#{$column} #{$panels-container}';
+$item: '#{$bottom-menu} button#{$bottom-menu-item}';
+$heading: '#{$bottom-menu} > :not(button, :has(button))';
+$checked: '[aria-checked="true"]';
+$disabled: '[aria-disabled="true"]';
+$hover-tint: 10%;
+$checked-tint: 16%;
+$border-tint: 60%;
+$border-width: 1px;
+
+#{$column} #{$panels} #{$switch} {
+  display: none !important;
+}
+
+#{$container}#{$icons},
+#{$container}#{$overlay} {
+  width: 0 !important;
+  min-width: 0 !important;
+  border: 0 !important;
+}
+
+#{$container}#{$expanded}:not(#{$overlay}) #{$ui-region-panel} {
+  min-width: 100% !important;
+  max-width: 100% !important;
+}
+
+#{$container}#{$overlay}#{$expanded} {
+  #{$ui-region-panel} {
+    min-width: calc(100% + var(--controlsWidth)) !important;
+    max-width: calc(100% + var(--controlsWidth)) !important;
+    align-self: flex-start !important;
+  }
+
+  &#{$left} #{$panel-group} {
+    left: 0 !important;
+    box-sizing: content-box !important;
+    padding-right: var(--controlsWidth) !important;
+  }
+
+  &#{$right} {
+    #{$panel-group} {
+      right: 0 !important;
+      box-sizing: content-box !important;
+      padding-left: var(--controlsWidth) !important;
+    }
+
+    #{$ui-region-panel},
+    #{$panels} > #{$slide-bar} {
+      margin-left: calc(-1 * var(--controlsWidth)) !important;
+    }
+  }
+}
+
+#{$root} #{$library-footer} {
+  -webkit-app-region: no-drag;
+
+  @include bottom-button;
+}
+
+#{$bottom-menu} {
+  position: fixed;
+  z-index: $bottom-menu-layer;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: $bottom-menu-width;
+  max-height: calc(100vh - #{$bottom-menu-gap-window * 2});
+  padding: $menu-padding;
+  overflow-y: auto;
+  border: $border-width solid color-mix(in srgb, var(--colorBorder, #{$ink-fallback}) $border-tint, transparent);
+  border-radius: $menu-radius;
+  background: var(--colorBgIntense, #{$surface-fallback});
+  box-shadow: $menu-shadow;
+  color: var(--colorFg, #{$ink-fallback});
+  font-size: $bottom-menu-font-size;
+  -webkit-app-region: no-drag;
+}
+
+#{$bottom-menu} > * {
+  flex: none;
+}
+
+#{$item} {
+  display: flex;
+  align-items: center;
+  gap: $bottom-menu-row-inset;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: $bottom-menu-row-height;
+  padding: 0 $bottom-menu-row-inset;
+  border: 0;
+  border-radius: $menu-radius - $menu-padding;
+  background: transparent;
+  color: var(--colorFg, #{$ink-fallback});
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+
+  > svg,
+  > img {
+    flex: none;
+    width: $bottom-menu-icon-size;
+    height: $bottom-menu-icon-size;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $hover-tint, transparent);
+  }
+
+  &#{$checked} {
+    background: color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $checked-tint, transparent);
+
+    &::after {
+      content: '';
+      flex: none;
+      width: $menu-mark-size;
+      height: $menu-mark-size;
+      margin-inline-start: auto;
+      background-color: currentcolor;
+      mask: $check-glyph center / contain no-repeat;
+    }
+  }
+
+  &#{$disabled} {
+    opacity: $menu-disabled-opacity;
+    cursor: default;
+  }
+
+  &#{$disabled}:hover {
+    background: transparent;
+  }
+
+  &:focus-visible {
+    outline: $bottom-menu-ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline-offset: -$bottom-menu-ring-width;
+  }
+}
+
+#{$heading} {
+  padding: $menu-padding $bottom-menu-row-inset;
+  color: var(--colorFgFaded, #{$ink-fallback});
+  font-size: $bottom-menu-heading-size;
+  font-weight: 600;
+}

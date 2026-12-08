@@ -1,0 +1,44 @@
+@use 'tokens' as *;
+
+@mixin bottom-button {
+  flex: none;
+  box-sizing: border-box;
+  align-self: flex-start;
+  width: fit-content;
+  margin-inline-start: $gap;
+  padding-block: $gap * 0.5;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: $archive-button-size;
+    height: $archive-button-size;
+    padding: 0;
+    border: 0;
+    border-radius: var(--vivarcdi-radius);
+    background: transparent;
+    color: var(--colorFg, inherit);
+    opacity: 0.7;
+    cursor: pointer;
+    transition: background-color var(--vivarcdi-transition), opacity var(--vivarcdi-transition);
+
+    svg {
+      flex: none;
+      width: $archive-icon-size;
+      height: $archive-icon-size;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: color-mix(in srgb, var(--colorFg, #fff) #{$folders-tint-hover}, transparent);
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--colorHighlightBg, currentcolor);
+      outline-offset: -2px;
+    }
+  }
+}

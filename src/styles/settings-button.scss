@@ -46,7 +46,8 @@ $preview-line: 2px;
 $preview-mark: 2px;
 $preview-radius: 1px;
 
-#{$panels} #{$container} {
+#{$panels} #{$container},
+#{$bottom-menu} #{$container} {
   position: relative;
   display: flex;
   flex: none;
@@ -58,7 +59,8 @@ $preview-radius: 1px;
   padding: $settings-button-gap 0;
 }
 
-#{$panels} #{$container} #{$reason} {
+#{$panels} #{$container} #{$reason},
+#{$bottom-menu} #{$container} #{$reason} {
   position: absolute;
   width: $clipped;
   height: $clipped;
@@ -70,7 +72,9 @@ $preview-radius: 1px;
 }
 
 #{$panels} #{$container} #{$open},
-#{$panels} #{$container} #{$caret} {
+#{$panels} #{$container} #{$caret},
+#{$bottom-menu} #{$container} #{$open},
+#{$bottom-menu} #{$container} #{$caret} {
   display: grid;
   flex: none;
   place-items: center;
@@ -95,20 +99,25 @@ $preview-radius: 1px;
   width: $settings-button-main-width;
 }
 
-#{$panels} #{$container} #{$caret} {
+#{$panels} #{$container} #{$caret},
+#{$bottom-menu} #{$container} #{$caret} {
   width: $settings-button-caret-width;
   opacity: 0;
   transition: opacity $caret-duration ease-out;
 }
 
 #{$panels} #{$container} #{$open}:hover,
-#{$panels} #{$container} #{$caret}:hover {
+#{$panels} #{$container} #{$caret}:hover,
+#{$bottom-menu} #{$container} #{$open}:hover,
+#{$bottom-menu} #{$container} #{$caret}:hover {
   background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-hover-tint, transparent);
   color: var(--colorFg, #{$ink-fallback});
 }
 
 #{$panels} #{$container} #{$open}:focus-visible,
-#{$panels} #{$container} #{$caret}:focus-visible {
+#{$panels} #{$container} #{$caret}:focus-visible,
+#{$bottom-menu} #{$container} #{$open}:focus-visible,
+#{$bottom-menu} #{$container} #{$caret}:focus-visible {
   color: var(--colorFg, #{$ink-fallback});
   outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
   outline-offset: -$ring-width;
@@ -116,8 +125,30 @@ $preview-radius: 1px;
 
 #{$panels} #{$container}:hover #{$caret},
 #{$panels} #{$container}:focus-visible #{$caret},
-#{$panels} #{$container}:focus-within #{$caret} {
+#{$panels} #{$container}:focus-within #{$caret},
+#{$bottom-menu} #{$container}:hover #{$caret},
+#{$bottom-menu} #{$container}:focus-visible #{$caret},
+#{$bottom-menu} #{$container}:focus-within #{$caret} {
   opacity: 1;
+}
+
+#{$bottom-menu} #{$container} {
+  padding: 0;
+}
+
+#{$bottom-menu} #{$container} #{$open} {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: $popover-inline;
+  min-width: 0;
+  padding: 0 $popover-inline;
+  overflow: hidden;
+  color: var(--colorFg, #{$ink-fallback});
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
 }
 
 #{$popover} {
