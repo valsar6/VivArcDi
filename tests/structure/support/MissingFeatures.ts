@@ -15,6 +15,7 @@ const CRITERION_ROW = /^\|\s*(AC-\d+[a-z]?)\s*\|/gm;
 const NO_CRITERIA = /^[–-]$/;
 const PHASES = ['1', '2', '3', '4', '5'];
 const MISSING_STATUSES = ['Draft', 'Approved'];
+const IN_PROGRESS = 'In progress';
 
 export class MissingFeatures {
   private constructor(
@@ -73,8 +74,9 @@ function statusProblems(row: FeatureRow, indexRow: IndexRow | undefined): string
   if (indexRow === undefined) {
     return [];
   }
+  const expected = row.status === IN_PROGRESS ? 'Approved' : row.status;
   return [
-    ...(indexRow.status === row.status
+    ...(indexRow.status === expected
       ? []
       : [`${row.folder}: the page says ${row.status}, the index says ${indexRow.status}`]),
     ...(MISSING_STATUSES.includes(indexRow.status) ? [] : [`${row.folder}: a status that is not missing`]),

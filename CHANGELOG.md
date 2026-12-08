@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.88.2"></a>
+## [0.88.2] - 2026-12-08
+
+### Fixed
+- The missing-features page no longer describes the Arc Light theme, which already ships.
+- The features that already ship but are not yet verified are marked In progress, not missing.
+- Two more items are listed as never coming, and the compatibility page lists the known problems.
+- Vivaldi 8.3 stable is listed as supported; the 8.4 snapshot is best effort.
+
 <a id="0.88.1"></a>
 ## [0.88.1] - 2026-12-08
 
