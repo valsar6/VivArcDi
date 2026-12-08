@@ -384,6 +384,7 @@ $address-disabled-opacity: 0.4;
 $address-outline-width: 2px;
 $address-panel: '[data-vivarcdi-popup="address"]';
 $address-panel-info: '[data-vivarcdi-address-edit-info]';
+$address-panel-info-z-index: 3;
 $address-panel-dropdown: '.OmniDropdown';
 $address-panel-radius: 12px;
 $address-panel-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 24%, transparent);

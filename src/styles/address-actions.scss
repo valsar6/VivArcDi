@@ -118,6 +118,7 @@
 
 #{$root} #{$address-panel} #{$address-panel-info} {
   position: absolute;
+  z-index: $address-panel-info-z-index;
   top: 4px;
   right: 4px;
   width: $address-button-size;
