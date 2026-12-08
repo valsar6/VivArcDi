@@ -61,30 +61,30 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
   [Live scenario hooks](design.md#live-scenario-hooks). It is expected to fail on the lab until the panel
   exists (not run yet); `make check` passes. The check `every live check has a scenario` needs it, so it
   lands with the approval of the spec.
-- [ ] **T3. Extensions and sync-area storage.** `installed`, `setEnabled`, `showExtensionOptions` in
+- [x] **T3. Extensions and sync-area storage.** `installed`, `setEnabled`, `showExtensionOptions` in
   `BrowserExtensions`; the area name in `PersistentStorage`; `context.syncAreaStorage` through `VivArcDi`,
   `WindowServices`, `ModuleStarter` and `Module`; `PinnedExtensions`, `ExtensionList`. Tests first,
   including that an id that is not installed stays stored. `showExtensionOptions` takes the extension id and
   the window id. Update the method-list test of
   `BrowserExtensions` and add the key to `every stored JSON key reads through the shared reader`.
-- [ ] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
+- [x] **T4. Page tools and site settings services.** `BrowserPageTools`, `BrowserSiteSettings` (with the
   signatures of the design) and their place in `ModuleContext`. Tests first, including that
   `chrome.contentSettings` is only read, that an unknown source language gives `auto`, and that a
   translation event with an error does not count as translated.
-- [ ] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
+- [x] **T5. Panel window and shell (AC-1, AC-2, AC-17, AC-18).** `PopupKind` `'controls'`,
   `SiteControlsPopupWindow`, `SiteControlsPlacer`, `SiteControlsPanel` with section slots, `PanelMenu`,
   `PanelKeys`, `PanelTexts`, `PanelIcons`, and `tests/modules/addressactions/panel/fakes.ts`. All texts and
   icons of the design go in here, so T6 to T8 do not edit shared files. The focus returns only after
   Escape or the button (AC-17): the test also checks that an outside press and a tab change do not move it.
-- [ ] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions;
+- [x] **T6. Page actions (AC-3, AC-4, AC-4a, AC-4b, AC-4c, AC-5).** `PageActionsRow` and the four actions;
   Capture without its button is disabled with "Capture needs the status bar" and writes no preference.
-- [ ] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
-- [ ] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
+- [x] **T7. Extension grid (AC-7 to AC-10, AC-12 to AC-14).** `ExtensionGrid`, `ExtensionMenuItems`.
+- [x] **T8. Site settings and footer (AC-16, AC-16a).** `SiteSettingsRows`, `PanelFooter`.
   The blocking row reloads the tab after a successful write only (FR-15), tested in both cases.
-- [ ] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
+- [x] **T9. Native buttons, selectors, styles (AC-6).** `NativePageButtons`, the three selectors and their
   `selector-states.json` entries, `site-controls.scss` with its tokens and its `styles` entry, and a style
   test (no literal color, every rule from the root, a focus outline).
-- [ ] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
+- [x] **T10. Wiring (AC-11, AC-15, AC-19).** `AddressActionSet` (panel window, one button and one popup
   window per pinned extension, cache), `AddressActions` (redraw from the cache, `NativePageButtons`,
   translated tabs from the events of `BrowserPageTools`), `AddressActionBar` (reused buttons), `AddressEditTrigger` (focus on our controls),
   `ExtensionShortcutAction` type, `extensionId` removed from options and config, `ExtensionChoice` and its
