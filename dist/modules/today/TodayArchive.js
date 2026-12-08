@@ -2,12 +2,14 @@ import { Module } from "../../core/boot/Module.js";
 import { WorkspaceTabs } from "../../core/workspaces/WorkspaceTabs.js";
 import { ActivityStamps } from "./ActivityStamps.js";
 import { ArchiveButton } from "./ArchiveButton.js";
+import { ArchiveLibraryItem } from "./ArchiveLibraryItem.js";
 import { ArchiveKeys } from "./ArchiveKeys.js";
 import { ArchivePanelView } from "./ArchivePanelView.js";
 import { ArchiveRestorer } from "./ArchiveRestorer.js";
 import { ArchiveStore } from "./ArchiveStore.js";
 import { ArchiveSweeper, repeatEvery } from "./ArchiveSweeper.js";
 import { ClearSeparator } from "./ClearSeparator.js";
+import { LibraryEntries } from "../../shared/library/LibraryEntries.js";
 import { TODAY_ARCHIVE_OPTIONS } from "./TodayArchiveOptions.js";
 const HOUR_MS = 36e5;
 const SYSTEM_CLOCK = { now: () => Date.now(), repeat: repeatEvery };
@@ -93,12 +95,27 @@ class TodayArchive extends Module {
     const onClear = () => void this.#clear();
     const platform = document.defaultView?.navigator.platform ?? "";
     this.#startPart(new ClearSeparator({ document, selectors, onClear, platform, logger, ...frames }));
-    if (selectors.has("tabsContainer")) {
-      this.#startPart(new ArchiveButton(document, selectors.get("tabsContainer"), toggle, { root: browser, ...frames }));
-    }
+    this.#followLibrary(context, browser, toggle);
     const keys = new ArchiveKeys(context, { open: toggle, clear: onClear });
     this.#stops.push(() => keys.stop());
     await keys.start();
+  }
+  #followLibrary(context, browser, toggle) {
+    const { document, selectors } = context;
+    const frames = this.#clock.frames === void 0 ? {} : { timing: this.#clock.frames };
+    const footer = selectors.has("tabsContainer") ? new ArchiveButton(document, selectors.get("tabsContainer"), toggle, { root: browser, ...frames }) : null;
+    if (footer !== null) {
+      this.#startPart(footer);
+    }
+    const entries = LibraryEntries.of(document);
+    this.#stops.push(entries.add(new ArchiveLibraryItem(document, toggle)));
+    this.#stops.push(entries.onHosted((hosted) => {
+      if (hosted) {
+        footer?.stop();
+      } else {
+        footer?.start();
+      }
+    }));
   }
   #startPart(part) {
     this.#stops.push(() => part.stop());

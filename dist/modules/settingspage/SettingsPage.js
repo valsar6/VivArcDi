@@ -1,7 +1,10 @@
 import { Module } from "../../core/boot/Module.js";
+import { WindowKind } from "../../core/boot/WindowKind.js";
+import { LibraryEntries } from "../../shared/library/LibraryEntries.js";
 import { BridgeListener } from "./BridgeListener.js";
 import { SettingsButton } from "./SettingsButton.js";
 import { SettingsKeys } from "./SettingsKeys.js";
+import { SettingsLibraryEntry } from "./SettingsLibraryEntry.js";
 import { SettingsOpener } from "./SettingsOpener.js";
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from "./SettingsPageOptions.js";
 import { ShortcutPattern } from "./ShortcutPattern.js";
@@ -13,6 +16,8 @@ class SettingsPage extends Module {
   static options = SETTINGS_PAGE_OPTIONS;
   #keys = null;
   #button = null;
+  #releaseEntry = null;
+  #drawing = 0;
   #listener = null;
   #waves = null;
   /**
@@ -23,28 +28,42 @@ class SettingsPage extends Module {
    * @param context What the module may use.
    */
   start(context) {
-    const { document, selectors, tabs, notices, logger, options } = context;
+    const { document, tabs, notices, logger, options } = context;
     const opener = new SettingsOpener({ tabs, notices, logger, origin: document.location.origin });
     this.#keys = new SettingsKeys(context, { ...this.#shortcut(options.shortcut, context), open: () => void opener.open() });
     void this.#keys.start();
     if (options.button) {
-      this.#button = new SettingsButton({ document, selectors, opener, logger });
-      this.#button.start();
+      this.#releaseEntry = LibraryEntries.of(document).add(new SettingsLibraryEntry({ document, opener, logger }));
+      void this.#drawButton(context, opener);
     }
     this.#startBridge(context);
   }
   /**
-   * Stops listening for the shortcut and removes the panel bar button.
+   * Stops listening for the shortcut and removes the settings item and the panel bar button.
    */
   stop() {
+    this.#drawing += 1;
     this.#keys?.stop();
     this.#keys = null;
+    this.#releaseEntry?.();
+    this.#releaseEntry = null;
     this.#button?.stop();
     this.#button = null;
     this.#waves?.stop();
     this.#waves = null;
     this.#listener?.detach();
     this.#listener = null;
+  }
+  async #drawButton({ document, selectors, runtime, logger }, opener) {
+    const drawing = ++this.#drawing;
+    if (await new WindowKind(runtime, logger).isPrivate()) {
+      return;
+    }
+    if (drawing !== this.#drawing) {
+      return;
+    }
+    this.#button = new SettingsButton({ document, selectors, opener, logger });
+    this.#button.start();
   }
   #startBridge({ runtime, prefs, logger }) {
     if (!runtime.messagesAvailable || !runtime.connectionsAvailable) {

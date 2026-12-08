@@ -1,4 +1,4 @@
-const PANEL_SELECTOR_NAMES = ["panelAddButton", "panelAddressField", "panelAddSubmit", "webPanelButton"];
+const PANEL_SELECTOR_NAMES = ["panelAddButton", "panelAddressField", "panelAddSubmit", "webPanelButton", "panelSwitchButton", "activePanelButton"];
 const PRESS = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
 class PanelBar {
   #document;
@@ -27,7 +27,9 @@ class PanelBar {
       addButton: catalog.get("panelAddButton"),
       addressField: catalog.get("panelAddressField"),
       addSubmit: catalog.get("panelAddSubmit"),
-      panelButton: catalog.get("webPanelButton")
+      panelButton: catalog.get("webPanelButton"),
+      switchButton: catalog.get("panelSwitchButton"),
+      activeButton: catalog.get("activePanelButton")
     });
   }
   /**
@@ -41,6 +43,19 @@ class PanelBar {
    */
   panelIds() {
     return [...this.#document.querySelectorAll(this.#selectors.panelButton)].map((button) => button.getAttribute("data-name") ?? "").filter((id) => id !== "");
+  }
+  /**
+   * @returns The web panels with their names and icons, as the bar holds them.
+   */
+  webPanels() {
+    return [...this.#document.querySelectorAll(this.#selectors.panelButton)].flatMap((button) => {
+      const id = button.getAttribute("data-name");
+      if (id === null || id === "") {
+        return [];
+      }
+      const title = button.getAttribute("aria-label")?.trim() ?? "";
+      return [{ id, title, icon: button.querySelector("img.button-icon.favicon") }];
+    });
   }
   /**
    * Presses the button that opens the form. Vivaldi's buttons answer the pointer and mouse events of
@@ -76,18 +91,42 @@ class PanelBar {
     return this.#click(this.#selectors.addSubmit);
   }
   /**
-   * Clicks the button of a panel, which brings up its side panel.
+   * Presses the bar button of a panel, which brings up its side panel or, when it is open, puts it away.
    *
-   * @param id The id of the panel, such as `WEBPANEL_<uuid>`.
+   * @param name The `data-name` of the panel, such as `PanelBookmarks` or `WEBPANEL_<uuid>`.
    * @returns Whether the panel has a button in the bar.
    */
-  show(id) {
-    const button = [...this.#document.querySelectorAll(this.#selectors.panelButton)].find((candidate) => candidate.getAttribute("data-name") === id);
-    if (button === void 0) {
+  show(name) {
+    const button = this.button(name);
+    if (button === null) {
       return false;
     }
     this.#press(button);
     return true;
+  }
+  /**
+   * @param name The `data-name` of a panel.
+   * @returns Whether the panel of that name is open.
+   */
+  isOpen(name) {
+    return this.button(name)?.matches(this.#selectors.activeButton) === true;
+  }
+  /**
+   * @param name The `data-name` of a panel.
+   * @returns Its button in the bar, or null when the bar has none.
+   */
+  button(name) {
+    return [...this.#document.querySelectorAll(this.#selectors.switchButton)].find((candidate) => candidate.getAttribute("data-name") === name) ?? null;
+  }
+  /**
+   * @param prefix The start of the `data-name` of the panels, such as `WEBPANEL_`.
+   * @returns The names of the panels that have a button starting that way.
+   */
+  names(prefix) {
+    return [...this.#document.querySelectorAll(this.#selectors.switchButton)].flatMap((candidate) => {
+      const name = candidate.getAttribute("data-name");
+      return name?.startsWith(prefix) === true ? [name] : [];
+    });
   }
   #click(selector) {
     const element = this.#document.querySelector(selector);
@@ -103,7 +142,7 @@ class PanelBar {
     for (const type of PRESS) {
       const Kind = (type.startsWith("pointer") ? view?.PointerEvent : view?.MouseEvent) ?? Event;
       const buttons = type.endsWith("down") ? 1 : 0;
-      element.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, view, button: 0, buttons, clientX: x + width / 2, clientY: y + height / 2 }));
+      element.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, composed: true, view, button: 0, buttons, clientX: x + width / 2, clientY: y + height / 2 }));
     }
   }
 }

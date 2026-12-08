@@ -1,8 +1,8 @@
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container {
   container-type: inline-size;
 }
 
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after {
   anchor-name: --vivarcdi-after-bar;
   container-type: inline-size;
   display: flex;
@@ -15,21 +15,21 @@ body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.
   margin-block-start: auto;
   padding: 8px;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after::before {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after::before {
   content: "";
   flex: none;
   width: 28px;
   height: 28px;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .toolbar-spacer-flexible,
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .toolbar-spacer {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .toolbar-spacer-flexible,
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .toolbar-spacer {
   display: none;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-nested-buttons {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-nested-buttons {
   display: contents;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button,
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button,
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab {
   flex: none;
   box-sizing: border-box;
   width: 28px;
@@ -39,8 +39,8 @@ body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.
   margin: 0;
   padding: 0;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button button,
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab button {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button button,
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab button {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -48,20 +48,20 @@ body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.
   padding: 0;
   justify-content: center;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-icon,
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab .button-icon {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-icon,
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .button-toolbar.newtab .button-icon {
   flex: none;
   width: 100%;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button {
   margin-inline: auto;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-title,
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-toolbar-menu-indicator {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-title,
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-toolbar-menu-indicator {
   display: none;
 }
 
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container [data-vivarcdi-archive-footer] {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {
   position: absolute;
   position-anchor: --vivarcdi-after-bar;
   inset-block: calc(anchor(start) + 8px) auto;
@@ -70,20 +70,20 @@ body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.
   padding: 0;
   background: transparent;
 }
-body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container [data-vivarcdi-archive-footer] button {
+body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) button {
   width: 28px;
   height: 28px;
 }
 
 @container (width < 116px) {
-  body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after {
+  body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after {
     flex-direction: column;
     gap: 8px;
   }
-  body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button {
+  body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #tabs-container .toolbar-tabbar-after .tabbar-workspace-button {
     margin-inline: 0;
   }
-  body[data-vivarcdi-wave=breaking-wave]:has([data-vivarcdi-archive-footer]):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container [data-vivarcdi-archive-footer] {
+  body[data-vivarcdi-wave=breaking-wave]:has(:is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])):has(.tabbar-workspace-button):has(.button-toolbar.newtab) #browser #tabs-container :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {
     inset-inline-start: calc(anchor(center) - 14px);
   }
 }

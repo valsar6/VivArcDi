@@ -16,6 +16,26 @@
   background-color: var(--colorWarningBg, #e5a000);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.500 15 14H1zM7.250 6h1.500v4h-1.500zM7.250 11h1.500v1.500h-1.500z' fill-rule='evenodd'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+#browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-live-folder] > .vivarcdi-folders-title {
+  flex: 0 1 auto;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-folders] [data-vivarcdi-live-label] {
+  flex: none;
+  margin-inline-end: auto;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--colorFg, #fff) 14%, transparent);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: normal;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-live-folder][data-vivarcdi-folder-unload]:hover {
+  padding-inline-end: 30px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-live-folder][data-vivarcdi-folder-unload]:hover > .vivarcdi-folders-title {
+  padding-inline-end: 0;
+}
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-link-subtitle] {
   height: auto;
   min-height: 40px;

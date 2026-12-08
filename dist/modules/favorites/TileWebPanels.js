@@ -1,4 +1,4 @@
-import { PanelBar } from "./panels/PanelBar.js";
+import { PanelBar } from "../../shared/panels/PanelBar.js";
 import { WebPanelForm } from "./panels/WebPanelForm.js";
 import { WebPanelList } from "./panels/WebPanelList.js";
 import { OPEN_WEB_PANEL_LABEL, SHOW_WEB_PANEL_LABEL } from "../../shared/tabs/CommandLabels.js";

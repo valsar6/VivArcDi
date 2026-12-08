@@ -12,7 +12,7 @@
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] .tab-strip {
   overflow: visible !important;
 }
-#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] [data-vivarcdi-archive-footer] {
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {
   position: sticky;
   bottom: 0;
   background-color: var(--vivarcdi-space, transparent);

@@ -19,6 +19,7 @@ const FEATURE_TEXTS = {
   "toolbar-waves": "Lays out the tab bar buttons in one of the wave layouts.",
   "workspace-label": "Hides the workspace name on its button when the page asks for it.",
   "settings-page": "Opens VivArcDi Settings with a shortcut.",
+  "single-column": "Keeps one column: Library and a + menu in place of the panel bar.",
   "workspace-sync": "Keeps your workspaces in step across windows."
 };
 export {

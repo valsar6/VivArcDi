@@ -1,4 +1,5 @@
-#panels [data-vivarcdi-settings-button] {
+#panels [data-vivarcdi-settings-button],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] {
   position: relative;
   display: flex;
   flex: none;
@@ -10,7 +11,8 @@
   padding: 2px 0;
 }
 
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-reason] {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-reason],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-reason] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -22,7 +24,9 @@
 }
 
 #panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-open],
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-open],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] {
   display: grid;
   flex: none;
   place-items: center;
@@ -37,7 +41,9 @@
   cursor: pointer;
 }
 #panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-open] svg,
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] svg {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] svg,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-open] svg,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] svg {
   width: 16px;
   height: 16px;
   pointer-events: none;
@@ -47,20 +53,25 @@
   width: 26px;
 }
 
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret] {
   width: 12px;
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
 
 #panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-open]:hover,
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:hover {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:hover,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-open]:hover,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:hover {
   background: color-mix(in srgb, var(--colorFg, #212121) 14%, transparent);
   color: var(--colorFg, #212121);
 }
 
 #panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-open]:focus-visible,
-#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:focus-visible {
+#panels [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:focus-visible,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-open]:focus-visible,
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-caret]:focus-visible {
   color: var(--colorFg, #212121);
   outline: 2px solid var(--colorHighlightBg, #3159ab);
   outline-offset: -2px;
@@ -68,8 +79,30 @@
 
 #panels [data-vivarcdi-settings-button]:hover [data-vivarcdi-settings-caret],
 #panels [data-vivarcdi-settings-button]:focus-visible [data-vivarcdi-settings-caret],
-#panels [data-vivarcdi-settings-button]:focus-within [data-vivarcdi-settings-caret] {
+#panels [data-vivarcdi-settings-button]:focus-within [data-vivarcdi-settings-caret],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button]:hover [data-vivarcdi-settings-caret],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button]:focus-visible [data-vivarcdi-settings-caret],
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button]:focus-within [data-vivarcdi-settings-caret] {
   opacity: 1;
+}
+
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] {
+  padding: 0;
+}
+
+[data-vivarcdi-bottom-menu] [data-vivarcdi-settings-button] [data-vivarcdi-settings-open] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--colorFg, #212121);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
 }
 
 [data-vivarcdi-wave-popover] {

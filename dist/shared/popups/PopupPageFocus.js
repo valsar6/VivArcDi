@@ -1,4 +1,4 @@
-import { systemTimers } from "../../../core/support/Timers.js";
+import { systemTimers } from "../../core/support/Timers.js";
 class PopupPageFocus {
   /**
    * Watches the window losing the focus to a page webview: after each `blur` one deferred task reads
