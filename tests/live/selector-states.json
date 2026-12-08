@@ -29,6 +29,12 @@
     "notChecked": "a selector of Meet's page, not of Vivaldi's interface"
   },
   "panelAddressField": "web-panel-form",
+  "activePanelButton": {
+    "notChecked": "a panel must be open"
+  },
+  "tabBarNewTabButton": {
+    "notChecked": "the lab runs with no wave, where NewTab is hidden"
+  },
   "panelAddSubmit": "web-panel-form",
   "trashButton": "toolbar-trash",
   "addressFieldBox": "address-in-tab-bar",

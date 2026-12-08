@@ -23,7 +23,8 @@
     "styles/workspace-label.css",
     "styles/address-actions.css",
     "styles/site-controls.css",
-    "styles/settings-button.css"
+    "styles/settings-button.css",
+    "styles/single-column.css"
   ],
   "modules": {
     "activation-marker": {
@@ -129,6 +130,9 @@
       "enabled": true,
       "shortcut": "Mod+Alt+,",
       "button": true
+    },
+    "single-column": {
+      "enabled": true
     },
     "workspace-sync": {
       "enabled": true,
