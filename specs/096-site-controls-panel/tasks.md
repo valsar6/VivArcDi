@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat) |
+| Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat), including T15 after Tore's approval of the Translate dialog |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -21,6 +21,7 @@ T2 -> T5 panel window and shell
 T2 -> T9 native buttons, selectors, styles
 T4 + T5 -> T6 page actions        T3 + T5 -> T7 extension grid        T4 + T5 -> T8 settings and footer
 T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs and version -> T14 manual
+T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in either order
 ```
 
 - **In parallel (own worktree, same base commit):** T3, T5 and T9; then T6, T7 and T8.
@@ -117,8 +118,10 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
     condivisione di sistema.
   - [ ] macOS (AC-21): Codice QR mostra il codice nel pannello; leggerlo col telefono; "Copy image" e
     incollare l'immagine altrove.
-  - [ ] macOS (AC-21): su una pagina in lingua straniera, Traduci cambia davvero il testo; riaprire il
-    pannello e "Show original" lo riporta com'era.
+  - [ ] macOS (AC-21): su una pagina in lingua straniera, Traduci apre il dialogo di traduzione di
+    Vivaldi con la scelta della lingua di destinazione e "Traduci sempre/mai"; la lingua rilevata e'
+    quella della pagina; tradurre da li' cambia davvero il testo; riaprire il pannello mostra "Show
+    original" che lo riporta com'era.
   - [ ] macOS (AC-21): con la barra di stato visibile, Cattura apre la selezione di Vivaldi (con la barra
     nascosta il pulsante e' spento e il suggerimento dice che serve la barra di stato).
   - [ ] macOS (AC-21): aprire il pannello col mouse e chiuderlo con Esc: la barra laterale torna
@@ -134,3 +137,24 @@ T6, T7, T8, T9 -> T10 wiring -> T11 existing scenarios -> T12 lab -> T13 docs an
     codice QR è leggibile (se il PNG è trasparente, non lo è).
 
   When Tore reports it green, the spec becomes `Implemented`.
+- [ ] **T15. Translate opens Vivaldi's dialog (AC-4b, AC-6, AC-5, Q-7, Q-8).** Branch
+  `features/translate-dialog` from `origin/main`, minor bump read late. Steps in order:
+  1. Red: rename the test to `translate opens the native translate dialog` in
+     `tests/modules/addressactions/panel/TranslatePageAction.test.ts`; adjust `PageActionsRow.test.ts` and
+     `pageActionFakes.ts`; update `tests/core/browser/BrowserPageTools.test.ts` and
+     `tests/loader/VivArcDi.test.ts` for the removed methods.
+  2. `TranslatePageAction`: close the panel, then `nativeClick` the button that
+     `NativePageButtons.find(document)` returns; Show original still calls `revertTranslation`;
+     `unavailable()` when the button or `revertTranslatePage` is missing (AC-5). `NativePageButtons.find`
+     returns the marked element; `SiteControlsWindowBuilder` passes the finder to the page actions.
+  3. `site-controls.scss`: the hiding rule of the marked button as measured in step 6; the style test
+     covers it. The named buttons keep `display: none`.
+  4. `BrowserPageTools`: remove `translate`, `sourceLanguage` and `interfaceLanguage`; `canTranslate`
+     reads `revertTranslatePage` only; the JSDoc of `ModuleContext.pageTools` follows.
+  5. `make check` green on the tests of the touched files.
+  6. Lab, with Tore's agreement: a probe that `nativeClick` on the hidden button opens the
+     `TranslatePopup`, whether it is a child of the button, and where it appears; then
+     `npm run live -- --extension tests/live/fixtures/extension --only 096`. A result against Q-7 stops
+     for Tore.
+  7. Docs and version as in T13; the manual item of T14 is checked with the dialog; the spec becomes
+     `Implemented` with T14.

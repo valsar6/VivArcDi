@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Re-opened on 2026-12-08 for the amendment that opens Vivaldi's translate dialog from Translate (FR-3, FR-4, AC-4b, AC-21, Q-7, Q-8): awaiting Tore's approval |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
@@ -112,8 +112,8 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
     Send by email (a `mailto:` link with the title as subject and the address as body).
   - QR code: call `vivaldi.utilities.generateQRCode(url, "dataurl", tabId)` and show the returned PNG in
     the panel, with Copy image; the panel stays open.
-  - Translate: press Vivaldi's native Translate button of the address field with the native click of
-    078, as Capture does with its button, and close the panel; Vivaldi's translate dialog SHALL open
+  - Translate: close the panel, then press Vivaldi's native Translate button of the address field with
+    the native click of 078, as Capture does with its button; Vivaldi's translate dialog SHALL open
     next to the field and SHALL offer the target language, always or never translate and the detected
     language, before any translation starts. The module SHALL NOT call `translatePage` itself. WHILE the
     tab is translated, the button reads Show original and calls `revertTranslatePage(tabId)` (Q-8).
@@ -199,7 +199,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-3 | THE Page actions row SHALL hold Share, QR code, Translate and Capture, in this order, and no Boost button. | auto: `page actions are share, qr code, translate and capture` |
 | AC-4 | WHEN Share is clicked, THE module SHALL call `navigator.share` with the tab's title and address; WHERE it is missing, it SHALL open the menu Copy link and Send by email. | auto: `share uses the system sheet or the fallback menu` |
 | AC-4a | WHEN QR code is clicked, THE panel SHALL show the image `generateQRCode` returns for the tab's address and stay open. | auto: `qr code shows the generated image in the panel` |
-| AC-4b | WHEN Translate is clicked, THE module SHALL press Vivaldi's native Translate button and close the panel, so that Vivaldi's translate dialog opens with the target language, always or never translate and the detected language, and the module SHALL NOT call `translatePage`; WHILE the tab is translated, the button SHALL read Show original and call `revertTranslatePage`. | auto: `translate opens the native translate dialog` |
+| AC-4b | WHEN Translate is clicked, THE module SHALL close the panel and press Vivaldi's native Translate button, so that Vivaldi's translate dialog opens with the target language, always or never translate and the detected language, and the module SHALL NOT call `translatePage`; WHILE the tab is translated, the button SHALL read Show original and call `revertTranslatePage`. | auto: `translate opens the native translate dialog` |
 | AC-4c | WHEN Capture is clicked, THE module SHALL press Vivaldi's `CaptureImages` button and close the panel. | auto: `capture presses the native capture button` |
 | AC-5 | IF the API or native button of a page action is missing, THEN its button SHALL be disabled with a tooltip and one warning logged. | auto: `page action without its api is disabled` |
 | AC-6 | WHILE the address field is in the tab bar, Vivaldi's page buttons of that field SHALL be hidden and stay in the DOM; the field of the main bar SHALL keep them. | auto: `native page buttons are hidden in the tab bar field only` |
@@ -297,17 +297,18 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   overlay, `CaptureImages` is not in the DOM and no capture command exists, so Capture is disabled by the
   missing-button rule of FR-3 and no preference is written; `navigator.share` is undefined on Debian and a
   function on macOS, so Debian uses the fallback menu.
-- [ ] **Q-7.** How does Translate open Vivaldi's dialog while its button is hidden by FR-4? Vivaldi's
+- [x] **Q-7.** How does Translate open Vivaldi's dialog while its button is hidden by FR-4? Vivaldi's
   dialog is the `TranslatePopup` of its own UI and the address-field button toggles it (read in the
   bundle of 2026-12-08). Proposed answer: press the native Translate button with `nativeClick`, as
   `SiteSettingsPopupWindow` presses the site info button, and let Vivaldi place its dialog; if the
   dialog is a child of the hidden button and `display: none` keeps it invisible, hide the button so
   that its `.button-popup` stays visible (as the stylesheet already does for `.SiteInfoButton`) or
   adopt the popup with a placer. The design measures it in the lab; if none works, stop for Tore.
-- [ ] **Q-8.** When the tab is already translated, does the button still revert directly, or does it
+  **Answered (Tore, 2026-12-08, in chat): as proposed.**
+- [x] **Q-8.** When the tab is already translated, does the button still revert directly, or does it
   open the dialog again? Proposed answer: it still reads Show original and calls
   `revertTranslatePage`, as today; Vivaldi's dialog keeps its own Show original for a translation made
-  outside the panel.
+  outside the panel. **Answered (Tore, 2026-12-08, in chat): as proposed.**
 
 ## References
 
