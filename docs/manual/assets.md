@@ -28,8 +28,8 @@ a real Vivaldi, and the few that still have to be made.
 | `images/vivarcdi/incognito.gif` | Recording | A private window with the incognito bar, New Tab and Clear | [Incognito](incognito.md) |
 | `images/mockups/sidebar-look.gif` | Mockup | Row hover, then the palettes powder, lagoon and arclight | [Tab bar](tab-bar.md#the-arc-look) |
 | `images/mockups/drag-tab-to-favorites.gif` | Mockup | A Today tab dragged into the Favorites (spec 020) | [Favorites](tab-bar.md#favorites) |
-| `images/mockups/theme-color.gif` | Mockup | Edit Theme Color with three colors (spec 019) | [Roadmap](roadmap.md#theme-color-per-space) |
-| `images/mockups/pinned-and-space-menus.gif` | Mockup | Pinned tab menu and space header menu (specs 019, 026, 027) | [Roadmap](roadmap.md#rename-pinned-tabs) |
+| `images/mockups/theme-color.gif` | Mockup | Edit Theme Color with three colors (spec 019) | [What is missing](../not-yet.md#theme-color-per-space) |
+| `images/mockups/pinned-and-space-menus.gif` | Mockup | Pinned tab menu and space header menu (specs 019, 026, 027) | [Tab bar](tab-bar.md#pinned-tabs) |
 
 **Mockups** are drawn in HTML and are not screenshots. Their source is
 [`images/mockups/source/mockups.html`](images/mockups/source/mockups.html): open it with a scene in

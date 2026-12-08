@@ -92,7 +92,7 @@ A row between the Favorites and the folders shows the icon and name of the activ
 Each workspace shows its own bookmark folder in the tab bar, as Arc spaces show their folders.
 By default it is `VivArcDi/<workspace name>` in your bookmarks, made the first time you add something.
 You can point a workspace at any existing folder in `config.json` (see the
-[README](../../README.md#bookmark-folders)).
+[options in config.json](settings.md#options-in-configjson)).
 
 ![Opening a folder, clicking one of its links, then closing it with the link row still below](images/vivarcdi/folders.gif)
 
@@ -259,8 +259,8 @@ pill for the active tab, Favorites tiles on a light veil, a thin line above the 
 pointer is in the tab bar, and hidden while there is no Today tab ([spec 067](../../specs/067-clear-line-and-titles/spec.md),
 [spec 069](../../specs/069-clear-like-arc/spec.md)), Today
 titles centered in their row, a scroll bar that shows only while scrolling, and the workspace color behind the tab bar. Choose the colors with the
-`palette` option. This work is in progress ([spec 028](../../specs/028-arc-sidebar-look/spec.md)), and
-the [Arc Light theme](roadmap.md#arc-light-theme) will extend it to the rest of Vivaldi.
+`palette` option. This is the sidebar look ([spec 028](../../specs/028-arc-sidebar-look/spec.md)), and
+the [Arc Light theme](../../specs/029-arc-light-theme/spec.md) extends it to the rest of Vivaldi.
 
 Hovering a row shows Arc's `×` on the close button of an open tab: a dark glyph on row hover, with a
 light rounded badge when you point at the button itself. The pinned row's minus uses the same badge.
