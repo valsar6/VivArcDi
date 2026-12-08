@@ -37,6 +37,12 @@ class BrowserRuntime {
     return error ? error.message ?? "unknown error" : null;
   }
   /**
+   * @returns The id of the extension that runs this document, or an empty string where it is unknown.
+   */
+  get extensionId() {
+    return this.#chrome?.runtime?.id ?? "";
+  }
+  /**
    * Listens to messages sent with `chrome.runtime.sendMessage`.
    *
    * @param listener Called with each message.

@@ -60,7 +60,7 @@ class AddressEditTrigger {
     if (field === null || !this.#inside(field, event.target)) {
       return;
     }
-    if (this.#ignored) {
+    if (this.#ignored || this.#isIgnored(event.target)) {
       return;
     }
     this.#clearMark();

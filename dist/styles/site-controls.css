@@ -1,0 +1,295 @@
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton),
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] {
+  display: none;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] {
+  --vivarcdi-panel-bg: var(--colorBg, #fff);
+  --vivarcdi-panel-fg: var(--colorFg, #212121);
+  --vivarcdi-panel-border: var(--colorBorder, color-mix(in srgb, var(--colorFg, #212121) 18%, transparent));
+  --vivarcdi-panel-accent: var(--colorHighlightBg, #3159ab);
+  --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) 7%, transparent);
+  --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) 13%, transparent);
+  --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) 65%, transparent);
+  position: fixed;
+  top: var(--vivarcdi-popup-top);
+  left: var(--vivarcdi-popup-left);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 280px;
+  max-height: var(--vivarcdi-popup-max-height);
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--vivarcdi-panel-border);
+  border-radius: 14px;
+  background: var(--vivarcdi-panel-bg);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #212121) 24%, transparent);
+  color: var(--vivarcdi-panel-fg);
+  font-size: 13px;
+  text-align: left;
+  -webkit-app-region: no-drag;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] section {
+  flex: none;
+  margin: 0;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] section :is(h2, h3, h4) {
+  margin: 0 0 8px;
+  color: var(--vivarcdi-panel-faded);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls]:focus {
+  outline: none;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button:focus-visible {
+  outline: 2px solid var(--vivarcdi-panel-accent);
+  outline-offset: 1px;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[aria-disabled=true] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-page-action]),
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-extension-tile], > [data-vivarcdi-extension-add]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-page-action]) > :not([data-vivarcdi-page-action]),
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-extension-add]) > :not([data-vivarcdi-extension-tile], [data-vivarcdi-extension-add]) {
+  grid-column: 1/-1;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-page-action] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 54px;
+  border: 1px solid var(--vivarcdi-panel-border);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-page-action]:not([aria-disabled=true]):hover {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-qr] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--vivarcdi-panel-border);
+  border-radius: 10px;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-qr] img {
+  width: 160px;
+  height: 160px;
+  image-rendering: pixelated;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-qr-copy] {
+  padding: 4px 8px;
+  border: 1px solid var(--vivarcdi-panel-border);
+  border-radius: 999px;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile],
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-add] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--vivarcdi-panel-fill);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile]:hover,
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-add]:hover {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile] img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile][data-vivarcdi-pinned]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 12px);
+  left: calc(50% + 12px);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--vivarcdi-panel-bg);
+  border-radius: 50%;
+  background: var(--vivarcdi-panel-accent);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile][data-vivarcdi-off] img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-extension-tile][aria-expanded=true] {
+  box-shadow: inset 0 0 0 2px var(--vivarcdi-panel-accent);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-panel-menu] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 8px;
+  padding: 4px;
+  border: 1px solid var(--vivarcdi-panel-border);
+  border-radius: 10px;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-panel-menu] [data-vivarcdi-menu-title] {
+  margin: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-panel-menu] button[data-vivarcdi-item] {
+  flex: none;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-panel-menu] button[data-vivarcdi-item]:not([aria-disabled=true]):hover {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-setting] {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-setting]:not([aria-disabled=true]):hover {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-setting] > * {
+  grid-column: 2;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-setting] > :first-child {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1/span 2;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vivarcdi-panel-accent) 16%, transparent);
+  color: var(--vivarcdi-panel-accent);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-setting] [data-vivarcdi-setting-value] {
+  color: var(--vivarcdi-panel-faded);
+  font-size: 11px;
+  font-weight: normal;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] section[data-vivarcdi-section=footer] {
+  padding-top: 10px;
+  border-top: 1px solid var(--vivarcdi-panel-border);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-more]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] :has(> [data-vivarcdi-more]) > [data-vivarcdi-panel-menu] {
+  flex-basis: 100%;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [data-vivarcdi-connection] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--vivarcdi-panel-fill);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-more] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--vivarcdi-panel-fill);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] button[data-vivarcdi-more]:hover {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-site-controls] [hidden] {
+  display: none;
+}

@@ -1,10 +1,21 @@
 import { LocalSavingStorage } from "./LocalSavingStorage.js";
 const KEY_PREFIX = "vivarcdi.";
 const PROBE_KEY = "vivarcdi.probe";
+const OPEN_WARNINGS = {
+  local: {
+    missing: "no persistent storage in this window: dates and folder states last until Vivaldi restarts",
+    unreadable: "chrome.storage.local cannot be read: dates and folder states last until Vivaldi restarts"
+  },
+  sync: {
+    missing: "no chrome.storage.sync in this window: what it keeps lasts until Vivaldi restarts",
+    unreadable: "chrome.storage.sync cannot be read: what it keeps lasts until Vivaldi restarts"
+  }
+};
 class PersistentStorage {
   mode;
   #cache;
   #area;
+  #areaName;
   #host;
   #logger;
   #warned = false;
@@ -12,22 +23,23 @@ class PersistentStorage {
   /**
    * Strings that survive a restart of Vivaldi, readable and writable without waiting. Everything
    * VivArcDi saved is read once when it starts and kept in memory; a write changes the memory at
-   * once and reaches `chrome.storage.local` right after. A change another window makes to
-   * `chrome.storage.local` updates the memory too; that listener lives as long as the window.
-   * Use `open`, which chooses the medium.
+   * once and reaches its `chrome.storage` area right after. A change another window makes to that
+   * area updates the memory too; that listener lives as long as the window.
+   * Use `open` or `openSync`, which choose the medium.
    *
    * @param initial What was saved before.
-   * @param area The `chrome.storage.local` area to write to, or null to keep values in memory only.
-   * @param host The `chrome` object, to read `runtime.lastError` after a write.
+   * @param areaName The `chrome.storage` area to write to, or null to keep values in memory only.
+   * @param host The `chrome` object that holds the area and `runtime.lastError`.
    * @param logger Logger for write failures.
    */
-  constructor(initial, area, host, logger) {
+  constructor(initial, areaName, host, logger) {
     this.#cache = initial;
-    this.mode = area === null ? "memory" : "persistent";
-    this.#area = area;
+    this.#areaName = areaName;
+    this.#area = PersistentStorage.#areaOf(host, areaName);
+    this.mode = this.#area === null ? "memory" : "persistent";
     this.#host = host;
     this.#logger = logger;
-    if (area !== null) {
+    if (this.#area !== null) {
       host?.storage?.onChanged?.addListener(this.#onChanged);
     }
   }
@@ -46,16 +58,30 @@ class PersistentStorage {
     if (local !== null) {
       return new LocalSavingStorage(local, logger);
     }
-    const area = chromeApi?.storage?.local ?? null;
-    if (area === null) {
-      logger.warn("no persistent storage in this window: dates and folder states last until Vivaldi restarts");
+    return PersistentStorage.#openArea("local", chromeApi, logger);
+  }
+  /**
+   * Opens the `chrome.storage.sync` area; without it, or when it cannot be read, values live in
+   * memory until Vivaldi restarts.
+   *
+   * @param chromeApi The global `chrome` object, if any.
+   * @param logger Logger for failures.
+   * @returns The storage over the sync area.
+   */
+  static openSync(chromeApi, logger) {
+    return PersistentStorage.#openArea("sync", chromeApi, logger);
+  }
+  static async #openArea(name, chromeApi, logger) {
+    const area = chromeApi?.storage?.[name];
+    if (area === void 0) {
+      logger.warn(OPEN_WARNINGS[name].missing);
       return new PersistentStorage(/* @__PURE__ */ new Map(), null, chromeApi, logger);
     }
     try {
       const items = await PersistentStorage.#read(area, chromeApi);
-      return new PersistentStorage(items, area, chromeApi, logger);
+      return new PersistentStorage(items, name, chromeApi, logger);
     } catch (error) {
-      logger.warn("chrome.storage.local cannot be read: dates and folder states last until Vivaldi restarts", error);
+      logger.warn(OPEN_WARNINGS[name].unreadable, error);
       return new PersistentStorage(/* @__PURE__ */ new Map(), null, chromeApi, logger);
     }
   }
@@ -67,7 +93,7 @@ class PersistentStorage {
     return this.#cache.get(key) ?? null;
   }
   /**
-   * Saves a text, ignoring the outcome: in memory now, in `chrome.storage.local` right after.
+   * Saves a text, ignoring the outcome: in memory now, in the `chrome.storage` area right after.
    *
    * @param key A key.
    * @param value The text.
@@ -76,7 +102,7 @@ class PersistentStorage {
     void this.save(key, value);
   }
   /**
-   * Saves a text: in memory now, in `chrome.storage.local` right after. A failed write keeps the
+   * Saves a text: in memory now, in the `chrome.storage` area right after. A failed write keeps the
    * value in memory.
    *
    * @param key A key.
@@ -108,7 +134,7 @@ class PersistentStorage {
     });
   }
   /**
-   * Reads one key of `chrome.storage.local` into memory; without an area it does nothing.
+   * Reads one key of the `chrome.storage` area into memory; without an area it does nothing.
    *
    * @param key A key.
    * @returns Settles after the read; never rejects, and a failed read leaves memory as it is.
@@ -127,8 +153,11 @@ class PersistentStorage {
         this.#cache.set(key, value);
       }
     } catch (error) {
-      this.#logger.warn(`could not read ${key} from chrome.storage.local`, error);
+      this.#logger.warn(`could not read ${key} from chrome.storage.${this.#areaName}`, error);
     }
+  }
+  static #areaOf(host, name) {
+    return name === null ? null : host?.storage?.[name] ?? null;
   }
   static #workingLocalStorage(document) {
     try {
@@ -154,7 +183,7 @@ class PersistentStorage {
     });
   }
   #follow(changes, areaName) {
-    if (areaName !== "local") {
+    if (areaName !== this.#areaName) {
       return;
     }
     for (const [key, change] of Object.entries(changes)) {
@@ -171,7 +200,7 @@ class PersistentStorage {
   #warn(error) {
     if (!this.#warned) {
       this.#warned = true;
-      this.#logger.warn("could not save to chrome.storage.local: values last until Vivaldi restarts", error);
+      this.#logger.warn(`could not save to chrome.storage.${this.#areaName}: values last until Vivaldi restarts`, error);
     }
   }
 }

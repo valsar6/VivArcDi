@@ -7,13 +7,15 @@ import { AddressActionBar } from "./AddressActionBar.js";
 import { ADDRESS_ACTIONS_OPTIONS } from "./AddressActionsOptions.js";
 import { AddressState } from "./AddressState.js";
 import { FloatingPopup } from "./FloatingPopup.js";
-import { PopupWindows } from "./popups/PopupWindows.js";
+import { NativePageButtons } from "./NativePageButtons.js";
+import { WindowIdentity } from "./WindowIdentity.js";
 class AddressActions extends Module {
   static id = "address-actions";
   static privateWindows = "allowed";
   static options = ADDRESS_ACTIONS_OPTIONS;
   #bar = null;
   #floating = null;
+  #pageButtons = null;
   #set = null;
   #state = null;
   #toast = null;
@@ -21,9 +23,10 @@ class AddressActions extends Module {
   #unwatch = null;
   #unwatchTabs = null;
   /**
-   * Draws the copy link and site controls buttons at the right of the address field of the tab bar.
-   * A button that cannot work is left out, and site controls joins when Vivaldi draws its native
-   * button. Without `chrome.tabs` the module stays off.
+   * Draws the pinned extensions, copy link and site controls buttons at the right of the address field
+   * of the tab bar, and hides Vivaldi's page buttons of that field. A button that cannot work is left
+   * out, and site controls joins when Vivaldi draws its native button. Without `chrome.tabs` the
+   * module stays off.
    *
    * @param context What the module may use.
    */
@@ -37,10 +40,7 @@ class AddressActions extends Module {
       return;
     }
     const root = document.querySelector(selectors.get("browser")) ?? document.body;
-    const toast = new Toast({ document, parent: root, durationMs: options.toastMs });
-    const set = new AddressActionSet(context, toast, new PopupWindows(), root);
-    this.#set = set;
-    await set.refresh();
+    const set = await this.#createSet(context, root);
     const bar = new AddressActionBar({
       document,
       parent: () => document.querySelector(selectors.get("addressFieldBox")),
@@ -48,24 +48,17 @@ class AddressActions extends Module {
       actions: set.current()
     });
     this.#bar = bar;
-    this.#toast = toast;
-    this.#task = new FrameTask(() => void this.#refresh(set));
+    this.#task = new FrameTask(() => this.#redraw());
     this.#unwatch = watchSubtree()(root, () => this.#task?.request());
     this.#unwatchTabs = this.#followTabs(tabs, set);
     this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
     bar.start();
     set.start();
-    this.#floating = new FloatingPopup({
-      document,
-      root,
-      popup: selectors.get("bookmarkPopup"),
-      container: () => document.querySelector(selectors.get("tabsContainer"))
-    });
-    this.#floating.start();
+    this.#startPageParts(context, root);
     await this.#state.start();
   }
   /**
-   * Removes the buttons, the toast and the listeners.
+   * Removes the buttons, the toast, the marks and the listeners.
    */
   stop() {
     this.#unwatch?.();
@@ -75,9 +68,32 @@ class AddressActions extends Module {
     this.#removeParts();
     this.#forget();
   }
+  async #createSet(context, root) {
+    const { document, windows, logger, options } = context;
+    const asks = options.siteControls || options.extensionShortcut;
+    const window = asks ? await WindowIdentity.read(windows, logger) : new WindowIdentity(true);
+    this.#toast = new Toast({ document, parent: root, durationMs: options.toastMs });
+    const changed = () => this.#redraw();
+    const set = new AddressActionSet({ context, toast: this.#toast, root, window, changed });
+    this.#set = set;
+    await set.refresh();
+    return set;
+  }
+  #startPageParts({ document, selectors }, root) {
+    this.#floating = new FloatingPopup({
+      document,
+      root,
+      popup: selectors.get("bookmarkPopup"),
+      container: () => document.querySelector(selectors.get("tabsContainer"))
+    });
+    this.#floating.start();
+    this.#pageButtons = new NativePageButtons({ document, root, items: selectors.get("addressFieldItems") });
+    this.#pageButtons.start();
+  }
   #removeParts() {
     this.#set?.stop();
     this.#floating?.stop();
+    this.#pageButtons?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
   }
@@ -88,21 +104,19 @@ class AddressActions extends Module {
     this.#state = null;
     this.#bar = null;
     this.#floating = null;
+    this.#pageButtons = null;
     this.#set = null;
     this.#toast = null;
   }
   #followTabs(tabs, set) {
     try {
-      return tabs.onActivated(() => void this.#refresh(set));
+      return tabs.onActivated(() => void set.refresh().then(() => this.#redraw()));
     } catch {
       return () => void 0;
     }
   }
-  async #refresh(set) {
-    await set.refresh();
-    this.#redraw(set.current());
-  }
-  #redraw(actions) {
+  #redraw() {
+    const actions = this.#set?.current() ?? [];
     if (this.#bar?.shows(actions) === false) {
       this.#bar.replaceActions(actions);
     }

@@ -1,12 +1,10 @@
 import { BookmarkWriter } from "../browser/bookmarks/BookmarkWriter.js";
 import { BrowserBookmarks } from "../browser/bookmarks/BrowserBookmarks.js";
-import { BrowserExtensions } from "../browser/BrowserExtensions.js";
 import { BrowserPrefs } from "../browser/BrowserPrefs.js";
 import { BrowserRuntime } from "../browser/BrowserRuntime.js";
 import { BrowserHistory } from "../browser/BrowserHistory.js";
-import { BrowserSearch } from "../browser/BrowserSearch.js";
 import { BrowserTabs } from "../browser/BrowserTabs.js";
-import { BrowserWindows } from "../browser/BrowserWindows.js";
+import { BrowserApis } from "./BrowserApis.js";
 import { ActiveWorkspace } from "../workspaces/ActiveWorkspace.js";
 import { WorkspaceNames } from "../workspaces/WorkspaceNames.js";
 import { BootReport } from "./BootReport.js";
@@ -15,7 +13,6 @@ import { NO_OVERRIDES } from "./ModuleOverrides.js";
 import { Logger } from "../support/Logger.js";
 import { ModuleStarter } from "./ModuleStarter.js";
 import { ModuleSettings } from "./ModuleSettings.js";
-import { PersistentStorage } from "../browser/PersistentStorage.js";
 import { WindowKind } from "./WindowKind.js";
 import { WindowServices } from "./WindowServices.js";
 import { ResourceLoader } from "./ResourceLoader.js";
@@ -30,7 +27,7 @@ class VivArcDi {
   #document;
   #kind;
   #overrides;
-  #storage;
+  #storages;
   #tabs;
   #notices = null;
   #styles;
@@ -58,7 +55,10 @@ class VivArcDi {
     history = new BrowserHistory(void 0),
     prefs = new BrowserPrefs(void 0),
     extensions,
-    storage = new PersistentStorage(/* @__PURE__ */ new Map(), null, void 0, logger),
+    pageTools,
+    siteSettings,
+    storage,
+    syncAreaStorage,
     overrides
   }) {
     this.#loader = loader;
@@ -67,13 +67,13 @@ class VivArcDi {
     this.#document = document;
     this.#kind = new WindowKind(runtime, logger);
     this.#overrides = overrides;
-    this.#storage = storage;
+    this.#storages = WindowServices.storagesOf({ storage, syncAreaStorage }, logger);
     this.#tabs = tabs;
     const workspaceLogger = logger.child("workspaces");
     this.#workspaces = new WorkspaceNames(prefs, () => void 0, workspaceLogger);
     this.#activeWorkspace = new ActiveWorkspace(tabs, workspaceLogger, (workspaceId) => !this.#workspaces.listed || this.#workspaces.has(workspaceId));
     this.#starter = ModuleStarter.of(
-      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, payload: loader },
+      { document, tabs, bookmarks, bookmarkWriter, runtime, history, prefs, windows, search, extensions, pageTools, siteSettings, payload: loader },
       logger
     );
     this.#styles = new StyleInjector(document, loader);
@@ -96,24 +96,12 @@ class VivArcDi {
       registry,
       logger,
       document,
-      tabs: new BrowserTabs(chromeApi),
-      bookmarks: new BrowserBookmarks(chromeApi),
-      bookmarkWriter: new BookmarkWriter(chromeApi),
-      runtime: new BrowserRuntime(chromeApi),
-      windows: new BrowserWindows(chromeApi),
-      search: new BrowserSearch(chromeApi),
-      history: new BrowserHistory(chromeApi),
-      prefs: new BrowserPrefs(VivArcDi.#prefsApi(chromeApi)),
-      extensions: BrowserExtensions.fromGlobals(chromeApi),
-      storage: await PersistentStorage.open(document, chromeApi, logger),
+      ...BrowserApis.fromGlobals(chromeApi, logger),
+      ...await WindowServices.openStorages(document, chromeApi, logger),
       overrides
     });
     await app.start();
     return app;
-  }
-  static #prefsApi(chromeApi) {
-    const vivaldi = globalThis.vivaldi;
-    return vivaldi?.prefs ?? chromeApi?.vivaldiPrivate?.prefs;
   }
   /**
    * @returns Ids of the modules that started successfully.
@@ -138,7 +126,7 @@ class VivArcDi {
     }
     const summary = report.summarize(outcome);
     report.notify(outcome, this.#notices);
-    await BootDiagnostic.save(this.#storage, await this.#kind.isPrivate(), summary);
+    await BootDiagnostic.save(this.#storages.storage, await this.#kind.isPrivate(), summary);
   }
   async #run(report) {
     const [config, build] = await Promise.all([
@@ -156,7 +144,7 @@ class VivArcDi {
     report.enter("interface");
     await new UiReadiness(this.#document).waitFor(selectors.get("browser"));
     config.styles.forEach((path) => this.#styles.inject(path));
-    const services = WindowServices.open(this.#document, selectors, this.#storage, this.#logger);
+    const services = WindowServices.open(this.#document, selectors, this.#storages, this.#logger);
     this.#notices = services.notices;
     if (this.#tabs.available) {
       await this.#workspaces.start();

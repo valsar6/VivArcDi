@@ -1,4 +1,6 @@
 import { BrowserExtensions } from "../browser/BrowserExtensions.js";
+import { BrowserPageTools } from "../browser/BrowserPageTools.js";
+import { BrowserSiteSettings } from "../browser/BrowserSiteSettings.js";
 import { BrowserSearch } from "../browser/BrowserSearch.js";
 import { BrowserWindows } from "../browser/BrowserWindows.js";
 class ModuleStarter {
@@ -7,7 +9,8 @@ class ModuleStarter {
   /**
    * Builds a starter from the services of a window, filling in the APIs that were not given.
    *
-   * @param services The services shared by the modules; windows, search and extensions may be missing.
+   * @param services The services shared by the modules; windows, search, extensions, page tools and site
+   * settings may be missing.
    * @param logger The application logger.
    * @returns The starter.
    */
@@ -17,7 +20,9 @@ class ModuleStarter {
         ...services,
         windows: services.windows ?? new BrowserWindows(void 0),
         search: services.search ?? new BrowserSearch(void 0),
-        extensions: services.extensions ?? new BrowserExtensions(void 0, void 0)
+        extensions: services.extensions ?? new BrowserExtensions(void 0, void 0),
+        pageTools: services.pageTools ?? new BrowserPageTools(void 0, void 0),
+        siteSettings: services.siteSettings ?? new BrowserSiteSettings(void 0, void 0, logger)
       },
       logger
     );
@@ -59,7 +64,7 @@ class ModuleStarter {
    * @returns How the module ended: started, failed, or off by invalid options.
    */
   async start(entry, start) {
-    const { settings, selectors, build, storage, notices, activeWorkspace, shape } = start;
+    const { settings, selectors, build, storage, syncAreaStorage, notices, activeWorkspace, shape } = start;
     const options = settings.optionsOf(entry.id);
     const logger = this.#logger.child(entry.id);
     if (options === null) {
@@ -75,6 +80,7 @@ class ModuleStarter {
         build,
         modules: settings.all,
         storage,
+        syncAreaStorage,
         notices,
         activeWorkspace,
         shape

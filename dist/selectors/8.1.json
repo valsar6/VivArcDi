@@ -54,5 +54,8 @@
   "addressToolbar": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after)",
   "omniDropdown": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .OmniDropdown",
   "addressNativeControls": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.SiteInfoButton, .BookmarkButton)",
-  "extensionButtons": ".toolbar-extensions button"
+  "extensionButtons": ".toolbar-extensions button",
+  "nativePageButtons": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton)",
+  "addressFieldItems": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .toolbar-insideinput > *",
+  "captureButton": ".toolbar-statusbar button[data-name=\"CaptureImages\"]"
 }
