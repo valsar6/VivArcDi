@@ -451,5 +451,6 @@ bump, and the [public beta spec](spec.md) was itself merged from a `features/` b
 - `docs/not-yet.md` takes the status `In progress` and defines it. `MissingFeatures` accepts it only
   where the index says `Approved` (AC-19). Whether the code is in `main` is not checked by a test.
 - The never list holds six bullets.
-- `docs/compatibility.md` keeps its version table, calls only a green stable build supported, calls the
+- `docs/compatibility.md` keeps its version table, calls a stable build supported when no
+  product failure touches a main flow (Q-10), calls the
   snapshot best effort, and replaces "Not supported yet" with "Known problems" (FR-1, AC-16).

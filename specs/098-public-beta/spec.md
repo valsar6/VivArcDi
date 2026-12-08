@@ -6,7 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-08 (in chat) |
-| Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-9, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
+| Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-10, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -69,8 +69,9 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 
 - **FR-1. Compatibility.** `docs/compatibility.md` SHALL list each Vivaldi version of the beta, its
   channel, and the selector file it uses, plus the minimum macOS and Debian versions. A stable version
-  SHALL be called supported only when a selector file covers it (the newest file in
-  `src/selectors/index.json` that is not newer than it) and its nightly live checks are green. A snapshot
+  SHALL be called supported when a selector file covers it (the newest file in
+  `src/selectors/index.json` that is not newer than it) and no product failure of its nightly live checks
+  touches a main flow (FR-8), with the other failures listed as known problems. A snapshot
   is best effort: tried, and it may break; its live checks do not block the beta. The page SHALL list the
   known problems of the beta, including the failures not yet classified, and say what a version outside
   the list gets: a Vivaldi newer than every file uses the newest file and may break, a Vivaldi older than
@@ -236,6 +237,10 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 - [x] **Q-9. Snapshot builds.** This narrows Q-2.
   Answered (Tore, 2026-12-08): the stable build must have green live checks to be called supported; the
   snapshot is best effort. Unclassified failures do not block the beta (AC-16).
+
+- [x] **Q-10. When the stable build is supported.** This replaces the green-checks rule of Q-2 and Q-9.
+  Answered (Tore, 2026-12-09): it is supported when no product failure touches a main flow, with the
+  known problems listed.
 
 ## References
 

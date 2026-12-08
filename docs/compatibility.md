@@ -16,8 +16,9 @@ The selector file is the newest file in [`src/selectors/index.json`](../src/sele
 is not newer than the running Vivaldi; `8.1` is the only one today. The rule is the one of
 [the selectors](architecture.md#selectors).
 
-- **Stable** is called supported when its nightly live checks are green. 8.3 is not there yet: some
-  checks still fail (see below).
+- **Stable** 8.3 is supported. A stable version is supported when no fault of VivArcDi found by the
+  nightly live checks touches Favorites, pinned tabs, Peek, Little Arc, Today or the installation; what
+  does fail is listed below.
 - **Snapshot** is best effort: it is tried every night and may break.
 
 ## Known problems
