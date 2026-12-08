@@ -37,6 +37,7 @@ What works today:
   [live folders](#live-folders).
 - [Space header](#space-header), [workspace sync](#workspace-sync), the [sidebar look](#sidebar-look)
   and the [compact tab bar](docs/manual/tab-bar.md).
+- One column at the side of the window, with [Library and the + menu](#library-and-the--menu).
 - The [Today archive](#today-archive), [copy URL](#copy-url) and [incognito mode](#incognito-mode).
 
 The [roadmap](#roadmap) lists the phases, and the [user manual](docs/manual/README.md) shows each
@@ -605,7 +606,8 @@ Vivaldi's Bookmarks panel and stays if you uninstall VivArcDi:
 - **Open a tile as a web panel.** Right-click a tile of an `http` or `https` page and choose **Open as web
   panel**: VivArcDi fills Vivaldi's own Add web panel form with the page, so Vivaldi creates the panel and
   opens the side panel on it. A page that already is a web panel shows **Show web panel** instead, which
-  brings that panel up. The tile stays, and removing a panel is left to Vivaldi. If the form is not found,
+  brings that panel up. The tile stays, and removing a panel is left to Vivaldi: use its panel bar
+  where it shows, otherwise Quick Commands > **Customize Panels**. If the form is not found,
   the commands are not shown.
 - **Copy from the Bookmarks panel.** Drag a bookmark or a folder from Vivaldi's Bookmarks panel onto the
   workspace's folders and release: a folder is copied with all its levels, a link is added as a link.
@@ -665,7 +667,8 @@ A live folder in the tab bar fills itself, like the Live Folders of Arc
 ([spec 026](specs/026-live-folders/spec.md), [manual](docs/manual/live-folders.md)). The only source is
 GitHub: the folder lists the open pull requests that you created or whose review is requested from
 you, newest update first, each with its title and, under it, `author · owner/repo`. A click opens the
-pull request as a link tab of the workspace; a pull request that closes leaves the folder.
+pull request as a link tab of the workspace; a pull request that closes leaves the folder. Its row in
+the tab bar shows a **LIVE** label after the name, so you can tell at a glance that it fills itself.
 
 - Right click the space header, then `Live Folders` › `GitHub`, to add a folder named `Pull Requests`.
   Several are allowed in one workspace, each with its own filters, and a double click renames one.
@@ -713,7 +716,8 @@ not a Favorite, not the tab of a [bookmark folder](#bookmark-folders) link and n
 The time a tab was last active is saved in the tab itself, so the hours Vivaldi was closed count as
 well. The active tab and a tab playing audio are never archived.
 
-The archive opens from the button at the bottom of the tab bar or with Cmd/Ctrl+Shift+A: a search
+The archive opens from the **Archive** item of [Library](#library-and-the--menu) (or from the Archive
+icon at the bottom of the tab bar while the `single-column` module is off) or with Cmd/Ctrl+Shift+A: a search
 field, then the closed tabs grouped by day with favicon, title, host and time. Up and Down move the
 highlight, Enter or a click reopens the tab in its workspace and removes it from the archive, Esc
 closes the panel. **Clear**, at the right end of the line above the Today tabs, fades in while the
@@ -780,6 +784,25 @@ turns all of this off.
 |---|---|---|
 | `enabled` | `true` | Set to `false` and Vivaldi looks as it does without the module |
 | `palette` | `arclight` | Colors used while no VivArcDi theme is selected: `arclight` (a coral-to-aqua gradient behind the tab bar and around the page, with white pill and dark text), `arcpink`, `arcgreen`, `arcdark`, `arcdarkpure`, `sky`, `ice`, `powder`, `aqua`, `mist` or `lagoon`. A selected VivArcDi theme wins over this option, also while Automatically hide UI is on |
+
+## Library and the + menu
+
+With the tab bar on the left or the right, VivArcDi hides Vivaldi's panel bar and gives the sidebar one
+column, as in Arc. In the place of the Archive icon at the bottom, **Library** opens a menu with
+**Archive**, Vivaldi's **Bookmarks**, **Downloads**, **History**, **Notes**, **Reading list** and
+**Window** panels, one item per web panel, and **VivArcDi Settings** with the current wave. A panel that
+is open is marked, and choosing it again closes it. The arrow keys move between the items, Enter
+chooses, and Escape or a click outside closes the menu. See
+[the manual](docs/manual/tab-bar.md#library).
+
+Where Vivaldi shows the **+ New Tab** button, a click opens **New tab**, **New folder** and
+**New space**. The button is reachable with Tab, and Enter or Space opens the same menu. A modified or
+non-primary click stays Vivaldi's. With the tab bar at the top, at the bottom or hidden, and in a
+private window, there is no Library and the panel bar stays. Turn the `single-column` module off in
+VivArcDi Settings to get the panel bar and the Archive icon back; Cmd/Ctrl+Shift+A still opens the
+archive.
+
+The module has only the `enabled` option.
 
 ## Workspace sync
 

@@ -50,40 +50,40 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
   then a web panel and again; read the container's width closed and open. It is added in the design pull
   request, since `every live check has a scenario` needs it for an Approved spec, and fails on the lab
   until T8. The scenario is in `main` (PR #476) and has not been run yet.
-- [ ] **T3. LIVE label (AC-9).** `tests/modules/livefolders/LiveFolderRow.test.ts`, then
+- [x] **T3. LIVE label (AC-9).** `tests/modules/livefolders/LiveFolderRow.test.ts`, then
   `FolderRowElement.ts` and `live-folders.scss` with its tokens.
-- [ ] **T4. Library button and menu (AC-2, AC-3, AC-4, AC-6, AC-10).** Move `PanelBar` to
+- [x] **T4. Library button and menu (AC-2, AC-3, AC-4, AC-6, AC-10).** Move `PanelBar` to
   `shared/panels/` with its new methods and `composed: true`, and update the imports of `favorites` and its
   tests; move `PopupPageFocus` to `shared/popups/`; add `LibraryEntries`; `ArchiveLibraryItem` and the
   `onHosted` follow in `today-archive`; `SingleColumn`, `LibraryButton`, `LibraryIcon`, `BottomMenu`,
   `PanelItems` under `src/modules/singlecolumn/` (not registered yet); the selectors `panelSwitchButton`,
   `panelsContainer`, `activePanelButton`. A web panel's name comes from `aria-label`, not `title`. The tests of 055 keep their names.
-- [ ] **T5. Styles (AC-1).** `tests/styles/SingleColumn.test.ts`, then `single-column.scss`,
+- [x] **T5. Styles (AC-1).** `tests/styles/SingleColumn.test.ts`, then `single-column.scss`,
   `_bottom-button.scss`, the tokens (`$bottom-start`, `$library-button`, menu sizes and layer), the six new
   names of [Stylesheet](design.md#stylesheet-fr-1) with their mapping in `VivaldiNames.test.ts`, `compact-breaking-wave.scss`, `column-scroll.scss`,
   `today.scss`, `settings-button.scss` (its `#{$panels}` rules stay; the menu ones are added). The tests of
   076, 077 and 085 keep their names; the assertions that name `$archive-footer` follow the new selectors. The test of AC-1 also checks that every hiding
   and width rule starts from the condition with the Library button in a left or right tab bar.
-- [ ] **T6. Settings item (AC-5, AC-7).** `SettingsControls`, `SettingsLibraryEntry`, `SettingsButton`
+- [x] **T6. Settings item (AC-5, AC-7).** `SettingsControls`, `SettingsLibraryEntry`, `SettingsButton`
   reduced to the panel bar rendering, `WavePicker.contains`, `SettingsPage` registers the entry and draws the
   button only outside private windows. `panelBar` stays in the catalog.
   `tests/modules/singlecolumn/LibraryEntries.test.ts` and the new test of `SettingsPage.test.ts`, with its
   fake runtime as in [Tests](design.md#tests); every test of 085 stays with its name. After T4.
-- [ ] **T7. Plus menu (AC-8, AC-15, and the "+" part of AC-10).** `PlusButton`, `NewTabFocus`, the rows,
+- [x] **T7. Plus menu (AC-8, AC-15, and the "+" part of AC-10).** `PlusButton`, `NewTabFocus`, the rows,
   `WorkspaceCreator.openForm` with `keepOpen` in `MenuCommand`, `FolderCommands.listening`, the selector
   `tabBarNewTabButton`. Its tests also check that modified and non-primary clicks reach Vivaldi, and that a
   redrawn `NewTab` gets `tabindex="0"` again and `stop` gives Vivaldi's value back. After T4.
-- [ ] **T8. Wiring.** `src/modules/index.ts`, `src/config.json` (module and style), `FeatureTexts.ts`,
+- [x] **T8. Wiring.** `src/modules/index.ts`, `src/config.json` (module and style), `FeatureTexts.ts`,
   `FeatureGroups.ts`, `tests/live/selector-states.json`. Done when `make check` is green but for the live
   checks that T9 changes.
-- [ ] **T9. Existing live scenarios.** Retarget the four scenarios of 085, names unchanged, to a state where
+- [x] **T9. Existing live scenarios.** Retarget the four scenarios of 085, names unchanged, to a state where
   the panel bar shows: `settingsButton.ts` sets `vivaldi.tabs.bar.position` to `top` and restores it, and
   `the settings button survives a panel bar rebuild` moves between `top` and `bottom` (`inPlacement` knows
   only left, right and compact; the two values are inferred, not tried). Retarget the
   compact bar scenarios and `favorites and footer stay fixed while the column scrolls` to either footer;
   retire or rewrite the checks of 076 and 077 that can no longer hold (Tore, 2026-12-08). In the same commit as the spec
   rows of T10.
-- [ ] **T10. Other specs (lead, with Tore).** Amendment notes in 021 (the option goes), 055 (removing a
+- [x] **T10. Other specs (lead, with Tore).** Amendment notes in 021 (the option goes), 055 (removing a
   web panel while the bar is hidden), 076 and 077 (the retired or rewritten checks), 085 (the button shows
   where the bar does and is not drawn in private windows: FR-9, FR-15, the wording of AC-19 to AC-22) and
   026 (the LIVE label), as in the design's table; rows and index kept consistent.
