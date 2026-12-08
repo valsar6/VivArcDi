@@ -15,6 +15,13 @@ const WEB_VIEW = `${WEB_PANEL} webview`;
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const FRAME = 'new Promise((resolve) => requestAnimationFrame(resolve))';
+const COUNTED_EVENTS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const;
+const INPUT_COUNTS = '__vivarcdiLiveInputCounts';
+const INPUT_LISTENER = '__vivarcdiLiveInputListener';
+const EVENTS_SOURCE = `[${COUNTED_EVENTS.map((type) => quoteForJavaScriptSource(type)).join(', ')}]`;
+
+type CountedEvent = (typeof COUNTED_EVENTS)[number];
+type InputCounts = Record<CountedEvent, number>;
 
 interface PanelChoice {
   name: string;
@@ -35,15 +42,64 @@ interface MenuWait {
   expanded: string | null;
 }
 
+type MenuAttempt = { opened: true } | { opened: false; counts: InputCounts; error: Error };
+
 const menuItem = (name: string): string => `${MENU} button[data-vivarcdi-menu-item="${name}"]`;
 
 const documentOrigin = (driver: Driver): Promise<number> => driver.evaluate<number>('performance.timeOrigin');
+
+const inputCountsText = (counts: InputCounts): string =>
+  COUNTED_EVENTS.map((type) => `${type} ${counts[type]}`).join(', ');
+
+async function startInputCount(driver: Driver): Promise<void> {
+  await driver.evaluate(`(() => {
+    const counts = {};
+    for (const type of ${EVENTS_SOURCE}) counts[type] = 0;
+    const listener = (event) => { counts[event.type] += 1; };
+    window[${quoteForJavaScriptSource(INPUT_COUNTS)}] = counts;
+    window[${quoteForJavaScriptSource(INPUT_LISTENER)}] = listener;
+    for (const type of ${EVENTS_SOURCE}) document.addEventListener(type, listener, true);
+  })()`);
+}
+
+async function stopInputCount(driver: Driver): Promise<InputCounts> {
+  return driver.evaluate<InputCounts>(`(() => {
+    const listener = window[${quoteForJavaScriptSource(INPUT_LISTENER)}];
+    for (const type of ${EVENTS_SOURCE}) document.removeEventListener(type, listener, true);
+    const counts = window[${quoteForJavaScriptSource(INPUT_COUNTS)}];
+    delete window[${quoteForJavaScriptSource(INPUT_LISTENER)}];
+    delete window[${quoteForJavaScriptSource(INPUT_COUNTS)}];
+    return counts;
+  })()`);
+}
+
+async function clickCounting(driver: Driver): Promise<InputCounts> {
+  await startInputCount(driver);
+  try {
+    await driver.click(LIBRARY);
+  } catch (error) {
+    await stopInputCount(driver);
+    throw error;
+  }
+  return stopInputCount(driver);
+}
+
+async function clickAndExpect(driver: Driver): Promise<MenuAttempt> {
+  const counts = await clickCounting(driver);
+  try {
+    await expectMenu(driver);
+    return { opened: true };
+  } catch (error) {
+    const failure = error instanceof Error ? error : new Error(String(error));
+    return { opened: false, counts, error: failure };
+  }
+}
 
 async function clickOnReloadedDocument(driver: Driver): Promise<void> {
   try {
     await driver.waitForElement(MARK);
     await driver.waitForElement(LIBRARY);
-    await driver.click(LIBRARY);
+    await clickCounting(driver);
     await expectMenu(driver);
   } catch (error) {
     const message = `the window document reloaded and the second click on ${LIBRARY} opened nothing: ${String(error)}`;
@@ -51,17 +107,32 @@ async function clickOnReloadedDocument(driver: Driver): Promise<void> {
   }
 }
 
+async function clickWithoutDelivery(driver: Driver, first: InputCounts): Promise<void> {
+  await driver.waitForElement(MARK);
+  await driver.waitForElement(LIBRARY);
+  const second = await clickAndExpect(driver);
+  if (second.opened) {
+    return;
+  }
+  const message = `the input was not delivered both times: the first click ${inputCountsText(first)}, the second click ${inputCountsText(second.counts)}`;
+  throw new Error(message, { cause: second.error });
+}
+
 async function openLibraryMenu(driver: Driver): Promise<void> {
   const origin = await documentOrigin(driver);
-  await driver.click(LIBRARY);
-  try {
-    await expectMenu(driver);
-  } catch (error) {
-    if ((await documentOrigin(driver)) === origin) {
-      throw error;
-    }
-    await clickOnReloadedDocument(driver);
+  const first = await clickAndExpect(driver);
+  if (first.opened) {
+    return;
   }
+  if ((await documentOrigin(driver)) !== origin) {
+    await clickOnReloadedDocument(driver);
+    return;
+  }
+  if (first.counts.mousedown > 0) {
+    const message = `${first.error.message}; the input reached the page: ${inputCountsText(first.counts)}`;
+    throw new Error(message, { cause: first.error });
+  }
+  await clickWithoutDelivery(driver, first.counts);
 }
 
 const boxOf = (selector: string): string =>
