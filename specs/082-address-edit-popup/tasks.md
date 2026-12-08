@@ -188,14 +188,14 @@ Branch `fix/info-icon-press` from `origin/main` (patch version bump, T15). Spec 
 Tore on 2026-12-08. The live scenario of AC-25 is already in the repository (it fails until T12 lands, by
 design); the wrapper it replaces is T13.
 
-- [ ] **T12. Token and rule.** `src/styles/_tokens.scss` (`$address-panel-info-z-index: 3`) and the info rule in
+- [x] **T12. Token and rule.** `src/styles/_tokens.scss` (`$address-panel-info-z-index: 3`) and the info rule in
   `src/styles/address-actions.scss`; the styles test in `tests/styles/AddressActions.test.ts` is written first
   and seen to fail on the rule without `z-index`. Re-measure Vivaldi's `z-index` on the lab before choosing the
   value (Tore's agreement, the unrun probe of the analysis); if it is not 2, the token changes and the test's
   threshold follows the measure.
-- [ ] **T13. The live helper and its tests.** Remove the "known failure, issue #478" wrapper from `openSiteInfo`
+- [x] **T13. The live helper and its tests.** Remove the "known failure, issue #478" wrapper from `openSiteInfo`
   in `tests/live/scenarios/siteInfo.ts` and the two wrapper tests in `tests/live/SiteControlsScenario.test.ts`.
-- [ ] **T14. Docs.** A line in the T12 section of `specs/096-site-controls-panel/design.md` recording that #478 is
+- [x] **T14. Docs.** A line in the T12 section of `specs/096-site-controls-panel/design.md` recording that #478 is
   fixed by this amendment; tick these tasks.
 - [ ] **T15. Version.** Patch bump in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`,
   read from `origin/main` right before the bump;

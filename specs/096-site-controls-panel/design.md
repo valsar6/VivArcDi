@@ -650,6 +650,8 @@ Run on 2026-12-08, Vivaldi 8.3.4191.52, commit `e177c5cd`, against `origin/main`
   be clicked because Vivaldi's `.toolbar-insideinput` covers it (pre-existing, identical on `main`; issue
   #478). With a scripted click, 19 of the 22 rerun scenarios pass. Opened on `https`, that popup covers the
   tab strip (081 AC-11), which a `file:///` page hides.
+- Fixed since: the 082 amendment of 2026-12-08 (AC-25) paints the info icon at `z-index: 3`, above
+  Vivaldi's box, and removes the wrapper that called these failures known.
 - Two failures came from the focus return keeping the narrow bar expanded (fixed: FR-13, AC-17).
 - Two fail on `main` too: `extension shortcut opens the extension action` on its second click, and
   `popup window is placed for the right, compact and bottom bars` at the bottom bar.

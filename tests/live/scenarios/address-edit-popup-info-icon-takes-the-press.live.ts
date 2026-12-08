@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
 import { INFO, openPanel } from './addressEdit.js';
@@ -9,7 +10,7 @@ const POPUP_WAIT_MS = 3000;
 const SHOWN_CHARS = 160;
 
 const HIT_AT_CENTRE = `(() => {
-  const icon = document.querySelector(${JSON.stringify(INFO)});
+  const icon = document.querySelector(${quoteForJavaScriptSource(INFO)});
   if (icon === null) {
     return 'the info icon is not in the panel';
   }
@@ -29,7 +30,7 @@ async function checkPress(driver: Driver): Promise<void> {
     throw new Error(problem);
   }
   await driver.click(INFO);
-  const popup = JSON.stringify(driver.selector('siteInfoPopup'));
+  const popup = quoteForJavaScriptSource(driver.selector('siteInfoPopup'));
   await driver.waitFor(`document.querySelector(${popup})`, POPUP_WAIT_MS);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
