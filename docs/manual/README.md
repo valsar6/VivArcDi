@@ -6,8 +6,8 @@ remember their page, folders in the tab bar, Peek for links, a daily archive of 
 Arc for quick lookups.
 
 This manual is for people who use VivArcDi. It describes what each feature does and how to use it.
-The [README](../../README.md) has every option of `config.json`, and the [specifications](../../specs/README.md)
-have the exact behavior.
+The [settings page](settings.md) has every option of `config.json`, and the
+[specifications](../../specs/README.md) have the exact behavior.
 
 ## Before and after
 
@@ -51,20 +51,20 @@ The recording starts with stock Vivaldi; the second state is VivArcDi, with the 
 | Incognito window | [Incognito](incognito.md) | Available | [013](../../specs/013-incognito-mode/spec.md) |
 | Spaces and pinned tabs on every computer | [Sync](sync.md) | Available | [030](../../specs/030-workspace-sync/spec.md) |
 | One-click install, automatic re-apply | [Getting started](getting-started.md) | Available | [016](../../specs/016-plug-and-play-installer/spec.md), [017](../../specs/017-package-managers/spec.md) |
-| Arc's sidebar look | [Arc look](tab-bar.md#the-arc-look) | In progress | [028](../../specs/028-arc-sidebar-look/spec.md) |
-| Arc Light theme for all of Vivaldi | [What comes next](roadmap.md#arc-light-theme) | Planned | [029](../../specs/029-arc-light-theme/spec.md) |
-| Theme color per space | [What comes next](roadmap.md#theme-color-per-space) | Proposed | [019](../../specs/019-space-theme-color/spec.md) |
+| Arc's sidebar look | [Arc look](tab-bar.md#the-arc-look) | Available | [028](../../specs/028-arc-sidebar-look/spec.md) |
+| Arc Light theme for all of Vivaldi | [Arc look](tab-bar.md#the-arc-look) | Available | [029](../../specs/029-arc-light-theme/spec.md) |
+| Theme color per space | [What is missing](../not-yet.md#theme-color-per-space) | Proposed | [019](../../specs/019-space-theme-color/spec.md) |
 | Drag a tab into the Favorites | [Favorites](tab-bar.md#favorites) | Available | [020](../../specs/020-drag-tab-to-favorites/spec.md) |
-| Sidebar that hides and shows at the edge | [What comes next](roadmap.md#auto-hide-tab-bar) | Proposed | [021](../../specs/021-auto-hide-tab-bar/spec.md) |
-| Split view by dragging a tab | [What comes next](roadmap.md#split-view-by-drag) | Proposed | [022](../../specs/022-split-from-drag/spec.md) |
-| Command Bar with tab actions | [What comes next](roadmap.md#command-panel) | Proposed | [023](../../specs/023-command-panel/spec.md) |
-| Boosts and Zap | [What comes next](roadmap.md#boosts-and-zap) | Proposed | [024](../../specs/024-site-boosts-and-zap/spec.md) |
-| Annotated screenshots | [What comes next](roadmap.md#annotated-screenshots) | Proposed | [025](../../specs/025-annotated-screenshots/spec.md) |
+| Sidebar that hides and shows at the edge | [What is missing](../not-yet.md#auto-hide-tab-bar) | Planned | [021](../../specs/021-auto-hide-tab-bar/spec.md) |
+| Split view by dragging a tab | [What is missing](../not-yet.md#split-view-by-drag) | Proposed | [022](../../specs/022-split-from-drag/spec.md) |
+| Command Bar with tab actions | [What is missing](../not-yet.md#command-panel) | Proposed | [023](../../specs/023-command-panel/spec.md) |
+| Boosts and Zap | [What is missing](../not-yet.md#boosts-and-zap) | Planned | [024](../../specs/024-site-boosts-and-zap/spec.md) |
+| Annotated screenshots | [What is missing](../not-yet.md#annotated-screenshots) | Planned | [025](../../specs/025-annotated-screenshots/spec.md) |
 | Live folders | [Live folders](live-folders.md) | Available | [026](../../specs/026-live-folders/spec.md) |
-| Rename and re-icon pinned tabs | [What comes next](roadmap.md#rename-pinned-tabs) | Proposed | [027](../../specs/027-rename-pinned-tabs/spec.md) |
+| Rename and re-icon pinned tabs | [Names and icons](tab-bar.md#names-and-icons) | Available | [027](../../specs/027-rename-pinned-tabs/spec.md) |
 
-Status meanings: **Available** ships in a release. **In progress** is approved and partly built.
-**Planned** is approved and not started. **Proposed** is a draft spec still open for discussion.
+Status meanings: **Available** ships in a release. **Planned** is approved and not started.
+**Proposed** is a draft spec still open for discussion.
 
 ## How it works
 

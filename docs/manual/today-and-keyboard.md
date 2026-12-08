@@ -23,7 +23,7 @@ Esc closes the panel. The archive stays on your computer.
 ![Cmd/Ctrl+Shift+A opens the archive grouped by day, a search narrows it, Enter reopens an entry and the archive's Clear archives the Today tabs](images/vivarcdi/today-archive.gif)
 
 Change the delay with `archiveAfterHours`, or turn the archive off with `enabled: false`
-([README](../../README.md#today-archive)).
+([options in config.json](settings.md#options-in-configjson)).
 
 ## Copy URL
 

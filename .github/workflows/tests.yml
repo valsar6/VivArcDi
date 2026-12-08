@@ -160,6 +160,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - uses: actions/download-artifact@v4
         with:
           name: vivarcdi-deb
@@ -181,6 +187,12 @@ jobs:
           test -f "packages/${dmg}"
           gh release upload "${TAG}" "packages/${deb}" "packages/${dmg}" --clobber
           gh release view "${TAG}" --json body --jq .body > notes.md
+          edited=false
+          if ! grep -qF "CHANGELOG.md#${version}" notes.md; then
+            npm run -s release -- notes --tag "${TAG}" --repo "${GITHUB_REPOSITORY}" > header.md
+            cat header.md notes.md > combined.md && mv combined.md notes.md
+            edited=true
+          fi
           if ! grep -q '^## Download' notes.md; then
             base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
             {
@@ -188,8 +200,9 @@ jobs:
               printf -- '- [VivArcDi for macOS (%s)](%s/%s)\n' "${dmg}" "${base}" "${dmg}"
               printf -- '- [VivArcDi for Debian and Ubuntu (%s)](%s/%s)\n' "${deb}" "${base}" "${deb}"
             } >> notes.md
-            gh release edit "${TAG}" --notes-file notes.md
+            edited=true
           fi
+          if [ "${edited}" = true ]; then gh release edit "${TAG}" --notes-file notes.md; fi
 
   publish-dist:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

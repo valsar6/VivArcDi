@@ -1,0 +1,39 @@
+name: Feature request
+description: Ask for an Arc feature that VivArcDi does not have yet.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        VivArcDi builds each feature from an approved spec. First check
+        [what is not there yet](https://github.com/valsar6/VivArcDi/blob/main/docs/not-yet.md): the
+        feature may already have a spec and a status. Then read
+        [the spec workflow](https://github.com/valsar6/VivArcDi/blob/main/CONTRIBUTING.md#spec-driven-workflow),
+        which is how a request becomes a spec, a design and a pull request.
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: One line naming the Arc feature.
+    validations:
+      required: true
+  - type: textarea
+    id: arc-behavior
+    attributes:
+      label: How it works in Arc
+      description: What the feature does in Arc and how you reach it.
+    validations:
+      required: true
+  - type: textarea
+    id: vivaldi
+    attributes:
+      label: What you have in mind for Vivaldi
+      description: Optional. How VivArcDi could add it to Vivaldi's interface.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you submit
+      options:
+        - label: I checked docs/not-yet.md and no spec there covers this feature
+          required: true
