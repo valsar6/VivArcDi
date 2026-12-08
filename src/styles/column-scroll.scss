@@ -17,7 +17,7 @@
     overflow: visible !important;
   }
 
-  #{$archive-footer} {
+  #{$bottom-start} {
     position: sticky;
     bottom: 0;
     background-color: var(--vivarcdi-space, transparent);

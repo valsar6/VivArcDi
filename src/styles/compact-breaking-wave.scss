@@ -1,6 +1,6 @@
 @use 'tokens' as *;
 
-$compact: '#{$breaking-wave}:has(#{$archive-footer}):has(#{$workspace-button}):has(#{$new-tab-button})';
+$compact: '#{$breaking-wave}:has(#{$bottom-start}):has(#{$workspace-button}):has(#{$new-tab-button})';
 $bar: '.toolbar-tabbar-after';
 $flexible-spacer: $toolbar-spacer-flexible;
 $spacer: $toolbar-spacer;
@@ -77,7 +77,7 @@ $slot-size: $compact-bar-button-size;
   }
 }
 
-#{$compact} #{$browser} #{$tabs-container} #{$archive-footer} {
+#{$compact} #{$browser} #{$tabs-container} #{$bottom-start} {
   position: absolute;
   position-anchor: $anchor-name;
   inset-block: calc(anchor(start) + #{$compact-bar-gap}) auto;
@@ -102,7 +102,7 @@ $slot-size: $compact-bar-button-size;
     }
   }
 
-  #{$compact} #{$browser} #{$tabs-container} #{$archive-footer} {
+  #{$compact} #{$browser} #{$tabs-container} #{$bottom-start} {
     inset-inline-start: calc(anchor(center) - #{$compact-bar-button-size * 0.5});
   }
 }

@@ -25,7 +25,8 @@ test('archive icon button uses size tokens', () => {
   const tokens = read('_tokens.scss');
   assert.ok(tokens.includes('$archive-button-size: 28px;'), '$archive-button-size is defined as 28px');
   assert.ok(tokens.includes('$archive-icon-size: 18px;'), '$archive-icon-size is defined as 18px');
-  const source = read('today.scss');
+  assert.ok(read('today.scss').includes('@include bottom-button;'), 'the footer takes the bottom button look');
+  const source = read('_bottom-button.scss');
   assert.ok(source.includes('$archive-button-size'), '$archive-button-size is used');
   assert.ok(source.includes('$archive-icon-size'), '$archive-icon-size is used');
   const button = buttonRules().find((rule) => /button$/.test(rule.selector));
