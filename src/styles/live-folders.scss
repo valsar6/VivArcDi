@@ -22,6 +22,30 @@
     mask: $warning-glyph center / contain no-repeat;
   }
 
+  > #{$live-folder} > .vivarcdi-folders-title {
+    flex: 0 1 auto;
+  }
+
+  #{$live-label} {
+    flex: none;
+    margin-inline-end: auto;
+    padding: $live-label-padding;
+    border-radius: $live-label-radius;
+    background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-hover}, transparent);
+    font-size: $live-label-font-size;
+    font-weight: $live-label-font-weight;
+    letter-spacing: $live-label-spacing;
+    line-height: normal;
+  }
+
+  > #{$live-folder}[data-vivarcdi-folder-unload]:hover {
+    padding-inline-end: $minus-badge-size + $minus-offset;
+
+    > .vivarcdi-folders-title {
+      padding-inline-end: 0;
+    }
+  }
+
   > [data-vivarcdi-link-subtitle] {
     height: auto;
     min-height: $two-line-row-height;
