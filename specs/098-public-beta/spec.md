@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-08 (in chat) |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).

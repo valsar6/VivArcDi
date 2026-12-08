@@ -104,7 +104,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [095 Sea folder icons](095-sea-folder-icons/spec.md) | 3 | Implemented |
 | [096 Site controls panel with the extensions](096-site-controls-panel/spec.md) | 3 | Approved |
 | [097 Single-column sidebar](097-single-column-sidebar/spec.md) | 3 | Approved |
-| [098 Public beta](098-public-beta/spec.md) | Tooling | Draft |
+| [098 Public beta](098-public-beta/spec.md) | Tooling | Approved |
 
 ## Layout
 
