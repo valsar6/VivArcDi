@@ -22,6 +22,7 @@
     "styles/compact-breaking-wave.css",
     "styles/workspace-label.css",
     "styles/address-actions.css",
+    "styles/site-controls.css",
     "styles/settings-button.css"
   ],
   "modules": {

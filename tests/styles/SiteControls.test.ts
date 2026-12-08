@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as sass from 'sass';
+
+const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
+const CONFIG = fileURLToPath(new URL('../../src/config.json', import.meta.url));
+const ROOT = '#browser[data-vivarcdi-active]';
+const PANEL = `${ROOT} [data-vivarcdi-site-controls]`;
+const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|(?<![\w-])(?:white|black|red|green|blue|gray|grey)(?![\w-])/;
+const VARIABLES = ['--colorBg', '--colorFg', '--colorBorder', '--colorHighlightBg'];
+
+interface Rule {
+  selector: string;
+  body: string;
+}
+
+const source = (): string => readFileSync(`${STYLES}site-controls.scss`, 'utf8');
+const compiled = (): string => sass.compile(`${STYLES}site-controls.scss`).css;
+const rules = (): Rule[] =>
+  [...compiled().matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)].map(([, selector, body]) => ({
+    selector: (selector ?? '').trim(),
+    body: body ?? '',
+  }));
+const bodyOf = (ending: string): string =>
+  rules()
+    .filter(({ selector }) => selector.split(/,\n/).some((part) => part.endsWith(ending)))
+    .map(({ body }) => body)
+    .join('\n');
+
+test('site controls stylesheet has no literal color', () => {
+  assert.doesNotMatch(source().replace(/#\{[^}]*\}/g, ''), COLOR);
+  const css = compiled();
+  for (const name of VARIABLES) {
+    assert.match(css, new RegExp(`--vivarcdi-panel-[\\w-]+: var\\(${name},`), `${name} is read with a fallback`);
+  }
+  rules().forEach(({ selector, body }) => {
+    const own = body.replace(/--vivarcdi-panel-[\w-]+:[^;]+;/g, '').replace(/var\(--[\w-]+,\s*[^()]*\)/g, 'var()');
+    assert.doesNotMatch(own, COLOR, selector);
+  });
+});
+
+test('site controls rules all start from the root', () => {
+  const list = rules();
+  assert.ok(list.length > 0);
+  list.forEach(({ selector }) => selector.split(/,\n/).forEach((part) => assert.ok(part.startsWith(ROOT), part)));
+});
+
+test('site controls give the focused button an outline', () => {
+  const focus = rules().find(({ selector }) => selector === `${PANEL} button:focus-visible`);
+  assert.ok(focus, 'the focused button has a rule');
+  assert.match(focus.body, /outline: [^;]*solid var\(--vivarcdi-panel-accent\)/);
+});
+
+test('site controls panel is placed from the popup variables and scrolls', () => {
+  const panel = rules().find(({ selector }) => selector === PANEL);
+  assert.ok(panel, 'the panel has a rule');
+  for (const declaration of [
+    /position: fixed/,
+    /top: var\(--vivarcdi-popup-top\)/,
+    /left: var\(--vivarcdi-popup-left\)/,
+    /max-height: var\(--vivarcdi-popup-max-height\)/,
+    /width: 280px/,
+    /overflow-y: auto/,
+  ]) {
+    assert.match(panel.body, declaration);
+  }
+});
+
+test('site controls lay out four page actions and four tiles per row', () => {
+  assert.match(bodyOf(`${PANEL} :has(> [data-vivarcdi-page-action])`), /grid-template-columns: repeat\(4, /);
+  assert.match(bodyOf(`${PANEL} :has(> [data-vivarcdi-extension-tile], > [data-vivarcdi-extension-add])`), /grid-template-columns: repeat\(4, /);
+});
+
+test('site controls tiles show the pinned, turned off and selected states', () => {
+  assert.match(bodyOf('[data-vivarcdi-pinned]::after'), /background: var\(--vivarcdi-panel-accent\)/);
+  assert.match(bodyOf('[data-vivarcdi-off] img'), /grayscale/);
+  assert.match(bodyOf('[data-vivarcdi-extension-tile][aria-expanded=true]'), /var\(--vivarcdi-panel-accent\)/);
+});
+
+test('site controls stylesheet is part of the payload', () => {
+  const config = JSON.parse(readFileSync(CONFIG, 'utf8')) as { styles: string[] };
+  assert.ok(config.styles.includes('styles/site-controls.css'));
+});
