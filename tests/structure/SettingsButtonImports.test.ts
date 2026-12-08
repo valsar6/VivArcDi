@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DIRECTORY = join(ROOT, 'src', 'modules', 'settingspage');
-const BUTTON = join(DIRECTORY, 'SettingsButton.ts');
+const CONTROLS = join(DIRECTORY, 'SettingsControls.ts');
 
 const typescriptFiles = (directory: string): string[] =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -22,7 +22,7 @@ test('reads the waves service without importing its module', () => {
     .filter((file) => readFileSync(file, 'utf8').includes('toolbarwaves'))
     .map((file) => relative(ROOT, file));
   assert.deepEqual(offending, []);
-  const button = readFileSync(BUTTON, 'utf8');
-  assert.match(button, /WAVES_SERVICE_KEY/);
-  assert.match(button, /Reflect\.get/);
+  const controls = readFileSync(CONTROLS, 'utf8');
+  assert.match(controls, /WAVES_SERVICE_KEY/);
+  assert.match(controls, /Reflect\.get/);
 });

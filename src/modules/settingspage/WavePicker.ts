@@ -51,7 +51,7 @@ export class WavePicker {
   };
 
   readonly #onPointer = (pointer: PointerEvent): void => {
-    if (!this.#inside(pointer.target)) {
+    if (!this.contains(pointer.target)) {
       this.close();
     }
   };
@@ -221,7 +221,11 @@ export class WavePicker {
     row.focus();
   }
 
-  #inside(target: EventTarget | null): boolean {
+  /**
+   * @param target A node that took a pointer or a key.
+   * @returns Whether it is the popover, its anchor or its caret.
+   */
+  public contains(target: EventTarget | null): boolean {
     for (let node = target as Node | null; node !== null; node = node.parentElement) {
       if (node === this.#popover || node === this.#deps.caret || node === this.#deps.anchor) return true;
     }
