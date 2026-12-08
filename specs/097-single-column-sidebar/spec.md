@@ -5,8 +5,8 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07 (decision card in chat). Amended and approved by Tore, 2026-12-08 (in chat), after T1: US-3, Today, After, FR-1 to FR-3, FR-6 to FR-8, AC-1, AC-2, AC-8, AC-12, AC-13, Out of scope; Q-4 to Q-7 added |
-| Amends | [021](../021-auto-hide-tab-bar/spec.md) (the panel bar is hidden always, not only with the tab bar); [077](../077-archive-icon/spec.md) and [076](../076-compact-breaking-wave/spec.md) (the left button of the bottom row becomes Library); [085](../085-settings-button/spec.md) (VivArcDi Settings moves from the panel bar into Library) |
+| Approved | Tore, 2026-12-07 (decision card in chat). Amended and approved by Tore, 2026-12-08 (in chat), after T1: US-3, Today, After, FR-1 to FR-3, FR-6 to FR-8, AC-1, AC-2, AC-8, AC-12, AC-13, Out of scope; Q-4 to Q-7 added. Amended again and approved by Tore, 2026-12-08 (in chat): US-3, After, FR-6, FR-8, FR-11, AC-7, AC-13, AC-15; Q-7 amended, Q-8 to Q-10 added |
+| Amends | [021](../021-auto-hide-tab-bar/spec.md) (the panel bar is hidden wherever Library is usable, not only with the tab bar); [077](../077-archive-icon/spec.md) and [076](../076-compact-breaking-wave/spec.md) (the left button of the bottom row becomes Library); [085](../085-settings-button/spec.md) (VivArcDi Settings is also in Library; the panel bar button shows only where the bar does, never in a private window) |
 | Related | [096](../096-site-controls-panel/spec.md) (the address field of direction A); [026](../026-live-folders/spec.md) (Live Folders) |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Colonna unica: fondo e Libreria"; direction A chosen by Tore on 2026-12-07 |
 
@@ -27,7 +27,7 @@ single column. It is the second part of direction A; the address field is [096](
   columns of icons apart.
 - **US-2.** As a user, I want to reach bookmarks, downloads, history, notes, the reading list, my web
   panels and VivArcDi Settings from one Library button, so that nothing is lost when the panel bar goes.
-- **US-3.** As a user, I want Vivaldi's "+" button, where the sidebar shows it, to let me choose a new
+- **US-3.** As a user, I want Vivaldi's "+" button, where the tab bar shows it, to let me choose a new
   tab, a new folder or a new space, so that I create what I need from one place.
 - **US-4.** As a user, I want to recognize a Live Folder at a glance, so that I know its content updates
   by itself.
@@ -67,14 +67,18 @@ single column. It is the second part of direction A; the address field is [096](
   - **VivArcDi Settings**, with the current wave of 085 as its icon.
   An item opens the panel (or the page) and closes the menu. A panel that is already open is marked, and
   choosing it again closes it.
+- **Settings button of 085.** It stays at the end of the panel bar in a normal window, so it shows wherever
+  the bar shows (tab bar at the top, at the bottom or hidden; module off) and is hidden with the bar where
+  there is a usable Library button. A private window has the bar without the button.
 - **Space button.** Vivaldi's `WorkspaceButton` stays where the wave puts it (the middle of the bottom
   row in Breaking wave, the top of the sidebar otherwise): a click opens Vivaldi's drop-down of spaces, as
   today (Tore, 2026-12-07).
 - **"+" menu.** Vivaldi's `NewTab` button, wherever it is visible, opens a menu: **New tab** (first, as
   Vivaldi's button does), **New folder** (the new folder of [012](../012-editable-folders/spec.md), with
   its name ready to type), **New space** (Vivaldi's new-workspace form, as `WorkspaceCreator` opens it).
-  With no wave (the default) and in Ripple no `NewTab` is shown, so there is no "+" menu. A modified or
-  non-primary click stays Vivaldi's. Cmd/Ctrl+T still opens a new tab directly.
+  With no wave (the default) and in Ripple no `NewTab` is shown, so there is no "+" menu. A visible
+  `NewTab` of a horizontal tab bar opens the menu too. While the module is on, `NewTab` is reachable with
+  Tab. A modified or non-primary click stays Vivaldi's. Cmd/Ctrl+T still opens a new tab directly.
 - **LIVE label.** A Live Folder row of 026 shows a small "LIVE" label after its name, in the theme colors.
 
 ## Requirements
@@ -102,18 +106,25 @@ single column. It is the second part of direction A; the address field is [096](
   with the native press of `PanelBar` (Q-1); VivArcDi Settings with the opener of 075. WHILE a panel is
   open, its item SHALL be marked, and choosing it SHALL close the panel.
 - **FR-5.** THE shortcut Cmd/Ctrl+Shift+A SHALL keep opening the archive (004 FR-4).
-- **FR-6.** THE panel-bar button of 085 SHALL NOT be drawn any more, private windows included; its wave
-  caret moves into the VivArcDi Settings item, which shows the icon of the current wave.
+- **FR-6.** THE panel-bar button of 085 SHALL stay drawn at the end of the panel bar of a normal window,
+  so that it shows wherever the bar shows and is hidden with the bar where there is a usable Library button,
+  with no hiding rule of its own. In a private window it SHALL NOT be drawn. The VivArcDi Settings item of
+  Library is a second rendering of it, with the icon of the current wave and the wave caret. The `button`
+  option of 085, when off, removes both.
 - **FR-7.** Vivaldi's `WorkspaceButton` SHALL stay where the wave puts it, with its own drop-down.
 - **FR-8.** WHERE Vivaldi's `NewTab` button is visible, WHEN it is activated without a modifier (primary
   click, Enter or Space), THE module SHALL open the "+" menu with New tab, New folder and New space, in
   this order; a modified or non-primary click SHALL reach Vivaldi. New tab SHALL open a tab as Vivaldi's
   `NewTab` does; New folder SHALL start the new folder of 012 in the current space; New space SHALL open
-  Vivaldi's new-workspace form through `WorkspaceCreator`'s menu steps, leaving the name to the user.
+  Vivaldi's new-workspace form through `WorkspaceCreator`'s menu steps, leaving the name to the user. This
+  holds for a visible `NewTab` of a horizontal tab bar too.
 - **FR-9.** THE row of a Live Folder SHALL show the label "LIVE" after its name, with
   `aria-hidden="true"` and the folder's accessible name extended with ", live folder".
 - **FR-10.** Library and the "+" menu SHALL close on Escape, on a click outside, and after a choice;
   focus SHALL return to their button. Their items SHALL be `button` elements reachable with the arrow keys.
+- **FR-11.** WHILE the module is on, Vivaldi's `NewTab` in the tab bar SHALL have `tabindex="0"` (Vivaldi
+  gives it `-1`), kept when Vivaldi redraws the button or the attribute. WHEN the module stops, the
+  button SHALL get Vivaldi's value back.
 
 ### Non-functional
 
@@ -134,14 +145,15 @@ single column. It is the second part of direction A; the address field is [096](
 | AC-4 | WHEN a Vivaldi or web panel item is chosen, THE module SHALL press its hidden panel-bar button and close the menu; choosing an open panel SHALL close it. | auto: `a library item opens and closes its panel` |
 | AC-5 | WHEN Archive or VivArcDi Settings is chosen, THE module SHALL open the archive or the settings page. | auto: `library opens the archive and the settings` |
 | AC-6 | Cmd/Ctrl+Shift+A SHALL still open the archive. | auto: `the archive shortcut still opens the archive` |
-| AC-7 | THE panel-bar Settings button of 085 SHALL NOT be drawn. | auto: `the settings button is not drawn in the panel bar` |
+| AC-7 | THE panel-bar Settings button of 085 SHALL be drawn in a normal window, inside the part of the panel bar that FR-1 hides, and SHALL NOT be drawn in a private window. | auto: `the settings button shows only where library does not` |
 | AC-8 | WHEN the visible `NewTab` is activated, THE menu SHALL offer New tab, New folder and New space, in order, and each SHALL do what FR-8 says; a modified or non-primary click SHALL reach Vivaldi. | auto: `the plus menu offers tab folder and space` |
 | AC-9 | THE row of a Live Folder SHALL show the LIVE label and an accessible name that says it is live. | auto: `a live folder row shows the live label` |
 | AC-10 | Library and the "+" menu SHALL close on Escape, outside click and choice, return the focus, and work with the arrow keys. | auto: `bottom menus close and work by keyboard` |
 | AC-11 | On the lab, with the panel bar hidden, Library opens the Bookmarks panel and a web panel. | live: `library opens a panel with the panel bar hidden` |
 | AC-12 | On Tore's Vivaldi (macOS), with the tab bar on a side, there is one column only, and every panel, web panel and VivArcDi Settings opens from Library. | manual |
-| AC-13 | On Tore's Vivaldi (macOS), in a wave that shows `NewTab`, the "+" menu creates a tab, a folder and a space. | manual |
+| AC-13 | On Tore's Vivaldi (macOS), in a wave that shows `NewTab`, the "+" menu, opened with the pointer or with Tab and Enter, creates a tab, a folder and a space. | manual |
 | AC-14 | On Debian, AC-12 and AC-13 hold. | manual |
+| AC-15 | WHILE the module is on, Vivaldi's `NewTab` in the tab bar SHALL be reachable with Tab, also after Vivaldi redraws it, and SHALL get Vivaldi's value back when the module stops. | auto: `the new tab button is reachable with tab while the module is on` |
 
 ## Out of scope
 
@@ -182,7 +194,16 @@ single column. It is the second part of direction A; the address field is [096](
   **Answered (Tore, 2026-12-08):** the panel bar stays visible. An auto-hidden tab bar on the left or right
   still counts as left or right.
 - [x] **Q-7.** And in a private window? **Answered (Tore, 2026-12-08):** the module is off and the panel
-  bar is visible there. The Settings button of 085 is gone there too.
+  bar is visible there. The Settings button of 085 is not drawn there. **Completed by Q-9:** it stays in
+  normal windows.
+- [x] **Q-8.** How does a keyboard user reach the "+" menu, since Vivaldi's `NewTab` has `tabindex="-1"`?
+  **Answered (Tore, 2026-12-08):** while the module is on, the button gets `tabindex="0"`, kept through
+  Vivaldi's redraws and restored when the module stops.
+- [x] **Q-9.** Is the panel-bar button of 085 removed? **Answered (Tore, 2026-12-08):** no. It stays at the
+  end of the panel bar, shown wherever the bar is shown in a normal window and hidden together with it. The
+  Library item is a second rendering. In a private window the button is not drawn (Q-7).
+- [x] **Q-10.** With a horizontal tab bar, does a visible `NewTab` there open the "+" menu too? **Answered
+  (Tore, 2026-12-08):** yes, accepted as it is.
 
 ## References
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1 |
+| Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1, and again for Q-8 to Q-10 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07, amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [055](../055-tile-web-panel/spec.md), [076 design](../076-compact-breaking-wave/design.md), [077 design](../077-archive-icon/design.md), [085 design](../085-settings-button/design.md) |
@@ -82,6 +82,8 @@ SingleColumn.start
         New tab ──> press on Vivaldi's NewTab
         New folder ──> FolderCommands ──> bookmark-folders
         New space ──> WorkspaceCreator.openForm
+  NewTabFocus (tabindex="0" on Vivaldi's NewTab in the tab bar)
+settings-page ──> SettingsButton (panel bar, normal windows) and SettingsLibraryEntry (Library)
 ```
 
 No preference and no stored value is written (NFR-1). The stylesheet is injected for every window, so
@@ -110,7 +112,7 @@ and a usable Library button. Without either, the panel bar is Vivaldi's.
 - It stays off, with one warning and no mark, when `PanelBar.of` returns null, or the catalog lacks
   `tabsContainer`, or `#browser` is missing. The panel bar then stays visible.
 - `start` mounts the button, then sets the mark, then claims the bottom slot. `stop` undoes all three and
-  closes any menu.
+  closes any menu. The "+" parts (`PlusButton`, `NewTabFocus`) start and stop with the module.
 
 ## What moves to `src/shared/`
 
@@ -219,7 +221,8 @@ export class BottomMenu {
 ```
 
 - Appended to `#browser`, `position: fixed`, above the anchor, its start edge (Library) or end edge ("+")
-  aligned with the anchor, clamped inside the window, scrolling when taller than the room.
+  aligned with the anchor, clamped inside the window, scrolling when taller than the window. With a `NewTab`
+  at the top of the window the clamp puts the menu over its button (not measured, T11).
 - Opening focuses the first button and sets `aria-expanded="true"` on the anchor. Opening one menu closes
   the other.
 - Down and Up move through every `button` of the menu, wrapping; Home and End go to the ends. Headings are
@@ -286,41 +289,78 @@ public show(name: string): boolean;
 - Choosing an open panel presses its button again. Nothing depends on the mark to open or close.
 - The state is read when the menu opens; the menu closes at the first choice, so nothing follows it.
 
-## VivArcDi Settings item (FR-4, FR-6)
+## VivArcDi Settings: button and Library item (FR-4, FR-6)
 
-`SettingsButton` stays in `settings-page` and becomes a `LibraryEntry`. It loses `selectors`, `watch`,
-`timing`, `KeptElement` and `MISSING_PANEL_WARNING`.
+One content, two renderings, all in `settings-page`:
+
+| Class | File | Role |
+|---|---|---|
+| `SettingsControls` (new) | `SettingsControls.ts` | The element of 085: open button, wave icon, caret, `WavePicker`, reason; follows the waves service |
+| `SettingsButton` (kept) | `SettingsButton.ts` | The panel bar rendering: keeps `selectors`, `watch`, `timing`, `KeptElement` and `MISSING_PANEL_WARNING` |
+| `SettingsLibraryEntry` (new) | `SettingsLibraryEntry.ts` | The `LibraryEntry` of Library |
 
 ```ts
-export class SettingsButton implements LibraryEntry {
+export interface SettingsControlsDependencies {
+  readonly document: Document;
+  readonly opener: Pick<SettingsOpener, 'open'>;
+  readonly logger: Logger;
+  readonly waves?: () => WavesService | undefined;
+  readonly popoverHost?: () => HTMLElement;
+}
+
+export interface SettingsControlsLook {
+  readonly reasonId: string;
+  readonly text?: string;
+  readonly beforeOpen?: () => void;
+}
+
+export class SettingsControls {
+  constructor(dependencies: SettingsControlsDependencies, look: SettingsControlsLook);
+  public build(): HTMLElement;
+  public contains(target: EventTarget | null): boolean;
+  public stop(): void;
+}
+
+export class SettingsLibraryEntry implements LibraryEntry {
   public readonly id = 'settings';
-  constructor(dependencies: SettingsButtonDependencies);
+  constructor(dependencies: SettingsControlsDependencies);
   public render(close: () => void): HTMLElement;
   public owns(target: EventTarget | null): boolean;
   public release(): void;
 }
 ```
 
-- The element keeps the marks of 085: `[data-vivarcdi-settings-button]` with
-  `button[data-vivarcdi-settings-open]` (wave icon of the current wave or the neutral mark, then the text
-  "VivArcDi Settings") and `button[data-vivarcdi-settings-caret]`. The main button also carries
-  `data-vivarcdi-menu-item="settings"`.
-- Main button: `close()`, then `SettingsOpener.open()` (075), with its notice and warning on failure.
-- Caret: opens `WavePicker` (unchanged but for `contains(target)`, used by `owns`) beside the item, with
-  the menu still open. A chosen wave closes the popover and focuses the item, as 085 Q-3; the Library menu
-  stays open. The popover's "Open VivArcDi Settings…" closes both.
-- `render` reads the waves service and follows `onChange`; `release` unfollows and stops the picker. Without
-  the service there is no caret and the hidden reason of 085 stays.
-- `SettingsPage.start` adds the entry when `options.button` is true and removes it in `stop`. The option now
-  means "show VivArcDi Settings in Library".
-- Nothing is drawn in the panel bar any more, with `single-column` on or off (FR-6). The catalog name
-  `panelBar` is removed.
+- `SettingsButtonDependencies` extends `SettingsControlsDependencies`; the public methods of
+  `SettingsButton` do not change. The attribute and text constants move with the code to
+  `SettingsControls.ts`, and `SettingsButton.ts` exports them again, so the tests of 085 keep their imports.
+- Both renderings keep the marks of 085: `[data-vivarcdi-settings-button]` with
+  `button[data-vivarcdi-settings-open]` and `button[data-vivarcdi-settings-caret]`.
+- The panel bar rendering stays icon only, with `reasonId` `vivarcdi-settings-waves-reason` as today. It
+  hangs in `panelBar` (`#panels #switch .toolbar-panel`), inside the `#switch` that FR-1 hides, so it needs
+  no rule of its own.
+- The Library rendering adds the text "VivArcDi Settings" after the icon, uses `reasonId`
+  `vivarcdi-settings-waves-reason-library` (both elements can be in the DOM at once) and puts
+  `data-vivarcdi-menu-item="settings"` on the main button.
+- Library main button: `beforeOpen` is the menu's `close`, then `SettingsOpener.open()` (075), with its
+  notice and warning on failure.
+- Library caret: opens `WavePicker` (unchanged but for `contains(target)`, used by `owns`) beside the item,
+  with the menu still open. A chosen wave closes the popover and focuses the item, as 085 Q-3; the Library
+  menu stays open. The popover's "Open VivArcDi Settings…" closes both.
+- `render` builds new controls; `release` stops them. Without the waves service there is no caret and the
+  hidden reason of 085 stays.
+- With `options.button` true, `SettingsPage.start` adds the entry at once and starts `SettingsButton` only
+  after `new WindowKind(runtime, logger).isPrivate()` (`core/boot/WindowKind.ts`) answers false; a window
+  whose kind cannot be read counts as normal. `stop` removes the entry and the button, and an answer that
+  arrives after `stop` draws nothing. With the option false there is neither.
+- The catalog name `panelBar` stays.
 
 ## The "+" menu (FR-8)
 
 `PlusButton` takes over the activation of Vivaldi's `NewTab` in the tab bar (`tabBarNewTabButton`),
 wherever the wave or the user's lists show it. Vivaldi's element, its title and its look stay. A hidden
-button (no wave) gets no event and Ripple has none, so there is no "+" menu there and no rule for it.
+button (no wave) gets no event and Ripple has none, so there is no "+" menu there and no rule for it. A
+visible `NewTab` of a horizontal tab bar is taken the same way (Q-10); whether the selector matches it there
+is not measured (T11).
 
 ```ts
 export class PlusButton {
@@ -344,7 +384,24 @@ export class PlusButton {
   events pass, and returns false when it is gone.
 - `aria-haspopup` and `aria-expanded` are set on the button when the menu opens and closes.
 - Cmd/Ctrl+T never passes through these listeners.
-- Vivaldi's button has `tabindex="-1"`: see [Risks](#risks).
+
+### Reaching it with Tab (FR-11)
+
+```ts
+export class NewTabFocus {
+  constructor(dependencies: { document: Document; selector: string; root: Node;
+    watch?: SubtreeWatcher; timing?: FrameTiming });
+  public start(): void;
+  public stop(): void;
+}
+```
+
+- `start` sets `tabindex="0"` on every match of `tabBarNewTabButton`, then watches `#browser` with
+  `watchSubtree(['tabindex'])` and one `FrameTask`, so a replaced button and a rewritten attribute are both
+  set again. A button that already has `0` is not written, so the observer does not loop.
+- The value each button had before the first write is kept in a `WeakMap`. `stop` unwatches, cancels the
+  frame and gives every current match that value back (removing the attribute when there was none).
+- A hidden button is not in the tab order whatever the attribute says.
 
 | Item id | Label | Does |
 |---|---|---|
@@ -445,8 +502,9 @@ $container: '#{$column} #{$panels-container}';
   `$expanded`, `$overlay` (`.overlay`), `$ui-region-panel` (`#ui-region-panel`), `$panel-group`
   (`.panel-group`) and `$slide-bar` (`.SlideBar`), "style only" in `tests/styles/VivaldiNames.test.ts`.
 - The same file styles the two menus with the theme variables and fallbacks (NFR-2), a visible focus ring,
-  the check mark and the disabled rows. `settings-button.scss` changes its parent from `#{$panels}` to
-  `[data-vivarcdi-bottom-menu]` and gains the text of the item.
+  the check mark and the disabled rows. `settings-button.scss` keeps its `#{$panels}` rules for the panel
+  bar button and gains the same look under `[data-vivarcdi-bottom-menu]`, with the text of the item. No
+  rule hides the panel bar button: it goes with `#switch`.
 
 ## Option `panel-bar.hideWithTabBar` (FR-1, Q-3)
 
@@ -463,7 +521,7 @@ The task of the lead (T10) does it; the rest of 021 stays.
 | `panelsContainer` | `#panels-container` | measured |
 | `activePanelButton` | `#panels #switch .button-toolbar.active > button[data-name]` | measured |
 | `tabBarNewTabButton` | `#tabs-tabbar-container .button-toolbar.newtab > button` | measured in a narrower form, Breaking wave only |
-| `panelBar` | removed | |
+| `panelBar` | `#panels #switch .toolbar-panel`, kept for the button of 085 | in the catalog today |
 
 `tests/live/selector-states.json` gains `activePanelButton` (not checked: only with a panel open) and, if
 the boot lists show no `NewTab` in the tab bar, `tabBarNewTabButton`.
@@ -492,7 +550,7 @@ panel bar.`; `FeatureGroups.ts` lists it under `sidebar`.
 
 | Spec | Effect |
 |---|---|
-| [085](../085-settings-button/spec.md) | The panel bar button goes, private windows included (its FR-15). AC-1, AC-2, AC-16 and the live AC-19 to AC-22 describe it: retired with their tests and scenarios. The others keep their names |
+| [085](../085-settings-button/spec.md) | The button stays; not drawn in private windows (its FR-9 and FR-15). Every check keeps its name. AC-1, AC-2, AC-16 and their tests hold as they are. AC-19 to AC-22 hold only where the bar shows: their scenarios are retargeted (T9) and their rows say so (T10). AC-23 holds where the bar shows |
 | [076](../076-compact-breaking-wave/spec.md) | The left button is Library and `NewTab` opens a menu: `the compact new-tab button opens a tab` and `the compact archive button opens the archive panel` no longer hold |
 | [077](../077-archive-icon/spec.md) | With the module on there is no Archive footer: `the archive footer is only an icon` and `the archive icon opens the archive panel` cannot pass on the lab. Its unit tests stay |
 | [053](../053-single-scroll/spec.md) | `favorites and footer stay fixed while the column scrolls` reads either footer |
@@ -515,17 +573,24 @@ Test names are the `auto:` texts. Each is written and seen red before the code.
 | AC-4 | auto: `a library item opens and closes its panel` | same |
 | AC-5 | auto: `library opens the archive and the settings` | `tests/modules/singlecolumn/LibraryEntries.test.ts` |
 | AC-6 | auto: `the archive shortcut still opens the archive` | `tests/modules/today/TodayArchive.test.ts` |
-| AC-7 | auto: `the settings button is not drawn in the panel bar` | `tests/modules/settingspage/SettingsButton.test.ts` |
+| AC-7 | auto: `the settings button shows only where library does not` | `tests/modules/settingspage/SettingsPage.test.ts` |
 | AC-8 | auto: `the plus menu offers tab folder and space` | `tests/modules/singlecolumn/PlusMenu.test.ts` |
 | AC-9 | auto: `a live folder row shows the live label` | `tests/modules/livefolders/LiveFolderRow.test.ts` |
 | AC-10 | auto: `bottom menus close and work by keyboard` | `tests/modules/singlecolumn/BottomMenu.test.ts` |
 | AC-11 | live: `library opens a panel with the panel bar hidden` | `tests/live/scenarios/library-opens-a-panel-with-the-panel-bar-hidden.live.ts` |
 | AC-12 to AC-14 | manual | the Italian checklist of the last task |
+| AC-15 | auto: `the new tab button is reachable with tab while the module is on` | `tests/modules/singlecolumn/PlusMenu.test.ts` |
 
 AC-1 reads the compiled CSS, so it proves the rules (each one under `$column`), not the pixels: the live
 scenario also reads the container's width with and without a panel, with no wave, the tab bar on the left
 and a docked panel. AC-9 goes from `LiveEntries.folder` to the drawn row, so it
 covers both modules.
+
+AC-7 starts `SettingsPage` in a normal window (the button is drawn, and `panelBar` of
+`src/selectors/8.1.json` starts with `#panels #switch `, the element AC-1 hides) and in a private one
+(no button). The window kind is now asked before drawing, so the fake runtime of that file gains
+`windows.getCurrent` (without it every start adds a warning) and the tests that look for the button, or its
+absence, wait one turn first.
 
 ## Live scenario hooks
 
@@ -548,7 +613,9 @@ covers both modules.
 | Not verified: Debian, fullscreen, a private window, a panel floating on its own, tab bar and panel both on the right with these rules | T11, then the manual checklist |
 | `tabBarNewTabButton` and the keyboard take were measured only in Breaking wave | T11 in Still water and Swell |
 | Double click on `NewTab` not measured: the second click would close the menu | T11 |
-| Vivaldi's `NewTab` has `tabindex="-1"`, so Tab does not reach it (US-5) | Undecided, for Tore; nothing is changed on Vivaldi's button |
+| That Tab reaches `NewTab` once it has `tabindex="0"` is not measured: Vivaldi may handle Tab itself | T11; if it does not, stop for Tore |
+| A horizontal tab bar: the selector, and the place of the "+" menu at the top of the window, are not measured | T11 |
+| The scenarios of 085 with the tab bar at the top are not measured, the wave choice included | T9, then T11 |
 | Vivaldi re-renders or overflows the buttons of a hidden bar, for example after a window resize | Items read the bar at each opening; a missing one is disabled with a warning. Unmeasured |
 | The gap of about 47 px beside the **Add web panel** popup | Accepted as cosmetic; the live scenario of 055 must stay green |
 | An auto-hidden tab bar slides away while the menu is open | The menu is a child of `#browser` and stays; checked in the manual step |
