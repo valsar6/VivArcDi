@@ -103,7 +103,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [094 Nested folders and folder icons](094-nested-folders/spec.md) | 3 | Approved |
 | [095 Sea folder icons](095-sea-folder-icons/spec.md) | 3 | Implemented |
 | [096 Site controls panel with the extensions](096-site-controls-panel/spec.md) | 3 | Approved |
-| [097 Single-column sidebar](097-single-column-sidebar/spec.md) | 3 | Draft |
+| [097 Single-column sidebar](097-single-column-sidebar/spec.md) | 3 | Approved |
 
 ## Layout
 
