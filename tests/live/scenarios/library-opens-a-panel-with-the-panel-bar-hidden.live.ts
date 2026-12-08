@@ -14,6 +14,7 @@ const WEB_PANEL = '.panel.webpanel.visible';
 const WEB_VIEW = `${WEB_PANEL} webview`;
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
+const FRAME = 'new Promise((resolve) => requestAnimationFrame(resolve))';
 
 interface PanelChoice {
   name: string;
@@ -28,7 +29,17 @@ interface Widths {
   content: boolean;
 }
 
+interface MenuWait {
+  open: boolean;
+  appeared: boolean;
+  expanded: string | null;
+}
+
 const menuItem = (name: string): string => `${MENU} button[data-vivarcdi-menu-item="${name}"]`;
+
+const boxOf = (selector: string): string =>
+  `(() => { const box = document.querySelector(${quoteForJavaScriptSource(selector)})?.getBoundingClientRect();
+    return box ? [box.x, box.y, box.width, box.height].join(',') : null; })()`;
 
 const widthOf = (selector: string): string =>
   `document.querySelector(${quoteForJavaScriptSource(selector)})?.getBoundingClientRect().width ?? null`;
@@ -67,9 +78,64 @@ async function expectHiddenBar(driver: Driver): Promise<void> {
   }
 }
 
+async function expectNoMenuAndStillButton(driver: Driver): Promise<void> {
+  if (await driver.exists(MENU)) {
+    throw new Error('the Library menu is open before the first click');
+  }
+  const deadline = Date.now() + WAIT_MS;
+  let previous = await driver.evaluate<string | null>(boxOf(LIBRARY));
+  while (true) {
+    await driver.evaluate(FRAME);
+    const current = await driver.evaluate<string | null>(boxOf(LIBRARY));
+    if (current !== null && current === previous) {
+      return;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`the Library button is not at rest: its box went from ${JSON.stringify(previous)} to ${JSON.stringify(current)}`);
+    }
+    previous = current;
+  }
+}
+
+async function expectMenu(driver: Driver): Promise<void> {
+  const wait = await driver.evaluate<MenuWait>(`(async () => {
+    const menu = ${quoteForJavaScriptSource(MENU)};
+    const button = ${quoteForJavaScriptSource(LIBRARY)};
+    let appeared = document.querySelector(menu) !== null;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node.matches(menu) || node.querySelector(menu) !== null)) appeared = true;
+        }
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    try {
+      const deadline = Date.now() + ${WAIT_MS};
+      while (document.querySelector(menu) === null && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, ${POLL_MS}));
+      }
+      return {
+        open: document.querySelector(menu) !== null,
+        appeared,
+        expanded: document.querySelector(button)?.getAttribute('aria-expanded') ?? null,
+      };
+    } finally {
+      observer.disconnect();
+    }
+  })()`);
+  if (!wait.open) {
+    throw new Error(`the Library menu did not open; it appeared at some point: ${wait.appeared ? 'yes' : 'no'}, the button says aria-expanded ${JSON.stringify(wait.expanded)}`);
+  }
+  if (wait.expanded !== 'true') {
+    throw new Error(`the Library menu is open, but the Library button says aria-expanded ${JSON.stringify(wait.expanded)}`);
+  }
+}
+
 async function chooseFromLibrary(driver: Driver, name: string, open: boolean): Promise<void> {
   const item = menuItem(name);
   await driver.click(LIBRARY);
+  await expectMenu(driver);
   await driver.waitForElement(item);
   const checked = await driver.evaluate<boolean>(`(() => {
     const element = document.querySelector(${quoteForJavaScriptSource(item)});
@@ -125,6 +191,7 @@ const scenario: Scenario = {
     const bookmarks = { name: 'PanelBookmarks', panel: BOOKMARKS_PANEL, content: BOOKMARKS_PANEL };
     const web = { name: await firstWebPanel(driver), panel: WEB_PANEL, content: WEB_VIEW };
     await expectWidths(driver, bookmarks, isClosed, 'with no panel open the container is not 0 px wide');
+    await expectNoMenuAndStillButton(driver);
     await openAndClose(driver, bookmarks);
     await openAndClose(driver, web);
   },

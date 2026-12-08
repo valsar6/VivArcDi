@@ -159,6 +159,58 @@ test('hover moves the mouse onto the centre of the element and presses nothing',
   assert.deepEqual(mouse, [['mouseMoved', 10, 20]]);
 });
 
+interface ClickRead {
+  box: string | null;
+  point: { x: number; y: number } | null;
+  hit: string | null;
+  inside: boolean;
+}
+
+const clickFrame = (first: ClickRead, second: ClickRead): { result: { value: { first: ClickRead; second: ClickRead } } } => ({
+  result: { value: { first, second } },
+});
+
+const STILL: ClickRead = { box: '1,0,10,10', point: { x: 6, y: 5 }, hit: 'button', inside: true };
+
+test('click waits for the same rect on two reads one frame apart', async () => {
+  const frames = [
+    clickFrame({ ...STILL, box: '0,0,10,10', point: { x: 5, y: 5 } }, STILL),
+    clickFrame(STILL, STILL),
+  ];
+  let calls = 0;
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? (frames[Math.min(calls++, frames.length - 1)] ?? {}) : {}));
+
+  await new Driver(cdp, {}).click('.button');
+
+  const mouse = socket.sent.filter(({ method }) => method === 'Input.dispatchMouseEvent').map(({ params }) => [params['type'], params['x'], params['y']]);
+  assert.deepEqual(mouse, [['mouseMoved', 6, 5], ['mousePressed', 6, 5], ['mouseReleased', 6, 5]]);
+  const expressions = socket.sent.filter(({ method }) => method === 'Runtime.evaluate').map(({ params }) => String(params['expression']));
+  assert.equal(expressions.length, 2);
+  assert.match(expressions[0] ?? '', /requestAnimationFrame/);
+});
+
+test('click says what is at the centre of the window when nothing matches', async () => {
+  const missing: ClickRead = { box: null, point: null, hit: 'div#browser', inside: false };
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? clickFrame(missing, missing) : {}));
+
+  await assert.rejects(
+    new Driver(cdp, {}).click('.missing'),
+    (error: unknown): boolean => error instanceof Error && error.message.includes('Nothing matches .missing') && error.message.includes('div#browser'),
+  );
+  assert.equal(socket.methods().filter((method) => method === 'Input.dispatchMouseEvent').length, 0);
+});
+
+test('click names the element that covers the point', async () => {
+  const covered: ClickRead = { box: '10,10,20,20', point: { x: 20, y: 20 }, hit: 'div.overlay', inside: false };
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? clickFrame(covered, covered) : {}));
+
+  await assert.rejects(
+    new Driver(cdp, {}).click('.button'),
+    (error: unknown): boolean => error instanceof Error && error.message.includes('covered by div.overlay'),
+  );
+  assert.equal(socket.methods().filter((method) => method === 'Input.dispatchMouseEvent').length, 0);
+});
+
 test('the tab lookup picks the page that ends in the address and says what it saw otherwise', async () => {
   const targets = [
     { type: 'page', url: 'chrome-extension://id/window.html', webSocketDebuggerUrl: 'ws://window' },
