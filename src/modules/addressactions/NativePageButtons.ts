@@ -33,11 +33,14 @@ export class NativePageButtons {
   #unwatch: (() => void) | null = null;
 
   /**
+   * Vivaldi draws the item as a `.button-toolbar` div whose inner button holds the click handlers.
+   *
    * @param document The document of the window.
-   * @returns The marked Translate button of the address field, or null while it is not drawn.
+   * @returns The button of the marked Translate item, or null while it is not drawn.
    */
   public static find(document: Document): HTMLElement | null {
-    return document.querySelector<HTMLElement>(`[${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`);
+    const marked = document.querySelector<HTMLElement>(`[${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`);
+    return marked?.querySelector<HTMLElement>('button') ?? marked;
   }
 
   /**

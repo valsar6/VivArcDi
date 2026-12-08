@@ -75,13 +75,11 @@ test('native page buttons are hidden in the tab bar field only', () => {
   buttons.stop();
 });
 
-test('find returns the marked translate button', () => {
-  const translate = new FakeElement('button');
-  const document = {
-    querySelector: (selector: string): FakeElement | null =>
-      selector === `[${NATIVE_PAGE_BUTTON_ATTRIBUTE}]` ? translate : null,
-  };
-  assert.equal(NativePageButtons.find(document as unknown as Document), translate);
+test('find returns the button inside the marked translate item', () => {
+  const inner = { tagName: 'BUTTON' } as unknown as HTMLElement;
+  const marked = { querySelector: (selector: string): HTMLElement | null => (selector === 'button' ? inner : null) };
+  const document = { querySelector: (): unknown => marked };
+  assert.equal(NativePageButtons.find(document as unknown as Document), inner);
   const empty = { querySelector: (): null => null };
   assert.equal(NativePageButtons.find(empty as unknown as Document), null);
 });
