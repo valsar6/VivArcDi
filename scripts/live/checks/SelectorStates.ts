@@ -38,6 +38,47 @@ async function closeWorkspacePopup(driver: Driver): Promise<void> {
   }
 }
 
+const isRendered = (driver: Driver, css: string): Promise<boolean> =>
+  driver.evaluate<boolean>(`(() => {
+    const element = document.querySelector(${quoteForJavaScriptSource(css)});
+    if (element === null) {
+      return false;
+    }
+    const { width, height } = element.getBoundingClientRect();
+    return width > 0 && height > 0;
+  })()`);
+
+const pressProgrammatically = (driver: Driver, css: string): Promise<void> =>
+  driver.evaluate<void>(`(() => {
+    const element = document.querySelector(${quoteForJavaScriptSource(css)});
+    if (element === null) {
+      throw new Error('Nothing matches ' + ${quoteForJavaScriptSource(css)});
+    }
+    const { x, y, width, height } = element.getBoundingClientRect();
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+      element.dispatchEvent(new Kind(type, {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        button: 0,
+        buttons: type.endsWith('down') ? 1 : 0,
+        clientX: x + width / 2,
+        clientY: y + height / 2,
+      }));
+    }
+  })()`);
+
+async function openWebPanelForm(driver: Driver): Promise<void> {
+  const button = driver.selector('panelAddButton');
+  if (await isRendered(driver, button)) {
+    await driver.click(button);
+  } else {
+    await pressProgrammatically(driver, button);
+  }
+  await driver.waitForElement(driver.selector('panelAddressField'));
+}
+
 const RIPPLE_LISTS = {
   before: ['WorkspaceButton', 'FlexibleSpacer', 'TabsTrash', 'TabButton'],
   after: [] as string[],
@@ -72,10 +113,7 @@ export const SELECTOR_STATES: Record<string, SelectorState> = {
     },
   },
   'web-panel-form': {
-    enter: async (driver) => {
-      await driver.click(driver.selector('panelAddButton'));
-      await driver.waitForElement(driver.selector('panelAddressField'));
-    },
+    enter: openWebPanelForm,
     leave: async (driver) => {
       await driver.evaluate(`document.querySelector('.CustomizePanelPopup button.close')?.click()`);
     },
