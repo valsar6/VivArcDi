@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.0"></a>
+## [0.91.0] - 2026-12-09
+
+### Changed
+- The before/after recording of the README and the manual starts from a current stock Vivaldi, then
+  shows Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive
+  and a Picture-in-Picture window of a Meet-like page.
+
 <a id="0.90.0"></a>
 ## [0.90.0] - 2026-12-09
 
