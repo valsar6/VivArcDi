@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.1"></a>
+## [0.91.1] - 2026-12-09
+
+### Fixed
+- The design of the public beta sets the repository topics with their own endpoint, not with the
+  repository PATCH, which ignores them.
+
 <a id="0.91.0"></a>
 ## [0.91.0] - 2026-12-09
 
