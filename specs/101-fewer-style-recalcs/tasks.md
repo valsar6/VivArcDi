@@ -20,8 +20,7 @@ and is done when its check passes. Tests come before the code they check.
 - [ ] **T3.** Tests first: `no style rule puts :has on the window, the tab bar or the column` (fails
   on the current styles), one test per new mark (fail), and the two live scenarios. Done when they
   fail for the expected reason.
-- [ ] **T4.** The four marks in `LibraryButton`, `BreakingWave`, `ClearSeparator` and
-  `StripOverflow`. Done when the mark tests pass and `make check` passes.
+- [ ] **T4.** The three marks in `CompactWaveMark`, `ClearSeparator` and `StripOverflow`. Done when the mark tests pass and `make check` passes.
 - [ ] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
   old selectors follow. Satisfies AC-1. Done when `make check` passes.
 - [ ] **T6.** The transitions of the second table. Done when `make check` passes and the live
