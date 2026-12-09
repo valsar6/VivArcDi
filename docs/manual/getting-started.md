@@ -28,15 +28,22 @@ installer, run `python3 installer uninstall`.
 | macOS | `brew install --cask valsar6/vivarcdi/vivarcdi` | `VivArcDi-<version>.dmg` from the [Releases page](https://github.com/valsar6/VivArcDi/releases/latest) |
 | Debian | the VivArcDi apt repository | `vivarcdi_<version>_all.deb` from the same page |
 
-On macOS, open VivArcDi from Applications and click **Install**. With the `.dmg`, macOS first says it
-cannot verify VivArcDi, which is free and has no Apple Developer ID: open System Settings > Privacy &
-Security and click **Open Anyway**. The Homebrew cask clears that attribute for you.
+**macOS, Homebrew.** The command adds the third-party tap `valsar6/homebrew-vivarcdi` by itself. The
+cask is not notarized by Apple because the project has no Apple Developer ID: a choice of cost, not a
+known defect. Homebrew clears the quarantine flag and applies the updates. Open VivArcDi from
+Applications and click **Install**.
 
-VivArcDi writes inside `Vivaldi.app`, so it needs App Management. Click **Open Settings** in the
-VivArcDi window, turn VivArcDi on, and click **Try again**.
+**macOS, `.dmg`.** macOS refuses the first launch: open System Settings > Privacy & Security and click
+**Open Anyway**. Then open VivArcDi and click **Install**. VivArcDi writes inside `Vivaldi.app`, so it
+needs App Management: click **Open Settings** in the VivArcDi window, turn VivArcDi on, and click
+**Try again**. After each VivArcDi update, macOS may ask again, because the signature is local and
+every version looks like a new app.
 
-On Debian the package installs everything. Open **VivArcDi** from the applications menu to see its
-state.
+**Debian.** The `.deb` adds the apt source `/etc/apt/sources.list.d/vivarcdi.sources` and the public key
+`/usr/share/keyrings/vivarcdi-archive-keyring.gpg` (`Signed-By`), and the repository is signed. After
+the first `.deb`, `sudo apt update` and `sudo apt upgrade` keep VivArcDi current.
+`sudo apt purge vivarcdi` removes the source and the key. Open **VivArcDi** from the applications menu
+to see its state.
 
 At the end the window offers **Also use Arc's keyboard shortcuts**. Tick it to get Cmd/Ctrl+T for
 Vivaldi's Quick Commands, Cmd/Ctrl+S for the tab bar and the other keys listed in

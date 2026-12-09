@@ -22,9 +22,11 @@ The same page in stock Vivaldi and with VivArcDi, where the Favorites tiles and 
 
 1. Install [Vivaldi](https://vivaldi.com) from the official `.dmg` on macOS or the official `.deb` on
    Debian.
-2. Install VivArcDi: `brew install --cask valsar6/vivarcdi/vivarcdi`, or the `.dmg` from the
-   [Releases page](https://github.com/valsar6/VivArcDi/releases/latest), on macOS; the apt repository or
-   the `.deb` from the same page on Debian.
+2. Install VivArcDi, the way that fits your system:
+   - macOS, Homebrew: `brew install --cask valsar6/vivarcdi/vivarcdi`.
+   - macOS, `.dmg`: `VivArcDi-<version>.dmg` from the
+     [Releases page](https://github.com/valsar6/VivArcDi/releases/latest).
+   - Debian: `vivarcdi_<version>_all.deb` from the same page, with `sudo apt install ./<file>`.
 3. Open VivArcDi and click **Install**, then restart Vivaldi.
 
 ## What works
@@ -52,14 +54,21 @@ VivArcDi modifies Vivaldi's own files. It is not made or supported by Vivaldi an
 Vivaldi updates. It is not affiliated with or endorsed by Arc, The Browser Company, Atlassian or
 Vivaldi. macOS support was verified by the author; Debian is used daily by the author.
 
-## macOS: the unsigned app
+## How it installs
 
-VivArcDi is free and has no Apple Developer ID. From the `.dmg`, macOS refuses the first launch: open
-System Settings > Privacy & Security and click **Open Anyway**. After each VivArcDi update, macOS may
-ask for App Management again, because the signature is local and every version looks like a new app:
-turn VivArcDi on in System Settings > Privacy & Security > App Management, then click **Try again** in
-the VivArcDi window. Homebrew clears the quarantine flag and applies the updates, so only the `.dmg`
-needs the first step. Debian has no such step.
+**macOS, Homebrew.** The command adds the third-party tap `valsar6/homebrew-vivarcdi` by itself. The
+cask is not notarized by Apple because the project has no Apple Developer ID: a choice of cost, not a
+known defect. Homebrew clears the quarantine flag and applies the updates.
+
+**macOS, `.dmg`.** macOS refuses the first launch: open System Settings > Privacy & Security and click
+**Open Anyway**. After each VivArcDi update, macOS may ask for App Management again, because the
+signature is local and every version looks like a new app: turn VivArcDi on in System Settings >
+Privacy & Security > App Management, then click **Try again** in the VivArcDi window.
+
+**Debian.** The `.deb` adds the apt source `/etc/apt/sources.list.d/vivarcdi.sources` and the public key
+`/usr/share/keyrings/vivarcdi-archive-keyring.gpg` (`Signed-By`), and the repository is signed. After
+the first `.deb`, `sudo apt update` and `sudo apt upgrade` keep VivArcDi current.
+`sudo apt purge vivarcdi` removes the source and the key.
 
 ## Uninstall
 
