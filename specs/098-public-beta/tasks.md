@@ -141,7 +141,7 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
     the other twelve names, identical to the `auto:` checks); extend it only if a check breaks, never
     rename a test. Then T9's AC-14 item is read against the new text.
 
-- [ ] **T12. Amendment of 2026-12-09: the before/after recording.** Satisfies FR-10, AC-20. Alone,
+- [x] **T12. Amendment of 2026-12-09: the before/after recording.** Satisfies FR-10, AC-20. Alone,
   after T1 and T2; it needs Tore's Mac with Vivaldi 8.3 stable, a desktop session and the Screen
   Recording permission, so it is run by the lead with Tore, not by an implementer. Steps in
   [the recording](design.md#amendment-of-2026-12-09-the-beforeafter-recording).
@@ -154,9 +154,9 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
   - [x] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
     `README.md` and `docs/manual/README.md` and the row in `docs/manual/assets.md` as the design says.
     The README line count does not change; run `tests/structure/PublicBeta.test.ts`.
-  - [ ] Second take: add the Library scene (the stock part shows the panel bar, VivArcDi hides it and
+  - [x] Second take: add the Library scene (the stock part shows the panel bar, VivArcDi hides it and
     Library opens Bookmarks, Downloads, History, Notes), then redo the conversion and the checks above.
-  - [ ] Manual (AC-20), for Tore, in Italian: su github.com, nel README e nel manuale, la GIF parte da
+  - [x] Manual (AC-20), for Tore, in Italian: su github.com, nel README e nel manuale, la GIF parte da
     un Vivaldi pulito e aggiornato senza VivArcDi, poi mostra Preferiti, schede fissate, cartelle,
     intestazione dello spazio, Peek, Little Arc, Oggi con l'archivio e una finestra
     Picture-in-Picture di una pagina simile a Meet che resta visibile; le schede sono neutre, senza
