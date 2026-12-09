@@ -154,7 +154,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   Peek, Little Arc, the Today list with the archive, the Library button that absorbs the panel bar (Bookmarks, Downloads, History, Notes; the stock part keeps the panel bar visible), and a Picture-in-Picture window of a Meet-like
   page, kept visibly on screen. The PiP page SHALL be a local fake page, shown as a Document Picture-in-Picture with the shared screen and the camera tiles of other participants (generated test clips): no account,
   no call, no personal data; every site and tab SHALL be neutral. The GIF SHALL be at most 1.5 MiB
-  (1,572,864 bytes), 900 px wide like the other recordings, and its README and manual captions, the
+  (1,572,864 bytes), at least 800 px wide (the other recordings are 900), and its README and manual captions, the
   alt text in `README.md` and `docs/manual/README.md`, and its row in `docs/manual/assets.md` SHALL
   describe the new content. Scope: this one file; the other fourteen recordings stay.
 

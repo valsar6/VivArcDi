@@ -12,8 +12,8 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Changed
 - The before/after recording of the README and the manual starts from a current stock Vivaldi, then
-  shows Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive
-  and a Picture-in-Picture window of a Meet-like page.
+  shows Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive,
+  Library taking in the panel bar, and a Picture-in-Picture window of a Meet-like page.
 
 <a id="0.90.0"></a>
 ## [0.90.0] - 2026-12-09

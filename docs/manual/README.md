@@ -11,7 +11,7 @@ The [settings page](settings.md) has every option of `config.json`, and the
 
 ## Before and after
 
-![A current stock Vivaldi, then the same Vivaldi with VivArcDi: Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive, and a Picture-in-Picture window of a meeting with the shared screen and the other participants](images/vivarcdi/before-after.gif)
+![A current stock Vivaldi, then the same Vivaldi with VivArcDi: Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive, Library that takes in the panel bar, and a Picture-in-Picture window of a meeting with the shared screen and the other participants](images/vivarcdi/before-after.gif)
 
 The recording starts with stock Vivaldi, then shows VivArcDi with every feature that works today. Recorded on Vivaldi 8.3 stable.
 

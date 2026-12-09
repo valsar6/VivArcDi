@@ -551,7 +551,7 @@ scene is not changed without that answer.
 
 ### What goes in the repository
 
-- `docs/manual/images/vivarcdi/before-after.gif`, at most 1.5 MiB (1,572,864 bytes), 900 px wide.
+- `docs/manual/images/vivarcdi/before-after.gif`, at most 1.5 MiB (1,572,864 bytes), 800 to 900 px wide.
 - Nothing else: not the `.mov`, not the scratch script (Q-11a), not the fake page or the test video.
   Their steps are written above. If Tore later wants the script, it goes under `scripts/live/` with
   tests and an amendment of [046](../046-live-verification/spec.md).

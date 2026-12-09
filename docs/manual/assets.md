@@ -11,7 +11,7 @@ a real Vivaldi, and the few that still have to be made.
 |---|---|---|---|
 | `images/diagrams/feature-map.svg` | Diagram | Available, in progress and proposed features | [Manual](README.md) |
 | `images/diagrams/how-it-works.svg` | Diagram | Install, files in Vivaldi, start, re-apply after updates | [Manual](README.md) |
-| `images/vivarcdi/before-after.gif` | Recording | A current stock Vivaldi, then VivArcDi with Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive and a Picture-in-Picture window of a Meet-like page (shared screen and other participants); Vivaldi 8.3.4191.52 | [Manual](README.md), [README](../../README.md) |
+| `images/vivarcdi/before-after.gif` | Recording | A current stock Vivaldi, then VivArcDi with Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive and a Library that absorbs the panel bar, and a Picture-in-Picture window of a Meet-like page (shared screen and other participants); Vivaldi 8.3.4191.52 | [Manual](README.md), [README](../../README.md) |
 | `images/vivarcdi/tab-bar-tour.gif` | Recording | The tab bar at rest, then hovering a Favorite, a folder and a pinned tab | [Manual](README.md), [Tab bar](tab-bar.md) |
 | `images/vivarcdi/favorites.gif` | Recording | Three tiles clicked, one unloaded with a middle click, then loaded again | [README](../../README.md), [Tab bar](tab-bar.md#favorites) |
 | `images/vivarcdi/folders.gif` | Recording | A folder opened, a link clicked, the folder closed with the link row below it | [Tab bar](tab-bar.md#folders) |

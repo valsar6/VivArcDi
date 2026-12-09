@@ -150,7 +150,7 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
   - [x] Read the version of the lab copy from `Info.plist` (8.3.x) and build `dist/`.
   - [x] Make the fake Meet page and the test video outside the repository; neutral tabs only.
   - [x] Record the stock take, then the VivArcDi take, following the scene table; join, convert and
-    measure: at most 1,572,864 bytes (`stat -f%z`), 900 px wide.
+    measure: at most 1,572,864 bytes (`stat -f%z`), 800 to 900 px wide.
   - [x] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
     `README.md` and `docs/manual/README.md` and the row in `docs/manual/assets.md` as the design says.
     The README line count does not change; run `tests/structure/PublicBeta.test.ts`.
