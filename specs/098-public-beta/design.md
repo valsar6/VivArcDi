@@ -321,10 +321,14 @@ Not a file: the lead runs this once, when the beta work merges, and Tore reads t
 ```sh
 gh api -X PATCH repos/valsar6/VivArcDi \
   -f 'description=Make Vivaldi behave like Arc, on macOS and Debian' \
-  -F has_wiki=false \
-  -f 'topics[]=vivaldi' -f 'topics[]=arc' -f 'topics[]=browser-mod' \
-  -f 'topics[]=macos' -f 'topics[]=debian'
+  -F has_wiki=false
+gh api -X PUT repos/valsar6/VivArcDi/topics \
+  -f 'names[]=vivaldi' -f 'names[]=arc' -f 'names[]=browser-mod' \
+  -f 'names[]=macos' -f 'names[]=debian'
 ```
+
+The repository PATCH ignores `topics`; they have their own endpoint, the `PUT` above (applied that
+way on 2026-12-08).
 
 `gh repo edit` is not used: its wiki flags changed across `gh` versions, while the API fields are
 stable. The description is the one of the README; the topics are the five of FR-6.
