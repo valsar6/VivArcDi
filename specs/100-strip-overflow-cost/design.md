@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Approved | Tore, 2026-12-09 (in chat), with tests of the current behavior written before the change |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
@@ -66,7 +67,7 @@ relies on two facts about Vivaldi 8.3, which T1 checks on a lab Vivaldi with a r
   strip's `scrollHeight`.
 
 If the probe finds a move or a resize that shows only as a class change, that class is added to the
-attribute filter of watcher 1, and the design is amended before T2.
+attribute filter of watcher 1, and the design is amended before T3.
 
 ## Configuration
 
