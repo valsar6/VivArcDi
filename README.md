@@ -14,9 +14,9 @@ app or a package, and needs no terminal.
 
 ## Before and after
 
-![Stock Vivaldi and the same page with VivArcDi alternate every two seconds; with VivArcDi the three Favorites tiles and the workspace folders take the place of the tab strip](docs/manual/images/vivarcdi/before-after.gif)
+![A current stock Vivaldi, then the same Vivaldi with VivArcDi: Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive, Library that takes in the panel bar, and a Picture-in-Picture window of a meeting with the shared screen and the other participants](docs/manual/images/vivarcdi/before-after.gif)
 
-The same page in stock Vivaldi and with VivArcDi, where the Favorites tiles and the workspace folders take the place of the tab strip. The recording starts with stock Vivaldi.
+A stock Vivaldi, then VivArcDi with every feature that works today. Recorded on Vivaldi 8.3 stable.
 
 ## Install
 
