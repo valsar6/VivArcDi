@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-08 (in chat) |
 | Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-10, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
+| Amended | Tore, 2026-12-09 (in chat): FR-2, FR-7, AC-14 (install by system) |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -79,8 +80,8 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   result.
 - **FR-2. README.** `README.md` SHALL be under 200 lines and its first screen SHALL hold: one sentence on
   what VivArcDi is, the before/after GIF that exists, install in three steps (Vivaldi, VivArcDi, open it and
-  click Install), a short "what works", a link to what is missing (FR-3) and to compatibility (FR-1), the
-  disclaimers (FR-5), the unsigned macOS note (FR-7), and a one-line uninstall. The advanced command line
+  click Install), where step 2 is split by system: macOS with Homebrew, macOS with the `.dmg`, Debian, a short "what works", a link to what is missing (FR-3) and to compatibility (FR-1), the
+  disclaimers (FR-5), the per-system install notes (FR-7), and a one-line uninstall. The advanced command line
   installer, the commands and the `config.json` options SHALL move to `docs/commands.md` (new) and
   `docs/manual/settings.md`; the README keeps one line that links them. The "## Roadmap" table SHALL be
   replaced by a link to `docs/not-yet.md`.
@@ -118,10 +119,18 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   that points at `docs/not-yet.md` and the spec flow, `.github/PULL_REQUEST_TEMPLATE.md`, `SECURITY.md`
   with a private reporting channel and the supported versions, and `CODE_OF_CONDUCT.md` (Contributor
   Covenant).
-- **FR-7. Install friction.** The README SHALL explain the unsigned macOS app where the user meets it:
-  Open Anyway on the first launch from the `.dmg`, App Management again after each VivArcDi update because
-  the app has only a local signature, and that Homebrew clears quarantine and applies updates, so only the
-  `.dmg` needs the first step. Debian has no unsigned step.
+- **FR-7. Install by system.** The README SHALL state, under step 2 of the install, what each way of
+  installing does and why, in three short blocks:
+  - macOS, Homebrew: `brew install --cask valsar6/vivarcdi/vivarcdi` adds the third-party tap
+    `valsar6/homebrew-vivarcdi` by itself; the cask is not Apple-notarized because the project has no
+    Apple Developer ID (a cost choice, not a known defect); Homebrew clears the quarantine flag and
+    applies the updates.
+  - macOS, `.dmg`: Open Anyway on the first launch, and App Management again after each VivArcDi update
+    because the app has only a local signature.
+  - Debian: the `.deb` installs `/etc/apt/sources.list.d/vivarcdi.sources` and the Ed25519 public key
+    `/usr/share/keyrings/vivarcdi-archive-keyring.gpg` (`Signed-By`); the apt repository is signed; after
+    the first `.deb`, `apt update` and `apt upgrade` keep VivArcDi current; `sudo apt purge vivarcdi`
+    removes the source and the key. There is no unsigned step.
 - **FR-8. Exit criteria.** The beta SHALL start when: (a) the manual checklists of the installer
   ([016](../016-plug-and-play-installer/spec.md)) and the package managers
   ([017](../017-package-managers/spec.md)) pass on macOS and Debian; (b) one smoke test of the main flow
@@ -166,7 +175,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-11 | THE release notes SHALL link the changelog entry of the released version | auto: `the release notes link the changelog entry` |
 | AC-12 | THE bug report form SHALL ask for the Vivaldi version and the diagnosis | auto: `the bug report asks for the Vivaldi version and the diagnosis` |
 | AC-13 | THE repository SHALL ship a security policy and a code of conduct | auto: `the repository ships a security policy and a code of conduct` |
-| AC-14 | THE README first screen SHALL say what VivArcDi is, install it in three steps, link what is missing and compatibility, carry the disclaimers, the unsigned macOS note, the word "Beta" and how macOS and Debian were verified | manual: the first screen read on github.com, against FR-2, FR-4, FR-5 and FR-7 |
+| AC-14 | THE README first screen SHALL say what VivArcDi is, install it in three steps with step 2 split by system, link what is missing and compatibility, carry the disclaimers, say per system how it installs and why (FR-7), show the word "Beta" and how macOS and Debian were verified | manual: the first screen read on github.com, against FR-2, FR-4, FR-5 and FR-7 |
 | AC-15 | `docs/compatibility.md` and `docs/not-yet.md` SHALL read as FR-1 and FR-3 describe: supported versions and what an unsupported one gets, each missing feature with its Arc behavior and criteria, the never list with reasons | manual: both pages read on github.com |
 | AC-16 | NO product failure of the stable live checks SHALL touch a main flow (Favorites, pinned tabs, Peek, Little Arc, Today, installation), and every failure not yet classified SHALL be listed as a known problem | manual: the latest stable nightly read against `docs/compatibility.md` |
 | AC-17 | THE repository SHALL carry the description and topics of FR-6 and have the wiki disabled | manual: Settings read on github.com |

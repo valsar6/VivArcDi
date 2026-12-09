@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.90.0"></a>
+## [0.90.0] - 2026-12-09
+
+### Changed
+- The README splits the install by system and says, for macOS with Homebrew, macOS with the disk image
+  and Debian, how each one installs and why.
+
 <a id="0.89.1"></a>
 ## [0.89.1] - 2026-12-09
 
