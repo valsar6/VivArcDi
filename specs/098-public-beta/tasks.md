@@ -126,14 +126,14 @@ T11 README install by system (after T1 and T8, alone; amendment of 2026-12-09)
 - [x] **T10. Amendment of 2026-12-08.** `In progress`, the two items of the never list, snapshot best
   effort and the known problems. Satisfies FR-1, FR-3, AC-4, AC-19.
 
-- [ ] **T11. Amendment of 2026-12-09: install by system.** Satisfies FR-2, FR-7, AC-1, AC-14. Alone,
+- [x] **T11. Amendment of 2026-12-09: install by system.** Satisfies FR-2, FR-7, AC-1, AC-14. Alone,
   after T1 and T8.
-  - [ ] Rewrite step 2 of "Install in three steps" in `README.md` as three sub-items (macOS Homebrew,
+  - [x] Rewrite step 2 of "Install in three steps" in `README.md` as three sub-items (macOS Homebrew,
     macOS `.dmg`, Debian `.deb`) and replace the "macOS: the unsigned app" section with the install notes
     by system of [The README](design.md#the-readme-fr-2-fr-5-fr-7-ac-1-ac-14), block 8. Verify each
     Debian and Homebrew fact against `packaging/debian/templates/` and
     [017](../017-package-managers/spec.md) when writing it. Keep the README under 200 lines. The word
     **Beta** is already in the tagline and stays. Mirror the text in `docs/manual/getting-started.md`.
-  - [ ] Run `tests/structure/PublicBeta.test.ts` (AC-1, `the README stays under two hundred lines`, and
+  - [x] Run `tests/structure/PublicBeta.test.ts` (AC-1, `the README stays under two hundred lines`, and
     the other twelve names, identical to the `auto:` checks); extend it only if a check breaks, never
     rename a test. Then T9's AC-14 item is read against the new text.
