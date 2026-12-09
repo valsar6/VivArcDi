@@ -144,13 +144,13 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
   after T1 and T2; it needs Tore's Mac with Vivaldi 8.3 stable, a desktop session and the Screen
   Recording permission, so it is run by the lead with Tore, not by an implementer. Steps in
   [the recording](design.md#amendment-of-2026-12-09-the-beforeafter-recording).
-  - [ ] Answer Q-11b and Q-11c with a first take: does the PiP window appear in the capture, and does
+  - [x] Answer Q-11b and Q-11c with a first take: does the PiP window appear in the capture, and does
     Little Arc open? Report the answer to Tore before the final take.
-  - [ ] Read the version of the lab copy from `Info.plist` (8.3.x) and build `dist/`.
-  - [ ] Make the fake Meet page and the test video outside the repository; neutral tabs only.
-  - [ ] Record the stock take, then the VivArcDi take, following the scene table; join, convert and
+  - [x] Read the version of the lab copy from `Info.plist` (8.3.x) and build `dist/`.
+  - [x] Make the fake Meet page and the test video outside the repository; neutral tabs only.
+  - [x] Record the stock take, then the VivArcDi take, following the scene table; join, convert and
     measure: at most 1,572,864 bytes (`stat -f%z`), 900 px wide.
-  - [ ] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
+  - [x] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
     `README.md` and `docs/manual/README.md` and the row in `docs/manual/assets.md` as the design says.
     The README line count does not change; run `tests/structure/PublicBeta.test.ts`.
   - [ ] Manual (AC-20), for Tore, in Italian: su github.com, nel README e nel manuale, la GIF parte da
