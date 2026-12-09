@@ -1,4 +1,4 @@
-# NNN Feature name: design
+# 101 Fewer style recalculations in the sidebar: design
 
 | | |
 |---|---|
@@ -9,25 +9,94 @@ Written only after the spec is `Approved`. It says **how**; the spec says **what
 
 ## Approach
 
-The chosen solution in a few paragraphs, and the alternatives that were rejected with the reason.
+Two independent changes, each measured on its own with the invalidation benchmark.
+
+**1. `:has()` on a large container becomes a mark (FR-1).** A `:has()` is checked again whenever
+anything inside its subject changes, and when it flips, the subject and everything its rule
+reaches is restyled. A `data-vivarcdi-*` mark changes only when the state changes. Five rules have
+a large subject:
+
+| Rule today | Subject | Replacement | Set by |
+|---|---|---|---|
+| `compact-tab-bar.scss:3` `#browser[…active]:has(#tabs-tabbar-container.narrow)` | window | `#browser[…active] #tabs-tabbar-container.narrow` with the same nested rules, because the space header and the New Tab row live inside the tab bar | none, styles only |
+| `single-column.scss:4` `#browser[…single-column]:has(tab bar [data-vivarcdi-library])` | window | `#browser[data-vivarcdi-single-column][data-vivarcdi-library-shown]` | `LibraryButton`, while its button is in the tab bar |
+| `compact-breaking-wave.scss:3` `body[…wave="breaking-wave"]:has(footer):has(workspace button):has(New Tab button)` | body | `body[data-vivarcdi-wave="breaking-wave"][data-vivarcdi-wave-compact]` | `BreakingWave`, while the footer, the workspace button and the New Tab button are all in the bar |
+| `today.scss:168` `tab bar:has(pinned group pinned tab):not(:has(tiles)) clear row` | tab bar | `[data-vivarcdi-clear-row][data-vivarcdi-after-pinned]` | `ClearSeparator`, which already watches the strip and the pinned marks |
+| `column-scroll.scss:11` `.resize:has(> .tab-strip)` | tab strip frame | `.resize[data-vivarcdi-strip-frame]` | `StripOverflow`, on the parent of the strip it follows; it already follows a replaced strip |
+
+A mark on `#browser` or `body` still restyles the window when it changes, but it changes once per
+state change, not on every mutation inside the window.
+
+Kept, because their subject is one small element (a row, a tile, a grid slot, a button group, a
+heading or a panel item): `sidebar-look.scss:41`, `:74`, `:183`; `favorites.scss:21`, `:25`, `:69`,
+`:181`; `single-column.scss:7`; `site-controls.scss:91`, `:92`, `:98`, `:99`, `:267`, `:274`.
+
+**2. Transitions animate paint, never layout (FR-2).** A transition of `width`, `margin`,
+`padding` or `max-width` restyles and lays out the element on every frame. These become instant;
+the paint part of the same feedback (opacity, color) keeps fading:
+
+| Rule | Today | After |
+|---|---|---|
+| `sidebar-look.scss:106` title of a hovered pinned tab | `padding-inline-end` | none |
+| `sidebar-look.scss:134` close button of a hovered row | `width`, `margin-inline-end`, `opacity` | `opacity` |
+| `today.scss:193` Clear button on hover of the tab bar | `max-width`, `margin-inline-start`, `opacity`, `color` | `opacity`, `color` |
+| `folders.scss:195` folder title on hover | `padding-inline-end` | none |
+
+The background of rows (`sidebar-look.scss:68`) also fades when the active tab changes, which AC-3
+forbids. Its transition moves from the row to the row's `:hover` state: entering hover fades,
+leaving hover and activation apply at once.
+
+Kept, as hover and focus paint feedback or as events outside the benchmark: `sidebar-look.scss:232`,
+`favorites.scss:63`, `:88`, `:156`, `:166`, `space-header.scss:19`, `:38`, `:86`,
+`compact-tab-bar.scss:24` (chevron turn on a click), `_bottom-button.scss:25`, `_minus.scss:17`,
+`incognito.scss`, popups, Peek, toasts, folder and Live folder animations.
+
+Rejected alternatives:
+
+- **Remove all transitions.** Hover would stop fading, which AC-6 keeps.
+- **`content-visibility` or `contain: style` on the column.** It does not stop a `:has()` on
+  `#browser` from restyling the window, and containment changes how Vivaldi's absolutely placed
+  slots size the strip.
+- **Turn off the CSS of closed panels.** Out of scope; the trace shows them cheap.
 
 ## Components
 
 | Class or file | Responsibility | Pattern |
 |---|---|---|
-| `src/modules/<feature>/<Class>.ts` | … | … |
+| `src/styles/compact-tab-bar.scss`, `single-column.scss`, `compact-breaking-wave.scss`, `today.scss`, `column-scroll.scss` | The five rules of the first table | SCSS |
+| `src/styles/sidebar-look.scss`, `today.scss`, `folders.scss` | The transitions of the second table | SCSS |
+| `src/modules/singlecolumn/LibraryButton.ts` | Sets and removes `data-vivarcdi-library-shown` on `#browser` with its button | Existing class |
+| `src/modules/toolbarwaves/BreakingWave.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` | Existing class, its watcher |
+| `src/modules/today/ClearSeparator.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row | Existing class, its watcher |
+| `src/modules/columnscroll/StripOverflow.ts` | Sets `data-vivarcdi-strip-frame` on the parent of the followed strip and removes it on stop | Existing class |
+| `tests/styles/StyleRecalcs.test.ts` | AC-1 on every compiled stylesheet | Compiled CSS, as the other style tests |
+| `tests/styles/*.test.ts` | The tests that pin the old selectors, for example `compact rules apply only to the narrow tab bar`, follow the new selectors | Existing tests |
+| `tests/modules/…` | One test per new mark: set when the state holds, removed when it ends and on stop | Fakes |
+| `tests/live/scenarios/no-sidebar-transition-runs-during-a-window-resize.live.ts`, `…-when-tabs-change.live.ts` | AC-2 and AC-3: sample `document.getAnimations()` while the window is resized and tabs are opened, closed and activated, and fail on any `CSSTransition` inside the tab bar | Live scenarios |
 
 ## Vivaldi interface
 
-Selectors added to `src/selectors/<version>.json`, `data-vivarcdi-*` marks, private APIs used and
-their fallback when missing.
+No new selectors. New marks: `data-vivarcdi-library-shown` on `#browser`,
+`data-vivarcdi-wave-compact` on `body`, `data-vivarcdi-after-pinned` on the clear row,
+`data-vivarcdi-strip-frame` on the frame of the tab strip.
+
+T1 checks on a lab Vivaldi, with a read-only probe, the two facts this design relies on:
+
+- the space header and the New Tab row are inside `#tabs-tabbar-container`, so the narrow rule can
+  descend from it;
+- which transitions run while the window is resized and tabs change, so that the second table is
+  complete.
 
 ## Configuration
 
-Options added to `config.json`, with defaults.
+None.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| … | … |
+| A mark lags the state it replaces, for example the Library button moves out of the tab bar | Each mark is set by the class that already follows that state; a unit test per mark covers set, removal and stop |
+| A rewritten selector matches more or fewer elements than the `:has()` did | Before/after screenshots of the five states (AC-4, AC-5) and the live scenarios of 028, 053, 076 and 097 |
+| Hover-out of rows no longer fades | Accepted by FR-2; the fade-in stays (AC-6) |
+| `npm run live` cannot start on macOS 27 | As decided in Q-3: the live checks run on the benchmark's re-signed lab or on Debian |
+| The gain is below 30% | The two changes are measured one by one, so the report says which one fell short |
