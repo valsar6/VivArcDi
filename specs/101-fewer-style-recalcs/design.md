@@ -88,6 +88,23 @@ T1 checks on a lab Vivaldi, with a read-only probe, the two facts this design re
 - which transitions run while the window is resized and tabs change, so that the second table is
   complete.
 
+T1 findings, Vivaldi 8.3.4191.55 on macOS, vertical tab bar, 12 tabs, transitions sampled every
+16 ms during each action:
+
+- The space header, the New Tab row, the clear row and the Library button are inside
+  `#tabs-tabbar-container`; the tab strip's parent is `.resize`. The narrow rule can descend from
+  the tab bar.
+- Resize: no transition inside the tab bar. The only one is Vivaldi's own `width` of
+  `.Dashboard-Widgets` on the start page, outside the sidebar. AC-2 already holds on the current
+  code; its scenario guards it.
+- Open, activate: `background-color` of the two `.tab-wrapper` rows whose active state changes
+  (`sidebar-look.scss:68`), as the design expected.
+- Hover with CDP input over the sidebar: `background-color` of rows, of the space header, `opacity`
+  of the space header's arrow and +, and `max-width`, `margin-left` and `opacity` of the Clear
+  button (`today.scss:193`). The close button and the pinned and folder titles did not run in
+  this probe (no pinned tab, no folder); they stay in the table from the reading of the styles.
+- No transition outside the two tables ran.
+
 ## Configuration
 
 None.

@@ -9,7 +9,7 @@
 Ordered, small and independently reviewable. Each task names the acceptance criteria it satisfies
 and is done when its check passes. Tests come before the code they check.
 
-- [ ] **T1.** Read-only probe on the benchmark's lab Vivaldi with the vertical tab bar: whether the
+- [x] **T1.** Read-only probe on the benchmark's lab Vivaldi with the vertical tab bar: whether the
   space header and the New Tab row are inside `#tabs-tabbar-container`, and the `CSSTransition`s
   (element, property) that run while the window is resized and tabs are opened, closed, activated
   and hovered. Done when the findings are in the design and any missing rule is added to its
