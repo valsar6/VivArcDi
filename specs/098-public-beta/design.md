@@ -543,6 +543,7 @@ About thirty seconds. Times are from the start of the GIF; the first part has no
 | 14-17 | Peek | Shift+click a link: Peek opens, scroll inside it, Expand | `Driver.press`, `click` |
 | 17-21 | Little Arc | The command bar shortcut opens Little Arc with a short address, then it closes | keyboard events or `osascript` |
 | 21-24 | Today | The clear bar archives a tab; the archive list shows the day group | `Driver.click` |
+| Library | Library | The stock part shows the panel bar; with VivArcDi it is gone and the Library button at the bottom left opens Bookmarks, Downloads, History and Notes in the one column (097); about four seconds, taken from the quiet scenes | `Driver.click` |
 | 24-30 | PiP | Open the fake Meet tab, enter PiP, switch to another tab: the PiP window stays on top for four seconds | `Driver.click`, `Driver.press` |
 
 If the PiP window or Little Arc does not appear in the capture, Tore decides (Q-11b, Q-11c); the

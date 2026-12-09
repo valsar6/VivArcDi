@@ -6,6 +6,7 @@
 | Approved | Tore, 2026-12-08 (in chat) |
 | Amended | Tore, 2026-12-09 (in chat): T11 |
 | Amended | Tore, 2026-12-09 (in chat): T12 |
+| Amended | Tore, 2026-12-09 (in chat): T12 (a Library scene) |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -153,6 +154,8 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
   - [x] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
     `README.md` and `docs/manual/README.md` and the row in `docs/manual/assets.md` as the design says.
     The README line count does not change; run `tests/structure/PublicBeta.test.ts`.
+  - [ ] Second take: add the Library scene (the stock part shows the panel bar, VivArcDi hides it and
+    Library opens Bookmarks, Downloads, History, Notes), then redo the conversion and the checks above.
   - [ ] Manual (AC-20), for Tore, in Italian: su github.com, nel README e nel manuale, la GIF parte da
     un Vivaldi pulito e aggiornato senza VivArcDi, poi mostra Preferiti, schede fissate, cartelle,
     intestazione dello spazio, Peek, Little Arc, Oggi con l'archivio e una finestra

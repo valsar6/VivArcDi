@@ -9,6 +9,7 @@
 | Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-10, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
 | Amended | Tore, 2026-12-09 (in chat): FR-2, FR-7, AC-14 (install by system) |
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20, Q-11 (the before/after recording) |
+| Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20 (Library absorbs the panel bar in the recording) |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -150,7 +151,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   number read from the lab copy's `Info.plist` at recording time). It SHALL start from stock
   Vivaldi (no VivArcDi, the default look), then show VivArcDi with every feature that is `Implemented`
   in the index and visible in a window: the Favorites grid, pinned tabs, folders, the space header,
-  Peek, Little Arc, the Today list with the archive, and a Picture-in-Picture window of a Meet-like
+  Peek, Little Arc, the Today list with the archive, the Library button that absorbs the panel bar (Bookmarks, Downloads, History, Notes; the stock part keeps the panel bar visible), and a Picture-in-Picture window of a Meet-like
   page, kept visibly on screen. The PiP page SHALL be a local fake page, shown as a Document Picture-in-Picture with the shared screen and the camera tiles of other participants (generated test clips): no account,
   no call, no personal data; every site and tab SHALL be neutral. The GIF SHALL be at most 1.5 MiB
   (1,572,864 bytes), 900 px wide like the other recordings, and its README and manual captions, the
@@ -193,7 +194,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-17 | THE repository SHALL carry the description and topics of FR-6 and have the wiki disabled | manual: Settings read on github.com |
 | AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and AC-16 |
 | AC-19 | IF a row of `docs/not-yet.md` says `In progress` and the index does not say `Approved`, THEN THE parser SHALL report the row | auto: `a feature in progress needs an approved spec` |
-| AC-20 | THE `before-after.gif` SHALL start from stock Vivaldi, then show the Favorites grid, pinned tabs, folders, the space header, Peek, Little Arc, Today with the archive and a Picture-in-Picture window of a fake Meet page kept on screen, on neutral tabs, and SHALL weigh at most 1.5 MiB | manual: the GIF viewed on github.com in the README and the manual, against FR-10 |
+| AC-20 | THE `before-after.gif` SHALL start from stock Vivaldi, then show the Favorites grid, pinned tabs, folders, the space header, Peek, Little Arc, Today with the archive, Library opened from the single column (the panel bar of the stock part gone) and a Picture-in-Picture window of a fake Meet page kept on screen, on neutral tabs, and SHALL weigh at most 1.5 MiB | manual: the GIF viewed on github.com in the README and the manual, against FR-10 |
 
 ## Out of scope
 
