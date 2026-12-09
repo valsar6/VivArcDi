@@ -79,11 +79,11 @@ The page keeps this order and nothing else; every deeper fact lives on the page 
 | 1 | Head | The existing icon at 96 px, the title, the tagline, and **Beta** in the tagline line |
 | 2 | One paragraph | What VivArcDi is and that it runs on macOS and Debian |
 | 3 | Before and after | The existing GIF, `docs/manual/images/vivarcdi/before-after.gif`, with its one-line caption |
-| 4 | Install in three steps | 1. Install Vivaldi. 2. Install VivArcDi (Homebrew or the `.dmg` on macOS, the apt repository or the `.deb` on Debian). 3. Open VivArcDi and click **Install**, then restart Vivaldi |
+| 4 | Install in three steps | 1. Install Vivaldi. 2. Install VivArcDi, split by system into three sub-items: macOS with Homebrew (the command), macOS with the `.dmg` from the Releases page, Debian with the `.deb` from the Releases page. 3. Open VivArcDi and click **Install**, then restart Vivaldi |
 | 5 | What works | Six bullets, one per manual page, each a link: Favorites, pinned tabs, folders and Library (`docs/manual/tab-bar.md`), Peek (`peek.md`), Little Arc (`little-arc.md`), Today (`today-and-keyboard.md`), sync (`sync.md`), incognito (`incognito.md`) |
 | 6 | Missing and supported | One line to `docs/not-yet.md` and one to `docs/compatibility.md` |
 | 7 | Disclaimers | The paragraph below, word for word with the manual |
-| 8 | macOS: the unsigned app | Open Anyway on the first launch from the `.dmg`; App Management again after each VivArcDi update because the signature is local; Homebrew clears the quarantine and applies updates, so only the `.dmg` needs the first step; Debian has no such step |
+| 8 | Install notes by system | Three short blocks, one per system, under a heading such as `## How it installs`. macOS, Homebrew: the command adds the third-party tap `valsar6/homebrew-vivarcdi` by itself; the cask is not Apple-notarized because the project has no Apple Developer ID (a cost choice, not a known defect); Homebrew clears the quarantine flag and applies updates. macOS, `.dmg`: Open Anyway on the first launch; App Management again after each VivArcDi update because the signature is local. Debian: the `.deb` installs `/etc/apt/sources.list.d/vivarcdi.sources` and the Ed25519 public key `/usr/share/keyrings/vivarcdi-archive-keyring.gpg` (`Signed-By`); the repository is signed; after the first `.deb`, `apt update` and `apt upgrade` keep VivArcDi current; `sudo apt purge vivarcdi` removes the source and the key |
 | 9 | Uninstall | The uninstall sentence below, the same words as in the manual, with the link to `docs/commands.md#uninstall` |
 | 10 | Docs | The manual, commands, settings, contributing, specs, license; then the Credits section and the theme table, shortened |
 | 11 | Development | One line to `CONTRIBUTING.md` |
@@ -454,3 +454,15 @@ bump, and the [public beta spec](spec.md) was itself merged from a `features/` b
 - `docs/compatibility.md` keeps its version table, calls a stable build supported when no
   product failure touches a main flow (Q-10), calls the
   snapshot best effort, and replaces "Not supported yet" with "Known problems" (FR-1, AC-16).
+
+## Amendment of 2026-12-09 (install by system)
+
+- README blocks 4 and 8 change (FR-2, FR-7, AC-14): step 2 is split by system and the unsigned and
+  sources explanation is stated per system. The three steps stay.
+- The Debian facts are those of `packaging/debian/templates/vivarcdi.sources` (`Signed-By`),
+  `postinst` (keyring copied to `/usr/share/keyrings/`), `postrm` (purge deletes the sources file and
+  the keyring) and [017](../017-package-managers/design.md) (Ed25519 key). Homebrew facts are those of
+  [017](../017-package-managers/spec.md) and [086](../086-brew-upgrade-applies/spec.md).
+- The README stays under 200 lines (AC-1 unchanged, 101 lines today); the target of 130 to 170 holds.
+- `docs/manual/getting-started.md` carries the same install-by-system text, with its own relative links.
+- AC-1 to AC-13 and their test names do not change; AC-14 stays `manual`.
