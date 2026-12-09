@@ -24,14 +24,13 @@ narrow watchers:
    AC-2). Task T1 checks both claims before any code.
 2. **Strip size.** A `ResizeObserver` on the strip. Its height changes when the window is resized and
    when Vivaldi rewrites the frame's `max-height`; `clientHeight` follows it (AC-5).
-3. **Strip replacement.** A `MutationObserver` on the column with `childList` and `subtree` and no
-   attributes. On each batch it compares the strip found by the selector with the one being watched,
-   which is a lookup and no layout; when they differ it moves watchers 1 and 2 to the new strip and
-   asks for a measure (AC-4). If the column itself is replaced, `ColumnMark` already watches the
-   document for it; `StripOverflow` follows the same way, with a `childList`-only watcher on the
-   document that only compares the column found by the selector with the current one.
+3. **Strip replacement.** A `MutationObserver` on the document with `childList` and `subtree` and no
+   attributes. On each batch it compares the strip and the column found by the selectors with the
+   ones in use, which is a lookup and no layout; when the strip differs it moves watchers 1 and 2 to
+   the new one, and when either differs it asks for a measure (AC-4). One watcher on the document
+   covers a replaced strip and a replaced column, as `ColumnMark` does for its mark.
 
-The reserved height is written on the column, outside the strip, and the column watcher has no
+The reserved height is written on the column, outside the strip, and the document watcher has no
 attributes, so the module's own write wakes none of the watchers (AC-3). Every watcher still goes
 through the `FrameTask`, so a burst of changes gives one measure.
 
@@ -51,8 +50,8 @@ Rejected alternatives:
 |---|---|---|
 | `src/modules/columnscroll/StripOverflow.ts` | Same measure and write as 053; follows the strip and the column through the three watchers above | Injected watchers, `FrameTask` |
 | `src/modules/columnscroll/StripWatchers.ts` | The default watchers: strip content, strip size, replaced strip or column. Each returns a function that disconnects it | Small functions, replaceable in tests |
-| `tests/modules/columnscroll/StripOverflow.test.ts` | Keeps the two tests of 053 and adds the `auto:` checks AC-1 to AC-4 | Fakes, as today |
-| `tests/modules/columnscroll/StripWatchers.test.ts` | Checks the target and the options of each observer with fake `MutationObserver` and `ResizeObserver` globals: the strip and not the document, no `class`, no attributes on the column | Fakes |
+| `tests/modules/columnscroll/StripOverflow.test.ts` | Keeps the two tests of 053, adds the behaviors the document observer gave (T2) and the `auto:` checks AC-1 to AC-4 | Fakes |
+| `tests/modules/columnscroll/fakes.ts` | A fake browser whose `MutationObserver` and `ResizeObserver` globals deliver records by type, attribute and observed subtree, as a browser does, so the tests check the default watchers without depending on how they observe | Fakes |
 | `tests/live/scenarios/the-reserved-height-follows-a-window-resize.live.ts` | AC-5: with enough tabs to overflow, resizes the window and reads the strip and the reserved height through `stripReading` | Live scenario |
 
 `ColumnScroll.ts` does not change: it still builds `StripOverflow` with the column and strip selectors.
