@@ -11,9 +11,9 @@ The [settings page](settings.md) has every option of `config.json`, and the
 
 ## Before and after
 
-![Stock Vivaldi and the same page with VivArcDi alternate every two seconds; with VivArcDi the three Favorites tiles and the workspace folders take the place of the tab strip](images/vivarcdi/before-after.gif)
+![A current stock Vivaldi, then the same Vivaldi with VivArcDi: Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive, Library that takes in the panel bar, and a Picture-in-Picture window of a meeting with the shared screen and the other participants](images/vivarcdi/before-after.gif)
 
-The recording starts with stock Vivaldi; the second state is VivArcDi, with the Favorites tiles and the workspace folders in place of the tab strip.
+The recording starts with stock Vivaldi, then shows VivArcDi with every feature that works today. Recorded on Vivaldi 8.3 stable.
 
 ![The tab bar at rest, then the pointer resting on a Favorite, a folder and a pinned tab](images/vivarcdi/tab-bar-tour.gif)
 

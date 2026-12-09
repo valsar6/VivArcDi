@@ -466,3 +466,112 @@ bump, and the [public beta spec](spec.md) was itself merged from a `features/` b
 - The README stays under 200 lines (AC-1 unchanged, 101 lines today); the target of 130 to 170 holds.
 - `docs/manual/getting-started.md` carries the same install-by-system text, with its own relative links.
 - AC-1 to AC-13 and their test names do not change; AC-14 stays `manual`.
+
+## Amendment of 2026-12-09 (the before/after recording)
+
+Satisfies FR-10 and AC-20. It changes one image and the text around it; no code, test, selector or
+version is touched (NFR-1). `README.md`, `docs/manual/README.md` and `docs/manual/assets.md` change in
+the words named in T12 only.
+
+### What the lab can and cannot do
+
+Measured on `main` (`scripts/live/`):
+
+- `npm run live` copies an installed Vivaldi to `~/.cache/vivarcdi/lab/<channel>-<version>`, deploys
+  `dist/` into it, starts it on a throwaway profile and attaches the CDP `Driver` to `window.html`
+  (`LiveRun.ts`, `lab.py`). `--probe <file>` runs a read-only script (`ProbeGuard` refuses storage,
+  bookmark and prefs writes) and closes the lab (`LiveRun.with`). `--vivaldi <root>` and
+  `--vivaldi-version` choose the build.
+- The lab closes Vivaldi and deletes the profile when a run ends; there is no "keep it open" mode.
+  A recording needs one: Vivaldi must stay open while the screen is recorded.
+- The `Driver` clicks, hovers, drags, presses keys and evaluates in `window.html` (and in a tab with
+  `evaluateInTab`). Peek, Favorites, folders, the space header and Today live in `window.html` and
+  are within its reach. Little Arc and the PiP are separate native windows, outside `window.html`,
+  and the `Driver` is attached to the one window target.
+- The lab flags keep the interface animating while unfocused
+  (`--disable-backgrounding-occluded-windows` and two others, `LiveOptions.ts`).
+
+### How it is recorded
+
+A recording session is made by hand with a scratch script, outside the repository (Q-11a), that
+reuses what the lab already does and adds a screen recorder:
+
+1. **Build and prepare.** `npm run build`, then prepare the lab copy of the 8.3 stable
+   (`~/.cache/vivarcdi/lab/stable-8.3.4191.52` exists today). Two launches of the same copy: the first
+   with its `vivarcdi/` folder removed (stock look, the state `lab.py prepare` leaves before
+   `deploy`), the second after `deploy` (VivArcDi). Both use a fresh temporary profile built from
+   `tests/live/profile/Preferences.json`, so nothing personal is on screen.
+2. **Pin and check the version.** Lab copies update by Sparkle and a version label pins nothing. Before
+   each take the script reads `Contents/Info.plist` of the lab app (`CFBundleShortVersionString`) and
+   stops if it is not `8.3.x`; the number read is written in the `assets.md` row. The stable build
+   installed today is `8.3.4191.52`; a newer `8.3.x` is accepted, `8.4` is not.
+3. **Window and screen.** The lab window is set to a fixed rectangle at the top left (CDP
+   `Browser.setWindowBounds`, or `osascript`), with the Dock and menu bar outside the crop.
+4. **Capture.** `screencapture -v -R<x>,<y>,<w>,<h> take.mov` or `ffmpeg -f avfoundation -framerate 30
+   -i "<screen index>:none" take.mov`, with Screen Recording allowed for the terminal in System
+   Settings. A region of the screen is captured, not one window, so the PiP and Little Arc windows,
+   which are separate windows, can land in the picture (Q-11b, Q-11c).
+5. **Drive.** The scratch script starts the lab the way `LiveRun.with` does, then uses `Driver` calls
+   for the `window.html` actions and `osascript` for the native ones. Nothing is done by hand during
+   the take, so the timings repeat.
+6. **Convert.** `ffmpeg -i take.mov -vf "fps=8,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse" before-after.gif`.
+   `docs/manual/assets.md` says 800 px; the files in the repository are 900 x 516, and this one is 900
+   wide to match them. The current `before-after.gif` is 6 frames of 2 s, not 8 fps. If the file is
+   over 1.5 MiB, lower the colors to 96 or 64, drop to 6 fps, or cut seconds from the quiet scenes;
+   never below 800 px wide.
+
+### The fake Meet page
+
+A local `index.html` served by `python3 -m http.server` on `127.0.0.1` (not committed): a dark grid
+with three participant tiles and a bottom bar, titled `Standup (demo)`, with one `<video>` playing a
+generated test pattern (`ffmpeg -f lavfi -i testsrc2=size=640x360:rate=24 -t 10 -pix_fmt yuv420p
+demo.mp4`, looped, muted). Picture-in-Picture is entered from the video's overlay button, or with
+`video.requestPictureInPicture()` after a click, which a CDP click satisfies. No network, account or
+real call is involved, and no personal data is on the page.
+
+### The scene script
+
+About thirty seconds. Times are from the start of the GIF; the first part has no VivArcDi.
+
+| s | Part | Action | How |
+|---|---|---|---|
+| 0-4 | Stock | Stock Vivaldi: default tab strip, three neutral tabs, standard toolbar | screen only |
+| 4-5 | Cut | Hard cut to the VivArcDi launch, already open and settled | two takes joined with ffmpeg `concat` |
+| 5-8 | Favorites | The Favorites grid; hover a tile, click one to open its page | `Driver.hover`, `click` |
+| 8-11 | Pinned | A pinned tab shows its tile; click it | `Driver.click` |
+| 11-14 | Folders and header | Open a folder (rows and a link); click the space header: folders collapse, then expand | `Driver.click` |
+| 14-17 | Peek | Shift+click a link: Peek opens, scroll inside it, Expand | `Driver.press`, `click` |
+| 17-21 | Little Arc | The command bar shortcut opens Little Arc with a short address, then it closes | keyboard events or `osascript` |
+| 21-24 | Today | The clear bar archives a tab; the archive list shows the day group | `Driver.click` |
+| Library | Library | The stock part shows the panel bar; with VivArcDi it is gone and the Library button at the bottom left opens Bookmarks, Downloads, History and Notes in the one column (097); about four seconds, taken from the quiet scenes | `Driver.click` |
+| 24-30 | PiP | Open the fake Meet tab, enter PiP, switch to another tab: the PiP window stays on top for four seconds | `Driver.click`, `Driver.press` |
+
+If the PiP window or Little Arc does not appear in the capture, Tore decides (Q-11b, Q-11c); the
+scene is not changed without that answer.
+
+### What goes in the repository
+
+- `docs/manual/images/vivarcdi/before-after.gif`, at most 1.5 MiB (1,572,864 bytes), 800 to 900 px wide.
+- Nothing else: not the `.mov`, not the scratch script (Q-11a), not the fake page or the test video.
+  Their steps are written above. If Tore later wants the script, it goes under `scripts/live/` with
+  tests and an amendment of [046](../046-live-verification/spec.md).
+
+### Text that changes (T12)
+
+- The alt text, `README.md` line 17 and `docs/manual/README.md` line 14: a current stock Vivaldi, then
+  VivArcDi with Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today and a
+  Picture-in-Picture window.
+- The caption under each (`README.md` line 19, `docs/manual/README.md` line 16): the same in one
+  sentence, with "Recorded on Vivaldi 8.3 stable."
+- The `before-after.gif` row of `docs/manual/assets.md` (line 17): "Shows" lists the same features;
+  "Used in" does not change. The tips line that says `scale=800` is corrected to `scale=900` only
+  if the other recordings were measured that way (they are: 900 x 516).
+
+### Acceptance criterion
+
+| AC | Check | File |
+|---|---|---|
+| AC-20 | manual | the checklist of T12 |
+
+AC-1 to AC-13 and their test names do not change. The only file a test reads that changes is
+`README.md`, and its line count stays the same.
