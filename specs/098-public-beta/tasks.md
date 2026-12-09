@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-12-08 (in chat) |
 | Amended | Tore, 2026-12-09 (in chat): T11 |
+| Amended | Tore, 2026-12-09 (in chat): T12 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -20,6 +21,7 @@ T1 README | T2 compatibility and not-yet | T3 CHANGELOG | T4 repository files | 
 T6 release-notes unit (alone: scripts/ and the workflow)
 T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manual checklist (lead, Tore)
 T11 README install by system (after T1 and T8, alone; amendment of 2026-12-09)
+T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-12-09)
 ```
 
 - **In parallel (own worktree, same base commit `cadc535d`):** T1 to T6. Their files are disjoint:
@@ -137,3 +139,23 @@ T11 README install by system (after T1 and T8, alone; amendment of 2026-12-09)
   - [x] Run `tests/structure/PublicBeta.test.ts` (AC-1, `the README stays under two hundred lines`, and
     the other twelve names, identical to the `auto:` checks); extend it only if a check breaks, never
     rename a test. Then T9's AC-14 item is read against the new text.
+
+- [ ] **T12. Amendment of 2026-12-09: the before/after recording.** Satisfies FR-10, AC-20. Alone,
+  after T1 and T2; it needs Tore's Mac with Vivaldi 8.3 stable, a desktop session and the Screen
+  Recording permission, so it is run by the lead with Tore, not by an implementer. Steps in
+  [the recording](design.md#amendment-of-2026-12-09-the-beforeafter-recording).
+  - [ ] Answer Q-11b and Q-11c with a first take: does the PiP window appear in the capture, and does
+    Little Arc open? Report the answer to Tore before the final take.
+  - [ ] Read the version of the lab copy from `Info.plist` (8.3.x) and build `dist/`.
+  - [ ] Make the fake Meet page and the test video outside the repository; neutral tabs only.
+  - [ ] Record the stock take, then the VivArcDi take, following the scene table; join, convert and
+    measure: at most 1,572,864 bytes (`stat -f%z`), 900 px wide.
+  - [ ] Replace `docs/manual/images/vivarcdi/before-after.gif`; change the alt text and caption in
+    `README.md` and `docs/manual/README.md` and the row in `docs/manual/assets.md` as the design says.
+    The README line count does not change; run `tests/structure/PublicBeta.test.ts`.
+  - [ ] Manual (AC-20), for Tore, in Italian: su github.com, nel README e nel manuale, la GIF parte da
+    un Vivaldi pulito e aggiornato senza VivArcDi, poi mostra Preferiti, schede fissate, cartelle,
+    intestazione dello spazio, Peek, Little Arc, Oggi con l'archivio e una finestra
+    Picture-in-Picture di una pagina simile a Meet che resta visibile; le schede sono neutre, senza
+    dati personali; il file pesa al massimo 1,5 MiB; didascalie e testo alternativo descrivono il
+    nuovo contenuto.

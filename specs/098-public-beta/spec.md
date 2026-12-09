@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-12-08 (in chat) |
 | Amended | Tore, 2026-12-08 (in chat): Q-7 to Q-10, FR-1, FR-3, FR-8, AC-4, AC-16, AC-18, AC-19 |
 | Amended | Tore, 2026-12-09 (in chat): FR-2, FR-7, AC-14 (install by system) |
+| Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20, Q-11 (the before/after recording) |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -144,6 +145,17 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   as one test file with a parser in `tests/structure/support/`, and the parser SHALL have its own tests on
   fake text, so a wrong page is proved by a failing input. The checks SHALL read files only: no network,
   no `git`, no `gh`, in the same `node --test` command as [091](../091-spec-index-test/spec.md).
+- **FR-10. The before/after recording.** `docs/manual/images/vivarcdi/before-after.gif` SHALL be
+  replaced by a recording on a current Vivaldi (the stable build of the beta, 8.3, with its build
+  number read from the lab copy's `Info.plist` at recording time). It SHALL start from stock
+  Vivaldi (no VivArcDi, the default look), then show VivArcDi with every feature that is `Implemented`
+  in the index and visible in a window: the Favorites grid, pinned tabs, folders, the space header,
+  Peek, Little Arc, the Today list with the archive, and a Picture-in-Picture window of a Meet-like
+  page, kept visibly on screen. The PiP page SHALL be a local fake page with a test video: no account,
+  no call, no personal data; every site and tab SHALL be neutral. The GIF SHALL be at most 1.5 MiB
+  (1,572,864 bytes), 900 px wide like the other recordings, and its README and manual captions, the
+  alt text in `README.md` and `docs/manual/README.md`, and its row in `docs/manual/assets.md` SHALL
+  describe the new content. Scope: this one file; the other fourteen recordings stay.
 
 ### Non-functional
 
@@ -181,6 +193,7 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-17 | THE repository SHALL carry the description and topics of FR-6 and have the wiki disabled | manual: Settings read on github.com |
 | AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and AC-16 |
 | AC-19 | IF a row of `docs/not-yet.md` says `In progress` and the index does not say `Approved`, THEN THE parser SHALL report the row | auto: `a feature in progress needs an approved spec` |
+| AC-20 | THE `before-after.gif` SHALL start from stock Vivaldi, then show the Favorites grid, pinned tabs, folders, the space header, Peek, Little Arc, Today with the archive and a Picture-in-Picture window of a fake Meet page kept on screen, on neutral tabs, and SHALL weigh at most 1.5 MiB | manual: the GIF viewed on github.com in the README and the manual, against FR-10 |
 
 ## Out of scope
 
@@ -250,6 +263,25 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 - [x] **Q-10. When the stable build is supported.** This replaces the green-checks rule of Q-2 and Q-9.
   Answered (Tore, 2026-12-09): it is supported when no product failure touches a main flow, with the
   known problems listed.
+
+- [ ] **Q-11. How the recording is made and what is open.**
+  - **Q-11a. The scene script.** Recommendation: it stays outside the repository (a scratch file run
+    once with the lab); the repository keeps only the GIF and the steps of the design. A script under
+    `scripts/live/` would be code with its own tests and an amendment of
+    [046](../046-live-verification/spec.md).
+  - **Q-11b. Does the PiP window appear in the screen capture?** Not known without trying: the
+    recording is a macOS screen recording and a PiP window is a native always-on-top window. The first
+    take of T12 decides. If it does not appear, the options are a second capture of that window or a
+    shorter scene without it, which Tore would have to accept as an amendment of FR-10.
+  - **Q-11c. Little Arc.** Not known without trying: whether the lab's Little Arc window opens with a
+    link from the lab (it is a separate Vivaldi window, outside `window.html`). If it cannot be opened
+    by CDP, the scene opens it with the shortcut by keyboard events and the take shows whether it
+    appears.
+  - **Q-11d. Size.** Recommendation: 1.5 MiB, about nine times today's file (175 KB) and four times the
+    largest sibling (`peek.gif`, 342 KB), for roughly thirty seconds. Option: split the GIF in two
+    shorter ones, which changes the scope of FR-10.
+  - **Q-11e. Platform.** Recommendation: record on macOS only (Tore's machine, 8.3 stable); Debian is
+    not needed for one image.
 
 ## References
 
