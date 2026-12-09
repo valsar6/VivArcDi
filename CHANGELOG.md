@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.2"></a>
+## [0.91.2] - 2026-12-09
+
+### Fixed
+- The single scroll measures the tab strip only when its tabs or its size change, or when Vivaldi
+  replaces it, instead of after any change of the window, so hover and animations no longer force a
+  layout of the tab bar (spec 100).
+
 <a id="0.91.1"></a>
 ## [0.91.1] - 2026-12-09
 
