@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
