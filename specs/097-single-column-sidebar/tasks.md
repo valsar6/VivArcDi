@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1, and again for Q-8 to Q-10 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
@@ -103,7 +103,7 @@ T3, T5, T6, T7 -> T8 wiring -> T9 other scenarios -> T10 other specs -> T11 lab 
   its last task is merged. `make check`.
 
   Done on 2026-12-08 at 0.84.0; the status follows the merge, as for 096.
-- [ ] **T13. Manual checklist in Italian (lead), last.** From AC-12, AC-13 and AC-14, on macOS and Debian:
+- [x] **T13. Manual checklist in Italian (lead), last.** From AC-12, AC-13 and AC-14, on macOS and Debian:
   con la barra delle schede a sinistra o a destra c'è una sola colonna, anche con un pannello aperto; con
   la barra in alto, in basso o nascosta la barra dei pannelli resta, con il pulsante VivArcDi Settings in
   fondo; in una finestra privata resta senza il pulsante; da

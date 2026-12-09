@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-07 (decision card in chat). Amended and approved by Tore, 2026-12-08 (in chat), after T1: US-3, Today, After, FR-1 to FR-3, FR-6 to FR-8, AC-1, AC-2, AC-8, AC-12, AC-13, Out of scope; Q-4 to Q-7 added. Amended again and approved by Tore, 2026-12-08 (in chat): US-3, After, FR-6, FR-8, FR-11, AC-7, AC-13, AC-15; Q-7 amended, Q-8 to Q-10 added |

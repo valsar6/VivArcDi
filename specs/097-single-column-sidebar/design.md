@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Approved | Tore, 2026-12-08 (merge of PR #476); amended the same day (in chat), after T1, and again for Q-8 to Q-10 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07, amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
