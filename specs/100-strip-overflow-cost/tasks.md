@@ -9,7 +9,7 @@
 Ordered, small and independently reviewable. Each task names the acceptance criteria it satisfies
 and is done when its check passes.
 
-- [ ] **T1.** Read-only probe on a lab Vivaldi (`npm run live -- --probe`, with Tore's agreement):
+- [x] **T1.** Read-only probe on a lab Vivaldi (`npm run live -- --probe`, with Tore's agreement):
   with enough tabs to overflow the strip, record the mutations inside the strip (type, target,
   attribute) and the strip's `scrollHeight`, `clientHeight` and `ResizeObserver` entries while a tab
   is hovered, focused, activated, added, hidden, moved with `chrome.tabs.move` and closed, while the

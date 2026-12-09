@@ -69,6 +69,29 @@ relies on two facts about Vivaldi 8.3, which T1 checks on a lab Vivaldi with a r
 If the probe finds a move or a resize that shows only as a class change, that class is added to the
 attribute filter of watcher 1, and the design is amended before T3.
 
+T1 findings, Vivaldi 8.3.4191.55 on macOS, vertical tab bar on the left, 40 tabs (strip
+`scrollHeight` 1353, `clientHeight` 658):
+
+| Action | Mutations inside the strip | Strip resized | Strip replaced |
+|---|---|---|---|
+| Hover, focus (synthetic events) | none | no | no |
+| Activate a tab | `class` on `.tab` and `.tab-wrapper`, `style` on 2 `.tab-position`, 1 `childList` | no | no |
+| Add a tab | `childList` on the strip, `style` on 35 `.tab-position` | no | no |
+| Move a tab | `childList` on the strip, `style` on `.tab-position` | no | no |
+| Close a tab | `childList` on the strip, `style` on 40 `.tab-position` | no | no |
+| Resize the window | `style` on the strip | once, on the old strip | yes, inside the column |
+| Write the reserved height | none, only `style` on the column | no | no |
+
+- Adding, moving and closing tabs always show as nodes or `.tab-position` styles: leaving `class`
+  out loses no change of the overflow.
+- Vivaldi replaces the strip when the window is resized, so watcher 3 is required, not only a
+  safeguard; the new strip must get watchers 1 and 2 at once.
+- Activation writes `style` on two slots, so it still causes one measure; it is one per click, not
+  one per frame as before.
+- Writing the reserved height does not resize the strip: no loop through watcher 2.
+- Limits: hover was simulated with mouse events, which do not set `:hover`; the real hover cost is
+  checked by the benchmark of T6.
+
 ## Configuration
 
 None.
