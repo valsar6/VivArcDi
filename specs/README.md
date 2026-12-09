@@ -106,7 +106,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [097 Single-column sidebar](097-single-column-sidebar/spec.md) | 3 | Implemented |
 | [098 Public beta](098-public-beta/spec.md) | Tooling | Approved |
 | [099 Releases always carry their packages](099-release-assets/spec.md) | Tooling | Draft |
-| [100 Strip overflow measures only when the tabs change](100-strip-overflow-cost/spec.md) | 3 | Draft |
+| [100 Strip overflow measures only when the tabs change](100-strip-overflow-cost/spec.md) | 3 | Approved |
 
 ## Layout
 
