@@ -22,4 +22,4 @@ and is done when its check passes. Tests come before the code they check.
 - [x] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
 - [x] **T8.** Invalidation benchmark on the built branch against 0.91.2 (97,328), the T1 material again,
   and the live scenarios of the specs that own the changed code on lab B and lab C. Satisfies AC-5.
-- [ ] **T9.** Manual verification checklist for Tore from AC-4 and AC-5.
+- [x] **T9.** Manual verification checklist for Tore from AC-4 and AC-5.
