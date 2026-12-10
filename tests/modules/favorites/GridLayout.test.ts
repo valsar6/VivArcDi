@@ -92,15 +92,15 @@ test('never lays out more than three columns', () => {
   assert.equal(GridLayout.columnsFor(5000, 100, { ...defaults, maxColumns: 3, tileMinWidth: 1 }), 3);
 });
 
-test('preview adds the tile a drop will leave to the column count', () => {
+test('follow adds the tile a drop will leave to the column count', () => {
   const strip = new FakeNode();
   strip.clientWidth = 600;
   const layout = new GridLayout(settings, observerClass);
   layout.follow(asElement(strip), 3);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '3');
-  layout.preview(1);
+  layout.follow(asElement(strip), 3, 1);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '2');
-  layout.preview(0);
+  layout.follow(asElement(strip), 3, 0);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '3');
 });
 

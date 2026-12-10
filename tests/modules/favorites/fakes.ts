@@ -24,6 +24,7 @@ export class FakeNode {
   public parent: FakeNode | null = null;
   public style = {
     setProperty: (name: string, value: string): Map<string, string> => this.properties.set(name, value),
+    getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
     removeProperty: (name: string): boolean => this.properties.delete(name),
   };
 
