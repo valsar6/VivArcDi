@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.2"></a>
+## [0.92.2] - 2026-12-10
+
+### Fixed
+- A tab bar at the top or at the bottom shows its tabs again with VivArcDi installed. The place VivArcDi
+  keeps for its sections was as wide as the window and pushed Vivaldi's tab strip out of a horizontal bar.
+  VivArcDi now creates that place only while the bar is on the left or the right, reads the position from
+  what Vivaldi sets, and follows a move of the bar without a restart. Vertical bars are unchanged. This
+  also fixes the live check of the site window with the bar at the bottom (issues #501 and #502).
+
 <a id="0.92.1"></a>
 ## [0.92.1] - 2026-12-10
 

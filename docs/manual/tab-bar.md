@@ -19,6 +19,14 @@ order inside Vivaldi's vertical tab bar.
 Turn on the vertical tab bar first: Settings > Tabs > Tab Bar Position > **Left**. Each Vivaldi
 workspace plays the part of an Arc space.
 
+### A tab bar at the top or at the bottom
+
+The sections above are made for a column. With the tab bar at the top (Vivaldi's default) or at the
+bottom, VivArcDi does not draw the Favorites grid, the space header, the folders, the + row or the private
+window banner: the bar shows your tabs as Vivaldi draws it, with the address field and the + menu of
+VivArcDi where you have put them. Move the bar between a side and the top or the bottom in Settings >
+Tabs > Tab Bar Position and the sections leave or return at once, with no restart.
+
 ## Favorites
 
 The Favorites are a grid of square tiles at the top of the tab bar, at most three columns, the same in

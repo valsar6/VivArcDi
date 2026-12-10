@@ -73,7 +73,13 @@ function setup(t: TestContext, options: Partial<SidebarLookOptions> = {}, themeI
   const frames = globalThis as unknown as Record<string, unknown>;
   FakeObserver.all = [];
   frames['MutationObserver'] = FakeObserver;
-  t.after(() => delete frames['MutationObserver']);
+  frames['requestAnimationFrame'] = (run: () => void): number => (run(), 1);
+  frames['cancelAnimationFrame'] = (): void => undefined;
+  t.after(() => {
+    delete frames['MutationObserver'];
+    delete frames['requestAnimationFrame'];
+    delete frames['cancelAnimationFrame'];
+  });
   const prefsApi = new FakePrefsApi();
   if (themeId !== undefined) {
     prefsApi.values.set(THEME_KEY, themeId);

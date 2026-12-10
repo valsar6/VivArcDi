@@ -6,7 +6,7 @@
   --vivarcdi-transition: #{$transition};
 }
 
-#{$root} #{$anchor} {
+#{$root}#{$vertical-tabs} #{$anchor} {
   flex: none;
   box-sizing: border-box;
   width: 100%;

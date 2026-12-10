@@ -117,7 +117,7 @@ function setUp({ service, catalog, opener }: SetupOptions = {}): Setup {
   column.append(panel);
   panels.append(column);
   const elementByName = new Map<string, DomNode>([[PANEL_BAR, panel]]);
-  document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null) as typeof document.querySelector;
+  document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null);
   document.parent.append(panels);
   const sink = new SilentSink();
   const toast = new RecordingToast();
@@ -171,7 +171,7 @@ test('puts the settings button back when Vivaldi replaces the panel bar', async 
   assert.ok(container);
   const replacement = setup.document.createElement('div');
   const elementByName = new Map<string, DomNode>([[PANEL_BAR, replacement]]);
-  setup.document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null) as typeof setup.document.querySelector;
+  setup.document.querySelector = ((selector: string): DomNode | null => elementByName.get(selector) ?? null);
   setup.watcher.trigger();
   await settle();
   assert.deepEqual(replacement.children, [container]);

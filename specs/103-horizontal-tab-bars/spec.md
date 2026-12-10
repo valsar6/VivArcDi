@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-10 (in chat) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -111,26 +111,36 @@ bar shows alone. The address field in the tab bar, the "+" menu of Vivaldi's `Ne
 
 ## Open questions
 
-- [ ] **Q-1.** Which VivArcDi elements appear in a horizontal bar? **Recommendation:** none of the sections
+- [x] **Q-1.** Which VivArcDi elements appear in a horizontal bar? **Recommendation:** none of the sections
   of the host (Favorites grid, space header, folders, "+" row, private banner): they are built for a column,
   and showing them in a row needs a design of its own. The elements that are not in the host stay as the
   specs say: the address field in the tab bar (078, 082), the "+" menu on a visible `NewTab` (097 Q-10),
   and the popup windows (081, 096). Alternatives: (a) draw the sections in a row above the strip, which is a
   new feature; (b) leave the sections and only fix the width of the host, which shows the grid and the
   folders as a column in a bar one row high.
-- [ ] **Q-2.** How is the host kept out of the way? **Recommendation:** do not create it, and remove it if it
+  Answered (Tore, 2026-12-10): as recommended.
+
+- [x] **Q-2.** How is the host kept out of the way? **Recommendation:** do not create it, and remove it if it
   exists, while the bar is horizontal, because a box that holds nothing but dead sections serves no one.
   Alternative: keep the host and size it in the row (`display: none` or `flex: 0 1 auto; width: auto`),
   which is a one-rule fix but leaves the modules adding sections nobody sees.
-- [ ] **Q-3.** Is it a regression? **Recommendation:** treat it as one, since the rule dates from
+  Answered (Tore, 2026-12-10): as recommended.
+
+- [x] **Q-3.** Is it a regression? **Recommendation:** treat it as one, since the rule dates from
   2026-10-27, and still do not look for the first bad version: the fix is the same. Alternative: bisect the
   releases with the lab to name the first version for the changelog; it costs a few runs and changes nothing
   in the code.
-- [ ] **Q-4.** Which check keeps it from coming back? **Recommendation:** the two live scenarios of AC-1 and
+  Answered (Tore, 2026-12-10): as recommended.
+
+- [x] **Q-4.** Which check keeps it from coming back? **Recommendation:** the two live scenarios of AC-1 and
   AC-2 run in the CI watch on stable and snapshot, so a width of 0 px in a horizontal bar turns the watch red
   on the day it appears.
-- [ ] **Q-5.** What of a window narrower than the bar needs (many tabs, compact bar)? **Recommendation:**
+  Answered (Tore, 2026-12-10): as recommended.
+
+- [x] **Q-5.** What of a window narrower than the bar needs (many tabs, compact bar)? **Recommendation:**
   nothing here: Vivaldi's own scroll and shrink rules apply, as without VivArcDi.
+  Answered (Tore, 2026-12-10): as recommended.
+
 
 ## References
 

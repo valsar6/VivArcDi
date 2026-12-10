@@ -19,6 +19,7 @@ export class ButtonNode extends DomNode {
 }
 
 export class BrowserNode extends DomNode {
+  public override className = 'tabs-left';
   public dataset: Record<string, string> = {};
 }
 
@@ -32,7 +33,7 @@ export class IncognitoDocument extends DomDocument {
     if (selector === '#browser') {
       return this.browser;
     }
-    return selector === 'input.address' ? this.field : super.querySelector();
+    return selector === 'input.address' ? this.field : super.querySelector(selector);
   }
 
   public querySelectorAll(selector: string): DomNode[] {

@@ -109,7 +109,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [100 Strip overflow measures only when the tabs change](100-strip-overflow-cost/spec.md) | 3 | Superseded |
 | [101 Fewer style recalculations in the sidebar](101-fewer-style-recalcs/spec.md) | 3 | Implemented |
 | [102 Fewer whole-window style invalidations](102-whole-window-invalidations/spec.md) | 3 | Implemented |
-| [103 Horizontal tab bars keep their tabs](103-horizontal-tab-bars/spec.md) | 3 | Draft |
+| [103 Horizontal tab bars keep their tabs](103-horizontal-tab-bars/spec.md) | 3 | Approved |
 
 ## Layout
 

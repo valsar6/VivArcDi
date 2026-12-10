@@ -75,7 +75,7 @@ export class BookmarkFavorites implements TileSource {
       },
       () => document.querySelector(selectors.get('browser')) ?? document.body,
     );
-    this.#anchor = TabBarAnchor.of(document, selectors.get('tabListHost'));
+    this.#anchor = TabBarAnchor.of(document, selectors.get('tabListHost'), selectors.get('browser'));
     this.#folder = new FavoritesFolder(bookmarks, folder, (favorites) => this.#receive(favorites));
     this.#changes = new TabChanges(tabs, logger, () => this.#readStates());
     this.#states = new SerialTask(

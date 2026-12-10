@@ -92,6 +92,8 @@ class Frames {
 
 class GridNode extends FakeNode {
   public events = new Map<string, Array<(event: Event) => void>>();
+  public classNames = new Set<string>();
+  public classList = { contains: (name: string): boolean => this.classNames.has(name) };
   public textContent = '';
   public alt = '';
   public src = '';
@@ -288,7 +290,9 @@ function setUpFavorites(): { context: ModuleContext<FavoritesGridOptions>; docum
   const list = new GridNode();
   const host = new GridNode();
   host.append(list);
-  const document = new GridDocument({ '#browser': new GridNode(), '#tabs-tabbar-container': bar, strip, list, stripFrame: new GridNode() });
+  const browser = new GridNode();
+  browser.classNames.add('tabs-left');
+  const document = new GridDocument({ '#browser': browser, '#tabs-tabbar-container': bar, strip, list, stripFrame: new GridNode() });
   const children = TILE_URLS.map((url, index) => link(`f${index}`, `Tile ${index}`, url));
   const bookmarks = new FakeBookmarks(bookmarkTree([folder('f', 'Favorites', children)]));
   return {

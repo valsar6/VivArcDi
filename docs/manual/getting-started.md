@@ -17,9 +17,11 @@ installer, run `python3 installer uninstall`.
 - Vivaldi stable or snapshot, installed from the official `.dmg` on macOS or the official `.deb` on
   Debian.
 - macOS or Debian. Windows is not supported.
-- The vertical tab bar: VivArcDi draws its sections in a tab bar on the left or the right. See the
-  [native settings guide](../native-settings.md) for the Vivaldi settings that bring Vivaldi close to
-  Arc before VivArcDi starts.
+- The vertical tab bar: VivArcDi draws its sections in a tab bar on the left or the right. With the tab
+  bar at the top or at the bottom (Vivaldi's default is the top) your tabs stay as Vivaldi draws them and
+  VivArcDi draws no sections there; see [the tab bar](tab-bar.md#a-tab-bar-at-the-top-or-at-the-bottom).
+  See the [native settings guide](../native-settings.md) for the Vivaldi settings that bring Vivaldi
+  close to Arc before VivArcDi starts.
 
 ## Install
 
