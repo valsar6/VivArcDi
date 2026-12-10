@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.2"></a>
+## [0.91.2] - 2026-12-10
+
+### Fixed
+- The sidebar makes Vivaldi restyle fewer elements while tabs are opened, closed and activated
+  and the window is resized: the rules that tested the whole window or the tab bar with `:has()`
+  now follow marks that VivArcDi sets only when the state changes, and the transitions of the
+  sidebar animate only colors and opacity on hover, not sizes or the active tab.
+
 <a id="0.91.1"></a>
 ## [0.91.1] - 2026-12-09
 
