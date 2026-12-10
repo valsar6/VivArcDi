@@ -191,8 +191,6 @@ $clear-max-width: 60px;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    max-width var(--vivarcdi-transition),
-    margin-inline-start var(--vivarcdi-transition),
     opacity var(--vivarcdi-transition),
     color var(--vivarcdi-transition);
 
