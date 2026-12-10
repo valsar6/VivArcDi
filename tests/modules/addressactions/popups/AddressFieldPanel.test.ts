@@ -13,6 +13,9 @@ import { PopupElement } from './fakes.js';
 class FieldElement extends PopupElement {
   public writes: Array<[string, string, string]> = [];
   public priorities = new Map<string, string>();
+  public shiftLeft = 0;
+  public shiftTop = 0;
+  public deriveRect = false;
   public override style = {
     setProperty: (name: string, value: string, priority = ''): Map<string, string> => {
       this.writes.push([name, value, priority]);
@@ -26,6 +29,21 @@ class FieldElement extends PopupElement {
     getPropertyValue: (name: string): string => this.properties.get(name) ?? '',
     getPropertyPriority: (name: string): string => this.priorities.get(name) ?? '',
   };
+
+  public override getBoundingClientRect(): typeof this.rect {
+    if (!this.deriveRect) {
+      return this.rect;
+    }
+    const left = this.#pixels('left', 47) + this.shiftLeft;
+    const top = this.#pixels('top', 134) + this.shiftTop;
+    const width = this.#pixels('width', 231);
+    return { left, top, right: left + width, bottom: top + 30 };
+  }
+
+  #pixels(name: string, fallback: number): number {
+    const value = Number.parseFloat(this.properties.get(name) ?? '');
+    return Number.isFinite(value) ? value : fallback;
+  }
 }
 
 interface Built {
@@ -42,6 +60,7 @@ function built({
   side = 'start',
 }: { restingWidth?: number; clientWidth?: number; clientHeight?: number; side?: Side } = {}): Built {
   const field = new FieldElement('div');
+  field.deriveRect = true;
   const input = new FieldElement('input');
   const toolbar = new FieldElement('div');
   toolbar.rect = { top: 54, right: 284, bottom: 170, left: 47 };
@@ -110,6 +129,15 @@ test('address edit popup aligns to the end for a sidebar on the right', () => {
   edge.toolbar.rect = { top: 54, right: 60, bottom: 170, left: 8 };
   new AddressFieldPanel(edge.dependencies).place();
   assert.equal(edge.field.properties.get('left'), '8px');
+});
+
+test('address edit popup cancels a containing block that shifts a fixed field', () => {
+  const { field, dependencies } = built({ restingWidth: 344, side: 'end' });
+  field.shiftLeft = 290;
+  new AddressFieldPanel(dependencies).place();
+  assert.equal(Math.round(field.getBoundingClientRect().left), 47);
+  assert.equal(field.properties.get('left'), '-243px');
+  assert.equal(field.properties.get('position'), 'fixed');
 });
 
 test('address edit popup freezes the toolbar height and restores it', () => {

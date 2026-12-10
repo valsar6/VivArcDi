@@ -33,6 +33,8 @@ export const PANEL_ROOM_PROPERTY = '--vivarcdi-address-panel-room';
 
 const Z_INDEX = 99999;
 
+const CORRECTION_ROUNDS = 2;
+
 interface Placed {
   placement: Placement;
   width: number;
@@ -74,6 +76,7 @@ export class AddressFieldPanel implements Placer {
   public place(): void {
     const placed = this.#placed();
     this.#writeField(placed);
+    this.#correct(placed);
     this.#writeInput();
     this.#write(this.#elements.toolbar, 'min-height', `${this.#dependencies.resting.toolbarHeight}px`, true);
   }
@@ -120,6 +123,28 @@ export class AddressFieldPanel implements Placer {
     this.#write(field, 'overflow', 'visible');
     this.#write(field, 'z-index', `${Z_INDEX}`);
     this.#write(field, PANEL_ROOM_PROPERTY, `${clientHeight - placement.top - DEFAULT_MARGIN}px`);
+  }
+
+  #correct({ placement }: Placed): void {
+    const field = this.#elements.field;
+    for (let round = 0; round < CORRECTION_ROUNDS; round += 1) {
+      const rect = field.getBoundingClientRect();
+      if (rect.width === 0) {
+        return;
+      }
+      const dx = Math.round(placement.left - rect.left);
+      const dy = Math.round(placement.top - rect.top);
+      if (dx === 0 && dy === 0) {
+        return;
+      }
+      this.#write(field, 'left', `${AddressFieldPanel.#pixels(field, 'left') + dx}px`);
+      this.#write(field, 'top', `${AddressFieldPanel.#pixels(field, 'top') + dy}px`);
+    }
+  }
+
+  static #pixels(element: HTMLElement, name: string): number {
+    const value = Number.parseFloat(element.style.getPropertyValue(name));
+    return Number.isFinite(value) ? value : 0;
   }
 
   #writeInput(): void {

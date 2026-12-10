@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.6"></a>
+## [0.92.6] - 2026-12-10
+
+### Fixed
+- The address panel stays under its field when the tab bar is caught between two widths: the field is
+  corrected for a containing block that is not the viewport, so the info icon is no longer placed past
+  the edge of the window.
+
 <a id="0.92.5"></a>
 ## [0.92.5] - 2026-12-10
 
