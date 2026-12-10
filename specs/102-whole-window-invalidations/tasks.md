@@ -16,7 +16,7 @@ and is done when its check passes. Tests come before the code they check.
 - [x] **T3.** The three panel marks and the six rules. Satisfies AC-1 and AC-2. Done when `make
   check` passes and the match-set diff with the panel open finds the same elements.
 - [x] **T4.** The grid writes its layout once and only on change. Satisfies AC-3.
-- [ ] **T5.** The tab bar anchor writes its mark only when missing. Satisfies AC-6.
+- [x] **T5.** The tab bar anchor writes its mark only when missing. Satisfies AC-6.
 - [ ] **T6.** Measure `@property --vivarcdi-favorites-columns` with `inherits: false`; keep it only if
   it saves at least 1,000 elements (Q-2).
 - [ ] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
