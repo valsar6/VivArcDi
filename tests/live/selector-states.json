@@ -10,6 +10,9 @@
   "separator": {
     "notChecked": "needs a pinned tab and a normal tab at once"
   },
+  "bookmarkButton": {
+    "notChecked": "needs an http page; the bookmark popup scenarios prove it"
+  },
   "autoHideWrapper": {
     "notChecked": "needs Automatically hide UI on"
   },
