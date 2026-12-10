@@ -31,32 +31,32 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
 
 ## Tasks
 
-- [ ] **T1. Version order and package names (FR-5, FR-6, FR-8).** `SemanticVersion.isNewerThan` and
+- [x] **T1. Version order and package names (FR-5, FR-6, FR-8).** `SemanticVersion.isNewerThan` and
   `scripts/release/PackageNames.ts` (`of`, `missing`), as in
   [PackageNames and SemanticVersion](design.md#packagenames-and-semanticversion). Tests, own names:
   `SemanticVersion.isNewerThan orders by major, minor and patch` in
   `tests/release/SemanticVersion.test.ts`, `PackageNames lists the missing files in a fixed order` in
   `tests/release/PackageNames.test.ts`. Done when both pass and the existing release tests are green.
-- [ ] **T2. Notes header and Download section (AC-4; FR-3).** `ReleaseNotes.refresh` as in
+- [x] **T2. Notes header and Download section (AC-4; FR-3).** `ReleaseNotes.refresh` as in
   [ReleaseNotes.refresh](design.md#releasenotesrefresh-fr-3-ac-4); `compose` stays. Test
   `the download section lists only the attached packages` in `tests/release/ReleaseNotes.test.ts`, with
   the cases of the design (one file, the other file, both, none, a later attempt adds a line, an
   unchanged body is returned equal). Done when it passes and the three existing notes tests are
   unchanged and green.
-- [ ] **T3. Latest-mark decision (AC-5; FR-5).** `scripts/release/LatestMark.ts` with
+- [x] **T3. Latest-mark decision (AC-5; FR-5).** `scripts/release/LatestMark.ts` with
   `decide`. Test `only a complete release newer than the latest one becomes latest` in
   `tests/release/LatestMark.test.ts`: complete and newer, complete and older, complete and equal, one
   file, no file, no latest at all. Done when it passes.
-- [ ] **T4. Should the jobs run (AC-6; FR-6).** `scripts/release/ReleaseState.ts` with `ReleaseState`
+- [x] **T4. Should the jobs run (AC-6; FR-6).** `scripts/release/ReleaseState.ts` with `ReleaseState`
   and `shouldRun`, calling `LatestMark`. Test `a rerun finishes a release that misses packages` in
   `tests/release/ReleaseState.test.ts`, covering every row of the table in
   [ReleaseState.shouldRun](design.md#releasestateshouldrun-fr-6-ac-6). Done when it passes. Needs T3's
   `LatestMark`: if T3 is not yet in the base, stub the import and replace it when integrating.
-- [ ] **T5. Cask version guard (AC-7; FR-7).** `scripts/release/CaskGuard.ts` with `versionOf` and
+- [x] **T5. Cask version guard (AC-7; FR-7).** `scripts/release/CaskGuard.ts` with `versionOf` and
   `allows`. Test `an older release never replaces a newer cask` in `tests/release/CaskGuard.test.ts`:
   older refused, newer, equal and missing cask allowed, a cask text with no version allowed. Done when
   it passes.
-- [ ] **T6. Asset check (AC-8, AC-9, AC-10; FR-8).** `scripts/release/AssetCheck.ts` with
+- [x] **T6. Asset check (AC-8, AC-9, AC-10; FR-8).** `scripts/release/AssetCheck.ts` with
   `ReleaseSummary`, `Verdict`, `FIRST_GUARDED_VERSION` (a placeholder equal to the current project
   version until T9) and `judge`. Tests in `tests/release/AssetCheck.test.ts`:
   `the asset check names the release and its missing packages`,
@@ -64,7 +64,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `old and still building releases are not reported` (older than the first guarded version, a draft,
   59 and 61 minutes, a tag named with a fresh release), and the supporting
   `the first guarded version is not above the project version`. Done when they pass.
-- [ ] **T7. Gateway and commands (FR-3, FR-5 to FR-9, NFR-4).** `ReleaseGateway.ts` (interface and
+- [x] **T7. Gateway and commands (FR-3, FR-5 to FR-9, NFR-4).** `ReleaseGateway.ts` (interface and
   `GhReleaseGateway`), `ReleaseCommands.ts` and the five commands of
   [the commands table](design.md#releasegateway-and-the-commands) in `cli.ts`, with the usage line.
   Tests with a fake gateway in `tests/release/ReleaseCommands.test.ts`:
@@ -72,7 +72,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `ReleaseCommands marks the latest only on a mark decision`, and one per command for its output lines
   and exit code (`assets` exits 1 on a problem, `cask-guard` exits 0 on `refuse`). Done when they pass
   and `npm run -s release -- state` without arguments prints the usage and exits 2.
-- [ ] **T8. Workflows (AC-1, AC-2, AC-3, AC-11; FR-1, FR-2, FR-4, FR-6, FR-9).** Edit
+- [x] **T8. Workflows (AC-1, AC-2, AC-3, AC-11; FR-1, FR-2, FR-4, FR-6, FR-9).** Edit
   `.github/workflows/tests.yml` job by job as in [The workflow](design.md#the-workflow-githubworkflowstestsyml-fr-1-to-fr-6-fr-9):
   `release` (`--latest=false`, `state`, output `run`), `upload-packages` (`always()` condition,
   conditional downloads, upload what exists, `refresh-notes`, `mark-latest`, `state` outputs,
@@ -81,10 +81,10 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `tests/release/support/WorkflowFile.ts` and `tests/release/ReleaseWorkflow.test.ts` with
   `a new release is not created as latest`, `one failed package build does not block the other`,
   `each channel is published when its own package is attached` and
-  `the asset check runs after a release and every day`; the AC-6 assertion that `release` calls `state`
-  goes in `ReleaseState.test.ts`. Done when the tests pass, `git grep -n "outputs.created"
+  `the asset check runs after a release and every day`; the assertion that `release` calls `state`
+  is in `ReleaseWorkflow.test.ts`. Done when the tests pass, `git grep -n "outputs.created"
   .github` finds nothing, and the YAML is read once by eye for indentation (no parser in the repo).
-- [ ] **T9. Version and docs (lead).** Read the version on `main` late and bump the minor in
+- [x] **T9. Version and docs (lead).** Read the version on `main` late and bump the minor in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; set
   `FIRST_GUARDED_VERSION` to it. `CHANGELOG.md` entry in the format of 098. Check
   `docs/package-managers-setup.md` for a sentence that says tap or apt wait for both files and correct
