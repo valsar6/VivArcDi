@@ -20,6 +20,7 @@ import type { FakeSocket } from './fakes.js';
 const PNG = Buffer.from('fake png');
 const ACTIVE = '0.59.0 active on Vivaldi 8.3';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
+const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
 const DOM = '<html><body><div id="browser"></div></body></html>';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -55,6 +56,7 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
       stop: async () => void events.push('vivaldi stopped'),
     }),
     attach: async () => cdp,
+    labWindow: () => ({ pin: async () => true, describe: async () => WINDOW_WORDS }),
     pinExtensions: async () => undefined,
     catalog: async () => ({ version: '8.1', selectors: { browser: '#browser' } }),
     checks: () => checks,
@@ -394,4 +396,33 @@ test('harness does not wait to stop a Vivaldi that already ended', async () => {
     assert.deepEqual(events, ['profile removed', 'payload closed']);
     assert.deepEqual(child.signals, []);
   }
+});
+
+test('report notes the window geometry at the start of the run and at a failure with no element', async () => {
+  const report = new Report(tempDir());
+  const failing = check([{ name: 'popup opens', outcome: 'fail', detail: 'The centre of .tab at 1, 2 is not over an element' }]);
+  const covered = check([{ name: 'other', outcome: 'fail', detail: 'The centre of .tab at 1, 2 is covered by div' }]);
+  const { run } = harness([failing, covered], { report });
+
+  await run.run();
+
+  assert.deepEqual(report.notes, [
+    `Window at the start of the run: ${WINDOW_WORDS}`,
+    `Window when popup opens found no element: ${WINDOW_WORDS}`,
+  ]);
+});
+
+test('harness pins the window before the checks and stops when it cannot', async () => {
+  const { run, dir } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], {
+    labWindow: () => ({
+      pin: async (): Promise<boolean> => {
+        throw new Error('The window did not shrink to 1260x1004');
+      },
+      describe: async (): Promise<string> => WINDOW_WORDS,
+    }),
+  });
+
+  assert.equal(await run.run(), 1);
+  assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /did not shrink to 1260x1004/);
+  assert.doesNotMatch(readFileSync(join(dir, 'report.md'), 'utf8'), /selector browser/);
 });

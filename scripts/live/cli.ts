@@ -12,6 +12,7 @@ import type { StateMap } from './checks/SelectorStates.js';
 import { Cleanup } from './Cleanup.js';
 import { ExtensionPinner } from './ExtensionPinner.js';
 import { LabVivaldi } from './LabVivaldi.js';
+import { LabWindow } from './LabWindow.js';
 import { LiveOptions } from './LiveOptions.js';
 import type { Options } from './LiveOptions.js';
 import { LiveRun } from './LiveRun.js';
@@ -22,7 +23,7 @@ import { ProfileDirectory } from './ProfileDirectory.js';
 import { Report } from './Report.js';
 import { ScenarioCatalog, ScenarioCheck } from './scenarios/ScenarioCatalog.js';
 import type { Scenario } from './scenarios/ScenarioCatalog.js';
-import { spawnVivaldi, VivaldiProcess } from './VivaldiProcess.js';
+import { FIRST_LAUNCH_TIMEOUT_MS, spawnVivaldi, VivaldiProcess } from './VivaldiProcess.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_TESTS = join(ROOT, 'tests', 'live');
@@ -38,16 +39,16 @@ function readJson<T>(path: string): T {
 
 async function launch(executable: string, profile: string, opts: Options): Promise<RunningVivaldi> {
   if (opts.noSandbox) {
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, true));
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
   }
   try {
-    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, false));
+    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, false), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
   } catch (error) {
     if (process.platform !== 'linux') {
       throw error;
     }
     console.warn('Vivaldi did not start with its sandbox; retrying the lab copy with --no-sandbox');
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), LiveOptions.launchFlags(opts, true));
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true) });
   }
 }
 
@@ -71,6 +72,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     launch: (executable, profile) => launch(executable, profile, opts),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
+    labWindow: (driver) => new LabWindow(driver),
     pinExtensions: (driver) => pinner.pin(driver),
     checks: (catalog) => [
       new BootCheck(modulesOfNormalWindow()),

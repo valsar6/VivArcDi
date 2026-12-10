@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -8,8 +8,21 @@ export const DEBUG_HOST = '127.0.0.1';
 
 const PORT_FILE = 'DevToolsActivePort';
 const POLL_MS = 100;
+const STALE_PROFILE_FILES = [PORT_FILE, /^Singleton/];
 const START_TIMEOUT_MS = 30_000;
 const STOP_GRACE_MS = 5_000;
+const MS_PER_SECOND = 1000;
+
+/**
+ * How long the first launch of a lab copy may take to open its debugging port: on macOS Gatekeeper
+ * checks an ad-hoc re-signed copy at its first launch, which has taken up to 100 seconds.
+ */
+export const FIRST_LAUNCH_TIMEOUT_MS = 150_000;
+
+export interface StartOptions {
+  flags?: string[];
+  timeoutMs?: number;
+}
 
 export type ExitListener = (code: number | null, signal: NodeJS.Signals | null) => void;
 
@@ -72,6 +85,7 @@ export class VivaldiProcess {
       '--no-first-run',
       '--no-default-browser-check',
       '--password-store=basic',
+      '--use-mock-keychain',
       ...extra,
     ];
   }
@@ -82,7 +96,7 @@ export class VivaldiProcess {
    * @param executable The lab executable.
    * @param profile The lab user data directory.
    * @param spawner Starts the process; a fake in tests.
-   * @param extra Additional flags, see {@link VivaldiProcess.flags}.
+   * @param options Additional flags, see {@link VivaldiProcess.flags}, and how long to wait for the debugging port.
    * @returns The running process.
    * @throws {Error} When Vivaldi exits or does not open the port in time.
    */
@@ -90,10 +104,12 @@ export class VivaldiProcess {
     executable: string,
     profile: string,
     spawner: Spawner,
-    extra: string[] = [],
+    options: StartOptions = {},
   ): Promise<VivaldiProcess> {
-    const child = spawner(executable, VivaldiProcess.flags(profile, extra));
-    const deadline = Date.now() + START_TIMEOUT_MS;
+    const { flags = [], timeoutMs = START_TIMEOUT_MS } = options;
+    await removeStaleFiles(profile);
+    const child = spawner(executable, VivaldiProcess.flags(profile, flags));
+    const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       if (child.exitCode !== null) {
         throw new Error(`Vivaldi exited with code ${child.exitCode} before opening the debugging port`);
@@ -105,7 +121,7 @@ export class VivaldiProcess {
       await sleep(POLL_MS);
     }
     child.kill('SIGKILL');
-    throw new Error('Vivaldi did not open the debugging port within 30 seconds');
+    throw new Error(`Vivaldi did not open the debugging port within ${Math.round(timeoutMs / MS_PER_SECOND)} seconds`);
   }
 
   /**
@@ -150,6 +166,18 @@ export class VivaldiProcess {
       await exited;
     }
   }
+}
+
+/**
+ * Deletes what a Vivaldi that ran before left in a reused profile: its port file and its singleton
+ * lock, which would make the new browser hand over to the old one or hide its new port.
+ *
+ * @param profile The lab user data directory.
+ */
+export async function removeStaleFiles(profile: string): Promise<void> {
+  const names = await readdir(profile).catch(() => [] as string[]);
+  const stale = names.filter((name) => STALE_PROFILE_FILES.some((rule) => (typeof rule === 'string' ? rule === name : rule.test(name))));
+  await Promise.all(stale.map((name) => rm(join(profile, name), { force: true, recursive: true })));
 }
 
 async function readPort(profile: string): Promise<number | null> {

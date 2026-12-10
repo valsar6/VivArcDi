@@ -54,7 +54,7 @@ jobs:
         if: steps.asked.outputs.run == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: xvfb-run -a npm run -s watch -- run --channel ${{ matrix.channel }}
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s watch -- run --channel ${{ matrix.channel }}
       - uses: actions/upload-artifact@v4
         if: always() && steps.asked.outputs.run == 'true'
         with:

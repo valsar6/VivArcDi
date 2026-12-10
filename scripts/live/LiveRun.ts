@@ -7,6 +7,7 @@ import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { CrashReports, type CrashWait } from './CrashReports.js';
 import { Driver } from './Driver.js';
+import { isNoElementFailure, type LabWindowControl } from './LabWindow.js';
 import type { LabBuild } from './LabVivaldi.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import type { CheckResult, Report, RunFacts } from './Report.js';
@@ -38,6 +39,7 @@ export interface LiveRunParts {
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
   catalog(vivaldiVersion: string): Promise<CatalogFile>;
+  labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
   checks(catalog: CatalogFile): Check[];
   report: Report;
@@ -72,6 +74,7 @@ export class LiveRun {
   #exitedAt: number | null = null;
   #browserPid: number | undefined;
   #cdp: CdpConnection | null = null;
+  #window: LabWindowControl | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -159,6 +162,11 @@ export class LiveRun {
     const catalog = await parts.catalog(lab.vivaldiVersion);
     this.#facts.catalogVersion = catalog.version;
     const driver = new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
+    const window = parts.labWindow(driver);
+    this.#window = window;
+    const pinned = await window.pin();
+    const reading = await window.describe();
+    parts.report.addNote(`Window at the start of the run${pinned ? '' : ' (smaller than the pinned size: the screen is too small)'}: ${reading}`);
     await parts.pinExtensions(driver);
     return { session: { driver, console }, catalog };
   }
@@ -186,6 +194,9 @@ export class LiveRun {
     const results = await check.run(session);
     this.#parts.report.add(results);
     const failed = results.filter((result: CheckResult) => result.outcome === 'fail');
+    if (failed.some((result) => isNoElementFailure(result.detail)) && this.#window !== null) {
+      this.#parts.report.addNote(`Window when ${failed[0]?.name ?? 'a check'} found no element: ${await this.#window.describe()}`);
+    }
     const first = failed[0];
     if (first === undefined) {
       return;
