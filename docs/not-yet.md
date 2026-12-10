@@ -37,6 +37,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | [101 Fewer style recalculations in the sidebar](../specs/101-fewer-style-recalcs/spec.md) | A performance fix to the styles of the sidebar, not a behavior Arc has. |
 | [100 Strip overflow measures only when the tabs change](../specs/100-strip-overflow-cost/spec.md) | A performance fix to the single scroll, not a behavior Arc has. |
 | [102 Fewer whole-window style invalidations](../specs/102-whole-window-invalidations/spec.md) | A performance fix, not a behavior Arc has. |
+| [103 Horizontal tab bars keep their tabs](../specs/103-horizontal-tab-bars/spec.md) | A fix to Vivaldi's top and bottom tab bars, not a behavior Arc has. |
 
 ## What will never come
 
