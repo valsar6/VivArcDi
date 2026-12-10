@@ -47,7 +47,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `decide`. Test `only a complete release newer than the latest one becomes latest` in
   `tests/release/LatestMark.test.ts`: complete and newer, complete and older, complete and equal, one
   file, no file, no latest at all. Done when it passes.
-- [ ] **T4. Should the jobs run (AC-6; FR-6).** `scripts/release/ReleaseState.ts` with `ReleaseState`
+- [x] **T4. Should the jobs run (AC-6; FR-6).** `scripts/release/ReleaseState.ts` with `ReleaseState`
   and `shouldRun`, calling `LatestMark`. Test `a rerun finishes a release that misses packages` in
   `tests/release/ReleaseState.test.ts`, covering every row of the table in
   [ReleaseState.shouldRun](design.md#releasestateshouldrun-fr-6-ac-6). Done when it passes. Needs T3's
