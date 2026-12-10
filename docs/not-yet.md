@@ -35,7 +35,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 |---|---|
 | [090 GitHub token refresh](../specs/090-github-token-refresh/spec.md) | A fix to the GitHub token, not a behavior Arc has. |
 | [100 Strip overflow measures only when the tabs change](../specs/100-strip-overflow-cost/spec.md) | A performance fix to the single scroll, not a behavior Arc has. |
-| [102 VivArcDi stops waking Vivaldi's own :has() rules](../specs/102-vivaldi-has-wakeups/spec.md) | A performance fix, not a behavior Arc has. |
+| [102 Fewer whole-window style invalidations](../specs/102-whole-window-invalidations/spec.md) | A performance fix, not a behavior Arc has. |
 
 ## What will never come
 
