@@ -9,7 +9,9 @@ import { event } from '../pinned/fakes.js';
 
 const MISSING_STRIP = 'The tab strip is missing: the Clear control is left to the archive panel';
 
-const SELECTORS = new SelectorCatalog({ browser: '#browser', tabStrip: '#strip', pinnedTab: '.tab-position.is-pinned', tabWrapper: '.tab-wrapper' }, 'test');
+const SELECTORS = new SelectorCatalog({ browser: '#browser', tabStrip: '#strip', pinnedTab: '.tab-position.is-pinned', pinnedGroup: '.pinned-group', tabWrapper: '.tab-wrapper' }, 'test');
+const AFTER_PINNED = 'data-vivarcdi-after-pinned';
+const TILES = '[data-vivarcdi-tiles]';
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -220,6 +222,13 @@ function rowOf(strip: StripChild): StripChild | null {
   return strip.children.find((child) => child.hasAttribute(CLEAR_ROW_ATTRIBUTE)) ?? null;
 }
 
+function pinnedGroup(id: number): StripChild {
+  const group = new StripChild('span');
+  group.classes.add('pinned-group');
+  group.append(todaySlot(id, 0, { pinned: true }));
+  return group;
+}
+
 test('keeps the Clear control out of the hidden pinned group', async () => {
   const setup = setUp();
   const group = new StripChild('span');
@@ -388,4 +397,34 @@ test('titles the Clear control like Arc', async () => {
     assert.equal(clear.values.get('title'), title);
     setup.separator.stop();
   }
+});
+
+test('marks the clear row after a pinned group while there are no tiles', async () => {
+  const setup = setUp();
+  setup.strip.insertBefore(pinnedGroup(3), setup.slot);
+  setup.separator.start();
+  await settle();
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), true);
+  setup.separator.stop();
+});
+
+test('removes the after-pinned mark when tiles show or the pinned group empties', async () => {
+  const setup = setUp();
+  const group = pinnedGroup(3);
+  setup.strip.insertBefore(group, setup.slot);
+  setup.separator.start();
+  await settle();
+  setup.document.elements.set(TILES, new StripChild('div'));
+  setup.watcher.change();
+  await settle();
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), false);
+  setup.document.elements.set(TILES, null);
+  setup.watcher.change();
+  await settle();
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), true);
+  group.children[0]?.remove();
+  setup.watcher.change();
+  await settle();
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), false);
+  setup.separator.stop();
 });

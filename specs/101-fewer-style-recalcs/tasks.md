@@ -14,10 +14,10 @@ and is done when its check passes. Tests come before the code they check.
   (element, property) that run while the window is resized and tabs are opened, closed, activated
   and hovered. Done when the findings are in the design and any missing rule is added to its
   tables, with the design approved again if it changes.
-- [ ] **T2.** Before/after material: a computed-style snapshot and a screenshot of the narrow tab bar, the single column with the
-  Library, the compact Breaking wave, the clear row under pinned tabs and an active row and tile,
-  taken on the current code. Needed by AC-4, AC-5 and T8.
-- [ ] **T3.** Tests first: `no style rule puts :has on the window, the tab bar or the column` (fails
+- [x] **T2.** Before/after material: a computed-style snapshot and a screenshot of the narrow
+  tab bar, the single column with the Library, the compact Breaking wave, the clear row under
+  pinned tabs and an active row and tile, taken on the current code. Needed by AC-4, AC-5 and T8.
+- [x] **T3.** Tests first: `no style rule puts :has on the window, the tab bar or the column` (fails
   on the current styles), one test per new mark (fail), and the two live scenarios. Done when they
   fail for the expected reason.
 - [ ] **T4.** The three marks in `CompactWaveMark`, `ClearSeparator` and `StripOverflow`. Done when the mark tests pass and `make check` passes.

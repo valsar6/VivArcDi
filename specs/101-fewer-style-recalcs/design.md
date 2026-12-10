@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept. Amended before T3: single column by Vivaldi's `tabs-left` and `tabs-right` classes, compact wave mark by a new `CompactWaveMark`, approved by Tore, 2026-12-10 (in chat) |
+| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept. Amended before T3: single column by Vivaldi's `tabs-left` and `tabs-right` classes, compact wave mark by a new `CompactWaveMark`, approved by Tore, 2026-12-10 (in chat). Amended in T3: `CompactWaveMark` watches `#browser` and leaves the wave to the rule, approved by Tore, 2026-12-10 (in chat) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
@@ -21,7 +21,7 @@ a large subject:
 |---|---|---|---|
 | `compact-tab-bar.scss:3` `#browser[…active]:has(#tabs-tabbar-container.narrow)` | window | `#browser[…active] #tabs-tabbar-container.narrow` with the same nested rules, because the space header and the New Tab row live inside the tab bar | none, styles only |
 | `single-column.scss:4` `#browser[…single-column]:has(tab bar [data-vivarcdi-library])` | window | `#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right)`: the Library footer is always in the tab list while the module runs, so the `:has()` only tells that the tab bar is vertical, which Vivaldi's class on `#browser` already says | none, styles only |
-| `compact-breaking-wave.scss:3` `body[…wave="breaking-wave"]:has(footer):has(workspace button):has(New Tab button)` | body | `body[data-vivarcdi-wave="breaking-wave"][data-vivarcdi-wave-compact]` | `CompactWaveMark`, a new class of the toolbar waves module that watches the nodes of the tab bar and marks `body` while the footer, the workspace button and the New Tab button are all there |
+| `compact-breaking-wave.scss:3` `body[…wave="breaking-wave"]:has(footer):has(workspace button):has(New Tab button)` | body | `body[data-vivarcdi-wave="breaking-wave"][data-vivarcdi-wave-compact]` | `CompactWaveMark`, a new class of the toolbar waves module that watches the nodes under `#browser`, so that a replaced tab bar is still seen, and marks `body` while the footer, the workspace button and the New Tab button are all there; the wave itself stays in the rule, so the class does not follow the wave choice |
 | `today.scss:168` `tab bar:has(pinned group pinned tab):not(:has(tiles)) clear row` | tab bar | `[data-vivarcdi-clear-row][data-vivarcdi-after-pinned]` | `ClearSeparator`, which already watches the strip and the pinned marks |
 | `column-scroll.scss:11` `.resize:has(> .tab-strip)` | tab strip frame | `.resize[data-vivarcdi-strip-frame]` | `StripOverflow`, on the parent of the strip it follows; it already follows a replaced strip |
 
@@ -66,7 +66,7 @@ Rejected alternatives:
 |---|---|---|
 | `src/styles/compact-tab-bar.scss`, `single-column.scss`, `compact-breaking-wave.scss`, `today.scss`, `column-scroll.scss` | The five rules of the first table | SCSS |
 | `src/styles/sidebar-look.scss`, `today.scss`, `folders.scss` | The transitions of the second table | SCSS |
-| `src/modules/toolbarwaves/CompactWaveMark.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` while the three parts are in the tab bar and the Breaking wave is chosen | New class, `childList` watcher on the tab bar, `FrameTask` |
+| `src/modules/toolbarwaves/CompactWaveMark.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` while the three parts are in the window | New class, `childList` watcher on `#browser`, `FrameTask` |
 | `src/modules/today/ClearSeparator.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row | Existing class, its watcher |
 | `src/modules/columnscroll/StripOverflow.ts` | Sets `data-vivarcdi-strip-frame` on the parent of the followed strip and removes it on stop | Existing class |
 | `tests/styles/StyleRecalcs.test.ts` | AC-1 on every compiled stylesheet | Compiled CSS, as the other style tests |
