@@ -1,0 +1,33 @@
+# 101 Fewer style recalculations in the sidebar: tasks
+
+| | |
+|---|---|
+| Status | Approved |
+| Spec | [spec.md](spec.md) |
+| Design | [design.md](design.md) |
+
+Ordered, small and independently reviewable. Each task names the acceptance criteria it satisfies
+and is done when its check passes. Tests come before the code they check.
+
+- [ ] **T1.** Read-only probe on the benchmark's lab Vivaldi with the vertical tab bar: whether the
+  space header and the New Tab row are inside `#tabs-tabbar-container`, and the `CSSTransition`s
+  (element, property) that run while the window is resized and tabs are opened, closed, activated
+  and hovered. Done when the findings are in the design and any missing rule is added to its
+  tables, with the design approved again if it changes.
+- [ ] **T2.** Before/after material: screenshots of the narrow tab bar, the single column with the
+  Library, the compact Breaking wave, the clear row under pinned tabs and an active row and tile,
+  taken on the current code. Needed by AC-4, AC-5 and T8.
+- [ ] **T3.** Tests first: `no style rule puts :has on the window, the tab bar or the column` (fails
+  on the current styles), one test per new mark (fail), and the two live scenarios. Done when they
+  fail for the expected reason.
+- [ ] **T4.** The four marks in `LibraryButton`, `BreakingWave`, `ClearSeparator` and
+  `StripOverflow`. Done when the mark tests pass and `make check` passes.
+- [ ] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
+  old selectors follow. Satisfies AC-1. Done when `make check` passes.
+- [ ] **T6.** The transitions of the second table. Done when `make check` passes and the live
+  scenarios pass on the benchmark's lab. Satisfies AC-2 and AC-3.
+- [ ] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
+- [ ] **T8.** Invalidation benchmark on the built branch, once with T5 only and once with T5 and
+  T6, against 2026-12-09; screenshots of the T2 states again. Satisfies AC-7 and supports AC-4 to
+  AC-6. Done when the restyled elements drop by at least 30%.
+- [ ] **T9.** Manual verification checklist for Tore from AC-4 to AC-7.
