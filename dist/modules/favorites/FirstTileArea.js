@@ -13,10 +13,10 @@ class FirstTileArea {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, hostSelector, anchor }) {
+  constructor({ document, hostSelector, browserSelector, anchor }) {
     this.#element = document.createElement("div");
     this.#element.setAttribute(FIRST_TILE_ATTRIBUTE, "");
-    this.#anchor = anchor ?? TabBarAnchor.of(document, hostSelector);
+    this.#anchor = anchor ?? TabBarAnchor.of(document, hostSelector, browserSelector);
   }
   /**
    * @returns The area when it is in the window, otherwise null.

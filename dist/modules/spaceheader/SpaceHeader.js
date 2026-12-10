@@ -93,7 +93,7 @@ class SpaceHeader extends Module {
     await names.start();
     await active.start();
     this.#use(active.current);
-    this.#stops.push(TabBarAnchor.of(document, selectors.get("tabListHost")).add(view.element, ANCHOR_ORDER));
+    this.#stops.push(TabBarAnchor.of(document, selectors.get("tabListHost"), selectors.get("browser")).add(view.element, ANCHOR_ORDER));
     marker.start();
     await pinned.start();
     await active.refresh();

@@ -43,7 +43,7 @@ class GridDragging {
     const grid = () => favorites.active ? inWindow(favorites.element) : null;
     const below = () => inWindow(pinned?.element);
     const links = new LinkedTabs(tabs, logger);
-    const firstTile = new FirstTileArea({ document, hostSelector: selectors.get("tabListHost") });
+    const firstTile = new FirstTileArea({ document, hostSelector: selectors.get("tabListHost"), browserSelector: selectors.get("browser") });
     this.#firstTile = firstTile;
     const zone = new GridDropZone({ document, grid, below, empty: () => firstTile.element, redraw });
     const drop = new FavoriteDrop({ tabs, writer, links, folder, maxTiles, logger });

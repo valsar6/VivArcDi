@@ -49,7 +49,7 @@ class PinnedFavorites {
       grid: () => this.#view.element,
       unload: (tabId) => void this.#unload(tabId)
     });
-    this.#anchor = TabBarAnchor.of(document, selectors.get("tabListHost"));
+    this.#anchor = TabBarAnchor.of(document, selectors.get("tabListHost"), selectors.get("browser"));
     this.#changes = new TabChanges(tabs, logger, () => this.#task.request());
     this.#task = new SerialTask(
       () => this.#read(),

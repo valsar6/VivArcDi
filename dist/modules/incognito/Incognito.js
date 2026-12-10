@@ -73,7 +73,7 @@ class Incognito extends Module {
     hidden.start();
   }
   #drawRows({ document, selectors, logger }, { launcher, tabs }) {
-    const anchor = TabBarAnchor.of(document, selectors.get("tabListHost"));
+    const anchor = TabBarAnchor.of(document, selectors.get("tabListHost"), selectors.get("browser"));
     const header = new IncognitoHeader(document, () => Incognito.#attempt(logger, "clear", () => tabs.clear()));
     const row = new NewTabRow(document, () => Incognito.#attempt(logger, "new tab", () => launcher.newTab()));
     this.#stops.push(anchor.add(header.element, HEADER_ORDER), anchor.add(row.element, NEW_TAB_ORDER));

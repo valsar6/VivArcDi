@@ -100,7 +100,7 @@ class FolderSection {
    * missing; call `stop` then.
    */
   async start() {
-    this.#stops.push(TabBarAnchor.of(this.#context.document, this.#context.selectors.get("tabListHost")).add(this.#view.element, ANCHOR_ORDER));
+    this.#stops.push(TabBarAnchor.of(this.#context.document, this.#context.selectors.get("tabListHost"), this.#context.selectors.get("browser")).add(this.#view.element, ANCHOR_ORDER));
     this.#hiddenMarker.start();
     this.#stops.push(
       this.#collapse.onChange(() => this.#redraw.request()),

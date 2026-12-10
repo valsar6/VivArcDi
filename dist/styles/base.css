@@ -4,7 +4,7 @@
   --vivarcdi-transition: 160ms ease;
 }
 
-#browser[data-vivarcdi-active] [data-vivarcdi-anchor] {
+#browser[data-vivarcdi-active]:is(.tabs-left, .tabs-right) [data-vivarcdi-anchor] {
   flex: none;
   box-sizing: border-box;
   width: 100%;

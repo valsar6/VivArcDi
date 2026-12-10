@@ -36,7 +36,7 @@ class SidebarLook extends Module {
       const opener = new NewTabOpener(tabs, runtime, new AddressField(document, selectors.get("addressField")));
       const row = new NewTabRow(document, () => void opener.open().catch((error) => logger.warn("new tab failed", error)));
       try {
-        this.#stops.push(TabBarAnchor.of(document, selectors.get("tabListHost")).add(row.element, NEW_TAB_ORDER));
+        this.#stops.push(TabBarAnchor.of(document, selectors.get("tabListHost"), selectors.get("browser")).add(row.element, NEW_TAB_ORDER));
       } catch (error) {
         logger.warn("the New Tab row is off", error);
       }
