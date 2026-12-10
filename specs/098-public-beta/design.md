@@ -448,7 +448,7 @@ bump, and the [public beta spec](spec.md) was itself merged from a `features/` b
 | `npm ci` in the upload job fails and the Download section is never added | The step is the one that already edits the notes; a failure is loud in the workflow and the packages stay uploaded |
 | The README drops a fact that only it carried | The pages that take each block are listed above; T9 reads the README against FR-2, FR-4, FR-5 and FR-7 |
 | The claims of the design are measured today and the beta is later | The version numbers and the index rows are re-read when the pages are written; the test keeps them true afterwards |
-| The image of Q-1 is not the one the spec's After describes | 079 is Draft; this spec writes the non-affiliation line and keeps the image until 079 ships |
+| The image of Q-1 is not the one the spec's After describes | The mark is delivered here: the README and the avatar (#517, #518) and the app and package icon ([amendment of 2026-12-10](#amendment-of-2026-12-10-the-mark-on-the-app-and-the-package)); 079 is only Vivaldi's own icon |
 
 ## Amendment of 2026-12-08 (Q-7 to Q-9)
 
@@ -579,3 +579,125 @@ scene is not changed without that answer.
 
 AC-1 to AC-13 and their test names do not change. The only file a test reads that changes is
 `README.md`, and its line count stays the same.
+
+## Amendment of 2026-12-10 (the mark on the app and the package)
+
+Satisfies FR-11 and AC-21 to AC-24. Measured on `origin/main` `b44fd783` (version `0.92.4`). It
+changes two binary files and adds one test helper; no builder, template, payload file or selector is
+touched (NFR-1).
+
+### Today
+
+| File | What it is | Who reads it |
+|---|---|---|
+| `packaging/assets/icon.png` | 256x256 RGBA, 1,061 bytes: a purple square on a transparent ground | `packaging/debian/build_deb.py` line 16 (`ICON_PATH`), copied at line 96 to `usr/share/icons/hicolor/256x256/apps/io.github.valsar6.vivarcdi.png` |
+| `packaging/assets/icon.icns` | `icon.png` in one `ic08` entry, 1,077 bytes | `packaging/macos/VivArcDi.spec` line 61 (`BUNDLE(icon=...)`), so the `.app` and the `.dmg` that holds it |
+| `packaging/assets/build_icns.py` | `IcnsWriter.convert(png)`; run as a script it rewrites `icon.icns` from `icon.png` (line 29) | the lead, by hand |
+| `docs/assets/vivarcdi-icon.png` | The mark, 1024x1024 RGBA, 98,430 bytes, from `vivarcdi-icon.svg` (#518) | `README.md` line 2 |
+| `tests/packaging/test_icns.py` | `IcnsTest`: the container equals `IcnsWriter().convert(icon.png)` (lines 13-16), the sizes (lines 18-25), 256 px square (lines 27-29), non-PNG refused (lines 31-33) | `make test-py` (`Makefile` line 22) |
+
+### The files
+
+| File | Change | Task |
+|---|---|---|
+| `packaging/assets/icon.png` | Replaced by `docs/assets/vivarcdi-icon.png` reduced to 256x256 RGBA, 8 bit, non-interlaced | T13 |
+| `packaging/assets/icon.icns` | Rewritten by `python3 packaging/assets/build_icns.py` | T13 |
+| `tests/packaging/png_image.py` (new) | `PngImage`, a standard-library PNG reader for the test | T13 |
+| `tests/packaging/test_icns.py` | Two tests added to `IcnsTest`; the four existing tests stay | T13 |
+
+The 256 size is fixed by the consumers: `ic08` is the 256x256 ICNS type, the `.deb` copies to the
+`256x256` hicolor folder, and `test_the_source_icon_is_256_pixels_square` already asserts it. The
+`.svg` is not rendered in the build: the 1024 PNG of #518 is the source.
+
+### Making the icon (T13, by hand, once)
+
+```sh
+sips -z 256 256 docs/assets/vivarcdi-icon.png --out packaging/assets/icon.png
+python3 packaging/assets/build_icns.py
+```
+
+`sips` is on every Mac; on Debian any resampler that keeps RGBA works (the test has a tolerance).
+The output SHALL be 8-bit RGBA and non-interlaced (`file packaging/assets/icon.png`), which is what
+`sips` writes from this source (measured in a scratch copy). No new script enters the repository:
+the icon changes when the mark does, and the test catches a stale copy.
+
+### PngImage (`tests/packaging/png_image.py`)
+
+Standard library only (`zlib`, `struct`), like the installer and the other packaging tests.
+
+```python
+class PngImage:
+    """An 8-bit RGB or RGBA, non-interlaced PNG decoded to RGBA rows."""
+
+    def __init__(self, width: int, height: int, rgba: bytes) -> None: ...
+
+    @classmethod
+    def decode(cls, data: bytes) -> "PngImage":
+        """Raises ValueError for a non-PNG, another bit depth or colour type, or an interlaced file."""
+
+    def reduced(self, size: int) -> "PngImage":
+        """A size x size copy, each pixel the alpha-weighted mean of its square block.
+        Raises ValueError when size does not divide the width and the height."""
+
+    def difference(self, other: "PngImage") -> float:
+        """Mean absolute difference per channel on premultiplied colour and on alpha, 0 to 255.
+        Raises ValueError when the sizes differ."""
+```
+
+- `decode` reads `IHDR`, joins every `IDAT`, inflates and undoes the five filter types (None, Sub,
+  Up, Average, Paeth); an RGB file gets alpha 255.
+- `reduced(256)` on the 1024 source averages 4x4 blocks; colour is weighted by alpha so the
+  transparent corners do not darken the disc's edge.
+- `difference` compares `colour * alpha / 255` per channel and alpha itself, averaged over the four
+  channels of every pixel.
+
+### The tests (`tests/packaging/test_icns.py`)
+
+```python
+MARK = Path(__file__).resolve().parents[2] / "docs" / "assets" / "vivarcdi-icon.png"
+MARK_TOLERANCE = 4.0
+```
+
+| Test | What it does |
+|---|---|
+| `test_the_packaged_icon_is_the_vivarcdi_mark` | Decodes `MARK` and `icon.png`; asserts `icon.png` is 256x256 and `mark.reduced(256).difference(icon) <= MARK_TOLERANCE`; the message names both files and the measured difference |
+| `test_an_icon_that_is_not_the_mark_is_reported` | Builds a 256x256 `PngImage` of one opaque colour and asserts its difference from `mark.reduced(256)` is above `MARK_TOLERANCE`; no file is written |
+| `test_the_committed_icon_is_the_png_in_an_icns_container` | Unchanged (lines 13-16); it now proves the rebuilt `icon.icns` |
+
+The tolerance is measured, not guessed: `sips -z 256 256` of the mark differs from the 4x4 mean by
+1.12; today's placeholder differs by 90.01. 4.0 admits any reasonable resampler and refuses another
+picture. The decode of the 1024 source takes about one second in pure Python, which the packaging
+suite can afford.
+
+### Acceptance criteria and tests
+
+Test names are the `auto:` texts, verbatim.
+
+| AC | Check | File |
+|---|---|---|
+| AC-21 | auto: `test_the_packaged_icon_is_the_vivarcdi_mark` | `tests/packaging/test_icns.py` |
+| AC-22 | auto: `test_an_icon_that_is_not_the_mark_is_reported` | same (fake input) |
+| AC-23 | auto: `test_the_committed_icon_is_the_png_in_an_icns_container` | same (existing test) |
+| AC-24 | manual | the checklist of T15 |
+
+`test_the_source_icon_is_256_pixels_square` and `test_tree_holds_the_program_launcher_desktop_entry_and_icon`
+(`tests/packaging/test_deb.py` lines 84-95) keep passing unchanged. AC-1 to AC-20 and their test names
+do not change.
+
+### Version and changelog (T14)
+
+The code branch is `fix/098-app-icon` from `origin/main`: CONTRIBUTING's branch table asks for a
+patch bump, read late (`0.92.4` to `0.92.5` today), in `package.json`, `package-lock.json` and
+`installer/vivarcdi/__init__.py`, with a `CHANGELOG.md` entry of that version under `### Changed`
+("The VivArcDi app on macOS and the Debian menu entry show the VivArcDi mark instead of a purple
+square."), so AC-8 stays green. `npm run release -- check --base origin/main --branch fix/098-app-icon`
+before the pull request.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| macOS keeps showing the old icon from its icon cache after an update | The manual check of AC-24 installs from the `.dmg` built on the branch; if the Dock or the Finder shows the old square, `touch` the `.app` or log out once, and note it in the checklist |
+| A Debian desktop keeps the old icon until its icon cache is refreshed | The `.deb` declares no icon trigger of its own (`packaging/debian/templates/triggers`, `postinst`); the check of AC-24 is read after a new login, and a stale icon is reported, not fixed here |
+| A single 256 entry looks soft in a Retina Dock at large sizes | Out of scope (the spec); a later change can add `ic09` and `ic10` to `IcnsWriter` |
+| `sips` writes a 16-bit or indexed PNG for another source | `PngImage.decode` refuses it with a message, and `file` is read before the commit |

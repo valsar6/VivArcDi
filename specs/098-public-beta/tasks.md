@@ -7,6 +7,7 @@
 | Amended | Tore, 2026-12-09 (in chat): T11 |
 | Amended | Tore, 2026-12-09 (in chat): T12 |
 | Amended | Tore, 2026-12-09 (in chat): T12 (a Library scene) |
+| Amended | Tore, 2026-12-10 (in chat): T13 to T15 (the mark on the app and the package) |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -23,6 +24,7 @@ T6 release-notes unit (alone: scripts/ and the workflow)
 T1..T6 -> T7 version and docs (lead) -> T8 structure test and parser -> T9 manual checklist (lead, Tore)
 T11 README install by system (after T1 and T8, alone; amendment of 2026-12-09)
 T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-12-09)
+T13 app and package icon (alone) -> T14 version and changelog (lead) -> T15 manual checklist (lead, Tore)
 ```
 
 - **In parallel (own worktree, same base commit `cadc535d`):** T1 to T6. Their files are disjoint:
@@ -162,3 +164,34 @@ T12 before/after recording (lead and Tore at the Mac, alone; amendment of 2026-1
     Picture-in-Picture di una pagina simile a Meet che resta visibile; le schede sono neutre, senza
     dati personali; il file pesa al massimo 1,5 MiB; didascalie e testo alternativo descrivono il
     nuovo contenuto.
+
+- [ ] **T13. Amendment of 2026-12-10: the mark on the app and the package.** Satisfies FR-11, AC-21,
+  AC-22, AC-23. Alone, on branch `fix/098-app-icon` from `origin/main`; one implementer. Steps in
+  [the amendment](design.md#amendment-of-2026-12-10-the-mark-on-the-app-and-the-package).
+  - [ ] Write `tests/packaging/png_image.py` (`PngImage.decode`, `reduced`, `difference`) and the two
+    new tests of `IcnsTest`, `test_the_packaged_icon_is_the_vivarcdi_mark` and
+    `test_an_icon_that_is_not_the_mark_is_reported`, names verbatim. Run
+    `python3 -m unittest tests.packaging.test_icns` and see the first fail on today's placeholder
+    (difference about 90) and the second pass.
+  - [ ] Regenerate `packaging/assets/icon.png` from `docs/assets/vivarcdi-icon.png` with
+    `sips -z 256 256`; check `file` says 256 x 256, 8-bit RGBA, non-interlaced.
+  - [ ] Rebuild `packaging/assets/icon.icns` with `python3 packaging/assets/build_icns.py`.
+  - [ ] Run `python3 -m unittest discover -s tests/packaging`: the six tests of `test_icns.py` and
+    `test_tree_holds_the_program_launcher_desktop_entry_and_icon` pass. No builder, template or
+    desktop entry changes.
+
+- [ ] **T14. Version and changelog of the icon (lead).** After T13, on the same branch. Read the
+  version on `origin/main` right before; bump the patch in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py` (`0.92.4` to `0.92.5` today); add the `CHANGELOG.md` entry of that
+  version with its anchor under `### Changed`, as in the design; run
+  `tests/structure/PublicBeta.test.ts` (AC-8) and
+  `npm run release -- check --base origin/main --branch fix/098-app-icon`.
+
+- [ ] **T15. Manual checklist of the icon in Italian (lead, Tore), last.** Satisfies AC-24. Build the
+  `.dmg` and the `.deb` of the branch (or take them from its CI run), then:
+  - [ ] macOS (AC-24): dopo l'installazione dal `.dmg`, l'app VivArcDi nel Finder, nel Dock e nella
+    finestra del `.dmg` mostra il cerotto sulla V bianca nel disco rosso con il sestante, non il
+    quadrato viola. Se appare ancora il quadrato, ripetere dopo `touch` sull'app o un nuovo login e
+    annotarlo.
+  - [ ] Debian (AC-24): dopo `sudo apt install ./vivarcdi_<versione>_all.deb` e un nuovo login, la
+    voce VivArcDi nel menu delle applicazioni mostra lo stesso marchio.
