@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept. Amended before T3: single column by Vivaldi's `tabs-left` and `tabs-right` classes, compact wave mark by a new `CompactWaveMark` |
+| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept. Amended before T3: single column by Vivaldi's `tabs-left` and `tabs-right` classes, compact wave mark by a new `CompactWaveMark`, approved by Tore, 2026-12-10 (in chat) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
