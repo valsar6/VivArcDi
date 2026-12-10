@@ -8,6 +8,8 @@ export interface FirstTileAreaDependencies {
   document: Document;
   /** Selector of the tab list's container, where the anchor puts the area. */
   hostSelector: string;
+  /** Selector of the browser element, whose classes tell where the tab bar is. */
+  browserSelector: string;
   /** Where sections are put above the tab list; the shared one of the document by default. */
   anchor?: Pick<TabBarAnchor, 'add'>;
 }
@@ -24,10 +26,10 @@ export class FirstTileArea {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, hostSelector, anchor }: FirstTileAreaDependencies) {
+  constructor({ document, hostSelector, browserSelector, anchor }: FirstTileAreaDependencies) {
     this.#element = document.createElement('div');
     this.#element.setAttribute(FIRST_TILE_ATTRIBUTE, '');
-    this.#anchor = anchor ?? TabBarAnchor.of(document, hostSelector);
+    this.#anchor = anchor ?? TabBarAnchor.of(document, hostSelector, browserSelector);
   }
 
   /**

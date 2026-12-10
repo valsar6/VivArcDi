@@ -191,9 +191,15 @@ export class DomDocument {
     return this.created.findLast((node) => node.hasAttribute('data-vivarcdi-preview') && node.parentElement !== null);
   }
 
-  public browserElement: DomNode | null = null;
+  public browserElement: DomNode | null = this.verticalBar();
 
-  public querySelector(selector = ''): DomNode | null {
+  private verticalBar(): DomNode {
+    const bar = new DomNode('div', this);
+    bar.className = 'tabs-left';
+    return bar;
+  }
+
+  public querySelector(selector?: string): DomNode | null {
     if (selector === BROWSER_SELECTOR) {
       return this.browserElement;
     }

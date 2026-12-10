@@ -5,8 +5,8 @@ import { BROWSER_SELECTOR, DomDocument, asDocument } from '../dom.js';
 
 function positionWith(className: string | null): TabBarPosition {
   const document = new DomDocument();
-  if (className !== null) {
-    document.browserElement = document.createElement('div');
+  document.browserElement = className === null ? null : document.createElement('div');
+  if (document.browserElement !== null && className !== null) {
     document.browserElement.className = className;
   }
   return new TabBarPosition(asDocument(document), BROWSER_SELECTOR);

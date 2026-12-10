@@ -108,7 +108,7 @@ test('Cmd/Ctrl+Shift+A toggles the panel and stop removes everything', async () 
       ['#bar', dom.list],
       ['#tabs-container', dom.list],
     ]);
-    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null) as typeof dom.querySelector;
+    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null);
     const module = new TodayArchive({ now: (): number => NOW, repeat: new ManualTimer().repeat, frames: immediateFrames });
     await module.start(context(new TodayTabs(TABS()), new MemoryStorage(), dom));
     assert.ok(dom.list.children.some((child) => child.hasAttribute('data-vivarcdi-archive-footer')));
@@ -140,7 +140,7 @@ async function pressClear(tabs: TodayTabs, storage: MemoryStorage, modifier: 'me
       ['#bar', dom.list],
       ['#tabs-container', dom.list],
     ]);
-    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null) as typeof dom.querySelector;
+    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null);
     const module = new TodayArchive({ now: (): number => NOW, repeat: new ManualTimer().repeat, frames: immediateFrames });
     await module.start(context(tabs, storage, dom));
     const keydown = event('keydown', { key: 'K', [modifier]: true, shiftKey: true }) as unknown as Event;
@@ -186,7 +186,7 @@ async function withLibrary(run: (dom: TodayDocument, library: LibraryEntries, mo
       ['#bar', dom.list],
       ['#tabs-container', dom.list],
     ]);
-    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null) as typeof dom.querySelector;
+    dom.querySelector = ((selector: string): DomNode | null => elements.get(selector) ?? null);
     const module = new TodayArchive({ now: (): number => NOW, repeat: new ManualTimer().repeat, frames: immediateFrames });
     await module.start(context(new TodayTabs(TABS()), new MemoryStorage(), dom));
     run(dom, LibraryEntries.of(asDocument(dom)), module);

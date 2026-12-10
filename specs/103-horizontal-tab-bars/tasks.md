@@ -21,7 +21,7 @@ T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenar
   `a bar is vertical only when Vivaldi marks the window left or right` in
   `tests/core/dom/TabBarPosition.test.ts`: left, right, top, bottom, hidden, no `#browser`. `DomNode` of
   `tests/core/dom.ts` gets `classList.contains`. Done when it passes.
-- [ ] **T2. The anchor follows the bar (FR-2, FR-3, FR-4, AC-3, AC-4, AC-6).** `TabBarAnchor` gate,
+- [x] **T2. The anchor follows the bar (FR-2, FR-3, FR-4, AC-3, AC-4, AC-6).** `TabBarAnchor` gate,
   class watcher and options object as in [TabBarAnchor](design.md#tabbaranchor-fr-2-fr-3-fr-4-q-2); the seven
   call sites and `FirstTileArea`'s dependency. Tests in `tests/core/dom/TabBarAnchor.test.ts`:
   `the anchor takes no space in a horizontal bar`, `the sidebar sections stay out of a horizontal bar`,

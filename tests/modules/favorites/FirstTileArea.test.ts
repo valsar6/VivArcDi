@@ -27,10 +27,10 @@ interface Setup {
 
 function setup(): Setup {
   const dom = new DomDocument();
-  const anchor = new TabBarAnchor(asDocument(dom), '.list', (): (() => void) => () => undefined, { schedule: (run): void => run(), cancel: (): void => undefined });
+  const anchor = new TabBarAnchor(asDocument(dom), '.list', '#browser', { watch: (): (() => void) => () => undefined, watchBar: (): (() => void) => () => undefined, timing: { schedule: (run): void => run(), cancel: (): void => undefined } });
   const header = dom.createElement('div');
   anchor.add(asElement(header), HEADER_ORDER);
-  const area = new FirstTileArea({ document: asDocument(dom), hostSelector: '.list', anchor });
+  const area = new FirstTileArea({ document: asDocument(dom), hostSelector: '.list', browserSelector: '#browser', anchor });
   const added: Array<[number, string | null]> = [];
   const zone = new GridDropZone({ document: asDocument(dom), grid: (): null => null, below: (): null => null, empty: (): HTMLElement | null => area.element, redraw: (): void => undefined });
   new TabToFavorite({
