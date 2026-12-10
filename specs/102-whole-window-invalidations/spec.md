@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-10 (in chat, with the proposed answers to Q-1 to Q-3). Amended at the design: FR-1 and AC-1 name the descendant combinator, AC-6 added from Q-3, approved by Tore, 2026-12-10 (in chat) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -39,7 +39,7 @@ marks that the panel sets on its own elements, and the grid writes its layout on
 ### Functional
 
 - **FR-1.** The compiled styles SHALL NOT contain a `:has()` without a subject of its own, that is a
-  `:has()` that starts a compound selector.
+  `:has()` that starts a compound selector after a descendant combinator.
 - **FR-2.** The states that the site controls rules test with `:has()` SHALL come from
   `data-vivarcdi-*` marks set by the site controls panel.
 - **FR-3.** The Favorites grid SHALL write its layout properties only when their value changes, once
@@ -56,11 +56,12 @@ marks that the panel sets on its own elements, and the grid writes its layout on
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | THE compiled styles SHALL NOT contain a `:has()` that starts a compound selector | auto: `no style rule puts :has on an element without a subject` |
-| AC-2 | WHEN the site controls panel shows page actions, extensions or the More row THE panel SHALL mark the element that holds them | auto: named by the design, one per mark |
+| AC-1 | THE compiled styles SHALL NOT contain a `:has()` that starts a compound selector after a descendant combinator | auto: `no style rule puts :has on any descendant` |
+| AC-2 | WHEN the site controls panel shows page actions, extensions or the More row THE panel SHALL mark the element that holds them | auto: `the page actions row marks itself when it holds an action`, `the extension grid marks itself`, `the panel footer marks itself` |
 | AC-3 | WHEN the Favorites grid updates with the same layout THE grid SHALL write nothing | auto: `the grid writes its layout only when it changes` |
 | AC-4 | WHEN the site controls panel opens THE page actions, the extensions and the More row SHALL look as with 0.91.2 | manual |
 | AC-5 | WHILE the invalidation benchmark runs 30 cycles THE elements restyled with VivArcDi SHALL be at least 30% fewer than with 0.91.2 | manual |
+| AC-6 | WHEN the tab bar anchor is already marked THE anchor SHALL not write the mark again | auto: `the tab bar anchor writes its mark only when it is missing` |
 
 ## Out of scope
 
@@ -70,12 +71,12 @@ marks that the panel sets on its own elements, and the grid writes its layout on
 
 ## Open questions
 
-- [ ] Q-1. Is 30% the right threshold? Proposed: yes; removing the site controls rules alone gave
+- [x] Q-1. Is 30% the right threshold? Decided: yes; removing the site controls rules alone gave
   38% in 10 cycles, and a margin covers the noise of one run.
-- [ ] Q-2. Should the grid write its layout on its own element instead of the tab strip, so that a
-  change restyles only the tiles? Proposed: the design measures both and keeps the strip if the
+- [x] Q-2. Should the grid write its layout on its own element instead of the tab strip, so that a
+  change restyles only the tiles? Decided: the design measures both and keeps the strip if the
   difference is under 1,000 elements.
-- [ ] Q-3. Do the redundant writes of `TabBarAnchor` (187 per run) belong here? Proposed: yes, as one
+- [x] Q-3. Do the redundant writes of `TabBarAnchor` (187 per run) belong here? Decided: yes, as one
   more `auto` criterion in the design, because the fix is one comparison.
 
 ## References
