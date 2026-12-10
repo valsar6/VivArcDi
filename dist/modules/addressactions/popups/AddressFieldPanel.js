@@ -4,6 +4,7 @@ import { DEFAULT_MARGIN, PopupPlacement } from "./PopupPlacement.js";
 const MIN_PANEL_WIDTH = 240;
 const PANEL_ROOM_PROPERTY = "--vivarcdi-address-panel-room";
 const Z_INDEX = 99999;
+const CORRECTION_ROUNDS = 2;
 class AddressFieldPanel {
   #dependencies;
   #elements;
@@ -33,6 +34,7 @@ class AddressFieldPanel {
   place() {
     const placed = this.#placed();
     this.#writeField(placed);
+    this.#correct(placed);
     this.#writeInput();
     this.#write(this.#elements.toolbar, "min-height", `${this.#dependencies.resting.toolbarHeight}px`, true);
   }
@@ -75,6 +77,26 @@ class AddressFieldPanel {
     this.#write(field, "overflow", "visible");
     this.#write(field, "z-index", `${Z_INDEX}`);
     this.#write(field, PANEL_ROOM_PROPERTY, `${clientHeight - placement.top - DEFAULT_MARGIN}px`);
+  }
+  #correct({ placement }) {
+    const field = this.#elements.field;
+    for (let round = 0; round < CORRECTION_ROUNDS; round += 1) {
+      const rect = field.getBoundingClientRect();
+      if (rect.width === 0) {
+        return;
+      }
+      const dx = Math.round(placement.left - rect.left);
+      const dy = Math.round(placement.top - rect.top);
+      if (dx === 0 && dy === 0) {
+        return;
+      }
+      this.#write(field, "left", `${AddressFieldPanel.#pixels(field, "left") + dx}px`);
+      this.#write(field, "top", `${AddressFieldPanel.#pixels(field, "top") + dy}px`);
+    }
+  }
+  static #pixels(element, name) {
+    const value = Number.parseFloat(element.style.getPropertyValue(name));
+    return Number.isFinite(value) ? value : 0;
   }
   #writeInput() {
     const input = this.#elements.input;
