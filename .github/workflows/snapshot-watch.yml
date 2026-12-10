@@ -10,6 +10,10 @@ on:
         type: choice
         options: [both, snapshot, stable]
         default: both
+      scenario:
+        description: Live scenario name or spec to run alone on the stable channel
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -54,7 +58,13 @@ jobs:
         if: steps.asked.outputs.run == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s watch -- run --channel ${{ matrix.channel }}
+          SCENARIO: ${{ github.event.inputs.scenario || '' }}
+        run: |
+          if [ "${{ matrix.channel }}" = "stable" ] && [ -n "${SCENARIO}" ]; then
+            xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s watch -- run --channel stable --scenario "${SCENARIO}"
+          else
+            xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s watch -- run --channel ${{ matrix.channel }}
+          fi
       - uses: actions/upload-artifact@v4
         if: always() && steps.asked.outputs.run == 'true'
         with:

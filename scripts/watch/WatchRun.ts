@@ -47,23 +47,24 @@ export class WatchRun {
 
   /**
    * @param channel The Vivaldi channel to check.
+   * @param scenario A live scenario name or spec to run alone; empty runs every check.
    * @returns The result and what was done with the issues.
    * @throws {Error} When the issues cannot be updated; the job must then fail.
    */
-  public async run(channel: Channel): Promise<{ result: WatchResult; action: string }> {
-    const result = await this.#check(channel);
+  public async run(channel: Channel, scenario = ''): Promise<{ result: WatchResult; action: string }> {
+    const result = await this.#check(channel, scenario);
     const action = await this.#parts.report(result);
     await this.#parts.summary(`${IssueText.report(result)}\n\nIssues: ${action}\n`);
     return { result, action };
   }
 
-  async #check(channel: Channel): Promise<WatchResult> {
+  async #check(channel: Channel, scenario: string): Promise<WatchResult> {
     const limit = new AbortController();
     const timer = setTimeout(() => limit.abort(), TIME_LIMIT_MINUTES * MS_PER_MINUTE);
     const progress: Progress = { version: UNKNOWN, stage: 'apt index' };
     let result: WatchResult;
     try {
-      result = await this.#steps(channel, progress, limit.signal);
+      result = await this.#steps(channel, scenario, progress, limit.signal);
     } catch (error) {
       const failure = { name: error instanceof InfrastructureFailure ? 'setup' : RUN_FAILURE, detail: String(error) };
       result = this.#result(channel, progress.version, 'infrastructure', [failure]);
@@ -73,7 +74,7 @@ export class WatchRun {
     return limit.signal.aborted ? this.#timedOut(channel, progress) : result;
   }
 
-  async #steps(channel: Channel, progress: Progress, signal: AbortSignal): Promise<WatchResult> {
+  async #steps(channel: Channel, scenario: string, progress: Progress, signal: AbortSignal): Promise<WatchResult> {
     const index = await this.#stage(progress, 'apt index', () => this.#parts.index(signal));
     const entry = index.newest(`vivaldi-${channel}`);
     const version = upstreamVersion(entry.version);
@@ -83,7 +84,7 @@ export class WatchRun {
     signal.throwIfAborted();
     progress.stage = 'live checks';
     const args = ['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox', '--extension', FIXTURE_EXTENSION];
-    await this.#parts.runLive(args, signal);
+    await this.#parts.runLive(scenario === '' ? args : [...args, '--only', scenario], signal);
     return this.#classify(channel, version, await this.#parts.readReport());
   }
 

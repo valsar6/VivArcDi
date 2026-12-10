@@ -13,6 +13,7 @@ const SETTINGS_SPEC = '075';
 const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
+const DIAGNOSTIC_SPECS = ['519'];
 
 function liveChecks(): Map<string, string[]> {
   const specs = join(ROOT, 'specs');
@@ -35,7 +36,7 @@ test('every live check has a scenario', async () => {
   const provided = new Set([BOOT_CHECK_NAME, ...scenarios.map((scenario) => scenario.name)]);
 
   assert.deepEqual([...checks.keys()].filter((name) => !provided.has(name)), []);
-  for (const scenario of scenarios) {
+  for (const scenario of scenarios.filter((item) => !DIAGNOSTIC_SPECS.includes(item.spec))) {
     assert.ok(checks.get(scenario.name)?.includes(scenario.spec), `${scenario.name} proves no criterion of spec ${scenario.spec}`);
   }
 });

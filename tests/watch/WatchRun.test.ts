@@ -60,6 +60,22 @@ test('loads the fixture extension in the lab', async () => {
   assert.deepEqual(seen.live[0]?.slice(-2), ['--extension', 'tests/live/fixtures/extension']);
 });
 
+test('runs only the asked scenario when one is given', async () => {
+  const { run, seen } = watch({});
+
+  await run.run('stable', 'probe 519 capture');
+
+  assert.deepEqual(seen.live[0]?.slice(-2), ['--only', 'probe 519 capture']);
+});
+
+test('runs every check when no scenario is given', async () => {
+  const { run, seen } = watch({});
+
+  await run.run('stable', '');
+
+  assert.equal(seen.live[0]?.includes('--only'), false);
+});
+
 test('a failed check is a broken build', async () => {
   const { run } = watch({}, [{ name: 'selector browser', outcome: 'pass', detail: '' }, failed('selector tabStrip')]);
 

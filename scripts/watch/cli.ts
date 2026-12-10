@@ -65,7 +65,11 @@ async function main(argv: string[]): Promise<number> {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { channel: { type: 'string', default: 'snapshot' }, 'no-issues': { type: 'boolean', default: false } },
+    options: {
+      channel: { type: 'string', default: 'snapshot' },
+      scenario: { type: 'string', default: '' },
+      'no-issues': { type: 'boolean', default: false },
+    },
   });
   const channel: Channel = values.channel === 'stable' ? 'stable' : 'snapshot';
   if (positionals[0] === 'deps') {
@@ -73,7 +77,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (positionals[0] === 'run') {
-    const { result, action } = await new WatchRun(parts(process.env, !values['no-issues'])).run(channel);
+    const { result, action } = await new WatchRun(parts(process.env, !values['no-issues'])).run(channel, values.scenario);
     const output = process.env['GITHUB_OUTPUT'];
     if (output) {
       await appendFile(output, `version=${result.version}\noutcome=${result.outcome}\n`);
