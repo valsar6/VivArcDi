@@ -1,95 +1,66 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { withAddressInTabBar } from './addressActions.js';
-import { closePanel } from './addressEdit.js';
-import { inPlacement } from './addressPopups.js';
-import { openSiteInfo } from './siteInfo.js';
+import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
+import { INFO, PANEL, closePanel, openPanel } from './addressEdit.js';
+import { hoverNarrowBar, inPlacement, scrollColumn, settle, withLongList } from './addressPopups.js';
+import { withPinnedFixture } from './siteControls.js';
 
-const FIELD = '.toolbar-tabbar-before [data-name="AddressField"]';
-const PANEL = '[data-vivarcdi-popup="address"]';
-const INFO = '[data-vivarcdi-address-edit-info]';
-const MAX_CHAIN = 20;
-const SEQUENCE = [
-  'address field of the tab bar on the right',
-  'open the address panel with a click on the address field',
-  'click the info icon of the address panel',
-].join(' > ');
+const facts = (driver: Driver): Promise<unknown> => driver.evaluate(`(() => {
+  const q = (css) => document.querySelector(css);
+  const rect = (n) => n ? (({left, top, right, bottom, width, height}) => ({left, top, right, bottom, width, height}))(n.getBoundingClientRect()) : null;
+  const style = (n) => n ? ((s) => ({position: s.position, left: s.left, top: s.top, width: s.width, zoom: s.zoom, overflow: s.overflow, overflowY: s.overflowY}))(getComputedStyle(n)) : null;
+  const field = q(${quoteForJavaScriptSource(TAB_BAR_FIELD)});
+  const infos = [...document.querySelectorAll(${quoteForJavaScriptSource(INFO)})];
+  const info = infos[0] ?? null;
+  const point = info ? (() => { const r = info.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y); return { x, y, hit: hit ? hit.tagName.toLowerCase() + '.' + String(hit.className) : null }; })() : null;
+  return {
+    innerWidth, clientWidth: document.documentElement.clientWidth, dpr: devicePixelRatio,
+    visual: window.visualViewport ? { scale: visualViewport.scale, offsetLeft: visualViewport.offsetLeft, width: visualViewport.width } : null,
+    fieldInline: field ? field.getAttribute('style') : null, fieldStyle: style(field), fieldRect: rect(field),
+    fieldParent: field ? field.offsetParent ? field.offsetParent.id || field.offsetParent.className : '(none=fixed)' : null,
+    toolbar: rect(q(${quoteForJavaScriptSource(driver.selector('addressToolbar'))})),
+    toolbarInline: q(${quoteForJavaScriptSource(driver.selector('addressToolbar'))})?.getAttribute('style') ?? null,
+    tabsContainer: { rect: rect(q('#tabs-container')), scrollTop: q('#tabs-container').scrollTop, scrollLeft: q('#tabs-container').scrollLeft, style: style(q('#tabs-container')) },
+    strip: rect(q(${quoteForJavaScriptSource(driver.selector('tabStrip'))})),
+    panel: rect(q(${quoteForJavaScriptSource(PANEL)})), panelStyle: style(q(${quoteForJavaScriptSource(PANEL)})),
+    infoCount: infos.length, infos: infos.map(rect), infoPoint: point,
+  };
+})()`);
 
-function probeSource(driver: Driver): string {
-  return `(() => {
-    const rectOf = (element) => {
-      if (!element) return null;
-      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-      return { left, top, right, bottom, width, height };
-    };
-    const factsOf = (element) => {
-      if (!element) return null;
-      const style = getComputedStyle(element);
-      return {
-        tag: element.tagName.toLowerCase(),
-        id: element.id || null,
-        className: element.getAttribute('class'),
-        position: style.position,
-        left: style.left,
-        top: style.top,
-        width: style.width,
-        transform: style.transform,
-        filter: style.filter,
-        contain: style.contain,
-        perspective: style.perspective,
-        willChange: style.willChange,
-        rect: rectOf(element),
-      };
-    };
-    const chain = (element) => {
-      const nodes = [];
-      let node = element ? element.offsetParent : null;
-      while (node && nodes.length < ${MAX_CHAIN}) {
-        nodes.push(factsOf(node));
-        node = node.offsetParent;
-      }
-      return nodes;
-    };
-    const field = document.querySelector(${quoteForJavaScriptSource(FIELD)});
-    const info = document.querySelector(${quoteForJavaScriptSource(INFO)});
-    const icon = rectOf(info);
-    const point = icon ? { x: Math.round(icon.left + icon.width / 2), y: Math.round(icon.top + icon.height / 2) } : null;
-    const hit = point ? document.elementFromPoint(point.x, point.y) : null;
-    return {
-      sequence: ${JSON.stringify(SEQUENCE)},
-      innerWidth: window.innerWidth,
-      clientWidth: document.documentElement.clientWidth,
-      fieldInlineStyle: field ? field.getAttribute('style') : null,
-      fieldComputed: factsOf(field),
-      offsetParentChain: chain(field),
-      toolbar: rectOf(document.querySelector(${quoteForJavaScriptSource(driver.selector('addressToolbar'))})),
-      panel: rectOf(document.querySelector(${quoteForJavaScriptSource(PANEL)})),
-      infoIcon: icon,
-      infoPoint: point,
-      infoHit: hit ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (hit.closest(${quoteForJavaScriptSource(INFO)}) ? ' (info)' : '') : null,
-    };
-  })()`;
+async function capture(driver: Driver, label: string): Promise<unknown> {
+  await openPanel(driver);
+  await settle(driver);
+  const open = await facts(driver);
+  let clickError = '';
+  try { await driver.click(INFO); } catch (error) { clickError = error instanceof Error ? error.message : String(error); }
+  const clicked = await facts(driver);
+  await closePanel(driver).catch(() => undefined);
+  await driver.press('Escape').catch(() => undefined);
+  return { label, open, clickError, clicked };
 }
 
 const scenario: Scenario = {
   name: 'probe 519 capture',
   spec: '519',
   run: async (driver) => {
+    const out: unknown[] = [];
     await withAddressInTabBar(driver, async () => {
-      await inPlacement(driver, 'right', async () => {
-        let failure = '';
-        try {
-          await openSiteInfo(driver);
-        } catch (error) {
-          failure = error instanceof Error ? error.message : String(error);
-        }
-        const facts = await driver.evaluate<unknown>(probeSource(driver));
-        console.log(`PROBE519 ${JSON.stringify(facts)}`);
-        await closePanel(driver).catch(() => undefined);
-        throw new Error(`the info icon could not be clicked with the bar on the right${failure === '' ? '' : `: ${failure}`}`);
+      await withPinnedFixture(driver, async () => {
+        await inPlacement(driver, 'right', async () => { out.push(await capture(driver, 'right pinned')); });
       });
     });
+    await withLongList(driver, async () => {
+      await withAddressInTabBar(driver, async () => {
+        await withPinnedFixture(driver, async () => {
+          await inPlacement(driver, 'right', async () => {
+            await scrollColumn(driver, 30); await hoverNarrowBar(driver); await settle(driver);
+            out.push(await capture(driver, 'right pinned scrolled'));
+          });
+        });
+      });
+    });
+    throw new Error(`PROBE519 ${JSON.stringify(out)}`);
   },
 };
 
