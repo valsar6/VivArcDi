@@ -2,12 +2,19 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Superseded |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-09 (in chat, with the proposed answers to Q-1 to Q-3). Amended and approved by Tore, 2026-12-09 (in chat), after T1: FR-3, AC-2 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
+
+> **Superseded on 2026-12-09.** The A/B benchmark with vertical tabs (10 runs per side, 3 CPU
+> profiles) measured no gain from the implementation in the closed pull request #503: the interaction
+> script time was 419 ms before and 423 ms after, and the measure still took 154–170 ms per run. The
+> self time of the measure is mostly style and layout work that the browser does anyway; reading
+> `scrollHeight` only moves it earlier. The cost of VivArcDi in that benchmark is style recalculation
+> (+347 ms, +48% against Vivaldi without VivArcDi), which needs its own investigation.
 
 ## Summary
 
@@ -44,8 +51,9 @@ tab, or for the height that it writes itself.
 - **FR-2.** The module SHALL measure the strip only after a change that can alter the height of its
   tabs or the height of the strip: tabs added, removed, hidden, shown or reordered, a change of the
   strip's own size, a replaced strip.
-- **FR-3.** Changes outside the tab strip, changes of a tab's state that do not move or resize it
-  (hover, focus, active), and the module's own write of the reserved height SHALL NOT cause a measure.
+- **FR-3.** Changes outside the tab strip, changes of a tab's hover or focus state, and the module's
+  own write of the reserved height SHALL NOT cause a measure. Activating a tab may cause one measure,
+  because Vivaldi writes the inline style of two tab slots when the active tab changes (T1).
 
 ### Non-functional
 
@@ -60,7 +68,7 @@ tab, or for the height that it writes itself.
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN an element outside the tab strip changes THE module SHALL NOT measure the strip | auto: `does not measure for changes outside the tab strip` |
-| AC-2 | WHEN only the hover, focus or active state of a tab changes THE module SHALL NOT measure the strip | auto: `does not measure for a change of tab state` |
+| AC-2 | WHEN only the hover or focus state of a tab changes THE module SHALL NOT measure the strip | auto: `does not measure for a change of tab state` |
 | AC-3 | WHEN the module writes the reserved height THE write SHALL NOT cause another measure | auto: `does not measure again after writing the reserved height` |
 | AC-4 | WHEN Vivaldi replaces the tab strip THE reserved height SHALL follow the new strip | auto: `follows a replaced tab strip` |
 | AC-5 | WHEN the window is resized THE reserved height SHALL follow the new size of the strip | live: `the reserved height follows a window resize` |
