@@ -22,12 +22,14 @@ and is done when its check passes. Tests come before the code they check.
   fail for the expected reason.
 - [x] **T4.** The three marks in `CompactWaveMark`, `ClearSeparator` and `StripOverflow`. Done when
   the mark tests pass and `make check` passes except AC-1, which turns green with T5.
-- [ ] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
-  old selectors follow. Satisfies AC-1. Done when `make check` passes.
+- [x] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
+  old selectors follow. Satisfies AC-1. Done when `make check` passes and the match-set diff on the
+  lab finds the same elements for the old and the new selectors.
 - [ ] **T6.** The transitions of the second table. Done when `make check` passes and the live
   scenarios pass on the benchmark's lab. Satisfies AC-2 and AC-3.
 - [ ] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
 - [ ] **T8.** Invalidation benchmark on the built branch, once with T5 only and once with T5 and
   T6, against 2026-12-09; the T2 snapshot again, compared with t2-diff. Satisfies AC-7 and
   supports AC-4 to AC-6. Done when the restyled elements drop by at least 30%.
-- [ ] **T9.** Manual verification checklist for Tore from AC-4 to AC-7.
+- [ ] **T9.** Manual verification checklist for Tore from AC-4 to AC-7, with the docked panel dragged
+  and the toolbar buttons of the Breaking wave seen with a wide and a narrow tab bar.
