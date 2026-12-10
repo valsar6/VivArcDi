@@ -6,7 +6,7 @@ const MS_PER_SECOND = 1000;
 const SECONDS_PER_HOUR = 3600;
 const GRACE_MS = SECONDS_PER_HOUR * MS_PER_SECOND;
 
-export const FIRST_GUARDED_VERSION = '0.91.4';
+export const FIRST_GUARDED_VERSION = '0.92.0';
 
 export interface ReleaseSummary {
   tag: string;

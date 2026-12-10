@@ -84,7 +84,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `the asset check runs after a release and every day`; the AC-6 assertion that `release` calls `state`
   goes in `ReleaseState.test.ts`. Done when the tests pass, `git grep -n "outputs.created"
   .github` finds nothing, and the YAML is read once by eye for indentation (no parser in the repo).
-- [ ] **T9. Version and docs (lead).** Read the version on `main` late and bump the minor in
+- [x] **T9. Version and docs (lead).** Read the version on `main` late and bump the minor in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; set
   `FIRST_GUARDED_VERSION` to it. `CHANGELOG.md` entry in the format of 098. Check
   `docs/package-managers-setup.md` for a sentence that says tap or apt wait for both files and correct
