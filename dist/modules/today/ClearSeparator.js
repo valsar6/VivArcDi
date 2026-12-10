@@ -4,6 +4,7 @@ import { FrameTask } from "../../core/support/FrameTask.js";
 import { TabSlot } from "../../core/tabs/TabSlot.js";
 import { HIDDEN_ATTRIBUTE } from "../../shared/tabs/HiddenAttribute.js";
 import { NO_TODAY_ATTRIBUTE, OWN_ROW_ATTRIBUTE, PINNED_LAST_ATTRIBUTE } from "../../shared/tabs/TabBarMarks.js";
+import { AFTER_PINNED_ATTRIBUTE, AfterPinned } from "./AfterPinned.js";
 const CLEAR_ATTRIBUTE = "data-vivarcdi-clear";
 const CLEAR_ROW_ATTRIBUTE = "data-vivarcdi-clear-row";
 const CLEAR_LINE_ATTRIBUTE = "data-vivarcdi-clear-line";
@@ -75,6 +76,7 @@ class ClearSeparator {
     }
     this.#mark(false);
     this.#place(strip, slot);
+    this.#row.toggleAttribute(AFTER_PINNED_ATTRIBUTE, AfterPinned.holds(this.#deps.document, strip, this.#selector("pinnedGroup"), this.#selector("pinnedTab")));
     if (!this.#row.hasAttribute(CLEAR_LINE_ATTRIBUTE)) {
       this.#row.setAttribute(CLEAR_LINE_ATTRIBUTE, "");
     }

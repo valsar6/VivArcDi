@@ -48,10 +48,10 @@
   border-radius: 8px;
   background-color: transparent !important;
   box-shadow: none;
-  transition: background-color var(--vivarcdi-transition);
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-wrapper:hover {
   background-color: var(--vivarcdi-hover) !important;
+  transition: background-color var(--vivarcdi-transition);
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-wrapper:has(.tab.active) {
   background-color: var(--vivarcdi-pill) !important;
@@ -81,7 +81,6 @@
   padding-left: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: padding-inline-end 160ms ease;
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-position.is-pinned:hover .title {
   padding-inline-end: 30px;
@@ -106,7 +105,7 @@
   color: var(--vivarcdi-ink);
   opacity: 0;
   pointer-events: none;
-  transition: width 160ms ease, margin-inline-end 160ms ease, opacity 160ms ease;
+  transition: opacity 160ms ease;
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-wrapper .close::before {
   position: absolute;

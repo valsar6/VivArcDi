@@ -1,36 +1,36 @@
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels #switch {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels #switch {
   display: none !important;
 }
 
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.icons,
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.icons,
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay {
   width: 0 !important;
   min-width: 0 !important;
   border: 0 !important;
 }
 
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.expanded:not(.overlay) #ui-region-panel {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.expanded:not(.overlay) #ui-region-panel {
   min-width: 100% !important;
   max-width: 100% !important;
 }
 
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay.expanded #ui-region-panel {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay.expanded #ui-region-panel {
   min-width: calc(100% + var(--controlsWidth)) !important;
   max-width: calc(100% + var(--controlsWidth)) !important;
   align-self: flex-start !important;
 }
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay.expanded.left .panel-group {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay.expanded.left .panel-group {
   left: 0 !important;
   box-sizing: content-box !important;
   padding-right: var(--controlsWidth) !important;
 }
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay.expanded.right .panel-group {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay.expanded.right .panel-group {
   right: 0 !important;
   box-sizing: content-box !important;
   padding-left: var(--controlsWidth) !important;
 }
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay.expanded.right #ui-region-panel,
-#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library]) #panels-container.overlay.expanded.right #panels > .SlideBar {
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay.expanded.right #ui-region-panel,
+#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right) #panels-container.overlay.expanded.right #panels > .SlideBar {
   margin-left: calc(-1 * var(--controlsWidth)) !important;
 }
 

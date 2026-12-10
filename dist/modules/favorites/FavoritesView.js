@@ -2,7 +2,7 @@ import { systemTimers } from "../../core/support/Timers.js";
 import { LabelIcon } from "../../shared/icons/LabelIcon.js";
 import { notifyRowsDrawn } from "../../shared/links/InPlaceEditor.js";
 import { TileHoverName } from "./TileHoverName.js";
-const TILES_ATTRIBUTE = "data-vivarcdi-tiles";
+import { TILES_ATTRIBUTE } from "../../shared/tabs/TabBarMarks.js";
 const TILE_ATTRIBUTE = "data-vivarcdi-tile";
 const CURRENT_ATTRIBUTE = "data-vivarcdi-current";
 const DIMMED_ATTRIBUTE = "data-vivarcdi-unloaded";
@@ -153,7 +153,6 @@ export {
   DIMMED_ATTRIBUTE,
   FavoritesView,
   LABEL_KEY_ATTRIBUTE,
-  TILES_ATTRIBUTE,
   TILE_ATTRIBUTE,
   TILE_LABEL_ATTRIBUTE
 };

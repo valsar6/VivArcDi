@@ -5,7 +5,7 @@
   max-height: none;
   overflow: visible;
 }
-#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] .resize:has(> .tab-strip) {
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] .resize[data-vivarcdi-strip-frame] {
   flex: 0 0 100000px !important;
   margin-bottom: var(--vivarcdi-strip-overflow, 0);
 }

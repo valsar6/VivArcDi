@@ -1,6 +1,7 @@
 import { FrameTask } from "../../core/support/FrameTask.js";
 import { HIDDEN_ATTRIBUTE } from "../../shared/tabs/HiddenAttribute.js";
 const STRIP_OVERFLOW_PROPERTY = "--vivarcdi-strip-overflow";
+const STRIP_FRAME_ATTRIBUTE = "data-vivarcdi-strip-frame";
 const watchTabs = (target, onChange) => {
   const observer = new MutationObserver(onChange);
   observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", HIDDEN_ATTRIBUTE] });
@@ -12,11 +13,13 @@ class StripOverflow {
   #watch;
   #task;
   #column = null;
+  #frame = null;
   #unwatch = null;
   /**
    * Gives the column the height of the tabs that overflow Vivaldi's tab strip. Vivaldi caps the
    * strip at the room left and places its slots absolutely, so the strip cannot grow by styles
-   * alone; `column-scroll.css` reserves this height under the strip and lets the tabs show.
+   * alone; `column-scroll.css` reserves this height under the strip and lets the tabs show. It also
+   * marks the strip's frame for `column-scroll.css`.
    *
    * @param document The browser window document.
    * @param selectors Selectors of the column and of the tab strip.
@@ -45,10 +48,12 @@ class StripOverflow {
     this.#unwatch = null;
     this.#column?.style.removeProperty(STRIP_OVERFLOW_PROPERTY);
     this.#column = null;
+    this.#follow(null);
   }
   #measure() {
     const column = this.#document.querySelector(this.#selectors.column);
     const strip = this.#document.querySelector(this.#selectors.strip);
+    this.#follow(strip?.parentElement ?? null);
     if (this.#column !== column) {
       this.#column?.style.removeProperty(STRIP_OVERFLOW_PROPERTY);
       this.#column = column;
@@ -61,8 +66,17 @@ class StripOverflow {
       column.style.setProperty(STRIP_OVERFLOW_PROPERTY, value);
     }
   }
+  #follow(frame) {
+    if (this.#frame === frame) {
+      return;
+    }
+    this.#frame?.removeAttribute(STRIP_FRAME_ATTRIBUTE);
+    frame?.setAttribute(STRIP_FRAME_ATTRIBUTE, "");
+    this.#frame = frame;
+  }
 }
 export {
+  STRIP_FRAME_ATTRIBUTE,
   STRIP_OVERFLOW_PROPERTY,
   StripOverflow
 };
