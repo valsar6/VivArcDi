@@ -107,8 +107,8 @@ The uninstall sentence:
 - The "## Roadmap" table is replaced by the line to `docs/not-yet.md`.
 - AC-1 counts the lines of the file: `wc -l`, that is the number of `\n` characters. The rewrite keeps
   it below 200 with room to spare; the target is 130 to 170.
-- The image stays `docs/assets/vivarcdi-icon.png` until [079](../079-app-icon/spec.md) (Draft) ships
-  the mark: Q-1 decides the image, not this spec. The non-affiliation line of the paragraph says
+- The image is `docs/assets/vivarcdi-icon.png`, the mark that Q-1 decides; the application icon
+  inside Vivaldi stays with [079](../079-app-icon/spec.md) (Draft). The non-affiliation line of the paragraph says
   "Arc" in text only.
 - "What works" names a feature only while its spec is `Implemented` in the index (NFR-2): 097 is left
   out until its row flips, and the list is re-read when it is written.
