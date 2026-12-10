@@ -14,6 +14,7 @@ import { TranslatePageAction } from './TranslatePageAction.js';
 import type { TranslatedTabs } from './TranslatePageAction.js';
 
 const ACTION_ATTRIBUTE = 'data-vivarcdi-page-action';
+export const PAGE_ACTIONS_ROW_ATTRIBUTE = 'data-vivarcdi-page-actions';
 const TAB_UNREAD = 'could not read the tab of the page actions';
 
 const LOOKS: Record<PageActionId, { name: string; icon: string }> = {
@@ -97,6 +98,9 @@ export class PageActionsRow implements PanelSection {
     const row = this.#host.document.createElement('div');
     const drawn = this.#actions.map((action) => this.#draw(action));
     row.append(...drawn.map(({ button }) => button));
+    if (drawn.length > 0) {
+      row.setAttribute(PAGE_ACTIONS_ROW_ATTRIBUTE, '');
+    }
     slot.append(row);
     drawn.forEach(({ action, button }) => {
       action.mount?.({ button, slot });

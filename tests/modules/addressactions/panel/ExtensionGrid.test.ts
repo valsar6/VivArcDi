@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { EXTENSION_GRID_ATTRIBUTE } from '../../../../src/modules/addressactions/panel/ExtensionGrid.js';
 import { PanelIcons } from '../../../../src/modules/addressactions/panel/PanelIcons.js';
 import { PANEL_LOGS, PANEL_TEXTS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { filledGrid, installed, OWN_ID, settle, startGrid, WINDOW_ID } from './extensionFakes.js';
@@ -101,4 +102,11 @@ test('a page of the extensions that does not open is logged', async () => {
     'could not open the extensions page',
     'could not open the options of extension a',
   ]);
+});
+
+test('the extension grid marks itself', async () => {
+  const { slot } = await filledGrid();
+  const grid = slot.children.find((child) => child.querySelector('button[data-vivarcdi-extension-add]') !== null);
+  assert.ok(grid);
+  assert.equal(grid.hasAttribute(EXTENSION_GRID_ATTRIBUTE), true);
 });

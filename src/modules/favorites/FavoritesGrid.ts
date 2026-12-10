@@ -214,8 +214,7 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     const others = FavoritesGrid.#placed(this.#fromPinned, strip !== null);
     const [main, below] = favorites === null ? [others, NOTHING_PLACED] : [favorites, others ?? NOTHING_PLACED];
     const top = main ?? { grid: strip, count: stripTiles };
-    this.#layout?.preview(Number(GridDropZone.addsTile(top.grid)));
-    this.#layout?.follow(top.grid, top.count);
+    this.#layout?.follow(top.grid, top.count, Number(GridDropZone.addsTile(top.grid)));
     this.#pinnedLayout?.follow(below.grid, below.count);
     return strip !== null && top.count + below.count === 0;
   }

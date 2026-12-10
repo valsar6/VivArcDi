@@ -73,8 +73,8 @@ test('site controls panel is placed from the popup variables and scrolls', () =>
 });
 
 test('site controls lay out four page actions and four tiles per row', () => {
-  assert.match(bodyOf(`${PANEL} :has(> [data-vivarcdi-page-action])`), /grid-template-columns: repeat\(4, /);
-  assert.match(bodyOf(`${PANEL} :has(> [data-vivarcdi-extension-tile], > [data-vivarcdi-extension-add])`), /grid-template-columns: repeat\(4, /);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-page-actions]`), /grid-template-columns: repeat\(4, /);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-extension-grid]`), /grid-template-columns: repeat\(4, /);
 });
 
 test('site controls tiles show the pinned, turned off and selected states', () => {

@@ -56,9 +56,11 @@ export class GridLayout {
    *
    * @param strip The tab strip laid out as a grid.
    * @param tiles How many tiles the strip holds.
+   * @param extra Tiles a drop will leave, shown until the next call, as in a drag preview.
    */
-  public follow(strip: HTMLElement | null, tiles = 0): void {
+  public follow(strip: HTMLElement | null, tiles = 0, extra = 0): void {
     this.#tiles = tiles;
+    this.#extra = extra;
     if (strip === this.#strip) {
       this.#setColumns();
       return;
@@ -83,17 +85,6 @@ export class GridLayout {
   }
 
   /**
-   * Adds the tiles a drop will leave to the count the columns come from, until called again.
-   * Used while a tab is dragged over the grid, so the preview shows the layout the drop produces.
-   *
-   * @param extra How many more tiles the preview shows than the grid holds.
-   */
-  public preview(extra: number): void {
-    this.#extra = extra;
-    this.#setColumns();
-  }
-
-  /**
    * Stops following the current strip and removes its variables.
    */
   public release(): void {
@@ -110,6 +101,9 @@ export class GridLayout {
 
   #setColumns(): void {
     const columns = GridLayout.columnsFor(this.#width, this.#tiles + this.#extra, this.#settings);
-    this.#strip?.style.setProperty('--vivarcdi-favorites-columns', String(columns));
+    const value = String(columns);
+    if (this.#strip?.style.getPropertyValue('--vivarcdi-favorites-columns') !== value) {
+      this.#strip?.style.setProperty('--vivarcdi-favorites-columns', value);
+    }
   }
 }

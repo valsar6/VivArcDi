@@ -8,6 +8,7 @@ import { panelButton } from './PanelMenu.js';
 import { PANEL_LOGS, PANEL_TEXTS } from './PanelTexts.js';
 import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 
+export const EXTENSION_GRID_ATTRIBUTE = 'data-vivarcdi-extension-grid';
 const TILE_ATTRIBUTE = 'data-vivarcdi-extension-tile';
 const ADD_ATTRIBUTE = 'data-vivarcdi-extension-add';
 const ID_ATTRIBUTE = 'data-extension-id';
@@ -59,6 +60,7 @@ export class ExtensionGrid implements PanelSection {
    */
   public start(slot: HTMLElement): void {
     const grid = this.#host.document.createElement('div');
+    grid.setAttribute(EXTENSION_GRID_ATTRIBUTE, '');
     const add = this.#addTile();
     grid.append(add);
     slot.append(grid);

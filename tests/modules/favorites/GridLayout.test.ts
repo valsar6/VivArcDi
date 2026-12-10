@@ -92,14 +92,33 @@ test('never lays out more than three columns', () => {
   assert.equal(GridLayout.columnsFor(5000, 100, { ...defaults, maxColumns: 3, tileMinWidth: 1 }), 3);
 });
 
-test('preview adds the tile a drop will leave to the column count', () => {
+test('follow adds the tile a drop will leave to the column count', () => {
   const strip = new FakeNode();
   strip.clientWidth = 600;
   const layout = new GridLayout(settings, observerClass);
   layout.follow(asElement(strip), 3);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '3');
-  layout.preview(1);
+  layout.follow(asElement(strip), 3, 1);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '2');
-  layout.preview(0);
+  layout.follow(asElement(strip), 3, 0);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '3');
+});
+
+test('the grid writes its layout only when it changes', () => {
+  const strip = new FakeNode();
+  strip.clientWidth = 600;
+  const writes: string[] = [];
+  const set = strip.style.setProperty.bind(strip.style);
+  strip.style.setProperty = (name: string, value: string): Map<string, string> => {
+    writes.push(name);
+    return set(name, value);
+  };
+  const layout = new GridLayout(settings, observerClass);
+  layout.follow(asElement(strip), 5);
+  assert.deepEqual(writes, ['--vivarcdi-favorites-tile-height', '--vivarcdi-favorites-gap', '--vivarcdi-favorites-columns']);
+  writes.length = 0;
+  layout.follow(asElement(strip), 5);
+  assert.deepEqual(writes, []);
+  layout.follow(asElement(strip), 2);
+  assert.deepEqual(writes, ['--vivarcdi-favorites-columns']);
 });
