@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
+import { centreFailure } from './Diagnostic.js';
 import { pressKey } from './KeyPress.js';
 import type { Modifier } from './KeyPress.js';
 
@@ -40,6 +41,7 @@ const clickFrameSource = (css: string, text: string): string => `(async () => {
   await new Promise((resolve) => requestAnimationFrame(resolve));
   return { first, second: read() };
 })()`;
+
 
 export interface TabTargets {
   /**
@@ -323,8 +325,7 @@ export class Driver {
       throw new Error(`Nothing matches ${label}; the element at the centre of the window is ${read.hit ?? 'none'}`);
     }
     if (!read.inside) {
-      const where = `${Math.round(read.point.x)}, ${Math.round(read.point.y)}`;
-      throw new Error(`The centre of ${label} at ${where} is ${read.hit === null ? 'not over an element' : `covered by ${read.hit}`}`);
+      throw new Error(await centreFailure({ label, hit: read.hit, point: read.point, css, evaluate: (expression) => this.evaluate<Record<string, unknown>>(expression) }));
     }
     return read.point;
   }
