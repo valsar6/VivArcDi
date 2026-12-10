@@ -16,7 +16,7 @@ its name verbatim; scenario names are the `live:` checks verbatim. Every task en
 T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenarios -> T5 lab -> T6 docs -> T7 checklist
 ```
 
-- [ ] **T1. Where the bar is (FR-5, AC-6).** `src/core/dom/TabBarPosition.ts` as in
+- [x] **T1. Where the bar is (FR-5, AC-6).** `src/core/dom/TabBarPosition.ts` as in
   [TabBarPosition](design.md#tabbarposition-fr-5-nfr-2-ac-6). Test
   `a bar is vertical only when Vivaldi marks the window left or right` in
   `tests/core/dom/TabBarPosition.test.ts`: left, right, top, bottom, hidden, no `#browser`. `DomNode` of

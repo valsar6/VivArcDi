@@ -1,3 +1,5 @@
+export const BROWSER_SELECTOR = '#browser';
+
 type Listener = (event: Event) => void;
 
 export class DomNode {
@@ -23,6 +25,8 @@ export class DomNode {
     this.tagName = tagName.toUpperCase();
     this.ownerDocument = ownerDocument;
   }
+
+  public classList = { contains: (name: string): boolean => this.className.split(' ').includes(name) };
 
   public get nextElementSibling(): DomNode | null {
     const siblings = this.parentElement?.children ?? [];
@@ -187,7 +191,12 @@ export class DomDocument {
     return this.created.findLast((node) => node.hasAttribute('data-vivarcdi-preview') && node.parentElement !== null);
   }
 
-  public querySelector(): DomNode | null {
+  public browserElement: DomNode | null = null;
+
+  public querySelector(selector = ''): DomNode | null {
+    if (selector === BROWSER_SELECTOR) {
+      return this.browserElement;
+    }
     return this.list.parentElement === null ? null : this.list;
   }
 }
