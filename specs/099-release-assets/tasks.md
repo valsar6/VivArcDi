@@ -56,7 +56,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `allows`. Test `an older release never replaces a newer cask` in `tests/release/CaskGuard.test.ts`:
   older refused, newer, equal and missing cask allowed, a cask text with no version allowed. Done when
   it passes.
-- [ ] **T6. Asset check (AC-8, AC-9, AC-10; FR-8).** `scripts/release/AssetCheck.ts` with
+- [x] **T6. Asset check (AC-8, AC-9, AC-10; FR-8).** `scripts/release/AssetCheck.ts` with
   `ReleaseSummary`, `Verdict`, `FIRST_GUARDED_VERSION` (a placeholder equal to the current project
   version until T9) and `judge`. Tests in `tests/release/AssetCheck.test.ts`:
   `the asset check names the release and its missing packages`,
