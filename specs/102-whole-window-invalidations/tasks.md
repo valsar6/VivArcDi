@@ -9,7 +9,7 @@
 Ordered, small and independently reviewable. Each task names the acceptance criteria it satisfies
 and is done when its check passes. Tests come before the code they check.
 
-- [ ] **T1.** Before material on 0.91.2: computed styles and screenshots of the open site controls
+- [x] **T1.** Before material on 0.91.2: computed styles and screenshots of the open site controls
   panel (page actions, extensions, More menu open) and of the Favorites grid. Needed by AC-4 and T8.
 - [ ] **T2.** Tests first: AC-1 (fails on the current styles), the three marks of AC-2, AC-3 and AC-6
   (fail). Done when they fail for the expected reason.
