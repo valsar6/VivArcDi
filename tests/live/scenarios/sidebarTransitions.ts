@@ -3,9 +3,11 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 
 const SAMPLE_MS = 16;
 const SAMPLES = 60;
+const VIVALDI_PROGRESS = '.page-progress-indicator';
 
 /**
- * Runs an action and samples the CSS transitions that run inside the tab bar meanwhile.
+ * Runs an action and samples the CSS transitions that run inside the tab bar meanwhile. Vivaldi's own
+ * page loading bar is left out: it fades out by itself after a page loads (`common.css`, `.progress-done`).
  *
  * @param driver The lab driver.
  * @param action What changes the sidebar.
@@ -21,7 +23,7 @@ export async function transitionsDuring(driver: Driver, action: () => Promise<vo
       const host = document.querySelector(${bar});
       for (const animation of document.getAnimations()) {
         const target = animation.effect?.target;
-        if (animation instanceof CSSTransition && host?.contains(target)) {
+        if (animation instanceof CSSTransition && host?.contains(target) && !target.matches(${JSON.stringify(VIVALDI_PROGRESS)})) {
           seen.add((target.getAttribute('data-vivarcdi-space-header') !== null ? 'space header' : target.className || target.tagName) + ' ' + animation.transitionProperty);
         }
       }
