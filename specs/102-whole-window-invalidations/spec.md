@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-10 (in chat, with the proposed answers to Q-1 to Q-3). Amended at the design: FR-1 and AC-1 name the descendant combinator, AC-6 added from Q-3, approved by Tore, 2026-12-10 (in chat) |
