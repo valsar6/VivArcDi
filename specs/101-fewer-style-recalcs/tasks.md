@@ -20,13 +20,14 @@ and is done when its check passes. Tests come before the code they check.
 - [x] **T3.** Tests first: `no style rule puts :has on the window, the tab bar or the column` (fails
   on the current styles), one test per new mark (fail), and the two live scenarios. Done when they
   fail for the expected reason.
-- [ ] **T4.** The three marks in `CompactWaveMark`, `ClearSeparator` and `StripOverflow`. Done when the mark tests pass and `make check` passes.
+- [x] **T4.** The three marks in `CompactWaveMark`, `ClearSeparator` and `StripOverflow`. Done when
+  the mark tests pass and `make check` passes except AC-1, which turns green with T5.
 - [ ] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
   old selectors follow. Satisfies AC-1. Done when `make check` passes.
 - [ ] **T6.** The transitions of the second table. Done when `make check` passes and the live
   scenarios pass on the benchmark's lab. Satisfies AC-2 and AC-3.
 - [ ] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
 - [ ] **T8.** Invalidation benchmark on the built branch, once with T5 only and once with T5 and
-  T6, against 2026-12-09; the T2 snapshot again, compared with t2-diff. Satisfies AC-7 and supports AC-4 to
-  AC-6. Done when the restyled elements drop by at least 30%.
+  T6, against 2026-12-09; the T2 snapshot again, compared with t2-diff. Satisfies AC-7 and
+  supports AC-4 to AC-6. Done when the restyled elements drop by at least 30%.
 - [ ] **T9.** Manual verification checklist for Tore from AC-4 to AC-7.

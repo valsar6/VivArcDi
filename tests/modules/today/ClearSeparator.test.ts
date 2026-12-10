@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
 import { CLEAR_ATTRIBUTE, CLEAR_LINE_ATTRIBUTE, CLEAR_ROW_ATTRIBUTE, ClearSeparator } from '../../../src/modules/today/ClearSeparator.js';
 import { HIDDEN_ATTRIBUTE } from '../../../src/shared/tabs/HiddenAttribute.js';
-import { NO_TODAY_ATTRIBUTE, OWN_ROW_ATTRIBUTE, PINNED_LAST_ATTRIBUTE } from '../../../src/shared/tabs/TabBarMarks.js';
+import { NO_TODAY_ATTRIBUTE, OWN_ROW_ATTRIBUTE, PINNED_LAST_ATTRIBUTE, TILES_ATTRIBUTE } from '../../../src/shared/tabs/TabBarMarks.js';
+import { AFTER_PINNED_ATTRIBUTE } from '../../../src/modules/today/AfterPinned.js';
 import { immediateFrames } from '../folders/fakes.js';
 import { event } from '../pinned/fakes.js';
 
 const MISSING_STRIP = 'The tab strip is missing: the Clear control is left to the archive panel';
 
 const SELECTORS = new SelectorCatalog({ browser: '#browser', tabStrip: '#strip', pinnedTab: '.tab-position.is-pinned', pinnedGroup: '.pinned-group', tabWrapper: '.tab-wrapper' }, 'test');
-const AFTER_PINNED = 'data-vivarcdi-after-pinned';
-const TILES = '[data-vivarcdi-tiles]';
+const TILES = `[${TILES_ATTRIBUTE}]`;
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -404,7 +404,7 @@ test('marks the clear row after a pinned group while there are no tiles', async 
   setup.strip.insertBefore(pinnedGroup(3), setup.slot);
   setup.separator.start();
   await settle();
-  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), true);
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED_ATTRIBUTE), true);
   setup.separator.stop();
 });
 
@@ -417,14 +417,14 @@ test('removes the after-pinned mark when tiles show or the pinned group empties'
   setup.document.elements.set(TILES, new StripChild('div'));
   setup.watcher.change();
   await settle();
-  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), false);
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED_ATTRIBUTE), false);
   setup.document.elements.set(TILES, null);
   setup.watcher.change();
   await settle();
-  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), true);
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED_ATTRIBUTE), true);
   group.children[0]?.remove();
   setup.watcher.change();
   await settle();
-  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED), false);
+  assert.equal(rowOf(setup.strip)?.hasAttribute(AFTER_PINNED_ATTRIBUTE), false);
   setup.separator.stop();
 });

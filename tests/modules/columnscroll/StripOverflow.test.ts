@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { StripOverflow, STRIP_OVERFLOW_PROPERTY } from '../../../src/modules/columnscroll/StripOverflow.js';
-
-const STRIP_FRAME = 'data-vivarcdi-strip-frame';
+import { StripOverflow, STRIP_FRAME_ATTRIBUTE, STRIP_OVERFLOW_PROPERTY } from '../../../src/modules/columnscroll/StripOverflow.js';
 
 class Box {
   public scrollHeight = 0;
@@ -96,12 +94,12 @@ test('marks the frame of the tab strip it follows', () => {
   const window = new Window();
   const overflow = overflowOf(window);
   overflow.start();
-  assert.equal(window.frame.hasAttribute(STRIP_FRAME), true);
+  assert.equal(window.frame.hasAttribute(STRIP_FRAME_ATTRIBUTE), true);
   const old = window.frame;
   window.replaceStrip();
   window.change();
-  assert.equal(old.hasAttribute(STRIP_FRAME), false);
-  assert.equal(window.frame.hasAttribute(STRIP_FRAME), true);
+  assert.equal(old.hasAttribute(STRIP_FRAME_ATTRIBUTE), false);
+  assert.equal(window.frame.hasAttribute(STRIP_FRAME_ATTRIBUTE), true);
   overflow.stop();
-  assert.equal(window.frame.hasAttribute(STRIP_FRAME), false);
+  assert.equal(window.frame.hasAttribute(STRIP_FRAME_ATTRIBUTE), false);
 });

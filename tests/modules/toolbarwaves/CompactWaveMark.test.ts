@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
-import { CompactWaveMark } from '../../../src/modules/toolbarwaves/CompactWaveMark.js';
+import { CompactWaveMark, WAVE_COMPACT_ATTRIBUTE } from '../../../src/modules/toolbarwaves/CompactWaveMark.js';
 import { immediateFrames } from '../folders/fakes.js';
 
-const COMPACT = 'data-vivarcdi-wave-compact';
 const FOOTER = ':is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])';
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const SELECTORS = new SelectorCatalog({ browser: '#browser', workspaceButton: '.workspace', newTabButton: '.newtab' }, 'test');
 
 class Body {
@@ -50,27 +50,31 @@ function markOf(page: Page): CompactWaveMark {
   });
 }
 
-test('marks the body while the footer, the workspace button and the New Tab button are all there', () => {
+test('marks the body while the footer, the workspace button and the New Tab button are all there', async () => {
   const page = new Page();
   const mark = markOf(page);
   mark.start();
-  assert.equal(page.body.hasAttribute(COMPACT), true);
+  await settle();
+  assert.equal(page.body.hasAttribute(WAVE_COMPACT_ATTRIBUTE), true);
   mark.stop();
 });
 
-test('removes the compact mark when a part leaves and on stop', () => {
+test('removes the compact mark when a part leaves and on stop', async () => {
   for (const part of [FOOTER, '.workspace', '.newtab']) {
     const page = new Page();
     const mark = markOf(page);
     mark.start();
+    await settle();
     page.present.delete(part);
     page.change();
-    assert.equal(page.body.hasAttribute(COMPACT), false, part);
+    await settle();
+    assert.equal(page.body.hasAttribute(WAVE_COMPACT_ATTRIBUTE), false, part);
     page.present.add(part);
     page.change();
-    assert.equal(page.body.hasAttribute(COMPACT), true, part);
+    await settle();
+    assert.equal(page.body.hasAttribute(WAVE_COMPACT_ATTRIBUTE), true, part);
     mark.stop();
-    assert.equal(page.body.hasAttribute(COMPACT), false, part);
+    assert.equal(page.body.hasAttribute(WAVE_COMPACT_ATTRIBUTE), false, part);
     assert.equal(page.watchers.length, 0, part);
   }
 });

@@ -67,7 +67,8 @@ Rejected alternatives:
 | `src/styles/compact-tab-bar.scss`, `single-column.scss`, `compact-breaking-wave.scss`, `today.scss`, `column-scroll.scss` | The five rules of the first table | SCSS |
 | `src/styles/sidebar-look.scss`, `today.scss`, `folders.scss` | The transitions of the second table | SCSS |
 | `src/modules/toolbarwaves/CompactWaveMark.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` while the three parts are in the window | New class, `childList` watcher on `#browser`, `FrameTask` |
-| `src/modules/today/ClearSeparator.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row | Existing class, its watcher |
+| `src/modules/today/ClearSeparator.ts`, `AfterPinned.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row; `AfterPinned` tells whether the mark applies | Existing class, its watcher; static helper |
+| `src/shared/tabs/TabBarMarks.ts` | Holds `TILES_ATTRIBUTE`, moved from `FavoritesView` so that Today can read it | Shared constant |
 | `src/modules/columnscroll/StripOverflow.ts` | Sets `data-vivarcdi-strip-frame` on the parent of the followed strip and removes it on stop | Existing class |
 | `tests/styles/StyleRecalcs.test.ts` | AC-1 on every compiled stylesheet | Compiled CSS, as the other style tests |
 | `tests/styles/*.test.ts` | The tests that pin the old selectors, for example `compact rules apply only to the narrow tab bar`, follow the new selectors | Existing tests |

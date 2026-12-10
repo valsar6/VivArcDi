@@ -8,6 +8,7 @@ import type { Logger } from '../../core/support/Logger.js';
 import { TabSlot } from '../../core/tabs/TabSlot.js';
 import { HIDDEN_ATTRIBUTE } from '../../shared/tabs/HiddenAttribute.js';
 import { NO_TODAY_ATTRIBUTE, OWN_ROW_ATTRIBUTE, PINNED_LAST_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
+import { AFTER_PINNED_ATTRIBUTE, AfterPinned } from './AfterPinned.js';
 
 export const CLEAR_ATTRIBUTE = 'data-vivarcdi-clear';
 export const CLEAR_ROW_ATTRIBUTE = 'data-vivarcdi-clear-row';
@@ -24,7 +25,7 @@ const WATCHED_ATTRIBUTES = [HIDDEN_ATTRIBUTE, PINNED_LAST_ATTRIBUTE, 'style'];
 export interface ClearSeparatorDependencies {
   /** The browser window document. */
   document: Document;
-  /** Needs `tabStrip`, `pinnedTab` and `tabWrapper`; uses `browser` as the watched root. */
+  /** Needs `tabStrip`, `pinnedTab`, `pinnedGroup` and `tabWrapper`; uses `browser` as the watched root. */
   selectors: SelectorCatalog;
   /** What a click on Clear does. */
   onClear: () => void;
@@ -103,6 +104,7 @@ export class ClearSeparator {
     }
     this.#mark(false);
     this.#place(strip, slot);
+    this.#row.toggleAttribute(AFTER_PINNED_ATTRIBUTE, AfterPinned.holds(this.#deps.document, strip, this.#selector('pinnedGroup'), this.#selector('pinnedTab')));
     if (!this.#row.hasAttribute(CLEAR_LINE_ATTRIBUTE)) {
       this.#row.setAttribute(CLEAR_LINE_ATTRIBUTE, '');
     }
