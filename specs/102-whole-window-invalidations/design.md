@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft |
 | Spec | [spec.md](spec.md) |
-| Approved | – |
+| Approved | Tore, 2026-12-10 (in chat) |
 
 ## Approach
 
