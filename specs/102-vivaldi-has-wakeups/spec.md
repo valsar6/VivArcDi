@@ -5,7 +5,7 @@
 | Status | Draft |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | – (Tore chose the proposed answers to Q-1 to Q-4 on 2026-12-10, in chat; approval follows the probe, as Q-2 and Q-3 say) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -68,15 +68,15 @@ its own `:has()` rules on those elements again.
 
 ## Open questions
 
-- [ ] Q-1. Which changes of VivArcDi wake each of the four rules? Proposed: a read-only probe on the
+- [x] Q-1. Which changes of VivArcDi wake each of the four rules? Decided: a read-only probe on the
   benchmark's lab records, during the 30 cycles, every mutation inside the four elements with the
   stack of the script that made it, and the design starts from that list, file and line.
-- [ ] Q-2. Is 50% the right threshold? Proposed: yes for the draft; it is set again after the probe,
+- [x] Q-2. Is 50% the right threshold? Decided: yes for the draft; it is set again after the probe,
   as 101 learned (101 Q-4), before the design is approved.
-- [ ] Q-3. Do AC-1 and AC-2 hold as worded, or does the probe show that some writes are needed (for
-  example `--PositionY` of the clear row)? Proposed: the probe decides; a needed write gets named as an
+- [x] Q-3. Do AC-1 and AC-2 hold as worded, or does the probe show that some writes are needed (for
+  example `--PositionY` of the clear row)? Decided: the probe decides; a needed write gets named as an
   exception in the criterion before approval.
-- [ ] Q-4. Should each removed write also get an `auto` test? Proposed: yes; the design adds one
+- [x] Q-4. Should each removed write also get an `auto` test? Decided: yes; the design adds one
   `auto` criterion per class it changes, with the name of its test.
 
 ## References
