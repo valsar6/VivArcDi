@@ -28,6 +28,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Popup windows outside the sidebar | The popup of the site controls or of an extension opens under its button and extends past the sidebar. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | In progress | 081/AC-2, 081/AC-7 |
 | Nested folders and folder icons | Folders hold folders, each level indented, and each folder can take a symbol of its own. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | In progress | 094/AC-1, 094/AC-16 |
 | Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | In progress | 096/AC-1, 096/AC-2 |
+| Reader Mode and Translate in the address pill | The first two icons of the address pill are Vivaldi's Reader Mode and Translate, and they stay in a narrow bar. | [104 Reader Mode and Translate first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
 
 ## Not an Arc feature
 
