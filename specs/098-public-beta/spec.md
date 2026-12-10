@@ -11,7 +11,8 @@
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20, Q-11 (the before/after recording) |
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20 (Library absorbs the panel bar in the recording) |
 | Amended | Tore, 2026-12-10 (in chat): Q-1 (the mark) |
-| Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
+| Amended | Tore, 2026-12-10 (in chat): Q-1, FR-11, NFR-1, AC-21 to AC-24 (the mark on the app and the package) |
+| Related | [079](../079-app-icon/spec.md) (Vivaldi's own icon only; the mark of Q-1 ships here); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -57,15 +58,17 @@ Measured on `main` at `fa8c08e4`, 2026-12-08.
 | Repository | Description empty, no topics, wiki enabled; no issue templates, pull request template, `SECURITY.md` or `CODE_OF_CONDUCT.md` | `gh repo view valsar6/VivArcDi`, `.github/` |
 | Live checks | #423 (snapshot 8.4.4250.3) and #424 (stable 8.3.4191.52) are open with 24 failing checks each; much of the text names a missing lab fixture | GitHub #423, #424 |
 | macOS install | Ad-hoc signed app; the README documents Open Anyway, App Management and Homebrew's quarantine clearing | `README.md` lines 94-116, `packaging/homebrew/templates/vivarcdi.rb` lines 18-40 |
+| App and package icon | Measured at `b44fd783`, 2026-12-10: a 256x256 placeholder, a purple square on a transparent ground, not the mark of Q-1. The `.app`, and so the `.dmg` that holds it, takes `icon.icns`; the `.deb` copies `icon.png` to the hicolor 256x256 theme | `packaging/assets/icon.png`, `icon.icns`, `build_icns.py` line 29, `packaging/macos/VivArcDi.spec` line 61, `packaging/debian/build_deb.py` lines 16, 96 |
 
 ### After
 
 The repository answers a first-time visitor in this order: what VivArcDi is, one recording, three steps to
 install it, what works, what is missing (a link), which Vivaldi and systems it supports (a link), the
 disclaimers, and how to uninstall. Everything deeper is one link away. The same facts exist once; the test
-of [091](../091-spec-index-test/spec.md) is extended to the pages that repeat them. The README image and
-the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
-[079](../079-app-icon/spec.md), instead of the Arc symbol.
+of [091](../091-spec-index-test/spec.md) is extended to the pages that repeat them. The README image, the
+repository avatar and the icon of VivArcDi's own application and package show the distinct VivArcDi
+mark of Q-1 instead of the Arc symbol or a placeholder. [079](../079-app-icon/spec.md) stays about
+Vivaldi's own icon only.
 
 ## Requirements
 
@@ -158,12 +161,20 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   (1,572,864 bytes), at least 800 px wide (the other recordings are 900), and its README and manual captions, the
   alt text in `README.md` and `docs/manual/README.md`, and its row in `docs/manual/assets.md` SHALL
   describe the new content. Scope: this one file; the other fourteen recordings stay.
+- **FR-11. The mark on the app and the package.** `packaging/assets/icon.png` SHALL be the mark of
+  Q-1, `docs/assets/vivarcdi-icon.png` (1024x1024), reduced to 256x256 RGBA, the size the ICNS entry
+  `ic08` and the hicolor `256x256` folder of the `.deb` take. `packaging/assets/icon.icns` SHALL be
+  rebuilt from it with `packaging/assets/build_icns.py`. The `.app`, the `.dmg` and the Debian menu
+  entry then show the mark; the builders, the desktop entry and the icon name
+  `io.github.valsar6.vivarcdi` do not change. A test SHALL prove that `icon.png` is the reduced mark,
+  with a tolerance that admits any resampler and refuses another image.
 
 ### Non-functional
 
 - **NFR-1.** No payload behavior changes: no module, selector, `config.json` or version bump in the
-  documentation work. The only code change is the release-notes unit of FR-4, if the notes step needs
-  one; the release flag, the update check and the `/releases/latest` links stay as they are.
+  documentation work. The only code changes are the release-notes unit of FR-4, if the notes step needs
+  one, and the icon files of FR-11 with their test; the release flag, the update check and the
+  `/releases/latest` links stay as they are.
 - **NFR-2.** The documentation SHALL describe what ships, not plans: a feature marked available points at
   an `Implemented` spec.
 - **NFR-3.** Every claim SHALL be measured against `main` with a file and line, links relative, and the
@@ -196,6 +207,10 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 | AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and AC-16 |
 | AC-19 | IF a row of `docs/not-yet.md` says `In progress` and the index does not say `Approved`, THEN THE parser SHALL report the row | auto: `a feature in progress needs an approved spec` |
 | AC-20 | THE `before-after.gif` SHALL start from stock Vivaldi, then show the Favorites grid, pinned tabs, folders, the space header, Peek, Little Arc, Today with the archive, Library opened from the single column (the panel bar of the stock part gone) and a Picture-in-Picture window of a fake Meet page kept on screen, on neutral tabs, and SHALL weigh at most 1.5 MiB | manual: the GIF viewed on github.com in the README and the manual, against FR-10 |
+| AC-21 | THE `packaging/assets/icon.png` SHALL be the mark of `docs/assets/vivarcdi-icon.png` reduced to 256x256 | auto: `test_the_packaged_icon_is_the_vivarcdi_mark` |
+| AC-22 | IF the packaged icon is not the reduced mark, THEN THE check SHALL report it | auto: `test_an_icon_that_is_not_the_mark_is_reported` |
+| AC-23 | THE `packaging/assets/icon.icns` SHALL hold `icon.png` as `build_icns.py` writes it | auto: `test_the_committed_icon_is_the_png_in_an_icns_container` |
+| AC-24 | WHEN VivArcDi is installed from the `.dmg` or the `.deb`, THE app in the Finder and the Dock and the Debian menu entry SHALL show the mark | manual: the `.dmg` app on macOS and the menu entry on Debian, against FR-11 |
 
 ## Out of scope
 
@@ -203,11 +218,13 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 - Backfilling the changelog before the first beta version (Q-5).
 - A project website beyond the README, the manual and the apt repository on GitHub Pages.
 - Translating the documentation.
-- Renaming the project; the icon decision is Q-1 and is delivered with
-  [079](../079-app-icon/spec.md).
+- Renaming the project. The mark of Q-1 is delivered here (the README, the avatar and FR-11).
+- Replacing Vivaldi's own icon: [079](../079-app-icon/spec.md).
+- More sizes in `icon.icns` (the 512 and 1024 Retina entries) or in the hicolor theme: one 256x256
+  entry stays, as today.
 - Posting the announcement: the order is in Q-4, and it starts after AC-18.
-- New features or fixes; this spec ships documents, repository settings and the release-notes unit of
-  FR-4, if any.
+- New features or fixes; this spec ships documents, repository settings, the release-notes unit of
+  FR-4, if any, and the icon files of FR-11.
 - A full manual re-run of every other Implemented spec's `manual` criteria on both systems: an objective
   for `1.0`, not for the beta.
 - Proving the wording of the disclaimers with a test: the parser checks structure, not prose.
@@ -224,6 +241,9 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   and the repository avatar, "Arc" only in text, plus the non-affiliation line.
   Amended (Tore, 2026-12-10, in chat): the mark is a band-aid over a white V on a red disc, with a
   sextant in the colours of Arc on its pad and two waves below; it carries no Arc symbol.
+  Amended (Tore, 2026-12-10, in chat): the mark is delivered by this spec, not by
+  [079](../079-app-icon/spec.md): the README and the avatar (#517, #518) and the icon of VivArcDi's own
+  application and package (FR-11). 079 remains only for Vivaldi's own icon.
 - [x] **Q-2. Supported Vivaldi versions at launch.** Recommendation: the stable and snapshot builds that
   have green live checks on the beta date, with 8.3 stable and 8.4 snapshot as the minimum once #423 and
   #424 are closed; the selector file is 8.1 on both, named on the compatibility page. If one channel is red
@@ -293,7 +313,8 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
 - [CONTRIBUTING.md](../../CONTRIBUTING.md): the workflow, the branches and the release rules.
 - [006 Versioning and releases](../006-versioning-and-releases/spec.md): the tag and release by CI.
 - [091 A test that keeps the spec index true](../091-spec-index-test/spec.md): the model of the checks.
-- [079 Application icon](../079-app-icon/spec.md): the icon that Q-1 decides.
+- [079 Application icon](../079-app-icon/spec.md): Vivaldi's own icon; not the mark of Q-1.
+- [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md): the app and the icon files of FR-11.
 - [README.md](../../README.md) and [docs/manual/roadmap.md](../../docs/manual/roadmap.md): what moves and
   what is stale today.
 - [docs/architecture.md](../../docs/architecture.md#selectors): how the catalog picks a selector file.
