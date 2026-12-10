@@ -51,6 +51,7 @@
   "addressPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .button-popup",
   "siteInfoPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup, #browser > .SiteInfo.button-popup",
   "bookmarkPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup",
+  "bookmarkButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton .BookmarkButton-Button button",
   "extensionPopup": "#browser > div.extension-popup",
   "siteInfoButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button",
   "tabAddressField": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"AddressField\"]",

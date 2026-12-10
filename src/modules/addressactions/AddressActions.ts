@@ -10,6 +10,7 @@ import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { AddressState } from './AddressState.js';
 import { FloatingPopup } from './FloatingPopup.js';
 import { NativePageButtons } from './NativePageButtons.js';
+import { NativePopupEscape } from './NativePopupEscape.js';
 import { WindowIdentity } from './WindowIdentity.js';
 
 export class AddressActions extends Module<AddressActionsOptions> {
@@ -19,6 +20,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
   public static override options = ADDRESS_ACTIONS_OPTIONS;
 
   #bar: AddressActionBar | null = null;
+  #escapes: NativePopupEscape[] = [];
   #floating: FloatingPopup | null = null;
   #pageButtons: NativePageButtons | null = null;
   #set: AddressActionSet | null = null;
@@ -98,10 +100,24 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#floating.start();
     this.#pageButtons = new NativePageButtons({ document, root, items: selectors.get('addressFieldItems') });
     this.#pageButtons.start();
+    this.#escapes = [
+      new NativePopupEscape({
+        document,
+        popup: selectors.get('siteInfoPopup'),
+        button: selectors.get('siteInfoButton'),
+      }),
+      new NativePopupEscape({
+        document,
+        popup: selectors.get('bookmarkPopup'),
+        button: selectors.get('bookmarkButton'),
+      }),
+    ];
+    this.#escapes.forEach((escape) => escape.start());
   }
 
   #removeParts(): void {
     this.#set?.stop();
+    this.#escapes.forEach((escape) => escape.stop());
     this.#floating?.stop();
     this.#pageButtons?.stop();
     this.#bar?.stop();
@@ -114,6 +130,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#task = null;
     this.#state = null;
     this.#bar = null;
+    this.#escapes = [];
     this.#floating = null;
     this.#pageButtons = null;
     this.#set = null;

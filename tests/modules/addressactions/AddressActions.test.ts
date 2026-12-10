@@ -67,6 +67,7 @@ const selectors = new SelectorCatalog(
     siteInfoButton: '#site-info',
     extensionButtons: '.toolbar-extensions button',
     bookmarkPopup: POPUP_SELECTOR,
+    bookmarkButton: '.bookmark-button',
     siteInfoPopup: '#site-popup',
     tabsContainer: '#tabs-container',
     tabAddressField: '.tab-address-field',
@@ -162,6 +163,22 @@ test('a disabled address button is not drawn', async () => {
   const none = await started({ copyLink: false, siteControls: false });
   assert.deepEqual(idsOf(none.box), []);
   none.module.stop();
+});
+
+test('address actions close a native popup with Escape and stop listening', async () => {
+  const { module, context } = await started();
+  const document = context.document as unknown as ExtensionDocument;
+  const keydown = (): number => document.root.listeners.get('keydown')?.size ?? 0;
+  assert.equal(keydown(), 2);
+  const popup = new AddressElement('div');
+  const button = new AddressElement('button');
+  document.elements[POPUP_SELECTOR] = popup;
+  document.elements['.bookmark-button'] = button;
+  document.root.dispatch('keydown', { key: 'Escape' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  module.stop();
+  assert.equal(keydown(), 0);
 });
 
 interface ExtensionStart {

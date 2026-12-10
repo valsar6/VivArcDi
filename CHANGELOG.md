@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.7"></a>
+## [0.92.7] - 2026-12-10
+
+### Fixed
+- Escape closes Vivaldi's native site-info and bookmark popups again when Vivaldi leaves them open:
+  after the key has been handled, VivArcDi presses the same native button that opened the popup. The
+  leftover check of spec 080 passes on Vivaldi 8.3.4191.55 and later (issue #519).
+
 <a id="0.92.6"></a>
 ## [0.92.6] - 2026-12-10
 
