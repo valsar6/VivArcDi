@@ -1,7 +1,7 @@
 @use 'bottom-button' as *;
 @use 'tokens' as *;
 
-$column: '#{$browser}[data-vivarcdi-single-column]:has(#{$tab-bar} #{$library-button})';
+$column: '#{$browser}[data-vivarcdi-single-column]#{$vertical-tabs}';
 $container: '#{$column} #{$panels-container}';
 $item: '#{$bottom-menu} button#{$bottom-menu-item}';
 $heading: '#{$bottom-menu} > :not(button, :has(button))';

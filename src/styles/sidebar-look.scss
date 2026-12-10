@@ -65,10 +65,10 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
     border-radius: $row-radius;
     background-color: transparent !important;
     box-shadow: none;
-    transition: background-color var(--vivarcdi-transition);
 
     &:hover {
       background-color: var(--vivarcdi-hover) !important;
+      transition: background-color var(--vivarcdi-transition);
     }
 
     &:has(#{$tab}#{$active}) {
@@ -103,7 +103,6 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
     padding-left: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
-    transition: padding-inline-end $transition;
   }
 
   #{$strip} > :not(#{$tile}) #{$tab-position}#{$is-pinned}:hover #{$title} {
@@ -131,10 +130,7 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
     color: var(--vivarcdi-ink);
     opacity: 0;
     pointer-events: none;
-    transition:
-      width $transition,
-      margin-inline-end $transition,
-      opacity $transition;
+    transition: opacity $transition;
 
     &::before {
       position: absolute;

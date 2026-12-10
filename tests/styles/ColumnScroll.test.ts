@@ -20,14 +20,14 @@ test('lets the folder section grow to its content', () => {
 });
 
 test('keeps the tab strip frame at the height of its content', () => {
-  const declarations = declarationsOf(compiled(), `${MARK} .resize:has(> .tab-strip)`);
+  const declarations = declarationsOf(compiled(), `${MARK} .resize[data-vivarcdi-strip-frame]`);
   assert.match(declarations, /flex:\s*0 0 100000px !important/);
   assert.doesNotMatch(declarations, /max-height/);
 });
 
 test('reserves the height of the overflowing tabs under the tab strip frame', () => {
   const css = compiled();
-  assert.match(declarationsOf(css, `${MARK} .resize:has(> .tab-strip)`), /margin-bottom:\s*var\(--vivarcdi-strip-overflow, 0\)/);
+  assert.match(declarationsOf(css, `${MARK} .resize[data-vivarcdi-strip-frame]`), /margin-bottom:\s*var\(--vivarcdi-strip-overflow, 0\)/);
   assert.match(declarationsOf(css, `${MARK} .tab-strip`), /overflow:\s*visible\s*!important/);
 });
 

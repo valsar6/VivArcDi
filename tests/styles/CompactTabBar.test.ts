@@ -8,7 +8,7 @@ const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const read = (name: string): string => readFileSync(`${STYLES}${name}`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}compact-tab-bar.scss`).css;
 const selectors = (): string[] => [...compiled().matchAll(/^([^\s@}][^{]*)\{/gm)].flatMap(([, list]) => (list ?? '').split(/,\n/)).map((selector) => selector.trim());
-const NARROW = '#browser[data-vivarcdi-active]:has(#tabs-tabbar-container.narrow)';
+const NARROW = '#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow';
 
 const TOKENS: Array<[string, string]> = [
   ['$narrow-tab-bar', "'#tabs-tabbar-container.narrow'"],
@@ -31,7 +31,7 @@ test('wide tab bar keeps the full rows', () => {
   const css = compiled();
   assert.equal(css.includes('display: none'), true);
   for (const selector of selectors()) {
-    assert.ok(selector.includes(':has(#tabs-tabbar-container.narrow)'), selector);
+    assert.ok(selector.includes('#tabs-tabbar-container.narrow'), selector);
   }
   for (const name of ['space-header.scss', 'today.scss', 'sidebar-look.scss']) {
     assert.equal(read(name).includes('narrow'), false, `${name} has no narrow rule`);

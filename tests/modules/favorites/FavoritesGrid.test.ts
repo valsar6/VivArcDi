@@ -7,7 +7,7 @@ import type { FavoritesGridOptions } from '../../../src/modules/favorites/Favori
 import { FAVORITE_ATTRIBUTE, GRID_ATTRIBUTE } from '../../../src/modules/favorites/FavoriteTagger.js';
 import { FavoritesGrid } from '../../../src/modules/favorites/FavoritesGrid.js';
 import { FAVORITES_GRID_OPTIONS } from '../../../src/modules/favorites/FavoritesGridOptions.js';
-import { TILES_ATTRIBUTE } from '../../../src/modules/favorites/FavoritesView.js';
+import { TILES_ATTRIBUTE } from '../../../src/shared/tabs/TabBarMarks.js';
 import { GAP_ATTRIBUTE } from '../../../src/modules/favorites/GridDropZone.js';
 import { MOVING_ATTRIBUTE } from '../../../src/modules/favorites/TileDrag.js';
 import { SilentSink, silentNotices } from '../../loader/fakes.js';

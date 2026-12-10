@@ -5,6 +5,7 @@ import { HIDDEN_ATTRIBUTE } from '../../shared/tabs/HiddenAttribute.js';
 export type StripWatcher = (target: Node, onChange: () => void) => () => void;
 
 export const STRIP_OVERFLOW_PROPERTY = '--vivarcdi-strip-overflow';
+export const STRIP_FRAME_ATTRIBUTE = 'data-vivarcdi-strip-frame';
 
 export interface StripSelectors {
   column: string;
@@ -23,12 +24,14 @@ export class StripOverflow {
   #watch: StripWatcher;
   #task: FrameTask;
   #column: HTMLElement | null = null;
+  #frame: HTMLElement | null = null;
   #unwatch: (() => void) | null = null;
 
   /**
    * Gives the column the height of the tabs that overflow Vivaldi's tab strip. Vivaldi caps the
    * strip at the room left and places its slots absolutely, so the strip cannot grow by styles
-   * alone; `column-scroll.css` reserves this height under the strip and lets the tabs show.
+   * alone; `column-scroll.css` reserves this height under the strip and lets the tabs show. It also
+   * marks the strip's frame for `column-scroll.css`.
    *
    * @param document The browser window document.
    * @param selectors Selectors of the column and of the tab strip.
@@ -59,11 +62,13 @@ export class StripOverflow {
     this.#unwatch = null;
     this.#column?.style.removeProperty(STRIP_OVERFLOW_PROPERTY);
     this.#column = null;
+    this.#follow(null);
   }
 
   #measure(): void {
     const column = this.#document.querySelector<HTMLElement>(this.#selectors.column);
     const strip = this.#document.querySelector<HTMLElement>(this.#selectors.strip);
+    this.#follow(strip?.parentElement ?? null);
     if (this.#column !== column) {
       this.#column?.style.removeProperty(STRIP_OVERFLOW_PROPERTY);
       this.#column = column;
@@ -75,5 +80,14 @@ export class StripOverflow {
     if (column.style.getPropertyValue(STRIP_OVERFLOW_PROPERTY) !== value) {
       column.style.setProperty(STRIP_OVERFLOW_PROPERTY, value);
     }
+  }
+
+  #follow(frame: HTMLElement | null): void {
+    if (this.#frame === frame) {
+      return;
+    }
+    this.#frame?.removeAttribute(STRIP_FRAME_ATTRIBUTE);
+    frame?.setAttribute(STRIP_FRAME_ATTRIBUTE, '');
+    this.#frame = frame;
   }
 }

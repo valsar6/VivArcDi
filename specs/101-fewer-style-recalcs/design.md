@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept |
+| Approved | Tore, 2026-12-10 (in chat), with rows fading in on hover only and color, filter, box-shadow and transform transitions kept. Amended before T3: single column by Vivaldi's `tabs-left` and `tabs-right` classes, compact wave mark by a new `CompactWaveMark`, approved by Tore, 2026-12-10 (in chat). Amended in T3: `CompactWaveMark` watches `#browser` and leaves the wave to the rule, approved by Tore, 2026-12-10 (in chat) |
 
 Written only after the spec is `Approved`. It says **how**; the spec says **what**.
 
@@ -20,8 +20,8 @@ a large subject:
 | Rule today | Subject | Replacement | Set by |
 |---|---|---|---|
 | `compact-tab-bar.scss:3` `#browser[…active]:has(#tabs-tabbar-container.narrow)` | window | `#browser[…active] #tabs-tabbar-container.narrow` with the same nested rules, because the space header and the New Tab row live inside the tab bar | none, styles only |
-| `single-column.scss:4` `#browser[…single-column]:has(tab bar [data-vivarcdi-library])` | window | `#browser[data-vivarcdi-single-column][data-vivarcdi-library-shown]` | `LibraryButton`, while its button is in the tab bar |
-| `compact-breaking-wave.scss:3` `body[…wave="breaking-wave"]:has(footer):has(workspace button):has(New Tab button)` | body | `body[data-vivarcdi-wave="breaking-wave"][data-vivarcdi-wave-compact]` | `BreakingWave`, while the footer, the workspace button and the New Tab button are all in the bar |
+| `single-column.scss:4` `#browser[…single-column]:has(tab bar [data-vivarcdi-library])` | window | `#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right)`: the Library footer is always in the tab list while the module runs, so the `:has()` only tells that the tab bar is vertical, which Vivaldi's class on `#browser` already says | none, styles only |
+| `compact-breaking-wave.scss:3` `body[…wave="breaking-wave"]:has(footer):has(workspace button):has(New Tab button)` | body | `body[data-vivarcdi-wave="breaking-wave"][data-vivarcdi-wave-compact]` | `CompactWaveMark`, a new class of the toolbar waves module that watches the nodes under `#browser`, so that a replaced tab bar is still seen, and marks `body` while the footer, the workspace button and the New Tab button are all there; the wave itself stays in the rule, so the class does not follow the wave choice |
 | `today.scss:168` `tab bar:has(pinned group pinned tab):not(:has(tiles)) clear row` | tab bar | `[data-vivarcdi-clear-row][data-vivarcdi-after-pinned]` | `ClearSeparator`, which already watches the strip and the pinned marks |
 | `column-scroll.scss:11` `.resize:has(> .tab-strip)` | tab strip frame | `.resize[data-vivarcdi-strip-frame]` | `StripOverflow`, on the parent of the strip it follows; it already follows a replaced strip |
 
@@ -66,9 +66,9 @@ Rejected alternatives:
 |---|---|---|
 | `src/styles/compact-tab-bar.scss`, `single-column.scss`, `compact-breaking-wave.scss`, `today.scss`, `column-scroll.scss` | The five rules of the first table | SCSS |
 | `src/styles/sidebar-look.scss`, `today.scss`, `folders.scss` | The transitions of the second table | SCSS |
-| `src/modules/singlecolumn/LibraryButton.ts` | Sets and removes `data-vivarcdi-library-shown` on `#browser` with its button | Existing class |
-| `src/modules/toolbarwaves/BreakingWave.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` | Existing class, its watcher |
-| `src/modules/today/ClearSeparator.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row | Existing class, its watcher |
+| `src/modules/toolbarwaves/CompactWaveMark.ts` | Sets and removes `data-vivarcdi-wave-compact` on `body` while the three parts are in the window | New class, `childList` watcher on `#browser`, `FrameTask` |
+| `src/modules/today/ClearSeparator.ts`, `AfterPinned.ts` | Sets and removes `data-vivarcdi-after-pinned` on the clear row; `AfterPinned` tells whether the mark applies | Existing class, its watcher; static helper |
+| `src/shared/tabs/TabBarMarks.ts` | Holds `TILES_ATTRIBUTE`, moved from `FavoritesView` so that Today can read it | Shared constant |
 | `src/modules/columnscroll/StripOverflow.ts` | Sets `data-vivarcdi-strip-frame` on the parent of the followed strip and removes it on stop | Existing class |
 | `tests/styles/StyleRecalcs.test.ts` | AC-1 on every compiled stylesheet | Compiled CSS, as the other style tests |
 | `tests/styles/*.test.ts` | The tests that pin the old selectors, for example `compact rules apply only to the narrow tab bar`, follow the new selectors | Existing tests |
@@ -77,7 +77,7 @@ Rejected alternatives:
 
 ## Vivaldi interface
 
-No new selectors. New marks: `data-vivarcdi-library-shown` on `#browser`,
+No new selectors. New marks:
 `data-vivarcdi-wave-compact` on `body`, `data-vivarcdi-after-pinned` on the clear row,
 `data-vivarcdi-strip-frame` on the frame of the tab strip.
 
@@ -88,6 +88,23 @@ T1 checks on a lab Vivaldi, with a read-only probe, the two facts this design re
 - which transitions run while the window is resized and tabs change, so that the second table is
   complete.
 
+T1 findings, Vivaldi 8.3.4191.55 on macOS, vertical tab bar, 12 tabs, transitions sampled every
+16 ms during each action:
+
+- The space header, the New Tab row, the clear row and the Library button are inside
+  `#tabs-tabbar-container`; the tab strip's parent is `.resize`. The narrow rule can descend from
+  the tab bar.
+- Resize: no transition inside the tab bar. The only one is Vivaldi's own `width` of
+  `.Dashboard-Widgets` on the start page, outside the sidebar. AC-2 already holds on the current
+  code; its scenario guards it.
+- Open, activate: `background-color` of the two `.tab-wrapper` rows whose active state changes
+  (`sidebar-look.scss:68`), as the design expected.
+- Hover with CDP input over the sidebar: `background-color` of rows, of the space header, `opacity`
+  of the space header's arrow and +, and `max-width`, `margin-left` and `opacity` of the Clear
+  button (`today.scss:193`). The close button and the pinned and folder titles did not run in
+  this probe (no pinned tab, no folder); they stay in the table from the reading of the styles.
+- No transition outside the two tables ran.
+
 ## Configuration
 
 None.
@@ -97,7 +114,9 @@ None.
 | Risk | Mitigation |
 |---|---|
 | A mark lags the state it replaces, for example the Library button moves out of the tab bar | Each mark is set by the class that already follows that state; a unit test per mark covers set, removal and stop |
-| A rewritten selector matches more or fewer elements than the `:has()` did | Before/after screenshots of the five states (AC-4, AC-5) and the live scenarios of 028, 053, 076 and 097 |
+| A rewritten selector matches more or fewer elements than the `:has()` did | A match-set diff on the lab: the old and the new selector of each rule matched the same elements in nine states, including the ones that turn the marks off again (2026-12-10); the computed-style snapshot of T2 again in T8; the live scenarios of 028, 053, 076 and 097 |
+| The compact wave rules lose specificity, from (1,8,1) to (1,5,1) for the toolbar buttons, and none is `!important`, so a rule of Vivaldi may win | It did: `t2-diff` in T8 found the workspace and New Tab buttons 34 px high instead of 28. The three blocks that start from `#tabs-container` now start from `#browser #tabs-container`, as the footer rules of the file already did, (2,5,1); `t2-diff` then showed only the transition changes |
+| The single column rules lose specificity, from (2,3,0) to (1,2,0) | All but `-webkit-app-region` are `!important`; the checklist drags the docked panel |
 | Hover-out of rows no longer fades | Accepted by FR-2; the fade-in stays (AC-6) |
 | `npm run live` cannot start on macOS 27 | As decided in Q-3: the live checks run on the benchmark's re-signed lab or on Debian |
-| The gain is below 30% | The two changes are measured one by one, so the report says which one fell short |
+| The gain is below the target | The two changes are measured one by one: T5 -9% elements, T5 and T6 -10% elements and -21% recalculations; see Q-4 of the spec |
