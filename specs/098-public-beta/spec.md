@@ -10,6 +10,7 @@
 | Amended | Tore, 2026-12-09 (in chat): FR-2, FR-7, AC-14 (install by system) |
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20, Q-11 (the before/after recording) |
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20 (Library absorbs the panel bar in the recording) |
+| Amended | Tore, 2026-12-10 (in chat): Q-1 (the mark) |
 | Related | [079](../079-app-icon/spec.md) (the icon, Q-1); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -221,6 +222,8 @@ the repository avatar show the distinct VivArcDi mark of Q-1, delivered with
   but the avatar and the GIF that show the icon.
   Answered (Tore, 2026-12-08): as recommended: a distinct VivArcDi mark for the application, the README
   and the repository avatar, "Arc" only in text, plus the non-affiliation line.
+  Amended (Tore, 2026-12-10, in chat): the mark is a band-aid over a white V on a red disc, with a
+  sextant in the colours of Arc on its pad and two waves below; it carries no Arc symbol.
 - [x] **Q-2. Supported Vivaldi versions at launch.** Recommendation: the stable and snapshot builds that
   have green live checks on the beta date, with 8.3 stable and 8.4 snapshot as the minimum once #423 and
   #424 are closed; the selector file is 8.1 on both, named on the compatibility page. If one channel is red

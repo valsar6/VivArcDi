@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/vivarcdi-icon.png" alt="VivArcDi icon: a navy tile with a sidebar of tab pills, the top one amber, beside a cream page with an amber Peek card" width="96">
+  <img src="docs/assets/vivarcdi-icon.png" alt="VivArcDi icon: a band-aid over a white V on a red disc, with a sextant on its pad and two waves below" width="96">
 </p>
 
 <h1 align="center">VivArcDi</h1>

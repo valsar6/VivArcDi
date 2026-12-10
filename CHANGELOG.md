@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.4"></a>
+## [0.92.4] - 2026-12-10
+
+### Changed
+- The README mark is a band-aid over a white V on a red disc, with a sextant in the colours of Arc on
+  its pad and two waves below, in place of the sidebar and tabs mark.
+
 <a id="0.92.3"></a>
 ## [0.92.3] - 2026-12-10
 
