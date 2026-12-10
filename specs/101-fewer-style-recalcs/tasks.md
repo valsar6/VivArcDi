@@ -32,5 +32,5 @@ and is done when its check passes. Tests come before the code they check.
   T6, against 2026-12-09; the T2 snapshot again, compared with t2-diff. Satisfies AC-7 and
   supports AC-4 to AC-6. Done when the gain of AC-7 is reached, `t2-diff` shows only the
   transition changes and the live scenarios of 053, 076 and 097 pass on the lab as on 0.91.1.
-- [ ] **T9.** Manual verification checklist for Tore from AC-4 to AC-7, with the docked panel dragged
+- [x] **T9.** Manual verification checklist for Tore from AC-4 to AC-7, with the docked panel dragged
   and the toolbar buttons of the Breaking wave seen with a wide and a narrow tab bar.

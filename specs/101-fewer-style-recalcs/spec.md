@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-10 (in chat, with the proposed answers to Q-1 to Q-3). Amended after T8 and approved by Tore, 2026-12-10 (in chat): NFR-1 and AC-7 follow the measured gain, see Q-4 |
