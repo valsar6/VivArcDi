@@ -126,7 +126,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      created: ${{ steps.release.outputs.created }}
+      run: ${{ steps.release.outputs.run }}
       tag: ${{ steps.release.outputs.tag }}
     concurrency:
       group: release
@@ -142,23 +142,30 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           tag="$(npm run -s release tag)"
           echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
-          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
-            echo "${tag} already exists, nothing to release"
-            echo "created=false" >> "${GITHUB_OUTPUT}"
-          else
-            gh release create "${tag}" --target "${GITHUB_SHA}" --title "VivArcDi ${tag}" --generate-notes
-            echo "created=true" >> "${GITHUB_OUTPUT}"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
+            gh release create "${tag}" --target "${GITHUB_SHA}" --title "VivArcDi ${tag}" --generate-notes --latest=false
           fi
+          npm run -s release -- state --tag "${tag}" --commit "${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
 
   upload-packages:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.release.outputs.created == 'true'
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.release.result == 'success' && needs.release.outputs.run == 'true'
+      && (needs.package-deb.result == 'success' || needs.package-macos.result == 'success')
     needs: [release, package-deb, package-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: release-assets
+      cancel-in-progress: false
+    outputs:
+      dmg: ${{ steps.attached.outputs.dmg }}
+      deb: ${{ steps.attached.outputs.deb }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -167,42 +174,70 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: actions/download-artifact@v4
+        if: needs.package-deb.result == 'success'
         with:
           name: vivarcdi-deb
           path: packages
       - uses: actions/download-artifact@v4
+        if: needs.package-macos.result == 'success'
         with:
           name: vivarcdi-dmg
           path: packages
-      - name: Upload the packages and add the Download section to the release notes
+      - name: Attach the packages that were built
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release.outputs.tag }}
         run: |
-          version="${TAG#v}"
-          deb="vivarcdi_${version}_all.deb"
-          dmg="VivArcDi-${version}.dmg"
-          test -f "packages/${deb}"
-          test -f "packages/${dmg}"
-          gh release upload "${TAG}" "packages/${deb}" "packages/${dmg}" --clobber
-          gh release view "${TAG}" --json body --jq .body > notes.md
-          edited=false
-          if ! grep -qF "CHANGELOG.md#${version}" notes.md; then
-            npm run -s release -- notes --tag "${TAG}" --repo "${GITHUB_REPOSITORY}" > header.md
-            cat header.md notes.md > combined.md && mv combined.md notes.md
-            edited=true
+          shopt -s nullglob
+          files=(packages/*.deb packages/*.dmg)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No package was built"
+            exit 1
           fi
-          if ! grep -q '^## Download' notes.md; then
-            base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
-            {
-              printf '\n## Download\n\n'
-              printf -- '- [VivArcDi for macOS (%s)](%s/%s)\n' "${dmg}" "${base}" "${dmg}"
-              printf -- '- [VivArcDi for Debian and Ubuntu (%s)](%s/%s)\n' "${deb}" "${base}" "${deb}"
-            } >> notes.md
-            edited=true
-          fi
-          if [ "${edited}" = true ]; then gh release edit "${TAG}" --notes-file notes.md; fi
+          gh release upload "${TAG}" "${files[@]}" --clobber
+      - name: Refresh the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: npm run -s release -- refresh-notes --tag "${TAG}" --repo "${GITHUB_REPOSITORY}"
+      - name: Mark the release as the latest when it is complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: npm run -s release -- mark-latest --tag "${TAG}"
+      - name: Report which packages are attached
+        id: attached
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: npm run -s release -- state --tag "${TAG}" --commit "${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+
+  asset-check:
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.release.result == 'success' && needs.release.outputs.run == 'true'
+    needs: [release, upload-packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check that the release carries both packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: npm run -s release -- assets --tag "${TAG}"
 
   publish-dist:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -259,7 +294,9 @@ jobs:
           fi
 
   publish-tap:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.release.outputs.created == 'true'
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.release.outputs.run == 'true' && needs.upload-packages.outputs.dmg == 'true'
     needs: [release, upload-packages]
     runs-on: ubuntu-latest
     permissions:
@@ -275,6 +312,13 @@ jobs:
         run: echo "publish-tap is not configured. Add the HOMEBREW_TAP_TOKEN secret as in docs/package-managers-setup.md. Nothing was published."
       - uses: actions/checkout@v7
         if: env.HOMEBREW_TAP_TOKEN != ''
+      - uses: actions/setup-node@v7
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        if: env.HOMEBREW_TAP_TOKEN != ''
       - uses: actions/checkout@v7
         if: env.HOMEBREW_TAP_TOKEN != ''
         with:
@@ -289,6 +333,10 @@ jobs:
           TAG: ${{ needs.release.outputs.tag }}
         run: |
           version="${TAG#v}"
+          if [ "$(npm run -s release -- cask-guard --version "${version}" --cask tap/Casks/vivarcdi.rb)" = refuse ]; then
+            echo "The tap holds a version higher than ${version}, nothing to publish"
+            exit 0
+          fi
           gh release download "${TAG}" --pattern "VivArcDi-${version}.dmg" --dir packages --clobber
           python3 packaging/homebrew/cask.py --version "${version}" --dmg "packages/VivArcDi-${version}.dmg" --out tap/Casks/vivarcdi.rb
           ruby -c tap/Casks/vivarcdi.rb
@@ -303,7 +351,9 @@ jobs:
           git -C tap push origin HEAD
 
   publish-apt:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.release.outputs.created == 'true'
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.release.outputs.run == 'true' && needs.upload-packages.outputs.deb == 'true'
     needs: [release, upload-packages]
     runs-on: ubuntu-latest
     permissions:

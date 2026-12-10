@@ -72,7 +72,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `ReleaseCommands marks the latest only on a mark decision`, and one per command for its output lines
   and exit code (`assets` exits 1 on a problem, `cask-guard` exits 0 on `refuse`). Done when they pass
   and `npm run -s release -- state` without arguments prints the usage and exits 2.
-- [ ] **T8. Workflows (AC-1, AC-2, AC-3, AC-11; FR-1, FR-2, FR-4, FR-6, FR-9).** Edit
+- [x] **T8. Workflows (AC-1, AC-2, AC-3, AC-11; FR-1, FR-2, FR-4, FR-6, FR-9).** Edit
   `.github/workflows/tests.yml` job by job as in [The workflow](design.md#the-workflow-githubworkflowstestsyml-fr-1-to-fr-6-fr-9):
   `release` (`--latest=false`, `state`, output `run`), `upload-packages` (`always()` condition,
   conditional downloads, upload what exists, `refresh-notes`, `mark-latest`, `state` outputs,
