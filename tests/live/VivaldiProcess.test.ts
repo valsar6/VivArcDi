@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProfileDirectory } from '../../scripts/live/ProfileDirectory.js';
-import { spawnVivaldi, VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
+import { FIRST_LAUNCH_TIMEOUT_MS, removeStaleFiles, spawnVivaldi, VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { FakeChild, tempDir, writeJson } from './fakes.js';
 
 const PORT = 53211;
@@ -99,7 +99,7 @@ test('passes the extra flags of the launch to Vivaldi', async () => {
       writeFileSync(join(profile.path, 'DevToolsActivePort'), `${PORT}\n`);
       return new FakeChild();
     },
-    ['--no-sandbox', '--load-extension=/a,/b'],
+    { flags: ['--no-sandbox', '--load-extension=/a,/b'] },
   );
 
   assert.ok(args.includes('--no-sandbox'));
@@ -146,4 +146,37 @@ test('onExit tells the listener only when stop() did not cause the exit', async 
   assert.deepEqual(quiet, []);
   assert.equal(vivaldi.pid, 4242);
   await profile.remove();
+});
+
+test('every launch uses the mock keychain', () => {
+  assert.ok(VivaldiProcess.flags('/profile').includes('--use-mock-keychain'));
+});
+
+test('deletes the port file and the singleton files a reused profile holds before it starts', async () => {
+  const profile = tempDir();
+  for (const name of ['DevToolsActivePort', 'SingletonLock', 'SingletonSocket', 'SingletonCookie', 'Local State']) {
+    writeFileSync(join(profile, name), 'old');
+  }
+  let seen: string[] = [];
+
+  await VivaldiProcess.start('/lab/Vivaldi', profile, () => {
+    seen = readdirSync(profile);
+    writeFileSync(join(profile, 'DevToolsActivePort'), `${PORT}\n`);
+    return new FakeChild();
+  });
+
+  assert.deepEqual(seen, ['Local State']);
+});
+
+test('removeStaleFiles accepts a profile folder that does not exist', async () => {
+  await removeStaleFiles(join(tempDir(), 'missing'));
+});
+
+test('reports the wait of a start that never opens the port', async () => {
+  const profile = tempDir();
+  const child = new FakeChild();
+
+  await assert.rejects(VivaldiProcess.start('/lab/Vivaldi', profile, () => child, { timeoutMs: 300 }), /within 0 seconds/);
+  assert.deepEqual(child.signals, ['SIGKILL']);
+  assert.ok(FIRST_LAUNCH_TIMEOUT_MS >= 120_000);
 });
