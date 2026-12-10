@@ -1,6 +1,8 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { SETTLE_MS } from './column.js';
 
+export const LINK_ROW = '[data-live-link]';
+
 export async function openTodayTab(driver: Driver): Promise<void> {
   await driver.evaluate(`chrome.tabs.create({ url: 'about:blank#today-title', active: false })`);
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
@@ -14,6 +16,7 @@ export async function addLinkRow(driver: Driver): Promise<void> {
     const row = document.createElement('div');
     row.setAttribute('role', 'link');
     row.setAttribute('data-live-link', '');
+    row.setAttribute('data-vivarcdi-link-open', '');
     const icon = document.createElement('img');
     icon.className = 'vivarcdi-folders-icon';
     icon.alt = '';
@@ -23,12 +26,12 @@ export async function addLinkRow(driver: Driver): Promise<void> {
     row.append(icon, title);
     section.append(row);
   })()`);
-  await driver.waitFor(`getComputedStyle(document.querySelector('[data-live-link]')).display === 'flex'`);
+  await driver.waitFor(`getComputedStyle(document.querySelector(${JSON.stringify(LINK_ROW)})).display === 'flex'`);
 }
 
 export const READ_TITLES = `(() => {
   const header = [...document.querySelectorAll('.tab-header')].find((node) => node.querySelector('.title') && node.getBoundingClientRect().height > 0 && node.closest('.tab-position:not(.is-pinned)'));
-  const link = document.querySelector('[data-live-link]');
+  const link = document.querySelector(${JSON.stringify(LINK_ROW)});
   if (!header || !link) {
     throw new Error('the Today tab or the link row is missing');
   }
@@ -57,8 +60,12 @@ export const READ_TITLES = `(() => {
     overflow: titleStyle.textOverflow,
     whiteSpace: titleStyle.whiteSpace,
     hidden: titleStyle.overflowX,
-    transition: titleStyle.transitionProperty,
   };
+})()`;
+
+export const READ_LINK_ROOM = `(() => {
+  const title = document.querySelector(${JSON.stringify(`${LINK_ROW} .vivarcdi-folders-title`)});
+  return title === null ? null : parseFloat(getComputedStyle(title).paddingInlineEnd);
 })()`;
 
 export interface TitleReading {
@@ -70,5 +77,4 @@ export interface TitleReading {
   overflow: string;
   whiteSpace: string;
   hidden: string;
-  transition: string;
 }
