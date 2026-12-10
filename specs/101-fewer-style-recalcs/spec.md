@@ -79,11 +79,12 @@ activating a tab no longer start transitions in the sidebar, and the states that
   account for about 3,300 restyles out of 4,000 more than without VivArcDi.
 - [x] Q-4. The benchmark of T8 measured 97,539 restyled elements (-10%) and 1,996 recalculations
   (-21%) against 2026-12-09, and -9% and -14% against a run of 0.91.1 in the same session: short of
-  30%. What remains are the hover fades that AC-6 keeps and `:has()` rules of Vivaldi itself, on
-  `#tabs-container`, `#tabs-tabbar-container`, `.mainbar` and `#webpage-stack`, that run only with
-  VivArcDi; no rule of VivArcDi has them. Decided: NFR-1 and AC-7 follow the measured gain, with a
-  margin for the noise of one run (1.4% between two runs of 0.91.1); why VivArcDi wakes those rules
-  of Vivaldi is a separate spec.
+  30%. The rest of the gap is not attributed yet: the private benchmark kept only the first 25
+  causes of each trace, and a later probe found that the `:has()` restyles on `#tabs-container`,
+  `#tabs-tabbar-container`, `.mainbar` and `#webpage-stack` happen without VivArcDi too (426 without
+  it, 464 with it, in 10 cycles). The hover fades that AC-6 keeps are part of the rest. Decided: NFR-1
+  and AC-7 follow the measured gain, with a margin for the noise of one run (1.4% between two runs of
+  0.91.1); attributing the rest of the gap is a separate spec.
 - [x] Q-3. `npm run live` does not start on macOS 27 because the deployed payload breaks the
   signature. Decided: the live checks run on Debian, or on the benchmark's re-signed lab, until
   the lab is fixed by its own spec.
