@@ -111,6 +111,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [102 Fewer whole-window style invalidations](102-whole-window-invalidations/spec.md) | 3 | Implemented |
 | [103 Horizontal tab bars keep their tabs](103-horizontal-tab-bars/spec.md) | 3 | Approved |
 | [104 Reader Mode and Translate first in the address pill](104-pill-page-actions/spec.md) | 3 | Draft |
+| [105 Fixed top and bottom of the sidebar](105-fixed-sidebar-ends/spec.md) | 3 | Draft |
 
 ## Layout
 
