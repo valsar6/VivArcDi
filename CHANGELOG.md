@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.3"></a>
+## [0.92.3] - 2026-12-10
+
+### Changed
+- The README and the repository show the VivArcDi mark, a navy tile with a sidebar of tab pills, a
+  cream page and an amber Peek card, instead of the Arc symbol. The application icon is not changed.
+
 <a id="0.92.2"></a>
 ## [0.92.2] - 2026-12-10
 
