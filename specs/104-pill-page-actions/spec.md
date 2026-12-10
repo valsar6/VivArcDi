@@ -14,11 +14,12 @@ Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/RE
 ## Summary
 
 Tore decided on 2026-12-10, in chat, with two screenshots of the lab: in the address pill of the sidebar
-tab bar, the first two icons are Vivaldi's native Reader Mode and Translate page buttons, then the
-buttons VivArcDi draws (pinned extension shortcuts, Copy link, Site controls). When the tab bar is
-narrow, the two native buttons stay visible and first, and Copy link, Site controls and the extension
-shortcuts hide to make room. Today the module hides Vivaldi's page buttons of that field; this spec
-keeps Reader Mode and Translate, puts them first, and changes what the narrow bar hides.
+tab bar, the first two icons are Vivaldi's native Reader Mode and Translate page buttons, visible at
+rest with no hover, then the buttons VivArcDi draws (pinned extension shortcuts, Copy link, Site
+controls). When the tab bar is narrow, the two native buttons stay visible and first, and Copy link,
+Site controls and the extension shortcuts hide to make room. Today the module hides Vivaldi's page
+buttons of that field; this spec keeps Reader Mode and Translate, puts them first, and changes what the
+narrow bar hides.
 
 ## What was measured
 
@@ -36,7 +37,8 @@ keeps Reader Mode and Translate, puts them first, and changes what the narrow ba
   recorded; Q-3.
 - On a German Wikipedia page with the field in the tab bar, the `.toolbar-insideinput` held 13 items
   and the Translate item was marked ([096 design](../096-site-controls-panel/design.md) line 302): the page
-  buttons are in the DOM; whether Vivaldi shows them at rest is Q-4.
+  buttons are in the DOM; they are visible at rest whenever Vivaldi offers them for the page (Q-4,
+  answered).
 - Today the module hides the named `.create-qr-code` and `.PwaInstallButton`, and the Translate item
   with `visibility: hidden` while its `.button-popup` stays visible (`src/styles/site-controls.scss`
   lines 4-14).
@@ -60,15 +62,16 @@ keeps Reader Mode and Translate, puts them first, and changes what the narrow ba
 ## Expected behavior
 
 The right end of the address field of the tab bar shows Vivaldi's Reader Mode and Translate page
-buttons first, in this order, then the buttons of [078](../078-url-pill-actions/spec.md) and
+buttons first, in this order, always visible at rest whenever Vivaldi offers them for the page and
+with no hover needed, then the buttons of [078](../078-url-pill-actions/spec.md) and
 [096](../096-site-controls-panel/spec.md): one button per pinned extension, Copy link, Site controls.
 Vivaldi decides per page whether it offers Reader Mode and Translate; the module neither draws them nor
-runs their actions, it only leaves them visible and in that place.
+runs their actions, it only keeps them visible and in that place.
 
 | Case | Today | After |
 |---|---|---|
 | Order of the pill | extension shortcuts, Copy link, Site controls (`AddressActionSet.current`, `src/modules/addressactions/AddressActionSet.ts` lines 101-105) | Reader Mode, Translate, extension shortcuts, Copy link, Site controls |
-| Vivaldi's page buttons of the field | QR code and PWA install hidden; Translate hidden while its popup stays (`src/styles/site-controls.scss` lines 4-14) | QR code and PWA install still hidden; Reader Mode and Translate visible and first |
+| Vivaldi's page buttons of the field | QR code and PWA install hidden; Translate hidden while its popup stays (`src/styles/site-controls.scss` lines 4-14) | QR code and PWA install still hidden; Reader Mode and Translate visible at rest, first, with no hover needed |
 | Narrow bar | group centered; Copy link and extension shortcuts hidden; Site controls shown (`src/styles/address-actions.scss` lines 88-108) | Reader Mode and Translate stay, first; Copy link, Site controls and extension shortcuts hidden; row centered, no gap |
 | Page with neither page button | our buttons first | our buttons first, no gap |
 | Page with one page button | it is hidden today (Translate) or left as Vivaldi draws it (Reader Mode) | it takes the first place, alone |
@@ -98,15 +101,15 @@ it is.
   SHALL keep hiding `.create-qr-code` and `.PwaInstallButton`, and SHALL NOT change the field of the
   main bar.
 - **FR-3.** WHILE the page offers Reader Mode or Translate, its button SHALL be visible in the field at
-  rest, not only while the pointer is over the field (Q-4). If Vivaldi hides it at rest, the module
-  SHALL make it visible with CSS while the page offers it, and the design SHALL keep its dialog able to
-  open.
+  rest, always, with no hover needed. IF Vivaldi hides it at rest, THEN THE module SHALL make it visible
+  with CSS while the page offers it, and the design SHALL keep its dialog able to open.
 - **FR-4.** IF the page offers neither Reader Mode nor Translate, THEN the field SHALL show the buttons
   of 078 and 096 from the start with no gap; IF it offers one of the two, THEN that button SHALL take
   the first place.
 - **FR-5.** WHILE the tab bar is narrow (`#tabs-tabbar-container.narrow`), the Reader Mode and Translate
-  buttons SHALL stay visible and first, and the Copy link, Site controls and extension shortcut buttons
-  SHALL be hidden; the row SHALL stay centered and SHALL leave no gap where the hidden buttons were.
+  buttons SHALL stay visible at rest and first, with no hover needed, and the Copy link, Site controls
+  and extension shortcut buttons SHALL be hidden; the row SHALL stay centered and SHALL leave no gap
+  where the hidden buttons were.
 - **FR-6.** THE Reader Mode and Translate buttons SHALL keep Vivaldi's own `title` and `aria-label` and
   SHALL run Vivaldi's own action. The module SHALL NOT attach a click handler to them and SHALL NOT
   call `translatePage`, `tabsPrivate` or a reading-mode API for them.
@@ -137,16 +140,16 @@ it is.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHILE the address field is in the tab bar and the page offers both, THE first two buttons of the pill SHALL be Vivaldi's Reader Mode and Translate, then the pinned extension shortcuts, Copy link and Site controls. | live: `reader and translate come first in the pill` |
+| AC-1 | WHILE the address field is in the tab bar and the page offers both, THE Reader Mode and Translate buttons SHALL be visible at rest, with no hover, and be the first two of the pill, before the pinned extension shortcuts, Copy link and Site controls. | live: `reader and translate come first in the pill` |
 | AC-2 | THE module SHALL NOT hide the Reader Mode and Translate buttons of the tab-bar field, and SHALL keep hiding `.create-qr-code` and `.PwaInstallButton`. | auto: `only the qr code and pwa install buttons are hidden in the tab bar field` |
-| AC-3 | WHILE the tab bar is narrow, THE Reader Mode and Translate buttons SHALL stay visible and first, and Copy link, Site controls and the extension shortcuts SHALL be hidden. | live: `reader and translate stay in a narrow bar` |
+| AC-3 | WHILE the tab bar is narrow, THE Reader Mode and Translate buttons SHALL stay visible at rest and first, with no hover, and Copy link, Site controls and the extension shortcuts SHALL be hidden. | live: `reader and translate stay in a narrow bar` |
 | AC-4 | WHILE the tab bar is narrow, THE VivArcDi group SHALL have no box, THE row SHALL stay centered and SHALL leave no gap where the hidden buttons were. | auto: `a narrow bar centers the page buttons and hides the rest` |
 | AC-5 | IF the page offers neither Reader Mode nor Translate, THEN the buttons of 078 and 096 SHALL come first with no gap; IF it offers one, THEN it SHALL take the first place. | live: `a page without page buttons keeps our buttons first` |
 | AC-6 | WHEN the Translate button of the field is pressed, Vivaldi's own translate dialog SHALL open, and the module SHALL NOT call a translation API for it. | live: `translate in the pill opens the translate dialog` |
 | AC-7 | THE Reader Mode and Translate buttons SHALL keep Vivaldi's own tooltips, and the buttons of 078 and 096 SHALL keep theirs. | auto: `the pill keeps the native tooltips and ours` |
 | AC-8 | THE site controls panel SHALL keep pressing the native Translate button of the field, visible now, and offer Show original as [096 AC-4b](../096-site-controls-panel/spec.md) says. | auto: `translate opens the native translate dialog` (096 AC-4b, unchanged) |
 | AC-9 | WHEN Vivaldi replaces the address field, THE VivArcDi group SHALL be back after the native page buttons, once, within one frame. | auto: `the group stays after the page buttons after a re-render` |
-| AC-10 | WHEN Tore looks at the pill on macOS and Debian, THE two page buttons SHALL read as Vivaldi's own, stay first at rest, on hover and in a narrow bar, and show Vivaldi's tooltips. | manual |
+| AC-10 | WHEN Tore looks at the pill on macOS and Debian, THE two page buttons SHALL read as Vivaldi's own, stay visible at rest and first, with no hover, in a full and in a narrow bar, and show Vivaldi's tooltips. | manual |
 
 AC-10 is the one manual check for all the criteria above.
 
@@ -167,30 +170,36 @@ AC-10 is the one manual check for all the criteria above.
 
 ## Open questions
 
-- [ ] **Q-1.** Where do the two native buttons come from? **Recommendation:** Vivaldi's page buttons of
+- [x] **Q-1.** Where do the two native buttons come from? **Recommendation:** Vivaldi's page buttons of
   the tab-bar field, made visible and ordered first (option A). They are already in the DOM ([096
   design](../096-site-controls-panel/design.md) line 302), Vivaldi decides per page whether to offer them,
   and the panel already presses the Translate item. Option B, Vivaldi's own toolbar buttons moved into
   the pill, has no recorded Reader Mode or Translate item in the toolbar lists and takes a native node
   away from its toolbar, which may break Vivaldi's own handlers. Recommend A.
-- [ ] **Q-2.** What happens to the Translate row of the [096](../096-site-controls-panel/spec.md) panel now
+  Answered (Tore, 2026-12-10, in chat): option A, as recommended: the native page buttons of the
+  tab-bar field, made visible and first.
+- [x] **Q-2.** What happens to the Translate row of the [096](../096-site-controls-panel/spec.md) panel now
   that Translate is in the pill? **Recommendation:** keep it as it is. It presses the same native button
   and is the only control that reads Show original and reverts the page; its auto test stays. Alternative
   A: show the row only while the tab is translated (Show original), and hide it otherwise. Alternative B:
   remove it from the panel as a duplicate of the pill, which changes 096's Page actions row and its tests.
   Tore decides.
+  Answered (Tore, 2026-12-10, in chat): option A, as recommended: the Translate row of the panel stays
+  as it is.
 - [ ] **Q-3.** How is Reader Mode told apart from the other `button-toolbar`-only items, the Feed item
   above all ([096 design](../096-site-controls-panel/design.md) line 524)? **Recommendation:** a probe on the
   lab on a page with a reader view (`npm run live -- --probe <file>`) lists the right container's
   children with their classes, `data-name`, `title` and `aria-label`; the design picks the stable
   attribute, preferably the inner button's `data-name`, and never the position. Until the probe answers,
   the spec says "Vivaldi's Reader Mode button" and leaves the rule to the design.
-- [ ] **Q-4.** Are the two native buttons visible at rest or only while the pointer is over the field?
+- [x] **Q-4.** Are the two native buttons visible at rest or only while the pointer is over the field?
   [096](../096-site-controls-panel/spec.md) says Vivaldi shows its page buttons on hover, and its design
   says the items are in the DOM. **Recommendation:** a probe measures the computed `display`,
   `visibility` and `opacity` of the two items at rest and with the pointer over the field. FR-3 asks for
   visible at rest; if Vivaldi hides them, the module makes them visible with CSS while the page offers
   them, and the design says how the translate dialog still opens.
+  Answered (Tore, 2026-12-10, in chat): option A, as recommended: the two native buttons are visible at
+  rest, always, whenever Vivaldi offers them for the page, and no hover is needed.
 - [ ] **Q-5.** Which page proves the live checks, and does Vivaldi offer Translate and Reader Mode on it?
   The live helper of 078 and 096 navigates to `file:///` (`tests/live/scenarios/addressActions.ts` line
   9), where a page may offer neither. **Recommendation:** the scenario serves its own page on
