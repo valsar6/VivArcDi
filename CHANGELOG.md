@@ -7,6 +7,21 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.0"></a>
+## [0.92.0] - 2026-12-10
+
+### Changed
+- A new release is created as not latest and becomes the latest one only when both the `.dmg` and the
+  `.deb` are attached and its version is higher than the current one, so `/releases/latest` never
+  points at a release with no files.
+- When one package build fails, the other package is still attached to the release and published to
+  its channel (tap or apt), and a re-run of the failed jobs or of all jobs attaches what is missing.
+- The Homebrew tap no longer replaces a cask with an older version.
+
+### Added
+- An asset check reports each release that misses a package, after every release and once a day, for
+  the releases from 0.92.0.
+
 <a id="0.91.6"></a>
 ## [0.91.6] - 2026-12-10
 
