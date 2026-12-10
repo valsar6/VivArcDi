@@ -13,7 +13,7 @@ and is done when its check passes. Tests come before the code they check.
   panel (page actions, extensions, More menu open) and of the Favorites grid. Needed by AC-4 and T8.
 - [ ] **T2.** Tests first: AC-1 (fails on the current styles), the three marks of AC-2, AC-3 and AC-6
   (fail). Done when they fail for the expected reason.
-- [ ] **T3.** The three panel marks and the six rules. Satisfies AC-1 and AC-2. Done when `make
+- [x] **T3.** The three panel marks and the six rules. Satisfies AC-1 and AC-2. Done when `make
   check` passes and the match-set diff with the panel open finds the same elements.
 - [ ] **T4.** The grid writes its layout once and only on change. Satisfies AC-3.
 - [ ] **T5.** The tab bar anchor writes its mark only when missing. Satisfies AC-6.
