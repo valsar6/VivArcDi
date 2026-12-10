@@ -130,3 +130,10 @@ test('a connection that arrives after the stop is dropped', async () => {
   assert.equal(pill(setup).hasAttribute('hidden'), true);
   assert.deepEqual(setup.browser.named('getSecurityInfo'), []);
 });
+
+test('the panel footer marks itself', async () => {
+  const setup = await filled();
+  const bar = setup.slot.children.find((child) => child.querySelector('button[data-vivarcdi-more]') !== null);
+  assert.ok(bar);
+  assert.equal(bar.hasAttribute('data-vivarcdi-panel-footer'), true);
+});

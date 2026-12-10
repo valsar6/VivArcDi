@@ -103,3 +103,22 @@ test('preview adds the tile a drop will leave to the column count', () => {
   layout.preview(0);
   assert.equal(strip.properties.get('--vivarcdi-favorites-columns'), '3');
 });
+
+test('the grid writes its layout only when it changes', () => {
+  const strip = new FakeNode();
+  strip.clientWidth = 600;
+  const writes: string[] = [];
+  const set = strip.style.setProperty.bind(strip.style);
+  strip.style.setProperty = (name: string, value: string): Map<string, string> => {
+    writes.push(name);
+    return set(name, value);
+  };
+  const layout = new GridLayout(settings, observerClass);
+  layout.follow(asElement(strip), 5);
+  assert.deepEqual(writes, ['--vivarcdi-favorites-tile-height', '--vivarcdi-favorites-gap', '--vivarcdi-favorites-columns']);
+  writes.length = 0;
+  layout.follow(asElement(strip), 5);
+  assert.deepEqual(writes, []);
+  layout.follow(asElement(strip), 2);
+  assert.deepEqual(writes, ['--vivarcdi-favorites-columns']);
+});

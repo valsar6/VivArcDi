@@ -102,3 +102,10 @@ test('a page of the extensions that does not open is logged', async () => {
     'could not open the options of extension a',
   ]);
 });
+
+test('the extension grid marks itself', async () => {
+  const { slot } = await filledGrid();
+  const grid = slot.children.find((child) => child.querySelector('button[data-vivarcdi-extension-add]') !== null);
+  assert.ok(grid);
+  assert.equal(grid.hasAttribute('data-vivarcdi-extension-grid'), true);
+});

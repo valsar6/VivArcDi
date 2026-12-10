@@ -87,3 +87,11 @@ test('an outcome that arrives after the panel is gone closes nothing', async () 
   await settle();
   assert.deepEqual(setup.events, []);
 });
+
+test('the page actions row marks itself when it holds an action', () => {
+  const setup = pageActions();
+  const { slot } = setup.open();
+  const row = slot.querySelectorAll('button')[0]?.parent;
+  assert.ok(row);
+  assert.equal(row.hasAttribute('data-vivarcdi-page-actions'), true);
+});
