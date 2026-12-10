@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-10 (in chat, with the proposed answers to Q-1 to Q-3) |
+| Approved | Tore, 2026-12-10 (in chat, with the proposed answers to Q-1 to Q-3). Amended after T8 and approved by Tore, 2026-12-10 (in chat): NFR-1 and AC-7 follow the measured gain, see Q-4 |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -48,7 +48,8 @@ activating a tab no longer start transitions in the sidebar, and the states that
 ### Non-functional
 
 - **NFR-1.** In the invalidation benchmark (vertical tab bar, 30 cycles), the elements restyled
-  with VivArcDi SHALL drop by at least 30% against 2026-12-09 (108,583).
+  with VivArcDi SHALL drop by at least 8% and the style recalculations by at least 10% against
+  2026-12-09 (108,583 elements, 2,517 recalculations).
 - **NFR-2.** The live scenarios of the specs that own the changed rules SHALL still pass.
 
 ## Acceptance criteria
@@ -61,7 +62,7 @@ activating a tab no longer start transitions in the sidebar, and the states that
 | AC-4 | WHEN the tab bar becomes narrow THE space header SHALL show only its icon, as today | manual |
 | AC-5 | WHEN a tab becomes active THE pill and the active tile SHALL look as today | manual |
 | AC-6 | WHILE the pointer moves over rows and tiles THE hover feedback SHALL fade as today | manual |
-| AC-7 | WHILE the invalidation benchmark runs 30 cycles THE elements restyled with VivArcDi SHALL be at least 30% fewer than on 2026-12-09 | manual |
+| AC-7 | WHILE the invalidation benchmark runs 30 cycles THE elements restyled with VivArcDi SHALL be at least 8% fewer and the style recalculations at least 10% fewer than on 2026-12-09 | manual |
 
 ## Out of scope
 
@@ -76,6 +77,13 @@ activating a tab no longer start transitions in the sidebar, and the states that
   tiles and buttons only; the design lists each one with its file and line.
 - [x] Q-2. Is 30% fewer restyled elements the right threshold? Decided: yes; the two causes
   account for about 3,300 restyles out of 4,000 more than without VivArcDi.
+- [x] Q-4. The benchmark of T8 measured 97,539 restyled elements (-10%) and 1,996 recalculations
+  (-21%) against 2026-12-09, and -9% and -14% against a run of 0.91.1 in the same session: short of
+  30%. What remains are the hover fades that AC-6 keeps and `:has()` rules of Vivaldi itself, on
+  `#tabs-container`, `#tabs-tabbar-container`, `.mainbar` and `#webpage-stack`, that run only with
+  VivArcDi; no rule of VivArcDi has them. Decided: NFR-1 and AC-7 follow the measured gain, with a
+  margin for the noise of one run (1.4% between two runs of 0.91.1); why VivArcDi wakes those rules
+  of Vivaldi is a separate spec.
 - [x] Q-3. `npm run live` does not start on macOS 27 because the deployed payload breaks the
   signature. Decided: the live checks run on Debian, or on the benchmark's re-signed lab, until
   the lab is fixed by its own spec.

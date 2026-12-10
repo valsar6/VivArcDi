@@ -115,8 +115,8 @@ None.
 |---|---|
 | A mark lags the state it replaces, for example the Library button moves out of the tab bar | Each mark is set by the class that already follows that state; a unit test per mark covers set, removal and stop |
 | A rewritten selector matches more or fewer elements than the `:has()` did | A match-set diff on the lab: the old and the new selector of each rule matched the same elements in nine states, including the ones that turn the marks off again (2026-12-10); the computed-style snapshot of T2 again in T8; the live scenarios of 028, 053, 076 and 097 |
-| The compact wave rules lose specificity, from (0,5,1) to (0,2,1), and none is `!important`, so a rule of Vivaldi may win | `t2-diff` in T8 covers the toolbar buttons in the wave and narrow states; on a difference, the specificity comes back with `#browser` or a dedicated token, never with `:has()` |
+| The compact wave rules lose specificity, from (1,8,1) to (1,5,1) for the toolbar buttons, and none is `!important`, so a rule of Vivaldi may win | It did: `t2-diff` in T8 found the workspace and New Tab buttons 34 px high instead of 28. The three blocks that start from `#tabs-container` now start from `#browser #tabs-container`, as the footer rules of the file already did, (2,5,1); `t2-diff` then showed only the transition changes |
 | The single column rules lose specificity, from (2,3,0) to (1,2,0) | All but `-webkit-app-region` are `!important`; the checklist drags the docked panel |
 | Hover-out of rows no longer fades | Accepted by FR-2; the fade-in stays (AC-6) |
 | `npm run live` cannot start on macOS 27 | As decided in Q-3: the live checks run on the benchmark's re-signed lab or on Debian |
-| The gain is below 30% | The two changes are measured one by one, so the report says which one fell short |
+| The gain is below the target | The two changes are measured one by one: T5 -9% elements, T5 and T6 -10% elements and -21% recalculations; see Q-4 of the spec |
