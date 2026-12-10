@@ -37,7 +37,7 @@ T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenar
   in `tests/live/scenarios/`, one `.live.ts` file each, with a shared helper `horizontalBar.ts` (strip
   width above 0 and one `.tab-header` for each of three tabs). Done when `npm test` is green (the catalog
   test loads them).
-- [ ] **T5. Lab (AC-1, AC-2, AC-5, AC-8, FR-6).** On the Mac lab, Vivaldi 8.3.4191.57: the classes of
+- [x] **T5. Lab (AC-1, AC-2, AC-5, AC-8, FR-6).** On the Mac lab, Vivaldi 8.3.4191.57: the classes of
   `#browser` at each position (Risks of the design), the three new scenarios, `site window at the bottom
   bar stays on a click inside and closes in each way` (081 AC-49) and a Favorites scenario in a vertical
   bar. Done when each ran and the result is in the pull request.

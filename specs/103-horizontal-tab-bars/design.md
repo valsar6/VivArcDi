@@ -55,8 +55,8 @@ export class TabBarPosition {
 
 `vertical` is true only when `#browser` exists and carries `tabs-left` or `tabs-right`, the classes
 Vivaldi sets from `vivaldi.tabs.bar.position` (spec 097 design, table of tab bar states; spec 101).
-At the top and at the bottom `#browser` has neither class (to be confirmed on the lab, T5), when the bar is
-hidden it has `tabs-off`. Reading what Vivaldi sets is FR-5; the size of the window is never read. A
+At the top and at the bottom `#browser` carries `tabs-top` and `tabs-bottom` (read on the lab, Vivaldi
+8.3.4191.57, T5), and when the bar is hidden `tabs-off`. Reading what Vivaldi sets is FR-5; the size of the window is never read. A
 missing `#browser`, or no such class, gives `false`, so when the position cannot be read the sections stay
 out (NFR-2, AC-6): the failure mode is a missing section, never a section over the tabs. The selector is
 the `browser` entry of the catalog (`src/selectors/8.1.json` line 2), never written in the class.
@@ -130,8 +130,8 @@ their sections as before and the anchor decides whether to show them.
 
 ## Risks
 
-- **The classes at the top and bottom are inferred from 097.** T5 reads `#browser`'s class at the top, the
-  bottom, left and right on 8.3.4191.57 with a probe; if the top or bottom bar carries `tabs-left` the unit
-  is amended before anything else.
+- **The classes at the top and bottom were inferred from 097.** T5 read `#browser`'s class at each position
+  on 8.3.4191.57: `tabs-left`, `tabs-right`, `tabs-top`, `tabs-bottom`. Only the first two make the bar
+  vertical, so the unit stands as designed.
 - **A module reads its section's parent.** `FirstTileArea.element` returns null when the area has no
   parent, which is the right answer in a horizontal bar. Tests of the seven modules run in T2.

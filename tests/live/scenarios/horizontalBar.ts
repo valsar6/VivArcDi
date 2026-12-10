@@ -54,11 +54,11 @@ function describe(position: string, reading: BarReading): string {
 const lostTabs = (reading: BarReading): boolean => reading.stripWidth <= 0 || reading.headers !== reading.tabs;
 
 /**
- * Waits for the strip to show every tab of the window, then checks it and the anchor host.
+ * Waits for the strip to show every tab of the window, then checks it.
  *
  * @param driver The lab driver.
  * @param position The position the bar is at, for the message.
- * @throws {Error} When the strip is 0 px wide, misses a tab header or the host takes space.
+ * @throws {Error} When the strip is 0 px wide or misses a tab header.
  */
 export async function expectTabsKept(driver: Driver, position: string): Promise<void> {
   const deadline = Date.now() + READ_WAIT_MS;
@@ -70,6 +70,15 @@ export async function expectTabsKept(driver: Driver, position: string): Promise<
   if (lostTabs(reading) || reading.tabs <= EXTRA_TABS) {
     throw new Error(`the tab strip lost its tabs ${describe(position, reading)}`);
   }
+}
+
+/**
+ * @param driver The lab driver.
+ * @param position The position the bar is at, for the message.
+ * @throws {Error} When the anchor host is in a horizontal bar and takes space.
+ */
+export async function expectNoHostSpace(driver: Driver, position: string): Promise<void> {
+  const reading = await readBar(driver);
   if (reading.hostWidth !== null && reading.hostWidth > 0) {
     throw new Error(`the anchor host takes space in the bar ${describe(position, reading)}`);
   }
@@ -91,5 +100,8 @@ export async function hostShown(driver: Driver): Promise<boolean> {
  */
 export async function keepsItsTabsAt(driver: Driver, position: string): Promise<void> {
   await openExtraTabs(driver);
-  await atPosition(driver, position, () => expectTabsKept(driver, position));
+  await atPosition(driver, position, async () => {
+    await expectTabsKept(driver, position);
+    await expectNoHostSpace(driver, position);
+  });
 }

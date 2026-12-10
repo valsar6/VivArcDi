@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { expectTabsKept, hostShown, openExtraTabs } from './horizontalBar.js';
+import { expectNoHostSpace, expectTabsKept, hostShown, openExtraTabs } from './horizontalBar.js';
 import { atPosition, movePosition } from './popupWindows.js';
 
 const HOST_WAIT_MS = 5000;
@@ -26,6 +26,7 @@ const scenario: Scenario = {
       await movePosition(driver, 'top');
       await expectTabsKept(driver, 'top');
       await expectHost(driver, false, 'top');
+      await expectNoHostSpace(driver, 'top');
       await movePosition(driver, 'left');
       await expectHost(driver, true, 'left again');
       await expectTabsKept(driver, 'left again');
