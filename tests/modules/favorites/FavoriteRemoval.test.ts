@@ -78,6 +78,20 @@ function setup(tabs: FolderTab[]): Setup {
 const find = (nodes: BookmarkNode[], id: string): BookmarkNode | undefined => nodes.flatMap((node) => (node.id === id ? [node] : find(node.children ?? [], id) ?? [])).at(0);
 const childTitles = (chrome: WritableChrome, id: string): string[] => find(chrome.tree, id)?.children?.map((child) => child.title) ?? [];
 const urlsIn = (chrome: WritableChrome, id: string): Array<string | undefined> => find(chrome.tree, id)?.children?.map((child) => child.url) ?? [];
+const sameUrl = (actual: string | undefined, expected: string): boolean => {
+  if (actual === undefined) return false;
+  try {
+    const actualUrl = new URL(actual);
+    const expectedUrl = new URL(expected);
+    return actualUrl.protocol === expectedUrl.protocol
+      && actualUrl.host === expectedUrl.host
+      && actualUrl.pathname === expectedUrl.pathname
+      && actualUrl.search === expectedUrl.search
+      && actualUrl.hash === expectedUrl.hash;
+  } catch {
+    return false;
+  }
+};
 
 test('moves a dropped tile into a folder', async () => {
   const { chrome, tabs, removal, where } = setup([favoriteTab(1, 1)]);
@@ -103,7 +117,7 @@ test('never loses the page of a dragged tile', async () => {
     where.link = scenario.link;
     where.today = scenario.today;
     await removal.release('f1', 5, 5);
-    const inFavorites = urlsIn(chrome, '30').includes(PAGE);
+    const inFavorites = urlsIn(chrome, '30').some((url) => sameUrl(url, PAGE));
     const inFolders = urlsIn(chrome, '31').some((url) => url === PAGE) || urlsIn(chrome, '32').some((url) => url === PAGE);
     const asTab = [...tabs.tabs.values()].some((tab) => tab.url === PAGE && tab.pinned !== true && TabData.ownOf(tab as chrome.tabs.Tab).favoriteId === undefined);
     assert.equal(inFavorites, false, scenario.name);
