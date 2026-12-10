@@ -8,11 +8,11 @@ $nested: $tabbar-nested-buttons;
 $anchor-name: --vivarcdi-after-bar;
 $slot-size: $compact-bar-button-size;
 
-#{$compact} #{$tabs-container} {
+#{$compact} #{$browser} #{$tabs-container} {
   container-type: inline-size;
 }
 
-#{$compact} #{$tabs-container} #{$bar} {
+#{$compact} #{$browser} #{$tabs-container} #{$bar} {
   anchor-name: $anchor-name;
   container-type: inline-size;
   display: flex;
@@ -93,7 +93,7 @@ $slot-size: $compact-bar-button-size;
 }
 
 @container (width < #{$compact-wrap-width}) {
-  #{$compact} #{$tabs-container} #{$bar} {
+  #{$compact} #{$browser} #{$tabs-container} #{$bar} {
     flex-direction: column;
     gap: $compact-bar-gap;
 
