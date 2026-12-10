@@ -52,7 +52,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `tests/release/ReleaseState.test.ts`, covering every row of the table in
   [ReleaseState.shouldRun](design.md#releasestateshouldrun-fr-6-ac-6). Done when it passes. Needs T3's
   `LatestMark`: if T3 is not yet in the base, stub the import and replace it when integrating.
-- [ ] **T5. Cask version guard (AC-7; FR-7).** `scripts/release/CaskGuard.ts` with `versionOf` and
+- [x] **T5. Cask version guard (AC-7; FR-7).** `scripts/release/CaskGuard.ts` with `versionOf` and
   `allows`. Test `an older release never replaces a newer cask` in `tests/release/CaskGuard.test.ts`:
   older refused, newer, equal and missing cask allowed, a cask text with no version allowed. Done when
   it passes.
