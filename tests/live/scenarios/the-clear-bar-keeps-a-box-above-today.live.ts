@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 
 const TOLERANCE = 1;
+const SETTLE_FRAMES = 120;
 const CLEAR = '[data-vivarcdi-clear]';
 const HIDDEN_GROUP = '[data-vivarcdi-pinned-last]';
 const PINNED_TILE = '[data-vivarcdi-tile-source="pinned"] [data-vivarcdi-tile]';
@@ -23,22 +24,38 @@ async function openTabs(driver: Driver): Promise<number[]> {
     return [pinned.id, one.id];
   })()`);
   await driver.waitForElement(PINNED_TILE);
-  await driver.waitFor(`(() => {
-    const clear = document.querySelector(${JSON.stringify(CLEAR)});
-    clear?.focus();
-    const box = clear === null ? null : clear.getBoundingClientRect();
-    return box !== null && box.width > 0 && box.height > 0;
-  })()`);
+  await driver.waitForElement(CLEAR);
   return ids;
 }
 
 function placement(driver: Driver): Promise<Placement> {
   const strip = JSON.stringify(driver.selector('tabStrip'));
-  return driver.evaluate<Placement>(`(() => {
-    const strip = document.querySelector(${strip});
+  return driver.evaluate<Placement>(`(async () => {
+    const read = () => document.querySelector(${JSON.stringify(CLEAR)})?.getBoundingClientRect() ?? null;
+    let previous = null;
+    let rect = null;
+    for (let frame = 0; frame < ${SETTLE_FRAMES}; frame += 1) {
+      document.querySelector(${JSON.stringify(CLEAR)})?.focus();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const next = read();
+      if (next !== null && next.width > 0 && next.height > 0
+        && previous !== null && next.left === previous.left && next.top === previous.top
+        && next.width === previous.width && next.height === previous.height) {
+        rect = next;
+        break;
+      }
+      previous = next;
+    }
+    if (rect === null) {
+      const last = previous;
+      throw new Error('the Clear control never settled to a box: ' + (last === null ? 'missing' : last.width + 'x' + last.height));
+    }
     const clear = document.querySelector(${JSON.stringify(CLEAR)});
-    const rect = clear.getBoundingClientRect();
-    const todays = [...strip.querySelectorAll('.tab-position')]
+    if (clear === null) {
+      throw new Error('the Clear control left the window before it was measured');
+    }
+    const tabStrip = document.querySelector(${strip});
+    const todays = [...tabStrip.querySelectorAll('.tab-position')]
       .filter((slot) => slot.getBoundingClientRect().height > 0 && !slot.matches(${JSON.stringify(driver.selector('pinnedTab'))}))
       .map((slot) => slot.getBoundingClientRect().top);
     const point = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -58,9 +75,6 @@ const scenario: Scenario = {
     const ids = await openTabs(driver);
     try {
       const { clear, todayTop, insideHiddenGroup, reachesControl } = await placement(driver);
-      if (clear.width <= 0 || clear.height <= 0) {
-        throw new Error(`the Clear control measures ${clear.width}x${clear.height}`);
-      }
       if (insideHiddenGroup) {
         throw new Error('the Clear control sits inside the hidden pinned group');
       }

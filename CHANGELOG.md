@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.5"></a>
+## [0.92.5] - 2026-12-10
+
+### Fixed
+- Two live checks follow the sidebar transitions of spec 101: the Today title check reads the hover
+  room of the minus badge instead of a transition that no longer runs, and the Clear bar check
+  focuses the button and waits for a stable box before it reads the placement.
+
 <a id="0.92.4"></a>
 ## [0.92.4] - 2026-12-10
 
