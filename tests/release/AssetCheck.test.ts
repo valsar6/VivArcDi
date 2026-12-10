@@ -41,11 +41,17 @@ test('old and still building releases are not reported', () => {
   assert.equal(check.judge([summary('0.99.0', 59, [])], NOW, null).ok, true);
   assert.equal(check.judge([summary('0.99.0', 61, [])], NOW, null).ok, false);
   assert.equal(check.judge([summary('0.99.0', 1, [])], NOW, 'v0.99.0').ok, false);
-  assert.equal(check.judge([summary('0.99.0', 1, [])], NOW, 'v0.98.0').ok, true);
   assert.equal(check.judge([summary(older, 1, [])], NOW, `v${older}`).ok, true);
 });
 
 test('the first guarded version is not above the project version', () => {
   const project = VersionSources.fromDisk(process.cwd()).version();
   assert.equal(SemanticVersion.parse(FIRST_GUARDED_VERSION).isNewerThan(project), false);
+});
+
+test('the asset check fails and names a tag that is not a release', () => {
+  const verdict = check.judge([complete('0.99.0')], NOW, 'v0.98.0');
+  assert.deepEqual(verdict, { ok: false, message: 'v0.98.0 is not a release.' });
+  assert.equal(check.judge([], NOW, 'v0.98.0').ok, false);
+  assert.equal(check.judge([summary('0.98.0', 1, [], true)], NOW, 'v0.98.0').ok, false);
 });

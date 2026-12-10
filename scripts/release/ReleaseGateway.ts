@@ -16,7 +16,7 @@ export interface ReleaseGateway {
   tagCommit(tag: string): string | null;
   attachedAssets(tag: string): string[];
   latestTag(): string | null;
-  releases(): ReleaseSummary[];
+  releases(tag: string | null): ReleaseSummary[];
   body(tag: string): string;
   editBody(tag: string, body: string): void;
   markLatest(tag: string): void;
@@ -72,17 +72,8 @@ export class GhReleaseGateway implements ReleaseGateway {
     }
   }
 
-  public releases(): ReleaseSummary[] {
-    const first = SemanticVersion.parse(FIRST_GUARDED_VERSION);
-    const listed = JSON.parse(
-      this.#gh(['release', 'list', '--limit', LIST_LIMIT, '--json', 'tagName,publishedAt,isDraft']),
-    ) as ListedRelease[];
-    return listed.map((release) => ({
-      tag: release.tagName,
-      publishedAt: new Date(release.publishedAt),
-      draft: release.isDraft,
-      assets: this.#isGuarded(release, first) ? this.attachedAssets(release.tagName) : [],
-    }));
+  public releases(tag: string | null): ReleaseSummary[] {
+    return tag === null ? this.#allReleases() : this.#oneRelease(tag);
   }
 
   public body(tag: string): string {
@@ -96,6 +87,33 @@ export class GhReleaseGateway implements ReleaseGateway {
 
   public markLatest(tag: string): void {
     this.#gh(['release', 'edit', tag, '--latest']);
+  }
+
+  #allReleases(): ReleaseSummary[] {
+    const first = SemanticVersion.parse(FIRST_GUARDED_VERSION);
+    const listed = JSON.parse(
+      this.#gh(['release', 'list', '--limit', LIST_LIMIT, '--json', 'tagName,publishedAt,isDraft']),
+    ) as ListedRelease[];
+    return listed.map((release) => ({
+      tag: release.tagName,
+      publishedAt: new Date(release.publishedAt),
+      draft: release.isDraft,
+      assets: this.#isGuarded(release, first) ? this.attachedAssets(release.tagName) : [],
+    }));
+  }
+
+  #oneRelease(tag: string): ReleaseSummary[] {
+    let listed: ListedRelease;
+    try {
+      listed = JSON.parse(this.#gh(['release', 'view', tag, '--json', 'tagName,publishedAt,isDraft'])) as ListedRelease;
+    } catch (error) {
+      if (String(error).includes('release not found')) {
+        return [];
+      }
+      throw error;
+    }
+    const draft = listed.isDraft;
+    return [{ tag: listed.tagName, publishedAt: new Date(listed.publishedAt), draft, assets: this.attachedAssets(tag) }];
   }
 
   #isGuarded(release: ListedRelease, first: SemanticVersion): boolean {

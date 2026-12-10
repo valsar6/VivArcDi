@@ -30,7 +30,10 @@ class FakeGateway implements ReleaseGateway {
   public latestTag(): string | null {
     return this.latest;
   }
-  public releases(): ReleaseSummary[] {
+  public asked: Array<string | null> = [];
+
+  public releases(tag: string | null): ReleaseSummary[] {
+    this.asked.push(tag);
     return this.listed;
   }
   public body(): string {
@@ -102,4 +105,7 @@ test('ReleaseCommands assets exits 1 on a missing package and 0 otherwise', () =
   assert.match(lines.join('\n'), /v0\.99\.0 misses VivArcDi-0\.99\.0\.dmg/);
   gateway.listed = [];
   assert.equal(commands.assets(null), 0);
+  assert.equal(commands.assets('v0.98.0'), 1);
+  assert.deepEqual(gateway.asked, [null, null, 'v0.98.0']);
+  assert.equal(lines.at(-1), 'v0.98.0 is not a release.');
 });

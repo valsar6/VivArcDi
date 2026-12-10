@@ -35,6 +35,9 @@ export class AssetCheck {
    *   each release and its missing files.
    */
   public judge(releases: readonly ReleaseSummary[], now: Date, tag: string | null): Verdict {
+    if (tag !== null && !releases.some((release) => release.tag === tag && !release.draft)) {
+      return { ok: false, message: `${tag} is not a release.` };
+    }
     const considered = releases.filter((release) => this.#considers(release, now, tag));
     if (considered.length === 0) {
       return { ok: true, message: 'No release to check.' };

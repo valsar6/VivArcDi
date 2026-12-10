@@ -81,8 +81,8 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `tests/release/support/WorkflowFile.ts` and `tests/release/ReleaseWorkflow.test.ts` with
   `a new release is not created as latest`, `one failed package build does not block the other`,
   `each channel is published when its own package is attached` and
-  `the asset check runs after a release and every day`; the AC-6 assertion that `release` calls `state`
-  goes in `ReleaseState.test.ts`. Done when the tests pass, `git grep -n "outputs.created"
+  `the asset check runs after a release and every day`; the assertion that `release` calls `state`
+  is in `ReleaseWorkflow.test.ts`. Done when the tests pass, `git grep -n "outputs.created"
   .github` finds nothing, and the YAML is read once by eye for indentation (no parser in the repo).
 - [x] **T9. Version and docs (lead).** Read the version on `main` late and bump the minor in
   `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`; set

@@ -87,7 +87,7 @@ export class ReleaseCommands {
    * @returns Exit code 0 when every judged release has both packages, otherwise 1.
    */
   public assets(tag: string | null): number {
-    const verdict = new AssetCheck().judge(this.#gateway.releases(), this.#clock(), tag);
+    const verdict = new AssetCheck().judge(this.#gateway.releases(tag), this.#clock(), tag);
     this.#write(verdict.message);
     return verdict.ok ? 0 : 1;
   }
