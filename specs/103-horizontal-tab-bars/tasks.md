@@ -41,7 +41,7 @@ T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenar
   `#browser` at each position (Risks of the design), the three new scenarios, `site window at the bottom
   bar stays on a click inside and closes in each way` (081 AC-49) and a Favorites scenario in a vertical
   bar. Done when each ran and the result is in the pull request.
-- [ ] **T6. Documentation and changelog (AC-9).** The manual says where the tab bar may be and what
+- [x] **T6. Documentation and changelog (AC-9).** The manual says where the tab bar may be and what
   VivArcDi draws in a horizontal bar; the 0.91.5 entry of `CHANGELOG.md` describes the fix. Done when
   `npm test` (the docs tests) is green.
 - [ ] **T7. Manual verification checklist for Tore (AC-9).** Italian checklist for macOS and Debian with
