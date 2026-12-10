@@ -88,15 +88,15 @@
   pointer-events: none;
 }
 
-#{$root} #{$site-controls} :has(> #{$panel-page-action}),
-#{$root} #{$site-controls} :has(> #{$panel-extension-tile}, > #{$panel-extension-add}) {
+#{$root} #{$site-controls} #{$page-actions-row},
+#{$root} #{$site-controls} #{$extension-grid} {
   display: grid;
   grid-template-columns: repeat($site-controls-columns, minmax(0, 1fr));
   gap: $site-controls-gap;
 }
 
-#{$root} #{$site-controls} :has(> #{$panel-page-action}) > :not(#{$panel-page-action}),
-#{$root} #{$site-controls} :has(> #{$panel-extension-add}) > :not(#{$panel-extension-tile}, #{$panel-extension-add}) {
+#{$root} #{$site-controls} #{$page-actions-row} > :not(#{$panel-page-action}),
+#{$root} #{$site-controls} #{$extension-grid} > :not(#{$panel-extension-tile}, #{$panel-extension-add}) {
   grid-column: 1 / -1;
 }
 
@@ -264,14 +264,14 @@
   border-top: $site-controls-line solid var(--vivarcdi-panel-border);
 }
 
-#{$root} #{$site-controls} :has(> #{$panel-more}) {
+#{$root} #{$site-controls} #{$panel-footer} {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
 }
 
-#{$root} #{$site-controls} :has(> #{$panel-more}) > #{$panel-menu} {
+#{$root} #{$site-controls} #{$panel-footer} > #{$panel-menu} {
   flex-basis: 100%;
 }
 

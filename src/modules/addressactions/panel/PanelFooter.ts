@@ -8,6 +8,7 @@ import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from './PanelText
 import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 import { webPageOf } from './SiteSettingsRows.js';
 
+export const PANEL_FOOTER_ATTRIBUTE = 'data-vivarcdi-panel-footer';
 const CONNECTION_ATTRIBUTE = 'data-vivarcdi-connection';
 const MORE_ATTRIBUTE = 'data-vivarcdi-more';
 
@@ -52,6 +53,7 @@ export class PanelFooter implements PanelSection {
   public start(slot: HTMLElement): void {
     const { document } = this.#host;
     const bar = document.createElement('div');
+    bar.setAttribute(PANEL_FOOTER_ATTRIBUTE, '');
     const pill = document.createElement('span');
     pill.setAttribute(CONNECTION_ATTRIBUTE, '');
     pill.toggleAttribute('hidden', true);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PanelFooter } from '../../../../src/modules/addressactions/panel/PanelFooter.js';
+import { PANEL_FOOTER_ATTRIBUTE, PanelFooter } from '../../../../src/modules/addressactions/panel/PanelFooter.js';
 import { PanelIcons } from '../../../../src/modules/addressactions/panel/PanelIcons.js';
 import {
   PANEL_ITEMS,
@@ -135,5 +135,5 @@ test('the panel footer marks itself', async () => {
   const setup = await filled();
   const bar = setup.slot.children.find((child) => child.querySelector('button[data-vivarcdi-more]') !== null);
   assert.ok(bar);
-  assert.equal(bar.hasAttribute('data-vivarcdi-panel-footer'), true);
+  assert.equal(bar.hasAttribute(PANEL_FOOTER_ATTRIBUTE), true);
 });
