@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.4"></a>
+## [0.91.4] - 2026-12-10
+
+### Changed
+- Spec 099 is approved with its design and tasks: releases will carry their packages, and a release
+  is marked as the latest only when both files are attached.
+
 <a id="0.91.3"></a>
 ## [0.91.3] - 2026-12-10
 

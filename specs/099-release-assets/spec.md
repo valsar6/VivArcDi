@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-10 (in chat) |
 | Amends | [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md), [017 Package managers](../017-package-managers/spec.md), [098 Public beta](../098-public-beta/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -166,6 +166,13 @@ The release list still shows the incomplete release at the top; its notes list o
 - [x] **Q-5. Debian users while macOS is missing.** With FR-5 the app shows no update notice until
   both files exist, while apt already offers the new version. Recommended: accept it.
   Answered (Tore, 2026-12-09): as recommended.
+- [x] **Q-6. A release that never gets its file.** The daily check stays red for a guarded release
+  that misses a package for good. Recommended: repair it with "Re-run all jobs" on its commit, which
+  is safe because of FR-7; no way to silence the check.
+  Answered (Tore, 2026-12-10): as recommended.
+- [x] **Q-7. The first guarded version.** Recommended: a constant in the asset check, equal to the
+  version that the implementation pull request bumps to, read late.
+  Answered (Tore, 2026-12-10): as recommended.
 
 ## References
 
