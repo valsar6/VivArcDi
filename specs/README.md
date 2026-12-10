@@ -107,6 +107,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [098 Public beta](098-public-beta/spec.md) | Tooling | Approved |
 | [099 Releases always carry their packages](099-release-assets/spec.md) | Tooling | Draft |
 | [100 Strip overflow measures only when the tabs change](100-strip-overflow-cost/spec.md) | 3 | Superseded |
+| [102 VivArcDi stops waking Vivaldi's own :has() rules](102-vivaldi-has-wakeups/spec.md) | 3 | Draft |
 
 ## Layout
 
