@@ -27,7 +27,7 @@ T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenar
   `the anchor takes no space in a horizontal bar`, `the sidebar sections stay out of a horizontal bar`,
   `an unreadable bar position keeps the sections out`, `the sections follow a move of the bar`; the
   existing anchor tests run in a vertical bar. Done when those and the tests of the seven modules pass.
-- [ ] **T3. Column rules only in a vertical bar (FR-6, AC-3, AC-7).** The host rule of `base.scss` as in
+- [x] **T3. Column rules only in a vertical bar (FR-6, AC-3, AC-7).** The host rule of `base.scss` as in
   [base.scss](design.md#basescss-fr-6-ac-3-ac-7). Test
   `the anchor keeps its column rules in a vertical bar` in `tests/styles/BaseAnchor.test.ts`, which also
   asserts that no rule of `base.css` gives the host `width: 100%` outside a vertical bar. Done when it
