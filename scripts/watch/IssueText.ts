@@ -58,7 +58,7 @@ export class IssueText {
    * @returns Markdown.
    */
   public static report(result: WatchResult): string {
-    const rows = result.failures.map((failure) => `| ${failure.name} | ${failure.detail.replace(/\|/g, '\\|')} |`);
+    const rows = result.failures.map((failure) => `| ${failure.name} | ${failure.detail.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`);
     const table = rows.length === 0 ? [] : ['| Check | Detail |', '|---|---|', ...rows, ''];
     return [
       `Vivaldi ${result.channel} ${result.version} ${HEADINGS[result.outcome]}.`,
