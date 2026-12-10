@@ -104,7 +104,7 @@ test('never loses the page of a dragged tile', async () => {
     where.today = scenario.today;
     await removal.release('f1', 5, 5);
     const inFavorites = urlsIn(chrome, '30').includes(PAGE);
-    const inFolders = urlsIn(chrome, '31').includes(PAGE) || urlsIn(chrome, '32').includes(PAGE);
+    const inFolders = urlsIn(chrome, '31').some((url) => url === PAGE) || urlsIn(chrome, '32').some((url) => url === PAGE);
     const asTab = [...tabs.tabs.values()].some((tab) => tab.url === PAGE && tab.pinned !== true && TabData.ownOf(tab as chrome.tabs.Tab).favoriteId === undefined);
     assert.equal(inFavorites, false, scenario.name);
     assert.equal(inFolders || asTab, true, scenario.name);
