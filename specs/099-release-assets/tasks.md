@@ -64,7 +64,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `old and still building releases are not reported` (older than the first guarded version, a draft,
   59 and 61 minutes, a tag named with a fresh release), and the supporting
   `the first guarded version is not above the project version`. Done when they pass.
-- [ ] **T7. Gateway and commands (FR-3, FR-5 to FR-9, NFR-4).** `ReleaseGateway.ts` (interface and
+- [x] **T7. Gateway and commands (FR-3, FR-5 to FR-9, NFR-4).** `ReleaseGateway.ts` (interface and
   `GhReleaseGateway`), `ReleaseCommands.ts` and the five commands of
   [the commands table](design.md#releasegateway-and-the-commands) in `cli.ts`, with the usage line.
   Tests with a fake gateway in `tests/release/ReleaseCommands.test.ts`:

@@ -35,6 +35,21 @@ export class SemanticVersion {
   }
 
   /**
+   * @param tag A git tag such as `v0.3.1`.
+   * @returns The version of the tag, or null when it is not `v` followed by a version.
+   */
+  public static fromTag(tag: string): SemanticVersion | null {
+    if (!tag.startsWith('v')) {
+      return null;
+    }
+    try {
+      return SemanticVersion.parse(tag.slice(1));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Names the step from an earlier version to this one. Only a single step counts:
    * `0.2.0 -> 0.3.0` is a minor bump, `0.2.0 -> 0.4.0` or `0.2.0 -> 0.3.1` is irregular.
    *

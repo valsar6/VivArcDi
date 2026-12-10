@@ -35,3 +35,9 @@ test('SemanticVersion.isNewerThan orders by major, minor and patch', () => {
   assert.equal(v('0.3.0').isNewerThan(v('0.3.1')), false);
   assert.equal(v('0.2.9').isNewerThan(v('0.3.0')), false);
 });
+
+test('fromTag reads a v-prefixed version and refuses anything else', () => {
+  assert.equal(SemanticVersion.fromTag('v0.93.0')?.toString(), '0.93.0');
+  assert.equal(SemanticVersion.fromTag('0.93.0'), null);
+  assert.equal(SemanticVersion.fromTag('dist-v0.93.0'), null);
+});
