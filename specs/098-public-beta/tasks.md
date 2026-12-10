@@ -180,7 +180,7 @@ T13 app and package icon (alone) -> T14 version and changelog (lead) -> T15 manu
     `test_tree_holds_the_program_launcher_desktop_entry_and_icon` pass. No builder, template or
     desktop entry changes.
 
-- [ ] **T14. Version and changelog of the icon (lead).** After T13, on the same branch. Read the
+- [x] **T14. Version and changelog of the icon (lead).** After T13, on the same branch. Read the
   version on `origin/main` right before; bump the patch in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py` (`0.92.4` to `0.92.5` today); add the `CHANGELOG.md` entry of that
   version with its anchor under `### Changed`, as in the design; run
