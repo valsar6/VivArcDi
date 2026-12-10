@@ -39,6 +39,7 @@ base.scss: #browser[data-vivarcdi-active]:is(.tabs-left, .tabs-right) [data-viva
 | Column rules only in a vertical bar (FR-6, AC-3, AC-7) | the host rule | `src/styles/base.scss` |
 | Every module shares the same anchor (FR-3) | `TabBarAnchor.of` takes the `browser` selector | `PinnedFavorites`, `BookmarkFavorites`, `FirstTileArea` (and its caller `GridDragging`), `SidebarLook`, `SpaceHeader`, `Incognito`, `FolderSection` |
 | Live proof (AC-1, AC-2, AC-5, AC-8) | three scenarios, one helper | `tests/live/scenarios/` |
+| A live check named by two specs (AC-8 names the 081 scenario) | `LiveChecks.test.ts` accepts a scenario whose spec is any of those that name it | `tests/live/LiveChecks.test.ts` |
 
 ## The units
 

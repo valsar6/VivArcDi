@@ -14,16 +14,16 @@ const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
 
-function liveChecks(): Map<string, string> {
+function liveChecks(): Map<string, string[]> {
   const specs = join(ROOT, 'specs');
-  const checks = new Map<string, string>();
+  const checks = new Map<string, string[]>();
   for (const folder of readdirSync(specs).filter((name) => /^\d{3}-/.test(name))) {
     const text = readFileSync(join(specs, folder, 'spec.md'), 'utf8');
     if (DRAFT_STATUS.test(text)) {
       continue;
     }
     for (const [, name] of text.matchAll(LIVE_CHECK)) {
-      checks.set(name ?? '', folder.slice(0, 3));
+      checks.set(name ?? '', [...(checks.get(name ?? '') ?? []), folder.slice(0, 3)]);
     }
   }
   return checks;
@@ -36,7 +36,7 @@ test('every live check has a scenario', async () => {
 
   assert.deepEqual([...checks.keys()].filter((name) => !provided.has(name)), []);
   for (const scenario of scenarios) {
-    assert.equal(checks.get(scenario.name), scenario.spec, `${scenario.name} proves no criterion of spec ${scenario.spec}`);
+    assert.ok(checks.get(scenario.name)?.includes(scenario.spec), `${scenario.name} proves no criterion of spec ${scenario.spec}`);
   }
 });
 

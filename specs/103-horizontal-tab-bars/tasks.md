@@ -32,7 +32,7 @@ T1 TabBarPosition -> T2 TabBarAnchor and call sites -> T3 base.scss -> T4 scenar
   `the anchor keeps its column rules in a vertical bar` in `tests/styles/BaseAnchor.test.ts`, which also
   asserts that no rule of `base.css` gives the host `width: 100%` outside a vertical bar. Done when it
   passes and `WholeWindowInvalidations` is green.
-- [ ] **T4. Live scenarios (AC-1, AC-2, AC-5).** `a top tab bar keeps its tabs`,
+- [x] **T4. Live scenarios (AC-1, AC-2, AC-5).** `a top tab bar keeps its tabs`,
   `a bottom tab bar keeps its tabs` and `moving the tab bar between a side and the top keeps the tabs`
   in `tests/live/scenarios/`, one `.live.ts` file each, with a shared helper `horizontalBar.ts` (strip
   width above 0 and one `.tab-header` for each of three tabs). Done when `npm test` is green (the catalog

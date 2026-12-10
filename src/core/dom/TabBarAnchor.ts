@@ -16,7 +16,7 @@ interface Entry {
   order: number;
 }
 
-const ANCHOR_ATTRIBUTE = 'data-vivarcdi-anchor';
+export const ANCHOR_ATTRIBUTE = 'data-vivarcdi-anchor';
 
 const watchTree: AnchorWatcher = (target, onChange) => {
   const observer = new MutationObserver(onChange);
