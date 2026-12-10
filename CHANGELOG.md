@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.91.5"></a>
+## [0.91.5] - 2026-12-10
+
+### Fixed
+- Specification 103 describes why a tab bar at the top or at the bottom shows no tabs with VivArcDi
+  installed and what the fix has to do; the fix follows once the spec is approved.
+
 <a id="0.91.4"></a>
 ## [0.91.4] - 2026-12-10
 
