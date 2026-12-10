@@ -93,6 +93,10 @@ body{font:13px/1.3 -apple-system,"SF Pro Text","Inter","Helvetica Neue",Arial,sa
 <body><div id="root"></div>
 <script>
 const S = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+const HEX = /^#[0-9a-f]{3,8}$/i;
+const colour = value => HEX.test(String(value || '')) ? String(value) : '';
+document.documentElement.style.setProperty('--mock-bg', colour(S.bg) || 'transparent');
+document.documentElement.style.setProperty('--mock-dot', colour(S.dot) || 'transparent');
 const ic = (c, l) => `<span class="ic" style="background:${c}">${l}</span>`;
 const fav = [['#e2564b','M',0],['#3b82f6','C',1],['#ef4444','▶',0],['#24292f','G',0],['#f59e0b','N',2],['#22c55e','S',2]];
 const cursor = p => p ? `<svg class="cursor" style="left:${p[0]}px;top:${p[1]}px" viewBox="0 0 18 24"><path d="M1 1 L1 19 L6 14.5 L9.5 22 L12.5 20.7 L9 13.5 L16 13.5 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>` : '';
@@ -135,7 +139,7 @@ const peekPage = () => `<div class="art article"><h1 style="font-size:24px">Anno
 
 const scenes = {
   anatomy() {
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ favOn: 1, docsOn: false, todayOn: true, linkActive: false })}
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ favOn: 1, docsOn: false, todayOn: true, linkActive: false })}
       <div class="page"><div class="legend"><h2>The VivArcDi tab bar</h2><ul>
       <li><b class="n">1</b><span><b>Favorites grid</b>: the sites you use everywhere, same in every workspace (spec 001)</span></li>
       <li><b class="n">2</b><span><b>Space header</b>: icon and name of the workspace; click to collapse, + adds a folder (011, 012)</span></li>
@@ -150,14 +154,14 @@ const scenes = {
     const st = S.step || 0;
     const overlay = st >= 2 ? `<div class="veil"></div><div class="peek" style="${st === 2 ? 'transform:scale(.92);opacity:.6' : ''}">${peekPage()}</div>
       ${st >= 3 ? `<div class="peekbtns" style="right:5%"><div class="pbtn">✕</div><div class="pbtn">⤢</div><div class="pbtn">◫</div></div>` : ''}` : '';
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ docsOn: true, url: 'docs.example.com/team' })}<div class="page">${article({ hl: st >= 1, title: 'Team docs: weekly notes' })}${overlay}</div></div>
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ docsOn: true, url: 'docs.example.com/team' })}<div class="page">${article({ hl: st >= 1, title: 'Team docs: weekly notes' })}${overlay}</div></div>
       ${cursor(st === 0 ? [560, 230] : st < 4 ? [470, 213] : [985, 112])}
       ${st >= 4 ? `<div class="panel" style="left:760px;top:96px;padding:6px 10px;font-size:12px">Expand: open as a tab</div>` : ''}`;
   },
   pinned() {
     const st = S.step || 0;
     const away = st === 1 || st === 2;
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ docsOn: true, docsAway: away, docsHover: st === 2, url: away ? 'docs.example.com/pricing' : 'docs.example.com/team' })}
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ docsOn: true, docsAway: away, docsHover: st === 2, url: away ? 'docs.example.com/pricing' : 'docs.example.com/team' })}
       <div class="page">${article({ title: away ? 'Pricing' : 'Team docs: weekly notes' })}</div></div>
       ${cursor(st === 0 ? [520, 300] : st === 1 ? [430, 360] : st === 2 ? [32, 316] : [120, 330])}`;
   },
@@ -169,12 +173,12 @@ const scenes = {
       <div class="prow">${ic('#8b5cf6','R')}<span>Roadmap</span><span class="when">2 days ago</span></div>
       <div class="prow">${ic('#16a34a','S')}<span>Sprint board</span><span class="when">last week</span></div>
       <div class="prow">${ic('#a3a3a3','W')}<span>Wiki home</span><span class="when">never</span></div></div>` : '';
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ folderHover: st >= 1 && st <= 2, linkActive: st >= 3, todayOn: st < 3, url: st >= 3 ? 'bugs.example.com/board' : 'news.example.org/story' })}
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ folderHover: st >= 1 && st <= 2, linkActive: st >= 3, todayOn: st < 3, url: st >= 3 ? 'bugs.example.com/board' : 'news.example.org/story' })}
       <div class="page">${article({ title: st >= 3 ? 'Bug tracker' : undefined })}</div></div>${panel}
       ${cursor(st === 0 ? [400, 300] : st === 1 ? [90, 222] : st === 2 ? [400, 262] : [600, 360])}`;
   },
   archive() {
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ todayOn: true })}<div class="page">${article()}</div></div>
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ todayOn: true })}<div class="page">${article()}</div></div>
       <div class="panel" style="left:252px;top:250px;width:380px">
       <div class="search">Search the archive…</div>
       <div class="day">Today</div>
@@ -224,18 +228,18 @@ const scenes = {
       ${cursor(st === 0 ? [470, 213] : st === 1 ? [600, 300] : [968, 106])}`;
   },
   look() {
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ todayOn: true, favOn: 1 })}<div class="page">${article()}</div></div>
-      ${S.label ? `<div class="tip" style="left:20px;top:560px;font-size:12px">${S.label}</div>` : ''}${cursor(S.cur)}`;
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ todayOn: true, favOn: 1 })}<div class="page">${article()}</div></div>
+      <div class="tip" id="mock-tip" style="left:20px;top:560px;font-size:12px;display:none"></div>${cursor(Array.isArray(S.cur) ? [Number(S.cur[0]), Number(S.cur[1])] : null)}`;
   },
   themecolor() {
     const st = S.step || 0;
     const menu = st === 0 ? `<div class="menu" style="left:70px;top:206px"><div>Change Space Icon…</div><div>Rename Space…</div><div class="sel">Edit Theme Color…</div><hr><div>New Folder</div><div>Live Folders</div></div>` : '';
     const h = [[0,0],[150,40],[40,35],[95,50]][st] || [0,0];
     const picker = st >= 1 ? `<div class="picker"><div class="modes"><span>✦</span><span class="on">☀</span><span>☾</span></div>
-      <div class="area"><div class="handle" style="left:${h[0] + 20}px;top:${h[1] + 20}px;background:${S.dot}"></div></div>
+      <div class="area"><div class="handle" style="left:${h[0] + 20}px;top:${h[1] + 20}px;background:var(--mock-dot)"></div></div>
       <div class="sw">${['#fff','#f2a6c4','#b39ddb','#ef6b6b','#f5a25d','#f2d16b','#7fd67f','#6fb7e8','#6f7fe8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
       <div class="knobs"><svg class="wave" viewBox="0 0 150 22"><path d="M0 11 Q9 1 18 11 T36 11 T54 11 T72 11 T90 11 T108 11 T126 11 T144 11" stroke="#8a939c" stroke-width="2" fill="none"/><rect x="80" y="1" width="8" height="20" rx="4" fill="#fff"/></svg><div class="dial"></div></div></div>` : '';
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ todayOn: true, hdrPlus: false })}<div class="page">${article()}</div></div>${menu}${picker}
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ todayOn: true, hdrPlus: false })}<div class="page">${article()}</div></div>${menu}${picker}
       ${cursor(st === 0 ? [120, 262] : [h[0] + 290, h[1] + 196])}`;
   },
 
@@ -252,9 +256,27 @@ const scenes = {
     return `<div class="win">${sidebar({ docsOn: true, url: 'docs.example.com/team' })}<div class="page">${article({ title: 'Team docs: weekly notes' })}</div></div>${menu}${cursor(cur)}`;
   },
   copyurl() {
-    return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ todayOn: true })}<div class="page">${article()}<div class="toast">Copied</div></div></div>`;
+    return `<div class="win" style="background:var(--mock-bg)">${sidebar({ todayOn: true })}<div class="page">${article()}<div class="toast">Copied</div></div></div>`;
   },
 };
-document.getElementById('root').innerHTML = scenes[S.scene || 'anatomy']() + `<div class="mark">MOCKUP · NOT A SCREENSHOT</div>`;
+const renderScene = name => {
+  switch (name) {
+    case 'peek': return scenes.peek();
+    case 'pinned': return scenes.pinned();
+    case 'folder': return scenes.folder();
+    case 'archive': return scenes.archive();
+    case 'littlearc': return scenes.littlearc();
+    case 'incognito': return scenes.incognito();
+    case 'dragfav': return scenes.dragfav();
+    case 'peeksplit': return scenes.peeksplit();
+    case 'look': return scenes.look();
+    case 'themecolor': return scenes.themecolor();
+    case 'menus': return scenes.menus();
+    case 'copyurl': return scenes.copyurl();
+    default: return scenes.anatomy();
+  }
+};
+document.getElementById('root').innerHTML = renderScene(String(S.scene || '')) + `<div class="mark">MOCKUP · NOT A SCREENSHOT</div>`;
+if (S.label) { const tip = document.getElementById('mock-tip'); if (tip) { tip.textContent = String(S.label); tip.style.display = 'block'; } }
 if (S.hover) document.querySelectorAll('.row').forEach(r => { if (r.textContent.includes(S.hover) && !r.classList.contains('on')) r.classList.add('hover'); });
 </script></body></html>
