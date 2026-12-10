@@ -25,7 +25,7 @@ and is done when its check passes. Tests come before the code they check.
 - [x] **T5.** The five rules of the first table move to the marks, and the style tests that pin the
   old selectors follow. Satisfies AC-1. Done when `make check` passes and the match-set diff on the
   lab finds the same elements for the old and the new selectors.
-- [ ] **T6.** The transitions of the second table. Done when `make check` passes and the live
+- [x] **T6.** The transitions of the second table. Done when `make check` passes and the live
   scenarios pass on the benchmark's lab. Satisfies AC-2 and AC-3.
 - [ ] **T7.** Patch version bump on the `fix/` branch, read from `main` right before the bump.
 - [ ] **T8.** Invalidation benchmark on the built branch, once with T5 only and once with T5 and
