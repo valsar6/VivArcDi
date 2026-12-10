@@ -165,22 +165,22 @@ T13 app and package icon (alone) -> T14 version and changelog (lead) -> T15 manu
     dati personali; il file pesa al massimo 1,5 MiB; didascalie e testo alternativo descrivono il
     nuovo contenuto.
 
-- [ ] **T13. Amendment of 2026-12-10: the mark on the app and the package.** Satisfies FR-11, AC-21,
+- [x] **T13. Amendment of 2026-12-10: the mark on the app and the package.** Satisfies FR-11, AC-21,
   AC-22, AC-23. Alone, on branch `fix/098-app-icon` from `origin/main`; one implementer. Steps in
   [the amendment](design.md#amendment-of-2026-12-10-the-mark-on-the-app-and-the-package).
-  - [ ] Write `tests/packaging/png_image.py` (`PngImage.decode`, `reduced`, `difference`) and the two
+  - [x] Write `tests/packaging/png_image.py` (`PngImage.decode`, `reduced`, `difference`) and the two
     new tests of `IcnsTest`, `test_the_packaged_icon_is_the_vivarcdi_mark` and
     `test_an_icon_that_is_not_the_mark_is_reported`, names verbatim. Run
     `python3 -m unittest tests.packaging.test_icns` and see the first fail on today's placeholder
     (difference about 90) and the second pass.
-  - [ ] Regenerate `packaging/assets/icon.png` from `docs/assets/vivarcdi-icon.png` with
+  - [x] Regenerate `packaging/assets/icon.png` from `docs/assets/vivarcdi-icon.png` with
     `sips -z 256 256`; check `file` says 256 x 256, 8-bit RGBA, non-interlaced.
-  - [ ] Rebuild `packaging/assets/icon.icns` with `python3 packaging/assets/build_icns.py`.
-  - [ ] Run `python3 -m unittest discover -s tests/packaging`: the six tests of `test_icns.py` and
+  - [x] Rebuild `packaging/assets/icon.icns` with `python3 packaging/assets/build_icns.py`.
+  - [x] Run `python3 -m unittest discover -s tests/packaging`: the six tests of `test_icns.py` and
     `test_tree_holds_the_program_launcher_desktop_entry_and_icon` pass. No builder, template or
     desktop entry changes.
 
-- [ ] **T14. Version and changelog of the icon (lead).** After T13, on the same branch. Read the
+- [x] **T14. Version and changelog of the icon (lead).** After T13, on the same branch. Read the
   version on `origin/main` right before; bump the patch in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py` (`0.92.4` to `0.92.5` today); add the `CHANGELOG.md` entry of that
   version with its anchor under `### Changed`, as in the design; run

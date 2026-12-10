@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.8"></a>
+## [0.92.8] - 2026-12-10
+
+### Changed
+- The VivArcDi app on macOS and the Debian menu entry show the VivArcDi mark instead of a purple
+  square.
+
 <a id="0.92.7"></a>
 ## [0.92.7] - 2026-12-10
 
