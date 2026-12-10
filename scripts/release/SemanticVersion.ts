@@ -62,6 +62,20 @@ export class SemanticVersion {
   }
 
   /**
+   * @param other Another version.
+   * @returns Whether this version is higher than the other.
+   */
+  public isNewerThan(other: SemanticVersion): boolean {
+    if (this.major !== other.major) {
+      return this.major > other.major;
+    }
+    if (this.minor !== other.minor) {
+      return this.minor > other.minor;
+    }
+    return this.patch > other.patch;
+  }
+
+  /**
    * @returns The version as `major.minor.patch`.
    */
   public toString(): string {

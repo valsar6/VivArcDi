@@ -31,7 +31,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
 
 ## Tasks
 
-- [ ] **T1. Version order and package names (FR-5, FR-6, FR-8).** `SemanticVersion.isNewerThan` and
+- [x] **T1. Version order and package names (FR-5, FR-6, FR-8).** `SemanticVersion.isNewerThan` and
   `scripts/release/PackageNames.ts` (`of`, `missing`), as in
   [PackageNames and SemanticVersion](design.md#packagenames-and-semanticversion). Tests, own names:
   `SemanticVersion.isNewerThan orders by major, minor and patch` in
