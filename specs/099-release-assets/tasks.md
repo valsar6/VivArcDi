@@ -37,7 +37,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   `SemanticVersion.isNewerThan orders by major, minor and patch` in
   `tests/release/SemanticVersion.test.ts`, `PackageNames lists the missing files in a fixed order` in
   `tests/release/PackageNames.test.ts`. Done when both pass and the existing release tests are green.
-- [ ] **T2. Notes header and Download section (AC-4; FR-3).** `ReleaseNotes.refresh` as in
+- [x] **T2. Notes header and Download section (AC-4; FR-3).** `ReleaseNotes.refresh` as in
   [ReleaseNotes.refresh](design.md#releasenotesrefresh-fr-3-ac-4); `compose` stays. Test
   `the download section lists only the attached packages` in `tests/release/ReleaseNotes.test.ts`, with
   the cases of the design (one file, the other file, both, none, a later attempt adds a line, an
