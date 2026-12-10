@@ -34,7 +34,8 @@ the extra tiles of a drag preview as an argument, so `FavoritesGrid.#layOut` mak
 `preview` then `follow`, and `#setColumns` writes `--vivarcdi-favorites-columns` only when the value
 on the element differs. Q-2: `--vivarcdi-favorites-columns` is read only by the grid element itself
 (`grid-template-columns`), so registering it with `@property` and `inherits: false` limits a change to
-that element. T6 measures it; it stays only if it saves at least 1,000 elements.
+that element. T6 measured it on 2026-12-10: the write-once rule of this change had already cut
+the cause to 475 elements and the property saved 61 more, under the 1,000 threshold, so it is not kept.
 
 **3. The tab bar anchor writes its mark only when it is missing (Q-3).** `TabBarAnchor.#hostBefore`
 sets `data-vivarcdi-anchor` only when the host does not have it.

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PAGE_ACTIONS_ROW_ATTRIBUTE } from '../../../../src/modules/addressactions/panel/PageActionsRow.js';
 import { PanelIcons } from '../../../../src/modules/addressactions/panel/PanelIcons.js';
 import { PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { button, FakePageTools, opened, pageActions, settle, TAB } from './pageActionFakes.js';
@@ -86,4 +87,12 @@ test('an outcome that arrives after the panel is gone closes nothing', async () 
   setup.section.stop();
   await settle();
   assert.deepEqual(setup.events, []);
+});
+
+test('the page actions row marks itself when it holds an action', () => {
+  const setup = pageActions();
+  const { slot } = setup.open();
+  const row = slot.querySelectorAll('button')[0]?.parent;
+  assert.ok(row);
+  assert.equal(row.hasAttribute(PAGE_ACTIONS_ROW_ATTRIBUTE), true);
 });

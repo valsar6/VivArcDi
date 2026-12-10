@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TabBarAnchor } from '../../../src/core/dom/TabBarAnchor.js';
 import type { AnchorWatcher } from '../../../src/core/dom/TabBarAnchor.js';
-import { DomDocument, asDocument, asElement } from '../dom.js';
+import { DomDocument, DomNode, asDocument, asElement } from '../dom.js';
 
 function setup(): { document: DomDocument; anchor: TabBarAnchor; changed: () => void; watched: () => Node | null } {
   const document = new DomDocument();
@@ -67,4 +67,24 @@ test('refuses to add a section when the tab list is missing', () => {
   const { document, anchor } = setup();
   document.list.remove();
   assert.throws(() => anchor.add(asElement(document.createElement('div')), 20));
+});
+
+test('the tab bar anchor writes its mark only when it is missing', () => {
+  const { document, anchor, changed } = setup();
+  const section = document.createElement('div');
+  anchor.add(asElement(section), 20);
+  const host = document.parent.children[0];
+  assert.ok(host?.hasAttribute('data-vivarcdi-anchor'));
+  const original = DomNode.prototype.setAttribute.bind(DomNode.prototype);
+  let marks = 0;
+  DomNode.prototype.setAttribute = function (this: DomNode, name: string, value: string): void {
+    if (name === 'data-vivarcdi-anchor') { marks += 1; }
+    original.call(this, name, value);
+  };
+  try {
+    changed();
+    assert.equal(marks, 0);
+  } finally {
+    DomNode.prototype.setAttribute = original;
+  }
 });

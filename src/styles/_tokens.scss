@@ -411,6 +411,9 @@ $page-buttons-named: '#{$tab-bar-address-field} :is(.create-qr-code, .PwaInstall
 $page-buttons-marked: '#{$tab-bar-address-field} [data-vivarcdi-native-page-button]';
 $page-buttons-marked-popup: '#{$page-buttons-marked} .button-popup';
 $site-controls: '[data-vivarcdi-site-controls]';
+$page-actions-row: '[data-vivarcdi-page-actions]';
+$extension-grid: '[data-vivarcdi-extension-grid]';
+$panel-footer-bar: '[data-vivarcdi-panel-footer]';
 $panel-footer: 'section[data-vivarcdi-section="footer"]';
 $panel-page-action: '[data-vivarcdi-page-action]';
 $panel-qr: '[data-vivarcdi-qr]';
