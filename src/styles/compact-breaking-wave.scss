@@ -1,6 +1,6 @@
 @use 'tokens' as *;
 
-$compact: '#{$breaking-wave}:has(#{$bottom-start}):has(#{$workspace-button}):has(#{$new-tab-button})';
+$compact: '#{$breaking-wave}#{$wave-compact}';
 $bar: '.toolbar-tabbar-after';
 $flexible-spacer: $toolbar-spacer-flexible;
 $spacer: $toolbar-spacer;

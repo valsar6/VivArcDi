@@ -61,6 +61,9 @@ $folders-tint-current: 18%;
 $folder-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.500v6A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.500-1.500z'/%3E%3C/svg%3E");
 $folder-open-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.500V6H4.200a1.500 1.500 0 0 0-1.440 1.080L1.500 11.500z'/%3E%3Cpath d='M4.200 7h10.600a.7.7 0 0 1 .67.900l-1.300 4.300A1.500 1.500 0 0 1 12.730 13.200H2.200z'/%3E%3C/svg%3E");
 $tiles: '[data-vivarcdi-tiles]';
+$wave-compact: '[data-vivarcdi-wave-compact]';
+$after-pinned: '[data-vivarcdi-after-pinned]';
+$strip-frame: '[data-vivarcdi-strip-frame]';
 $own-tile: '[data-vivarcdi-tile]';
 $tile-current: '[data-vivarcdi-current]';
 $drop-gap: '[data-vivarcdi-drop-gap]';
@@ -109,7 +112,6 @@ $library-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 $plus-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7.250 2h1.500v5.250H14v1.500H8.750V14h-1.500V8.750H2v-1.500h5.250z'/%3E%3C/svg%3E");
 $archive-footer: '[data-vivarcdi-archive-footer]';
 $library-footer: '[data-vivarcdi-library-footer]';
-$library-button: '[data-vivarcdi-library]';
 $bottom-start: ':is(#{$archive-footer}, #{$library-footer})';
 $chevron-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.47 10.47 8 5.94l4.53 4.53-1.06 1.06L8 8.06l-3.47 3.47z'/%3E%3C/svg%3E");
 $chevron-size: 10px;

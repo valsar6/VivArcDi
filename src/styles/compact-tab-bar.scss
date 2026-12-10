@@ -1,6 +1,6 @@
 @use 'tokens' as *;
 
-#{$root}:has(#{$narrow-tab-bar}) {
+#{$root} #{$narrow-tab-bar} {
   #{$space-header} {
     justify-content: center;
     gap: $chevron-gap;

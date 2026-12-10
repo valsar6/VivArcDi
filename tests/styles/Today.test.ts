@@ -74,7 +74,7 @@ test('aligns the Clear line with the row icons', () => {
 
 test('puts the Clear line below a native pinned group when the Favorites grid is off', () => {
   const css = compiled();
-  const rule = /\.pinned-group \.tab-position\.is-pinned\):not\(:has\(\[data-vivarcdi-tiles\]\)\) \[data-vivarcdi-clear-row\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const rule = /\[data-vivarcdi-clear-row\]\[data-vivarcdi-after-pinned\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /translateY\(calc\(var\(--PositionY\) - var\(--vivarcdi-gap-shift, 0px\) \+ 4px\)\)/);
   const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
   assert.match(tokens, /\$clear-line-offset-pinned: 4px;/);

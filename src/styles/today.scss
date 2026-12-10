@@ -165,7 +165,7 @@ $clear-max-width: 60px;
   }
 }
 
-#{$root} #{$tab-bar}:has(#{$pinned-group} #{$pinned-tab}):not(:has(#{$tiles})) #{$clear-row} {
+#{$root} #{$tab-bar} #{$clear-row}#{$after-pinned} {
   transform: translateY(calc(var(--PositionY) - var(--vivarcdi-gap-shift, 0px) + #{$clear-line-offset-pinned}));
 }
 

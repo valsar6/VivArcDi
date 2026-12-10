@@ -8,7 +8,7 @@
     overflow: visible;
   }
 
-  #{$resize}:has(> #{$tab-strip}) {
+  #{$resize}#{$strip-frame} {
     flex: 0 0 $frame-basis !important;
     margin-bottom: var(--vivarcdi-strip-overflow, 0);
   }
