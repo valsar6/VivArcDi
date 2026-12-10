@@ -43,7 +43,7 @@ T8 -> T9 version and docs (lead) -> T10 manual checklist (lead, Tore)
   the cases of the design (one file, the other file, both, none, a later attempt adds a line, an
   unchanged body is returned equal). Done when it passes and the three existing notes tests are
   unchanged and green.
-- [ ] **T3. Latest-mark decision (AC-5; FR-5).** `scripts/release/LatestMark.ts` with
+- [x] **T3. Latest-mark decision (AC-5; FR-5).** `scripts/release/LatestMark.ts` with
   `decide`. Test `only a complete release newer than the latest one becomes latest` in
   `tests/release/LatestMark.test.ts`: complete and newer, complete and older, complete and equal, one
   file, no file, no latest at all. Done when it passes.
