@@ -255,6 +255,10 @@ const scenes = {
     return `<div class="win" style="${S.bg ? `background:${S.bg}` : ''}">${sidebar({ todayOn: true })}<div class="page">${article()}<div class="toast">Copied</div></div></div>`;
   },
 };
-document.getElementById('root').innerHTML = scenes[S.scene || 'anatomy']() + `<div class="mark">MOCKUP · NOT A SCREENSHOT</div>`;
+const sceneName = S.scene || 'anatomy';
+const sceneRenderer = Object.prototype.hasOwnProperty.call(scenes, sceneName) && typeof scenes[sceneName] === 'function'
+  ? scenes[sceneName]
+  : scenes.anatomy;
+document.getElementById('root').innerHTML = sceneRenderer() + `<div class="mark">MOCKUP · NOT A SCREENSHOT</div>`;
 if (S.hover) document.querySelectorAll('.row').forEach(r => { if (r.textContent.includes(S.hover) && !r.classList.contains('on')) r.classList.add('hover'); });
 </script></body></html>
