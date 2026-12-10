@@ -6,6 +6,7 @@ import { QrCodePageAction } from "./QrCodePageAction.js";
 import { SharePageAction } from "./SharePageAction.js";
 import { TranslatePageAction } from "./TranslatePageAction.js";
 const ACTION_ATTRIBUTE = "data-vivarcdi-page-action";
+const PAGE_ACTIONS_ROW_ATTRIBUTE = "data-vivarcdi-page-actions";
 const TAB_UNREAD = "could not read the tab of the page actions";
 const LOOKS = {
   share: { name: PANEL_TEXTS.share, icon: PanelIcons.share },
@@ -58,6 +59,9 @@ class PageActionsRow {
     const row = this.#host.document.createElement("div");
     const drawn = this.#actions.map((action) => this.#draw(action));
     row.append(...drawn.map(({ button }) => button));
+    if (drawn.length > 0) {
+      row.setAttribute(PAGE_ACTIONS_ROW_ATTRIBUTE, "");
+    }
     slot.append(row);
     drawn.forEach(({ action, button }) => {
       action.mount?.({ button, slot });
@@ -121,6 +125,7 @@ function pageActionsSection(parts) {
   return (host) => new PageActionsRow(host, actionsOf(host, parts), log);
 }
 export {
+  PAGE_ACTIONS_ROW_ATTRIBUTE,
   PageActionsRow,
   pageActionsSection
 };

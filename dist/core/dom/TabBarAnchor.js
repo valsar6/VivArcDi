@@ -91,7 +91,9 @@ class TabBarAnchor {
   }
   #hostBefore(list) {
     const host = this.#host ?? this.#document.createElement("div");
-    host.setAttribute(ANCHOR_ATTRIBUTE, "");
+    if (!host.hasAttribute(ANCHOR_ATTRIBUTE)) {
+      host.setAttribute(ANCHOR_ATTRIBUTE, "");
+    }
     if (host.nextElementSibling !== list || host.parentElement !== list.parentElement) {
       list.before(host);
     }

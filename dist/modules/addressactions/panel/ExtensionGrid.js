@@ -3,6 +3,7 @@ import { ExtensionMenuItems } from "./ExtensionMenuItems.js";
 import { PanelIcons } from "./PanelIcons.js";
 import { panelButton } from "./PanelMenu.js";
 import { PANEL_LOGS, PANEL_TEXTS } from "./PanelTexts.js";
+const EXTENSION_GRID_ATTRIBUTE = "data-vivarcdi-extension-grid";
 const TILE_ATTRIBUTE = "data-vivarcdi-extension-tile";
 const ADD_ATTRIBUTE = "data-vivarcdi-extension-add";
 const ID_ATTRIBUTE = "data-extension-id";
@@ -41,6 +42,7 @@ class ExtensionGrid {
    */
   start(slot) {
     const grid = this.#host.document.createElement("div");
+    grid.setAttribute(EXTENSION_GRID_ATTRIBUTE, "");
     const add = this.#addTile();
     grid.append(add);
     slot.append(grid);
@@ -114,5 +116,6 @@ class ExtensionGrid {
   }
 }
 export {
+  EXTENSION_GRID_ATTRIBUTE,
   ExtensionGrid
 };

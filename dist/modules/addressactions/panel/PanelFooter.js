@@ -2,6 +2,7 @@ import { PanelIcons } from "./PanelIcons.js";
 import { panelButton } from "./PanelMenu.js";
 import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
 import { webPageOf } from "./SiteSettingsRows.js";
+const PANEL_FOOTER_ATTRIBUTE = "data-vivarcdi-panel-footer";
 const CONNECTION_ATTRIBUTE = "data-vivarcdi-connection";
 const MORE_ATTRIBUTE = "data-vivarcdi-more";
 const item = (id, run) => {
@@ -32,6 +33,7 @@ class PanelFooter {
   start(slot) {
     const { document } = this.#host;
     const bar = document.createElement("div");
+    bar.setAttribute(PANEL_FOOTER_ATTRIBUTE, "");
     const pill = document.createElement("span");
     pill.setAttribute(CONNECTION_ATTRIBUTE, "");
     pill.toggleAttribute("hidden", true);
@@ -110,5 +112,6 @@ class PanelFooter {
   }
 }
 export {
+  PANEL_FOOTER_ATTRIBUTE,
   PanelFooter
 };
