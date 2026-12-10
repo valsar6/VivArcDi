@@ -25,6 +25,7 @@ const MAPPING: Record<string, Mapping> = {
   'tab-position': { rule: 'in', name: 'pinnedTab' },
   'is-pinned': { rule: 'in', name: 'pinnedTab' },
   left: { rule: 'style only' },
+  'vertical-tabs': { rule: 'style only' },
   right: { rule: 'in', name: 'sidebarEnd' },
   'tab-wrapper': { rule: 'equals', name: 'tabWrapper' },
   'tab-header': { rule: 'in', name: 'tabClose' },

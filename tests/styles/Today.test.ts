@@ -50,7 +50,7 @@ test('shows the muted Clear label while the pointer is in the sidebar', () => {
   assert.match(button, /color: var\(--vivarcdi-muted/);
   assert.match(button, /font-weight: 600;/);
   assert.match(button, /font-size: 11px;/);
-  assert.match(button, /transition: max-width var\(--vivarcdi-transition\), margin-inline-start var\(--vivarcdi-transition\), opacity var\(--vivarcdi-transition\), color var\(--vivarcdi-transition\);/);
+  assert.match(button, /transition: opacity var\(--vivarcdi-transition\), color var\(--vivarcdi-transition\);/);
 });
 
 test('strengthens the Clear label when pointed at', () => {
@@ -74,7 +74,7 @@ test('aligns the Clear line with the row icons', () => {
 
 test('puts the Clear line below a native pinned group when the Favorites grid is off', () => {
   const css = compiled();
-  const rule = /\.pinned-group \.tab-position\.is-pinned\):not\(:has\(\[data-vivarcdi-tiles\]\)\) \[data-vivarcdi-clear-row\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const rule = /\[data-vivarcdi-clear-row\]\[data-vivarcdi-after-pinned\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /translateY\(calc\(var\(--PositionY\) - var\(--vivarcdi-gap-shift, 0px\) \+ 4px\)\)/);
   const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
   assert.match(tokens, /\$clear-line-offset-pinned: 4px;/);

@@ -5,7 +5,7 @@ import * as sass from 'sass';
 
 const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const SHEET = 'single-column.scss';
-const COLUMN = '#browser[data-vivarcdi-single-column]:has(#tabs-tabbar-container:is(.left, .right) [data-vivarcdi-library])';
+const COLUMN = '#browser[data-vivarcdi-single-column]:is(.tabs-left, .tabs-right)';
 const CONTAINER = `${COLUMN} #panels-container`;
 const FLOATING = `${CONTAINER}.overlay.expanded`;
 const DOCKED_REGION = `${CONTAINER}.expanded:not(.overlay) #ui-region-panel`;

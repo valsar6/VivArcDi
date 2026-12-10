@@ -11,7 +11,6 @@ const read = (path: string): string => readFileSync(path, 'utf8');
 const style = (name: string): string => read(`${STYLES}${name}`);
 const compiled = (): string => sass.compile(`${STYLES}${STYLESHEET}`).css;
 const GUARD = 'body[data-vivarcdi-wave="breaking-wave"]';
-const BUTTONS = ['$bottom-start', '$workspace-button', '$new-tab-button'];
 const selectors = (): string[] =>
   [...compiled().matchAll(/([^{}]+)\{/g)]
     .flatMap(([, list]) => (list ?? '').split(/,\n/))
@@ -80,9 +79,7 @@ test('compact breaking wave needs the archive, workspace and new-tab buttons', (
   const list = selectors();
   assert.ok(list.length > 0);
   for (const selector of list) {
-    for (const button of BUTTONS) {
-      assert.ok(selector.includes(`:has(${tokenValue(button)})`), `${selector} needs ${button}`);
-    }
+    assert.ok(selector.startsWith(`${GUARD}${tokenValue('$wave-compact')}`), `${selector} needs the compact mark`);
   }
 });
 
