@@ -9,7 +9,7 @@
 | Implemented | |
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (rows amended with Tore's agreement, 2026-12-08): the site-controls button opens the 096 panel. The site-info popup of this spec is now opened by a click on the address field and then on the info icon of [082](../082-address-edit-popup/spec.md); read "the site-controls button" that way wherever it opens that popup (Summary, FR-1, AC-4, AC-5, AC-8, AC-9, AC-11, AC-25). |
-| Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Pending Tore's approval. |
+| Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -327,7 +327,7 @@ test of AC-11 checks both rules, and the live scenario checks both boxes.
 
 ## Amendment of 2026-12-11: the narrow rule is for vertical bars (issue #468)
 
-Amendment of 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468). Pending Tore's approval.
+Amendment of 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468). Approved by Tore, 2026-12-11; not yet implemented.
 Tore decided on 2026-12-11 to write it. Q-7 and Q-15 decided the narrow rule for a 30 px field in a left, right
 or compact bar. Vivaldi also sets the `narrow` class on a bar at the top or at the bottom, where the field is
 not 30 px wide, so the rule hides two buttons there that have room.
@@ -392,21 +392,25 @@ AC-11 and its checks stay as they are: they run in the compact bar, which is on 
 
 ### Open questions
 
-- [ ] **Q-16.** Which buttons show at the top and at the bottom? **Recommendation:** all three, as in a wide
+- [x] **Q-16.** Which buttons show at the top and at the bottom? **Recommendation:** all three, as in a wide
   vertical bar: the field there is a row, not a 30 px column, and the issue is that two working actions are
   lost. Alternative: site controls and extension shortcut only, keeping copy link out as in Q-7.
-- [ ] **Q-17.** What minimum room does the field need? The group with three buttons is 70 px (Q-15 table).
+  Answer (Tore, 2026-12-11): all three buttons.
+- [x] **Q-17.** What minimum room does the field need? The group with three buttons is 70 px (Q-15 table).
   **Recommendation:** no room rule in this amendment; the first design task measures the field width at the
   top and at the bottom (window 1440 px and the narrowest Vivaldi allows, 1 and 40 tabs). If the field is
   narrower than the group, the design stops and brings the measure back. Alternative: a container query that
   hides the copy link below a measured width.
-- [ ] **Q-18.** Which address field positions does it cover? **Recommendation:** the address field in the tab
+  Answer (Tore, 2026-12-11): no minimum rule for now; the first design task measures the field width.
+- [x] **Q-18.** Which address field positions does it cover? **Recommendation:** the address field in the tab
   bar (`tabbar_before` and `tabbar_after`, waves of [074](../074-toolbar-waves/spec.md)), which the same
   selector reaches; the live checks use `tabbar_before` (`withAddressInTabBar`). The address field in the main
   toolbar is not affected today and stays so.
-- [ ] **Q-19.** What of 081 AC-18? **Recommendation:** unchanged. With the shortcut shown its bottom
+  Answer (Tore, 2026-12-11): the address field in the tab bar, before or after the tabs; the main toolbar is untouched.
+- [x] **Q-19.** What of 081 AC-18? **Recommendation:** unchanged. With the shortcut shown its bottom
   extension step can click it; a misplaced popup then is a matter of 081. 081 Q-14 named 078 for the hidden
   shortcut; the rule and FR-7 are owned here (Q-7, Q-15), so the amendment is in 080.
+  Answer (Tore, 2026-12-11): 081 AC-18 stays unchanged.
 
 ## Design options
 
