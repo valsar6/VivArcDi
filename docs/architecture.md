@@ -297,6 +297,30 @@ stopped.
 The artifact `live-<channel>-<version>` of each run holds the report, the screenshots and, on a
 failure, the DOM of `window.html`.
 
+### Live lab on demand
+
+The `live-lab` workflow ([spec 106](../specs/106-live-lab-on-demand/spec.md)) runs the same lab for any
+branch, tag or commit: by `gh workflow run live-lab.yml` with inputs, or on each push to a pull request
+of this repository with the label `lab`. A `setup` job plans the runs, the lab jobs run in parallel
+through the reusable `live-lab-job.yml` (the tooling at the root, the commit under test in `subject/`),
+a `gate` job skips the `main` runs of a pull request whose `ref` runs are all green, and a `summary`
+job writes the table, which the `comment` job keeps as one pull request comment. The code is in
+`scripts/lab/`:
+
+| Piece | Role |
+|---|---|
+| `LabInputs` | Checks the dispatch inputs and splits `only` at semicolons; one line per wrong input |
+| `TouchedSpecs`, `ScenarioImports` | The specs a pull request touches: changed spec folders, changed scenarios, scenarios that import a changed helper |
+| `LabPlanner` | Resolves the commits and the one Vivaldi build of the run, and plans the jobs of each side |
+| `LabJob` | Downloads the planned build once and runs `npm run live` with the flags of the watch once per repeat, within 24 minutes of a 30-minute job; saves each run apart |
+| `LabGate` | Whether the `main` runs of a pull request are needed |
+| `LabTable` | Passes per side and per check, and the class of each row: broken, fixed, intermittent, failing, new, removed, pass or not finished |
+| `PullRequestComment` | One comment per pull request, found by its mark and updated in place |
+| `GitSources`, `LabCommands`, `cli.ts` | `git` and the apt index; the commands of `npm run lab` |
+
+The workflow has no permission at its top; the lab jobs read the contents only, and only the comment
+job may write to the pull request. It never writes to an issue.
+
 ## Installer
 
 Plain Python 3.9+, standard library only. The main pieces:

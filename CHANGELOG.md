@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.94.0"></a>
+## [0.94.0] - 2026-12-11
+
+### Added
+- The `live-lab` workflow runs the live lab on Linux on demand for any branch, tag or commit: chosen
+  scenarios several times, the full catalog if asked and the same runs on `main` for comparison, with a
+  summary table that classifies each check and one artifact per run. The label `lab` on a pull request
+  runs the scenarios of the specs it touches five times and the full catalog once, and keeps one comment
+  with the result on the pull request; it never writes to an issue (spec 106).
+
 <a id="0.93.5"></a>
 ## [0.93.5] - 2026-12-11
 
