@@ -5,6 +5,7 @@ $tabs-tabbar-container: '#tabs-tabbar-container';
 $tab-bar: '#tabs-tabbar-container:is(.left, .right)';
 $vertical-tabs: ':is(.tabs-left, .tabs-right)';
 $narrow-tab-bar: '#tabs-tabbar-container.narrow';
+$narrow-vertical-tab-bar: '#tabs-tabbar-container.narrow:is(.left, .right)';
 $strip: '#tabs-container .tab-strip';
 $panels: '#panels';
 $tab-strip: '.tab-strip';

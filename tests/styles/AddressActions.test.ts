@@ -8,6 +8,7 @@ const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const ROOT = '#browser[data-vivarcdi-active]';
 const NATIVE_ICON = '.SiteInfoButton';
 const NARROW = '#tabs-tabbar-container.narrow';
+const NARROW_VERTICAL = '#tabs-tabbar-container.narrow:is(.left, .right)';
 const EXTENSION_POPUP = '[data-vivarcdi-popup=extension]';
 const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const EXTENSION_SHORTCUT = '[data-vivarcdi-address-action=extensionShortcut]';
@@ -113,6 +114,16 @@ test('address actions narrow rules start from the narrow tab bar', () => {
   const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
   assert.ok(narrow.length > 0);
   narrow.forEach(({ selector }) => assert.ok(selector.startsWith(`${ROOT} ${NARROW}`), selector));
+});
+
+test('address actions narrow rules apply only to a vertical bar', () => {
+  const narrow = rules().filter(({ selector }) => selector.includes(NARROW));
+  narrow.forEach(({ selector }) => assert.ok(selector.startsWith(`${ROOT} ${NARROW_VERTICAL}`), selector));
+  ['.UrlBar-AddressField', ADDRESS_GROUP, COPY_LINK, EXTENSION_SHORTCUT].forEach((target) =>
+    assert.ok(narrow.some(({ selector }) => selector.endsWith(target)), `${target} has a narrow rule`));
+  rules().forEach(({ selector }) => assert.equal(/\.(?:top|bottom)\b/.test(selector), false, selector));
+  assert.equal(/@container/.test(compiled()), false);
+  assert.equal(/@media[^{]*width/.test(compiled()), false);
 });
 
 test('popup window animates opacity and transform only and honors reduced motion', () => {

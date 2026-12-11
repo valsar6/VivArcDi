@@ -85,22 +85,22 @@
   inset-block-end: auto !important;
 }
 
-#{$root} #{$narrow-tab-bar} #{$address-field} {
+#{$root} #{$narrow-vertical-tab-bar} #{$address-field} {
   position: relative;
 }
 
-#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-group} {
+#{$root} #{$narrow-vertical-tab-bar} #{$address-field} #{$address-group} {
   position: absolute;
   inset: 0;
   justify-content: center;
   margin: auto;
 }
 
-#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-copy} {
+#{$root} #{$narrow-vertical-tab-bar} #{$address-field} #{$address-copy} {
   display: none;
 }
 
-#{$root} #{$narrow-tab-bar} #{$address-field} #{$address-extension} {
+#{$root} #{$narrow-vertical-tab-bar} #{$address-field} #{$address-extension} {
   display: none;
 }
 

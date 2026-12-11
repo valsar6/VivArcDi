@@ -173,7 +173,7 @@ same base commit: T24 touches only `src/styles/` and `tests/styles/AddressAction
   classes, `elementFromPoint` at each centre. Write the table under "Measured (T23)" in the design and
   nothing else; no code. Done when the table is in; if the field is narrower than the group or a button
   lies outside it, stop and report to Tore (no T24 to T28).
-- [ ] **T24. The rule keys on a vertical bar (FR-7, FR-14, AC-26).** Parallel with T25. First the test
+- [x] **T24. The rule keys on a vertical bar (FR-7, FR-14, AC-26).** Parallel with T25. First the test
   `address actions narrow rules apply only to a vertical bar` in `tests/styles/AddressActions.test.ts`, seen
   to fail on the field rule; then `$narrow-vertical-tab-bar` in `src/styles/_vivaldi.scss` and the four
   rules of `src/styles/address-actions.scss:88-105` scoped by it, as in the design. Done when it passes

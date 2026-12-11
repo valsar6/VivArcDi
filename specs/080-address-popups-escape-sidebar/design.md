@@ -632,6 +632,8 @@ Written in this order, not as `#{$tab-bar}.narrow`: the compiled selector then s
 `#tabs-tabbar-container.narrow` as a prefix, so the two AC-11 tests (`selector.includes(NARROW)` and
 `` startsWith(`${ROOT} ${NARROW}`) ``) keep passing unchanged, as the spec asks (AC-11 stays as it is).
 `$narrow-tab-bar` stays for its other user, `src/styles/compact-tab-bar.scss:3` (out of scope).
+`tests/styles/VivaldiNames.test.ts` maps every token of `_vivaldi.scss` to the selector catalog, so the new
+token gets its row there: `'narrow-vertical-tab-bar'` extends `tabBar`, as `'narrow-tab-bar'` does.
 
 ### The SCSS change (FR-7, FR-13)
 
