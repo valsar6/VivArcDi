@@ -10,6 +10,7 @@
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
 | Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Approved by Tore, 2026-12-08 |
 | Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Approved by Tore, 2026-12-11; not yet implemented |
+| Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Approved by Tore, 2026-12-11; not yet implemented |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -234,7 +235,7 @@ the amendment.
 | AC-14 | WHEN the panel opens and closes, THE animation SHALL use only `opacity` and `transform`, and SHALL NOT run with `prefers-reduced-motion: reduce`. | auto: `address edit popup animates opacity and transform only and honors reduced motion` |
 | AC-15 | WHEN the pill is clicked on a lab Vivaldi, THE panel SHALL be visible, `position: fixed`, inside the window, unclipped (all points of a 5 by 5 grid inside it hit it or its descendants), and its top-left SHALL be within 4 px of the pill's resting top-left. | live: `address edit popup opens over the pill outside the sidebar` |
 | AC-16 | WITH the bar at 190, 243 and 360 px, WHEN the pill is clicked, THE rects of the sidebar and of the column SHALL equal those before, the panel SHALL be wider than the sidebar at 190 px, and after close the rect of the 078 group SHALL equal the one before. | live: `address edit popup keeps a narrow sidebar still` |
-| AC-17 | WHILE the panel is open, THE rects of the sidebar, of `.tab-strip` and of the toolbar that holds the field, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. | live: `address edit popup keeps the sidebar still` |
+| AC-17 | WHILE the panel is open, THE rects of the sidebar, of `.tab-strip` and of the toolbar that holds the field, the `scrollTop` of the tab list and the scrollbar width SHALL equal those before, with a list long enough to scroll, on the left, on the right and in compact. Amended 2026-12-11 (pending approval): the rect of `.tab-strip` is no longer compared. WHILE the panel is open and after it closes, THE rects of the sidebar, of the column and of the toolbar that holds the field, the rects of the `.tab-position` slots of `.tab-strip`, the `scrollTop` and `scrollHeight` of the column, the scrollbar width, the top of the strip frame and the sum of its height and `--vivarcdi-strip-overflow` SHALL equal those before within 1 px, with a list long enough to scroll, on the left, on the right and in compact. | live: `address edit popup keeps the sidebar still` |
 | AC-18 | WHEN the panel is closed by a press outside or by Escape, THE field SHALL return with the same rect, nothing of ours SHALL remain in `#app` or `#browser`, Vivaldi's list SHALL be gone, and after Escape the focus SHALL be on the page. | live: `address edit popup closes and the pill returns without a jump` |
 | AC-19 | WHEN an address is typed and submitted in the panel, THE active tab SHALL navigate to it. | live: `address edit popup submits an address and the tab navigates` |
 | AC-20 | WITH the sidebar on the right, in compact and hovered, and with the field at the bottom, THE panel SHALL be placed as the cases E-4 to E-6 say and be inside the window. | live: `address edit popup is placed for the right, compact and bottom bars` |
@@ -488,6 +489,77 @@ Escape with typed text and no list open; the main-toolbar address field; macOS.
   left under 360 px, where the rule does not apply? **Recommendation:** no; AC-16 already covers the left.
   Answer (Tore, 2026-12-11): no, AC-27 runs on the right only.
 
+## Amendment of 2026-12-11: AC-17 measures the visible sidebar
+
+Draft, pending Tore's approval. Measured in the lab of issue
+[#519](https://github.com/valsar6/VivArcDi/issues/519): Debian 13, Vivaldi 8.3.4191.57 stable, window 1260x1004,
+sidebar on the left, 40 tabs, the column scrolled by 30 px. AC-17 compares the box of `.tab-strip` before and after
+the panel opens. In single-scroll mode ([053](../053-single-scroll/spec.md), FR-10) the bottom edge of that box
+follows Vivaldi's inline `max-height` on the strip frame `.resize`, which Vivaldi refreshes late and which
+`StripOverflow` ([StripOverflow.ts:68-83](../../src/modules/columnscroll/StripOverflow.ts)) compensates through
+`--vivarcdi-strip-overflow`, the `margin-bottom` of the frame
+([column-scroll.scss:11-14](../../src/styles/column-scroll.scss)). The check can then fail on a value that the user
+does not see. The behavior of the panel does not change; only what AC-17 measures does.
+
+### What changes
+
+| | Before | Amended |
+|---|---|---|
+| Compared | Sidebar, `.tab-strip`, toolbar rects; `scrollTop`; scrollbar width | Sidebar, column, toolbar and `.tab-position` rects; `scrollTop`, `scrollHeight`; scrollbar width; frame top and height plus `--vivarcdi-strip-overflow` |
+| When | While open | While open and after close |
+| Tolerance | `TOLERANCE` of the lab, 1 px | 1 px, stated in AC-17 |
+| Live check | `address edit popup keeps the sidebar still` | Same name |
+
+The scenario
+([address-edit-popup-keeps-the-sidebar-still.live.ts:9-27](../../tests/live/scenarios/address-edit-popup-keeps-the-sidebar-still.live.ts))
+reads the strip through `sidebarRects`
+([addressPopups.ts:102-108](../../tests/live/scenarios/addressPopups.ts)), the helper that the checks of AC-16 here,
+080 AC-5 and 081 AC-13 also use. The name stays because the behavior it proves, the sidebar not moving, is the same.
+
+### Measured
+
+Probe `probe-519-strip.json`, runs s1 and s3 (s3 dispatches a window `resize` before the panel opens):
+
+| Phase | Frame rect (top, bottom) | `max-height` | Overflow | Column `scrollHeight`, `scrollTop` | Last slot top |
+|---|---|---|---|---|---|
+| s1 before | 251, 1060 | 809px | 511px | 1592, 30 | 1472 |
+| s1 open | 251, 980 | 729px | 591px | 1592, 30 | 1472 |
+| s1 closed 1.5 s | 251, 980 | 729px | 591px | 1592, 30 | 1472 |
+| s3 after `resize`, closed | 251, 980 | 729px | 591px | 1592, 30 | 1472 |
+| s3 open | 251, 980 | 729px | 591px | 1592, 30 | 1472 |
+
+- In s1 the `max-height` of 809 px is stale; opening the panel makes Vivaldi refresh it to 729 px. In s3 a window
+  `resize` with no panel open does the same. In both, the bottom of `.tab-strip` moves by 80 px while the frame
+  height plus the overflow stays 1320 px, the rects of the sidebar and of the column stay `1, 48, 361, 968`, and the
+  slots do not move.
+- In run s2 the cap was already fresh (792 px) and nothing changed on open.
+
+### Tolerance
+
+1 px, the `TOLERANCE` of the lab (`tests/live/scenarios/column.ts`) that every 080, 081 and 082 check uses. Layout
+values can be fractional (a drawn left of 980.5 in the amendment of #519), and 1 px absorbs their rounding. All
+amended quantities differed by 0 px in s1 and s3.
+
+### Not measured
+
+The sidebar on the right and compact with the amended quantities; a stale cap together with the panel on macOS; the
+slots of a pinned group and of the favorites tiles.
+
+### Open questions of the amendment
+
+- [x] **Q-15.** Tolerance of the amended AC-17: 1 px, or exact equality? **Recommendation:** 1 px, the lab's
+  `TOLERANCE`, since layout values can be fractional and every quantity measured 0 px.
+  Answer (Tore, 2026-12-11): 1 px, the lab's `TOLERANCE`.
+- [x] **Q-16.** Does the scenario keep a reading of the `.tab-strip` box, logged as a diagnostic without failing the
+  check? **Recommendation:** yes, logged in the detail of the check when it differs, so a stale cap stays visible.
+  Answer (Tore, 2026-12-11): yes, the `.tab-strip` box stays only as a logged diagnostic.
+- [x] **Q-17.** 080 AC-5, 081 AC-13 and AC-16 here also compare `.tab-strip` through `sidebarRects`. Are they amended
+  the same way? **Recommendation:** yes, each in its own amendment; this one changes only AC-17.
+  Answer (Tore, 2026-12-11): yes, 080 AC-5, 081 AC-13 and 082 AC-16 are amended separately.
+- [x] **Q-18.** Are all slots compared, or only the first and the last of the list? **Recommendation:** all
+  `.tab-position` slots of `.tab-strip`, as a list of rects; 40 rects per placement cost little.
+  Answer (Tore, 2026-12-11): all slots are compared.
+
 ## References
 
 - [081 PopupWindow](../081-popup-window/spec.md): the base, `PopupPlacement`, `PopupWindows`, the cases and
@@ -503,3 +575,5 @@ Escape with typed text and no list open; the main-toolbar address field; macOS.
 - Issue [#519](https://github.com/valsar6/VivArcDi/issues/519); pull request #527 (the two-round correction).
 - Lab measures of the amendment of 2026-12-11: Debian 13, Vivaldi 8.3.4191.57 stable, window 1260x1004,
   `origin/main` `e94e4864`.
+- Lab measures of the AC-17 amendment of 2026-12-11: the same lab, probe `probe-519-strip.json` (runs s1, s2, s3).
+- [053 Single scroll](../053-single-scroll/spec.md): the strip frame, its `max-height` and `--vivarcdi-strip-overflow`.
