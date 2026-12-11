@@ -6,6 +6,8 @@
 | Approved | Tore, 2026-11-29 |
 | Spec | [spec.md](spec.md) |
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow rules apply to a left or right bar only; see [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). |
+| Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): popups on Vivaldi 8.4 (FR-15 to FR-18, AC-30 to AC-35); see [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Draft until Tore approves it. |
+| Base | Based on origin/docs/080-8-4-anchor-positioning 56d9c1d7 until PR #551 merges; rebase on main after the merge. |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): where the live scenarios below click the site-controls button to open the site info, `openSiteInfo` (now in `tests/live/scenarios/siteInfo.ts`) clicks the address field and then the info icon of 082; the final click of AC-11 opens the 096 panel. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A, step 1 only (Q-1),
@@ -796,3 +798,198 @@ and out of scope.
   (the compact placement of the scenarios is on the left).
 - **Debian**: not measured before T23; [103](../103-horizontal-tab-bars/spec.md) NFR-3 asks for the same
   behavior on macOS and Debian, so T23, T26 and T28 run on both.
+
+## Amendment of 2026-12-11: popups on Vivaldi 8.4 (issue #502)
+
+Based on origin/docs/080-8-4-anchor-positioning 56d9c1d7 until PR #551 merges; rebase on main after the
+merge. Written for the [spec amendment of 2026-12-11](spec.md#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502)
+(FR-15 to FR-18, AC-30 to AC-35; Q-20 to Q-24 answered by Tore, 2026-12-11). Status: Draft until Tore
+approves it. Docs only; no tasks yet. It changes the floating rule of step 6, `NativePopupEscape` and
+`FloatingPopup`; nothing else of 080.
+
+### Approach
+
+Two independent causes, two fixes, one shared helper.
+
+```text
+placement  the floating rule neutralises the anchor properties and sets the size   FR-15, AC-30, AC-31
+escape     NativePopupEscape does not press while the popup is leaving             FR-16, FR-17, AC-33, AC-34
+guard      FloatingPopup does not measure or write while the popup is leaving      FR-17, AC-32
+checks     the six red checks go green on both channels, no version branch          FR-18, AC-35
+```
+
+### Evidence: the Escape analysis (Q-23)
+
+Read-only bisect on the lab Vivaldi 8.4.4254.33, bookmark and site info popups, bar on the left. Verdict
+**H2**; H1 is ruled out.
+
+- Escape: Vivaldi starts its exit animation (the popup gets `button-popup-exit` and `button-popup-exit-active`).
+  About 10 ms later the `#press` of `NativePopupEscape` (`NativePopupEscape.ts`, about line 57, a 0 ms timer)
+  presses the native button again while the popup is still in the page. The popup then stays for at least
+  3.5 s with `exit-active enter-done` at opacity 0.
+- Only the re-press switched off: the popup is gone at 200 ms and Vivaldi's exit animation runs.
+- The whole Escape handler switched off: the same result.
+- Our re-placement switched off during the exit (H1): nothing changes.
+- On stable 8.3.4191.57 the popup disappears within 60 ms with no animation, and the re-press is harmless
+  (the popup is already gone when the timer fires, `#isOpen` is false).
+- Not reached: the right, compact, top and bottom bars, and the bookmark popup with the module switched
+  off. Only the left bar was measured. The implementation measures them and does not infer them from the left.
+
+### The press rule (FR-16, FR-17, AC-33)
+
+A new file `src/modules/addressactions/PopupLeaving.ts`:
+
+```ts
+export const LEAVING_CLASSES = ['button-popup-exit', 'button-popup-exit-active'] as const;
+
+export const isLeaving = (popup: Element): boolean => LEAVING_CLASSES.some((name) => popup.classList.contains(name));
+```
+
+The class names are the measured ones of 8.4 (the analysis calls them `exit` and `exit-active` for short).
+In `NativePopupEscape`, the press is guarded:
+
+```ts
+  #press(): void {
+    const popup = this.#document.querySelector<HTMLElement>(this.#popup);
+    if (popup === null || isLeaving(popup)) return;
+    const button = this.#document.querySelector<HTMLElement>(this.#button);
+    if (button !== null) nativeClick(button);
+  }
+```
+
+- `#isOpen` stays for the keydown test; `#press` queries the popup itself because it needs the element.
+- On a Vivaldi without those classes (8.3) `isLeaving` is always false, so the press happens as today and is
+  harmless (measured on 8.3). On a future Vivaldi that renames the classes, the popup gets stuck again and
+  visibly, instead of silently: a deterministic failure the live scenario of AC-34 reports.
+- **Rejected: "wait for Vivaldi's exit, then press if the popup is still there".** Any timeout is arbitrary:
+  it can fire while the animation still runs and bring the bug back intermittently, which is worse than a
+  deterministic failure. There is no timer, no retry, no second look.
+- **Scope.** `NativePopupEscape` only. `PopupWindow.dismiss` and `SiteSettingsPopupWindow.dismiss` (`#press`,
+  `SiteSettingsPopupWindow.ts:130`) also press the native button, but they were not on the measured path and
+  are not changed until a measurement shows a defect (AC-34 does not drive them).
+
+### The guard of `FloatingPopup` (FR-17, AC-32)
+
+`FloatingPopup.#align` returns at once when `isLeaving(engaged.popup)`: no measure, no removal or setting of
+`data-vivarcdi-floating`, no write of `--vivarcdi-popup-*`. Today it re-measures when `className` changes
+(`signatureOf`, `FloatingPopup.ts:132`), and the exit classes change `className`. The analysis shows this
+is not the cause (H1), so the guard is defensive and required by FR-17; it is not claimed as the fix of the
+stuck popup. `#sync` and `#release` are unchanged: when the popup leaves the DOM, FR-5 cleans up as before.
+The properties already written stay while the popup fades, so it does not jump during Vivaldi's animation.
+
+### The anchor properties and the size (FR-15, AC-30, AC-31; Q-20)
+
+In `src/styles/address-actions.scss` (the rule of lines 69-85, and the site popup rule with `!important`),
+the two floating rules gain:
+
+```scss
+  position-anchor: none;
+  position-area: none;
+  width: var(--vivarcdi-popup-width);
+  height: max-content;
+```
+
+and the same four declarations with `!important` in the `#{$root-site-popup}` rule, as its `top` and `left`
+already have. No version test: 8.3 does not use these properties.
+
+**Who decides the size after the neutralisation.** The 8.4 popup carries `sized-to-content`, so cancelling
+the anchor alone could place it right and size it wrong. After this change: the **width** comes from
+`--vivarcdi-popup-width` (written by `FloatingPopup` and `SitePopupPlacer` from the measured native width, as
+today); the **height** is `max-content`, capped by the existing `max-height: min(var(--popupMaxHeight, 65vh),
+var(--vivarcdi-popup-max-height))`. The first implementation task reads the computed `width` and `height` of
+the popup on 8.3 and on 8.4 for the same content and confirms they match within 1 px (AC-31); if Vivaldi's
+`sized-to-content` rule still wins on one of them, that task states which property and fixes the rule, and
+reports it, before anything else.
+
+#### Measured side effects of the neutralisation (Q-20)
+
+| | Result |
+|---|---|
+| Position | fixed: bookmark popup top 292 to 147; site info popup 303 to 157 (stable: 159 and 162) |
+| Exit animation | not suppressed: opacity 0.66 at 60 ms, then 0, `transitionend` events fire (Q-22 holds) |
+| Escape | not fixed by this; it needs the press rule |
+
+**Known difference, not a bug: about 12 px.** The neutralised popup is at 147 on 8.4 against 159 on stable
+8.3 (and 157 against 162 for the site info popup). It is unexplained. Two plausible causes: (a) a residual
+anchor property of Vivaldi, such as `position-try-fallbacks`, still acts on the popup; (b) a border or
+padding difference of the native placement of 8.4. AC-31 allows 1 px between the two models, so a gap this
+size fails the check as written; the first implementation task measures it with `getComputedStyle` of the
+popup on both channels and reports the cause. It is not rounded away: if it matters to users, a follow-up
+spec decides; until then AC-31 is not claimed for it, and the Known problems row says so.
+
+### Tests
+
+#### Unit (auto)
+
+| AC | Test (name verbatim) | File |
+|---|---|---|
+| AC-30 | `floating popup rule does not depend on the anchor positioning of Vivaldi` | `tests/styles/AddressActions.test.ts` |
+| AC-32 | `floating popup ignores a popup that is leaving` | `tests/modules/addressactions/FloatingPopup.test.ts` |
+| AC-33 | `native popup escape does not press the button while the popup is leaving` | `tests/modules/addressactions/NativePopupEscape.test.ts` |
+| existing | `native popup escape presses its button again when the popup is still open` stays green: it is the 8.3 case, a popup with no exit class | same |
+
+The AC-30 test reads the compiled rule and checks `position-anchor: none`, `position-area: none`, the width
+and the height in both floating rules, and the `!important` of the site popup rule.
+
+#### Live, `tests/live/scenarios/` (all `spec: '080'`, no version branch, FR-18)
+
+| AC | Scenario (name verbatim) | Notes |
+|---|---|---|
+| AC-31 | `popup is placed the same with and without anchor positioning` | rect, width and height of the bookmark and the site info popup against the AC-4 and AC-24 positions |
+| AC-34 | `a native popup closed by Escape or outside click is gone within a second` | bookmark and site info popup, Escape and outside click; waits on the removal (observer or 50 ms poll), 1 s is the failure timeout from the request, never a sleep (Q-21) |
+| AC-35 | the six existing scenarios under their names: `popup follows its button while the list scrolls`, `popup window is placed for the right, compact and bottom bars`, `site settings window opens under its button and clear of the tab strip`, `site settings window is visible with a narrow bar`, `nothing is left over after a popup closes`, `bookmark popup floats above the page` | not renamed; green on 8.3 and 8.4 |
+
+#### Test matrix for the implementation (nothing is run for this design)
+
+| Axis | Cases |
+|---|---|
+| Bar | left, right, compact, top, bottom; each measured, none inferred from the left (the analysis reached only the left) |
+| Popup | bookmark, site info, each by Escape and by outside click |
+| Module | bookmark popup with the module switched off (the baseline the analysis did not reach) |
+| 8.3.4191.57 | the press still happens and the popup still closes within the existing bound |
+| 8.4.4254.33 | the popup is gone within 1 s of the close request (FR-16) |
+| 081 and 082 scenarios | run on both channels; the version-specific selector tests of `tests/live/SelectorCheck.test.ts` stay as they are |
+| 070 coupling check | `tests/live/selector-states.json` says `extensionPopup`: "not checked". It is extended to a checked state (the scenarios of 081 open an extension popup, and `SelectorCheck` resolves it) |
+
+### Mapping
+
+| Part | FR | AC |
+|---|---|---|
+| Anchor neutralised, size set | FR-15 | AC-30, AC-31 |
+| Press rule | FR-16, FR-17 | AC-33, AC-34 |
+| `FloatingPopup` guard | FR-17 | AC-32 |
+| Same scenarios on both channels | FR-18 | AC-35 |
+| Compact and top bars; bookmark popup with the module off; extension popup coupling check | FR-16, FR-18 | none: see "Gaps of the spec" |
+| `docs/compatibility.md` row | FR-18 | none: documentation, Q-24 |
+
+### Gaps of the spec (reported, not decided here)
+
+1. **AC-34 names the left, right and bottom bars.** Tore asked for the compact and the top bar too, and for
+   the bookmark popup with the module switched off. They have no AC. The design lists them in the matrix; the
+   spec needs AC-34 widened (or a new AC) before the implementation counts them as required.
+2. **The 070 coupling check of `extensionPopup`** has no AC, and the spec's out of scope excludes "an 8.4
+   selector file (070): no selector changes". The lab shows 8.4 gives the extension popup a different
+   markup than `#browser > div.extension-popup` (`div.button-popup` with a `chrome-extension://` webview).
+   Extending the check is a test change; changing the selector is not covered. Needs a spec decision.
+3. **The 12 px difference** against AC-31's 1 px tolerance (see above).
+
+### Known problems row of `docs/compatibility.md` (FR-18, Q-24)
+
+Written by the implementer, by hand (the page is curated, not generated), in the implementation PR, and
+updated in the same PR of any later change of a channel's status; removed when AC-35 passes on both. Each
+row names the channel and the first Vivaldi version where the problem applies, not only "8.4 is red", for
+example: "Address popups are misplaced and stay open after Escape | snapshot, from 8.4.4250.3 | #502". The
+existing row "With the bar on the left, the bookmark popup can open with no size and ignore Escape | both |
+none yet" is updated to point at #502 and to name the version.
+
+### Risks
+
+- **The classes are renamed** in a later Vivaldi: the press happens again and the popup sticks; AC-34 fails
+  visibly. Accepted by Tore as the better failure.
+- **`height: max-content` differs from Vivaldi's content size** for a popup with a scrolling body: the cap
+  `max-height` still applies; AC-31 measures it.
+- **`SitePopupPlacer` and `SiteControlsPlacer`** measure on a class change like `FloatingPopup` does. They
+  are not changed; the six checks go through them, and a failure there is reported and handled in a new
+  amendment.
+- **Right bar offset of 576 px** (Q-23): measured again after FR-15, as the spec says; not designed here.
+- **8.3 unaffected**: no unknown property is used by 8.3, and the press rule is a no-op there.
