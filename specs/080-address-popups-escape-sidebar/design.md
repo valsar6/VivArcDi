@@ -608,7 +608,8 @@ the list does not appear or vanish when a popup opens.
 ## Amendment of 2026-12-11: the narrow rule is for vertical bars (issue #468)
 
 Approved with the [spec amendment of 2026-12-11](spec.md#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468)
-(Tore, 2026-12-11; Q-16 to Q-19 answered as recommended). It changes the scope of
+(Tore, 2026-12-11; Q-16 to Q-19 answered as recommended). This design section and tasks T23 to T28 were
+approved by Tore on 2026-12-11 (PR #545). It changes the scope of
 [step 4](#step-4-the-narrow-bar-shows-only-the-site-controls-button-fr-7-ac-11-q-7-q-15) and nothing else:
 FR-7 and FR-13 to FR-14, AC-26 to AC-29.
 
