@@ -288,8 +288,8 @@ index, on an Ubuntu runner under `xvfb`, in `scripts/watch/`:
 | `LiveHarness` | Empties `build/live/` and runs `npm run live` in its own process group; at the time limit, or on `SIGINT` or `SIGTERM`, stops the whole group with `SIGTERM`, then `SIGKILL` after 10 s |
 | `IssueTracker` | One issue per broken channel and version, labelled `snapshot-watch` and `channel:<channel>`; comments on repeats, closes on a later pass |
 
-One time limit of 13 minutes (`TIME_LIMIT_MINUTES` in `WatchRun`), shorter than the job timeout of
-20, covers the apt index, the download and the live checks. A check that reaches it is stopped and
+One time limit of 30 minutes (`TIME_LIMIT_MINUTES` in `WatchRun`), shorter than the job timeout of
+40, covers the apt index, the download and the live checks. A check that reaches it is stopped and
 reported as an infrastructure failure naming the limit and the stage, whatever report was already
 written; the files the harness saved in `build/live/` are kept. A process that leaves the group is not
 stopped.
