@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-11 (in chat: "approvo la spec 106"); design in [design.md](design.md), tasks in [tasks.md](tasks.md) |
 | Revised | Tore, 2026-12-11, after a review; the spec stays Approved: on a pull request `main` runs only when a `ref` run fails (FR-6, FR-8, NFR-3, AC-24), repeat 5 on a pull request (FR-8), static scenario imports only (FR-9, AC-25), no forks (FR-16, NFR-2) |
+| Amendment | 2026-12-11: `skipped` is its own outcome, cell and class `skipped`, and a ref run with a skipped check is not green for the gate (FR-17 to FR-19, AC-26 to AC-28). Follows the amendment of [046](../046-live-verification/spec.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Pending Tore's approval. |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [047 Snapshot watch](../047-snapshot-watch/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -223,3 +224,48 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
   [102 Fewer whole-window style invalidations](../102-whole-window-invalidations/spec.md): the
   benchmark of Q-3.
 - `.github/workflows/snapshot-watch.yml`, `scripts/live/cli.ts`, `scripts/watch/WatchRun.ts`.
+
+## Amendment of 2026-12-11: the outcome skipped
+
+Draft, pending Tore's approval. The outcome `skipped` of
+[046](../046-live-verification/spec.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits) is a
+check that was not run because its root check failed for a recognised cause. It is neither a pass nor a
+failure, and the table and the gate of this spec have to say so.
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| Result of a run | `pass`, `fail`, `not checked` | Also `skipped` (046 FR-18) |
+| Table cell | Passes out of runs | A scenario that was skipped in a run counts in no pass; the cell shows `skipped` |
+| Class | `broken`, `not finished`, `intermittent`, `failing`, `new`, `removed`, `fixed`, `pass` | Also `skipped` |
+| Gate | `main` is needed when a ref run has a `fail`, no outcome, or no result | Also when a ref run holds a `skipped` result |
+
+### Requirements
+
+- **FR-17.** THE `Tally` of a scenario SHALL count a `skipped` result in no pass and in no failure, and
+  keep it in a count of its own; `LabTable` SHALL show it as the cell `skipped` (not `0/3`, not `-`).
+- **FR-18.** `classify` SHALL give a scenario that was skipped in every run of its side, and in none passed,
+  the class `skipped`. A scenario that was skipped in some runs and passed in the others is
+  `intermittent`; a skipped scenario never gets `pass`. On the comparison, a scenario skipped on `ref` and passing on `main` keeps the class `skipped`, because its root row
+  fails and carries the class `broken` or `failing` (Q-B1). In the sort order `skipped` comes after
+  `failing` and before `new`.
+- **FR-19.** `LabGate.mainNeeded` SHALL treat a `ref` run that holds a `skipped` result as not green, so `main`
+  runs as planned: the gate cannot tell that the skipped checks pass, and the comparison on `main` shows
+  whether the root also fails there.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-26 | THE table SHALL show a scenario skipped in a run as the cell `skipped` and count it in no pass | auto: `the table shows skipped as its own cell and not as a pass` |
+| AC-27 | THE `classify` function SHALL give the class `skipped` to a scenario skipped in every run, and never `pass` | auto: `a scenario that is only skipped gets the class skipped` |
+| AC-28 | WHEN a `ref` run holds a skipped result, THE gate SHALL report that `main` is needed | auto: `a ref run with a skipped check is not green for the gate` |
+
+### Open questions of this amendment
+
+- [ ] **Q-B1. Class on the comparison.** Recommended: FR-18 as written, `skipped` on both sides keeps the
+  class and the root row carries the verdict; the alternative is to class a skipped `ref` against a passing
+  `main` as `broken`, which blames the dependents for a cause that is the root's.
+- [ ] **Q-B2. The summary header.** Recommended: add `skipped N` to the counts line (`broken 1, skipped 11,
+  pass 140`) only when N is above zero.
