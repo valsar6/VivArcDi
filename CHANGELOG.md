@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.10"></a>
+## [0.92.10] - 2026-12-11
+
+### Fixed
+- Live scenarios that drag the tab bar or move it give the bar back its width and its width preference,
+  so a later scenario no longer finds a narrower bar without the bookmark button; the extension shortcut
+  scenario resets the fixture extension first, so the action has no popup at its first click
+  (issue #519).
+
 <a id="0.92.9"></a>
 ## [0.92.9] - 2026-12-11
 

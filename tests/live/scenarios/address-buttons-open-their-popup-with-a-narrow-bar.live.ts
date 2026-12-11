@@ -4,7 +4,7 @@ import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { SETTLE_MS } from './column.js';
-import { barWidth, dragBarTo } from './compactBar.js';
+import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { CONTROLS_PANEL, withPinnedFixture } from './siteControls.js';
 
 const WIDTHS = [243, 330];
@@ -78,8 +78,7 @@ const scenario: Scenario = {
             'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut',
           );
         }
-        const original = await barWidth(driver);
-        try {
+        await keepingBarWidth(driver, async () => {
           for (const width of WIDTHS) {
             const got = await dragBarTo(driver, width);
             if (Math.abs(got - width) > WIDTH_TOLERANCE) {
@@ -88,9 +87,7 @@ const scenario: Scenario = {
             await checkSiteControls(driver, width);
             await checkExtensionShortcut(driver, width);
           }
-        } finally {
-          await dragBarTo(driver, Math.round(original)).catch(() => 0);
-        }
+        });
       });
     });
   },

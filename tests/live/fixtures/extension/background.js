@@ -5,3 +5,12 @@ chrome.action.onClicked.addListener(async () => {
   await chrome.action.setBadgeText({ text: String(clicks) });
   await chrome.action.setPopup({ popup: 'popup.html' });
 });
+
+chrome.runtime.onMessageExternal.addListener((message, _sender, reply) => {
+  if (message !== 'reset') {
+    return false;
+  }
+  clicks = 0;
+  Promise.all([chrome.action.setPopup({ popup: '' }), chrome.action.setBadgeText({ text: '' })]).then(() => reply(true));
+  return true;
+});

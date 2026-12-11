@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
-import { barWidth, dragBarTo } from './compactBar.js';
+import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { afterOpen, closeWindow, openWindow, START, windowProblems } from './popupWindows.js';
 
 const WIDTHS = [360, 480, 680];
@@ -25,8 +25,7 @@ const scenario: Scenario = {
   spec: '081',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      const original = await barWidth(driver);
-      try {
+      await keepingBarWidth(driver, async () => {
         for (const width of WIDTHS) {
           const got = await dragBarTo(driver, width);
           if (Math.abs(got - width) > WIDTH_TOLERANCE) {
@@ -34,9 +33,7 @@ const scenario: Scenario = {
           }
           await checkAt(driver, width);
         }
-      } finally {
-        await dragBarTo(driver, Math.round(original)).catch(() => 0);
-      }
+      });
     });
   },
 };
