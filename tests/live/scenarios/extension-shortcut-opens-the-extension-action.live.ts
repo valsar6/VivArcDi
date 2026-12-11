@@ -8,7 +8,6 @@ import { GROUP, TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressA
 import { findFixture, resetFixture, withPinnedFixture } from './siteControls.js';
 
 const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
-const EXTENSION_POPUP = 'div.extension-popup';
 const FIXTURE_NAME = 'VivArcDi fixture extension';
 const WAIT_MS = 3000;
 const ACTION_URL = 'chrome://version/';
@@ -60,9 +59,10 @@ const scenario: Scenario = {
             'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut',
           );
         }
+        const popup = driver.selector('extensionPopup');
         await driver.click(button);
         try {
-          await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(EXTENSION_POPUP)}) === null`, WAIT_MS);
+          await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(popup)}) === null`, WAIT_MS);
         } catch {
           throw new Error('a popup opened at the first click, but the action had none');
         }
@@ -78,7 +78,7 @@ const scenario: Scenario = {
         await waitUntilGivenUp(driver);
         await driver.click(button);
         try {
-          await driver.waitForElement(EXTENSION_POPUP);
+          await driver.waitForElement(popup);
         } catch {
           throw new Error('the extension popup did not open at the second click');
         } finally {
