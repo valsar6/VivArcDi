@@ -1,5 +1,6 @@
 export interface ScenarioSource {
   file: string;
+  name: string;
   spec: string;
   text: string;
 }
@@ -26,7 +27,7 @@ export class TouchedSpecs {
    * The specs whose live scenarios a pull request touches (spec 106, FR-9).
    *
    * @param changed The paths the pull request changes.
-   * @param scenarios The `.live.ts` files of the pull request head, with their spec and text.
+   * @param scenarios The `.live.ts` files of the pull request head, with their name, spec and text.
    * @param helpers The text of each other `.ts` file of `tests/live/scenarios/`, by file name.
    * @returns The spec numbers of changed spec folders, changed scenarios and scenarios that reach a changed
    * helper, sorted and without duplicates.

@@ -894,3 +894,6 @@ Differences from the text above, recorded while implementing:
 - `LabInputs.ts`: the interface of the checked inputs is `LabInputValues`, because a class and an
   interface of the same name `LabInputs` merge unsafely (`@typescript-eslint/no-unsafe-declaration-merging`);
   the class keeps `LabInputs.parse`. An empty input takes its default, as a missing one does.
+- `ScenarioSource` also holds the scenario `name`, and `ScenarioCatalog.unmatched` takes the name and
+  spec of each scenario (`Pick<Scenario, 'name' | 'spec'>`), so the planner checks a selection against
+  the sources `LabSources.scenarios` returns.

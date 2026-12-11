@@ -74,7 +74,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `the pull request comment is written once and then updated` (create, update, pages of 100, a marked
   comment of another author left alone, a refused request throws) and the supporting
   `the comment path goes through the issues endpoint`. Done when they pass.
-- [ ] **T6. Planner (AC-1, AC-3, AC-4, AC-5, AC-7, AC-11; FR-3 to FR-9).** `scripts/lab/LabPlanner.ts`
+- [x] **T6. Planner (AC-1, AC-3, AC-4, AC-5, AC-7, AC-11; FR-3 to FR-9).** `scripts/lab/LabPlanner.ts`
   with `LabSources`, `PullRequestEvent`, `forDispatch` and `forPullRequest`, the order of steps and the
   job rules of [LabPlanner](design.md#labplanner-fr-3-to-fr-9-ac-1-ac-3-to-ac-5-ac-7-ac-11). Tests in
   `tests/lab/LabPlanner.test.ts` with a fake `LabSources`: `the dispatch inputs become a lab plan`,

@@ -87,7 +87,7 @@ export class ScenarioCatalog {
    * @param only Scenario names or spec numbers asked for.
    * @returns The entries of `only`, in their order, that are neither a scenario name nor a scenario spec.
    */
-  public static unmatched(scenarios: Scenario[], only: string[]): string[] {
+  public static unmatched(scenarios: ReadonlyArray<Pick<Scenario, 'name' | 'spec'>>, only: readonly string[]): string[] {
     return only.filter((entry) => !scenarios.some((item) => item.name === entry || item.spec === entry));
   }
 }

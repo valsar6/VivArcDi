@@ -6,9 +6,9 @@ import type { ScenarioSource } from '../../scripts/lab/TouchedSpecs.js';
 const ONLY_SCRIPTS = "import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';\n";
 
 const scenarios: ScenarioSource[] = [
-  { file: 'x.live.ts', spec: '097', text: ONLY_SCRIPTS },
-  { file: 'ends.live.ts', spec: '105', text: `${ONLY_SCRIPTS}import { fixedEnds } from './fixedEnds.js';\n` },
-  { file: 'lonely.live.ts', spec: '053', text: ONLY_SCRIPTS },
+  { file: 'x.live.ts', name: 'x', spec: '097', text: ONLY_SCRIPTS },
+  { file: 'ends.live.ts', name: 'ends', spec: '105', text: `${ONLY_SCRIPTS}import { fixedEnds } from './fixedEnds.js';\n` },
+  { file: 'lonely.live.ts', name: 'lonely', spec: '053', text: ONLY_SCRIPTS },
 ];
 
 const helpers = new Map([
