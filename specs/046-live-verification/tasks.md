@@ -192,3 +192,31 @@ and no lab run.
 - [x] **T25. Ship (lead).** Merge T24 and tick both tasks. No version change (tooling, spec 006) and
   no docs change: the `VivaldiProcess` row of `docs/architecture.md` stays true. Done when
   `make check` is green in CI.
+
+## Amendment of 2026-12-11: skipped dependents and shorter waits
+
+Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
+([design.md](design.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits)). One
+`vivarcdi-chain-implementer` runs T26 to T34 in order; T35 is the lead's and needs the lab and Tore.
+
+- [x] **T26. The outcome `skipped` (AC-19, AC-20).** `scripts/live/Report.ts`, `tests/live/Report.test.ts`.
+- [ ] **T27. Wait helpers (AC-25, AC-28, AC-29).** The popup wait and the settled rect wait as helpers
+  with an injectable clock; `openExtensionWindow` loses its pause and second click. Files
+  `tests/live/scenarios/popupWait.ts`, `popupWindows.ts`, `addressPopups.ts`,
+  `extension-shortcut-opens-the-extension-action.live.ts`, `tests/live/PopupWait.test.ts`.
+- [ ] **T28. Settle on a stable rect (FR-21) and no long fixed pause (AC-26).**
+  `tests/live/scenarios/addressPopups.ts`, `tests/live/ScenarioPauses.test.ts`.
+- [ ] **T29. The shared list of 40 tabs (AC-24, AC-32, FR-19).** `tests/live/fixtures/40-tabs.ts`, the spec
+  105 scenarios, `tests/live/LongList.test.ts`.
+- [ ] **T30. The dependents and the root check (AC-21, AC-22, AC-23, AC-30, AC-31, FR-15 to FR-18).**
+  `tests/live/EXTENSION_POPUP_DEPENDENTS.ts`, `scripts/live/checks/RootCheck.ts`,
+  `scripts/live/checks/SkippingChecks.ts`, `scripts/live/cli.ts`, `tests/live/selector-states.json`,
+  `tests/live/RootCheck.test.ts`, the scenario `extension popup opens`.
+- [ ] **T31. Spec 106: `skipped` in the table, the class and the gate (AC-26 to AC-28 of 106).**
+  `scripts/lab/LabTable.ts`, `scripts/lab/LabGate.ts` and their tests.
+- [ ] **T32. The watch report (FR-22, AC-27).** `scripts/watch/IssueText.ts` and its test.
+- [ ] **T33. Docs and version.** Minor bump 0.95.0, `CHANGELOG.md`, `docs/architecture.md` if the live
+  rows name outcomes.
+- [ ] **T34. Self-review and checks.** `npm test`, lint, typecheck, build, `make test-py`, release check.
+- [ ] **T35. Lab runs (lead, with Tore).** `npm run live` on snapshot 8.4 and stable for AC-23 and the
+  skip; two runs before and after for AC-33. Remove "not yet implemented" from the headers after it.

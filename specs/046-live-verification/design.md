@@ -326,3 +326,20 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 | A lab crash may leave no `.dmp` in the profile's `Crashpad/`, and the Debian layout is inferred | T18 (tasks.md) runs `npm run live` on Tore's Mac against the known crash of issue #339 and corrects the path if it differs |
 | A crash report of an unrelated process on the same machine falls inside the run's time window on macOS, or macOS rewrites an older report during the run | The `.ips` file name must start with the lab executable's process name and the `pid` in its body must be the lab Vivaldi's pid |
 | The socket `close` event of a graceful shutdown races the harness's own `close()` call | `close()` sets a flag before closing the socket, so the trailing event is recognized as self-inflicted and never calls `die()` |
+
+## Amendment of 2026-12-11: skipped dependents and shorter waits
+
+- `Outcome` gains `skipped`; the Markdown gets a line `Checks: N pass, N fail, N not checked, N skipped.`
+- `popupWait.ts` holds `waitForPopupWindow(read, clock)`: it polls the page for the native popup
+  (`appeared`), the close button (seen, then removed: `gave-up`) and the webview of an extension; it
+  returns at once on a condition and fails at `POPUP_WAIT_MS + POPUP_WAIT_MARGIN_MS` (the constant of
+  `PopupGiveUp.ts` plus 1000). The clock is injected (`now`, `sleep`) so the test measures elapsed time.
+  A stable rect wait follows the same shape with two equal readings in consecutive frames.
+- The root check classifies the wait result: `unmatched` (webview of an extension under `#browser`, no
+  `extensionPopup` match) and `unattached` (`extensionPopup` matches, close button gone by the give-up)
+  are recognised; `none`, a timeout or any thrown error is unrecognised. `RootCheck` carries the cause; a
+  `SkippingChecks` wrapper turns each check of `EXTENSION_POPUP_DEPENDENTS` into `skipped` after a
+  recognised failure and leaves every other check alone.
+- The 40 URLs live in `tests/live/fixtures/40-tabs.ts` as a frozen `readonly string[]`.
+- Spec 106: `Tally` keeps a count of skipped; `classify` gets the class `skipped`; `LabGate` treats a skipped
+  result of `ref` as not green. Watch: `IssueText` lists skipped checks with their cause.
