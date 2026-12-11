@@ -65,6 +65,11 @@ them from overwriting one another and keep the review queue short.
 - Readability for humans first. If code needs explaining, rename or extract it.
 - **No `//` comments, anywhere.** The `local/no-line-comments` ESLint rule fails the build on them.
   Do not add `#` comments to Python either.
+- The no-comment rule applies to code (TypeScript, JavaScript, Python). Workflow YAML
+  (`.github/workflows/*.yml`) may carry a `#` comment when it explains a structural constraint that a
+  step `name:` cannot carry — for example, why a block is repeated, why a path looks unexpected, or
+  why a concurrency group is built the way it is. Comments that narrate what a line already says
+  remain out. Keep them to the point.
 - JSDoc (`/** */`) only on exposed APIs, stating the purpose, the inputs and the outputs. Private
   members get none. Python uses docstrings the same way.
 

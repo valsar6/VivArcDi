@@ -324,6 +324,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the full guidelines. In short:
 - English everywhere, readability first.
 - No `//` comments (enforced by ESLint). Exposed functions and classes get JSDoc (TypeScript) or a
   docstring (Python) describing inputs, outputs and behavior.
+- Workflow YAML may carry a `#` comment only for a structural constraint a step `name:` cannot carry;
+  [CONTRIBUTING](../CONTRIBUTING.md) holds the rule.
 - TypeScript is strict and has no `any`.
 - Object-oriented design; dependencies are passed in, so every class can be tested with fakes.
 - Commit messages are a single subject line of 50 to 80 characters.
