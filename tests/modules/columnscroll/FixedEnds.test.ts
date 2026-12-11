@@ -11,6 +11,7 @@ import {
   FixedEnds,
 } from '../../../src/modules/columnscroll/FixedEnds.js';
 import type { SizeWatch } from '../../../src/modules/columnscroll/FixedEnds.js';
+import { STRIP_FRAME_ATTRIBUTE } from '../../../src/modules/columnscroll/StripOverflow.js';
 import { BOTTOM_FOOTER } from '../../../src/shared/tabs/TabBarMarks.js';
 
 const TOP = '.before';
@@ -24,6 +25,8 @@ class Part {
   public properties = new Map<string, string>();
   public writes: string[] = [];
   public height = 0;
+  public top = 0;
+  public reads = 0;
   public scrollHeight = 0;
   public clientHeight = 0;
   public position = 'static';
@@ -44,8 +47,9 @@ class Part {
     return selector === this.selector;
   }
 
-  public getBoundingClientRect(): { height: number } {
-    return { height: this.height };
+  public getBoundingClientRect(): { top: number; bottom: number; height: number } {
+    this.reads += 1;
+    return { top: this.top, bottom: this.top + this.height, height: this.height };
   }
 
   public setAttribute(name: string): void {
@@ -67,17 +71,29 @@ interface Column {
   host: Part;
   bottom: Part;
   footer: Part;
+  frame: Part;
 }
+
+const COLUMN_HEIGHT = 700;
+const FOOTER_TOP = 664;
 
 function columnOf(): Column {
   const column = new Part();
-  const parts = { top: new Part(TOP), host: new Part(TOP_HOST), bottom: new Part(BOTTOM), footer: new Part(BOTTOM_FOOTER) };
+  const parts = { top: new Part(TOP), host: new Part(TOP_HOST), bottom: new Part(BOTTOM), footer: new Part(BOTTOM_FOOTER), frame: new Part(`[${STRIP_FRAME_ATTRIBUTE}]`) };
+  column.height = COLUMN_HEIGHT;
   parts.top.height = 36;
   parts.host.height = 100.4;
   parts.bottom.height = 6;
+  parts.bottom.top = FOOTER_TOP - parts.bottom.height;
   parts.footer.height = 36;
-  column.children = [parts.top, parts.host, new Part('.list'), parts.bottom, parts.footer];
+  parts.footer.top = FOOTER_TOP;
+  column.children = [parts.top, parts.host, parts.frame, parts.bottom, parts.footer];
   return { column, ...parts };
+}
+
+function overflowing(column: Part): void {
+  column.scrollHeight = 1400;
+  column.clientHeight = COLUMN_HEIGHT;
 }
 
 interface Setup {
@@ -123,7 +139,7 @@ test('the fixed ends follow a new column', () => {
   assert.ok(second.top.hasAttribute(FIXED_TOP_ATTRIBUTE));
   assert.ok(second.bottom.hasAttribute(FIXED_BOTTOM_ATTRIBUTE));
   assert.equal(second.column.properties.get(FIXED_TOP_END), '137px');
-  assert.deepEqual([...observed], [second.top, second.host, second.bottom, second.footer]);
+  assert.deepEqual([...observed], [second.column, second.top, second.host, second.bottom, second.footer, second.frame]);
   ends.sync(null);
   assert.equal(second.top.hasAttribute(FIXED_TOP_ATTRIBUTE), false);
   assert.equal(observed.size, 0);
@@ -139,6 +155,7 @@ test('the fixed ends write a height only when it changes', () => {
   const { ends, resize, flush } = setup();
   const { column, top, bottom, footer } = columnOf();
   bottom.height = 582;
+  bottom.top = FOOTER_TOP - bottom.height;
   ends.sync(asColumn(column));
   flush();
   assert.deepEqual(Object.fromEntries(column.properties), {
@@ -154,8 +171,8 @@ test('the fixed ends write a height only when it changes', () => {
   flush();
   assert.deepEqual(column.writes, []);
   bottom.height = 6;
-  column.scrollHeight = 1400;
-  column.clientHeight = 700;
+  bottom.top = FOOTER_TOP - bottom.height;
+  overflowing(column);
   resize();
   flush();
   assert.deepEqual(column.writes, [FIXED_BOTTOM_END]);
@@ -168,6 +185,23 @@ test('the fixed ends write a height only when it changes', () => {
   assert.deepEqual(column.writes, [FIXED_TOP_BAR, FIXED_TOP_END, FIXED_FOOTER, FIXED_BOTTOM_END]);
   assert.equal(column.properties.get(FIXED_FOOTER), '0px');
   assert.equal(column.properties.get(FIXED_BOTTOM_END), '6px');
+  ends.stop();
+});
+
+test('the fixed ends measure only when a part comes, goes or changes size', () => {
+  const { ends, resize, flush } = setup();
+  const { column, bottom } = columnOf();
+  overflowing(column);
+  ends.sync(asColumn(column));
+  flush();
+  const reads = (): number => column.reads + bottom.reads;
+  const before = reads();
+  ends.sync(asColumn(column));
+  flush();
+  assert.equal(reads(), before);
+  resize();
+  flush();
+  assert.ok(reads() > before);
   ends.stop();
 });
 

@@ -417,3 +417,10 @@ Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.41
   with `margin-block-start: auto` its box ended 3 px past the column, which then scrolled by 3 px with
   one tab (AC-3). The marked toolbar now has `margin-block: auto 0`. Test:
   `the bottom toolbar ends at the edge of the column with no margin of its own`.
+- **When FixedEnds measures (NFR-3).** `sync(column)` requested a measure on every `ColumnMark` check,
+  that is on every frame with an added or removed node, and the measure read layout there: the style
+  recalculations of the 101 benchmark rose by 10.7%. `sync` now reads no layout and requests a measure
+  only when the watched elements change; otherwise only the `ResizeObserver` does. It also watches the
+  column and the strip frame (`[data-vivarcdi-strip-frame]`): in the compact Breaking wave the bottom
+  toolbar keeps its size when the list starts to overflow, and only the strip frame grows (lab,
+  2026-12-11). Test: `the fixed ends measure only when a part comes, goes or changes size`.
