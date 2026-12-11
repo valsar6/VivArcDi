@@ -166,3 +166,14 @@ test('the bottom toolbar ends at the edge of the column with no margin of its ow
   const declarations = declarationsOf(compiled(), `${MARK} > [data-vivarcdi-fixed-bottom]`);
   assert.match(declarations, /margin-block:\s*auto 0/);
 });
+
+test('only the rows keep clear of the fixed ends when the list scrolls to them', () => {
+  const css = compiled();
+  const column = declarationsOf(css, MARK);
+  assert.doesNotMatch(column, /scroll-padding/);
+  assert.match(column, /overflow-anchor:\s*none/);
+  assert.match(
+    declarationsOf(css, `${MARK} .tab-strip .tab-wrapper`),
+    /scroll-margin-block:\s*var\(--vivarcdi-fixed-top-end, 0\) var\(--vivarcdi-fixed-bottom-end, 0\)/,
+  );
+});

@@ -2,7 +2,7 @@
 
 #{$root} #{$tabs-container}#{$column-scroll} {
   overflow: hidden auto;
-  scroll-padding-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
+  overflow-anchor: none;
 
   > #{$fixed-top} {
     position: sticky;
@@ -42,6 +42,10 @@
 
   #{$tab-strip} {
     overflow: visible !important;
+  }
+
+  #{$tab-strip} #{$tab-wrapper} {
+    scroll-margin-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
   }
 
   #{$bottom-start} {

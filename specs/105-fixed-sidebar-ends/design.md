@@ -432,3 +432,13 @@ Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.41
   footer, while the column overflows, else 0; the children are watched too. This replaces "bottom
   toolbar plus footer height" in [FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3), which rejected
   reading the content of B. Test: `the bottom end counts the buttons that stand above the bottom toolbar`.
+- **Scroll padding and anchoring.** After the focus fix the lab still saw the list move when the address
+  field opened (30 to 63 px) and when Vivaldi focused its site info popup (to 57 px). The first move is the
+  column's scroll anchoring: no child of the column changed size, and `overflow-anchor: none` on the column
+  removed it. The second is Vivaldi's `focus()` on a popup inside A against the column's
+  `scroll-padding-block`. The column now has `overflow-anchor: none` and no scroll padding; the rows
+  (`.tab-strip .tab-wrapper`, which Vivaldi reveals with `scrollIntoViewIfNeeded`) get the same values as
+  `scroll-margin-block`, so the active tab still clears A and B. Measured in the lab with the change:
+  scroll 30 kept after the address field and the site info popup, `tab list keeps its scroll after a popup
+  closes` and `the active tab scrolls into view` pass, no active tab under A or B. Test:
+  `only the rows keep clear of the fixed ends when the list scrolls to them`.
