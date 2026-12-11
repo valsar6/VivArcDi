@@ -88,7 +88,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   Breaking wave scenarios of 076 and the popup scenarios that scroll the list; then the probe again
   (step 5 of the design). Classify each failure as product, scenario or lab. Done when the results are
   in the pull request.
-- [ ] **T7. Documentation, changelog and version (lead).** The manual says that the top and the bottom
+- [x] **T7. Documentation, changelog and version (lead).** The manual says that the top and the bottom
   of the sidebar stay fixed; `docs/architecture.md` names `FixedEnds` and the top host; a `CHANGELOG.md`
   entry; minor bump in `package.json` and `installer/vivarcdi/__init__.py`, read from `main` right before
   the bump (0.92.9 at the time of the design, so 0.93.0). Done when `npm test` (docs tests) is green.
