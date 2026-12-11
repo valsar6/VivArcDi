@@ -407,3 +407,9 @@ Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.41
   address edit popup moved the list from 30 px to 0. Every `focus()` of ours on a field or button that
   can sit in A or B passes `{ preventScroll: true }`: the address edit input, the site button after the
   site controls panel, the button of a bottom menu, and the address field of a new tab.
+- **Layers of A.** The top toolbar and the top host shared `$fixed-top-layer: 3`; the host comes later
+  in the column, so it painted over the popups that Vivaldi opens inside the address field (site info,
+  site settings, suggestion list). Measured with `elementFromPoint`: the missed points of the site info
+  popup hit `[data-vivarcdi-first-tile]` in `[data-vivarcdi-anchor="top"]`. The toolbar now has
+  `$fixed-top-layer: 4`, the top host `$fixed-tiles-layer: 3`, B stays at 2. Test:
+  `the popups of the top toolbar stay above the tiles and the bottom of the sidebar`.

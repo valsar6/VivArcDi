@@ -13,7 +13,7 @@
 
   > #{$anchor-top} {
     position: sticky;
-    z-index: $fixed-top-layer;
+    z-index: $fixed-tiles-layer;
     top: var(--vivarcdi-fixed-top-bar, 0);
     background-color: $fixed-fill;
   }

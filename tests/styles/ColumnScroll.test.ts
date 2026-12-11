@@ -153,3 +153,11 @@ test('the fixed top and bottom of the sidebar take the press', () => {
   assert.ok(noDragSelectors(compiledOf('base')).some((selector) => selector.includes('[data-vivarcdi-anchor]')));
   assert.ok(noDragSelectors(compiledOf('single-column')).some((selector) => selector.endsWith('[data-vivarcdi-library-footer]')));
 });
+
+test('the popups of the top toolbar stay above the tiles and the bottom of the sidebar', () => {
+  const css = compiled();
+  const layerOf = (selector: string): number => Number(/z-index:\s*(\d+)/.exec(declarationsOf(css, `${MARK} > ${selector}`))?.[1]);
+  const toolbar = layerOf('[data-vivarcdi-fixed-top]');
+  assert.ok(toolbar > layerOf('[data-vivarcdi-anchor=top]'));
+  assert.ok(toolbar > layerOf('[data-vivarcdi-fixed-bottom]'));
+});
