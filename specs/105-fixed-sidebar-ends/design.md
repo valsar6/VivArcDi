@@ -413,3 +413,7 @@ Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.41
   popup hit `[data-vivarcdi-first-tile]` in `[data-vivarcdi-anchor="top"]`. The toolbar now has
   `$fixed-top-layer: 4`, the top host `$fixed-tiles-layer: 3`, B stays at 2. Test:
   `the popups of the top toolbar stay above the tiles and the bottom of the sidebar`.
+- **Bottom margin of B.** In the Breaking wave Vivaldi gives the bottom toolbar `margin-bottom: -3px`;
+  with `margin-block-start: auto` its box ended 3 px past the column, which then scrolled by 3 px with
+  one tab (AC-3). The marked toolbar now has `margin-block: auto 0`. Test:
+  `the bottom toolbar ends at the edge of the column with no margin of its own`.

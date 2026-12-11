@@ -22,7 +22,7 @@
     position: sticky;
     z-index: $fixed-bottom-layer;
     bottom: var(--vivarcdi-fixed-footer, 0);
-    margin-block-start: auto;
+    margin-block: auto 0;
     background-color: $fixed-fill;
   }
 

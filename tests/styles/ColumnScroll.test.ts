@@ -161,3 +161,8 @@ test('the popups of the top toolbar stay above the tiles and the bottom of the s
   assert.ok(toolbar > layerOf('[data-vivarcdi-anchor=top]'));
   assert.ok(toolbar > layerOf('[data-vivarcdi-fixed-bottom]'));
 });
+
+test('the bottom toolbar ends at the edge of the column with no margin of its own', () => {
+  const declarations = declarationsOf(compiled(), `${MARK} > [data-vivarcdi-fixed-bottom]`);
+  assert.match(declarations, /margin-block:\s*auto 0/);
+});
