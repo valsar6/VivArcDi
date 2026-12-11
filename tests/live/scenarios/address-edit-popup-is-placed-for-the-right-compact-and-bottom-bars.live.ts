@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
+import { keepingBarWidth } from './compactBar.js';
 import { closePanel, openPanel, openPanelByFocus, panelPlace } from './addressEdit.js';
 import type { PanelPlace } from './addressEdit.js';
 import { inPlacement, rectOf } from './addressPopups.js';
@@ -91,11 +92,13 @@ const scenario: Scenario = {
   name: 'address edit popup is placed for the right, compact and bottom bars',
   spec: '082',
   run: async (driver) => {
-    await withAddressInTabBar(driver, async () => {
-      await inPlacement(driver, 'right', () => inRight(driver));
-      await inPlacement(driver, 'compact', () => inCompact(driver));
-      await atPosition(driver, 'bottom', () => atBottom(driver));
-    });
+    await keepingBarWidth(driver, () =>
+      withAddressInTabBar(driver, async () => {
+        await inPlacement(driver, 'right', () => inRight(driver));
+        await inPlacement(driver, 'compact', () => inCompact(driver));
+        await atPosition(driver, 'bottom', () => atBottom(driver));
+      }),
+    );
   },
 };
 

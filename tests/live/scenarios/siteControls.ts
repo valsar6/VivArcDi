@@ -162,6 +162,25 @@ async function turnOn(driver: Driver, fixture: Fixture): Promise<void> {
   await driver.evaluate(`new Promise((resolve) => chrome.management.setEnabled(${quoteForJavaScriptSource(fixture.id)}, true, () => resolve(true)))`);
 }
 
+const resetSource = (id: string): string =>
+  `new Promise((resolve) => chrome.runtime.sendMessage(${quoteForJavaScriptSource(id)}, 'reset', (answer) =>
+    resolve(chrome.runtime.lastError === undefined && answer === true)))`;
+
+/**
+ * Puts the fixture extension back as it was installed: no popup on its action, no badge and no clicks
+ * counted, whatever earlier scenarios clicked. Vivaldi keeps the popup the action set even when the
+ * extension is turned off and on, so the fixture resets itself on a message.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @throws {Error} When the fixture does not answer the reset.
+ */
+export async function resetFixture(driver: Driver, fixture: Fixture): Promise<void> {
+  if (!(await driver.evaluate<boolean>(resetSource(fixture.id)))) {
+    throw new Error('the fixture extension did not answer the reset message; the lab needs the current tests/live/fixtures/extension');
+  }
+}
+
 async function unpinLeftover(driver: Driver, fixture: Fixture): Promise<void> {
   if (await driver.exists(fixture.fieldButton)) {
     await openSiteControls(driver);

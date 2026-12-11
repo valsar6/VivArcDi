@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
-import { barWidth, dragBarTo } from './compactBar.js';
+import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { closePanel, openPanel, panelPlace, rectProblems } from './addressEdit.js';
 import { movedRects, rectOf, sidebarRects } from './addressPopups.js';
 
@@ -43,8 +43,7 @@ const scenario: Scenario = {
       } catch {
         throw new Error('the group of address actions is not drawn');
       }
-      const original = await barWidth(driver);
-      try {
+      await keepingBarWidth(driver, async () => {
         for (const width of WIDTHS) {
           const got = await dragBarTo(driver, width);
           if (Math.abs(got - width) > WIDTH_TOLERANCE) {
@@ -52,9 +51,7 @@ const scenario: Scenario = {
           }
           await checkAt(driver, width);
         }
-      } finally {
-        await dragBarTo(driver, Math.round(original)).catch(() => 0);
-      }
+      });
     });
   },
 };

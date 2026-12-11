@@ -15,6 +15,7 @@ const PREF_WAIT_MS = 5000;
 const SETTLE_STEP_MS = 40;
 const SETTLE_LIMIT_MS = 2000;
 const EDGE_OFFSET = 2;
+const SAME_WIDTH = 0.5;
 export const BOTTOM_FOOTER = `:is([${ARCHIVE_FOOTER_ATTRIBUTE}], [${LIBRARY_FOOTER_ATTRIBUTE}])`;
 
 export interface Box {
@@ -308,6 +309,42 @@ export async function dragBarTo(driver: Driver, width: number): Promise<number> 
     await driver.evaluate(`document.querySelectorAll('[data-live-drag-target]').forEach((target) => target.remove())`);
   }
   return barWidth(driver);
+}
+
+async function restoreBarWidth(driver: Driver, pref: number, width: number): Promise<void> {
+  if (Math.abs((await barWidth(driver)) - width) > SAME_WIDTH) {
+    await dragBarTo(driver, Math.round(width));
+  }
+  await setPref(driver, WIDTH_PREF, pref);
+  const now = await barWidth(driver);
+  const stored = await getPref<number>(driver, WIDTH_PREF);
+  if (Math.abs(now - width) > SAME_WIDTH || stored !== pref) {
+    throw new Error(`the tab bar is ${Math.round(now)} px wide with a width preference of ${stored} after the scenario, it was ${width} px with ${pref} before`);
+  }
+}
+
+/**
+ * Runs a check that may change the width of the tab bar, then gives the bar back exactly the width and the
+ * width preference it had before. A drag stores a width a few pixels off the one it draws, and Vivaldi applies
+ * a stored width only at the next layout, for example when the bar moves back to the left: so the bar is
+ * dragged back to its width, then the preference is written back.
+ *
+ * @param driver The lab driver.
+ * @param check What to look at.
+ * @throws {Error} When the bar does not get its width and preference back after a check that passed; after a
+ *   failed check the error of the check is kept and the width is only noted.
+ */
+export async function keepingBarWidth(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const pref = await getPref<number>(driver, WIDTH_PREF);
+  const width = await barWidth(driver);
+  let passed = false;
+  try {
+    await check();
+    passed = true;
+  } finally {
+    const restoring = restoreBarWidth(driver, pref, width);
+    await (passed ? restoring : restoring.catch((error: unknown) => driver.note(`could not restore the tab bar width: ${String(error)}`)));
+  }
 }
 
 /**

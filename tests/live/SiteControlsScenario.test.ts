@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver } from '../../scripts/live/Driver.js';
 import { openSiteInfo } from './scenarios/siteInfo.js';
+import { resetFixture } from './scenarios/siteControls.js';
 
 const MOVING_READINGS = 2;
 
@@ -32,4 +33,28 @@ test('the site info opens through the info icon once the address field stops mov
   await openSiteInfo(fakeDriver(calls));
 
   assert.deepEqual(calls, ['field moving', 'field moving', 'field still', 'click address', 'click info']);
+});
+
+const FIXTURE = { id: 'fixture-id', tile: '.tile', fieldButton: '.button' };
+
+function messagingDriver(sent: string[], answered: boolean): Driver {
+  return {
+    evaluate: async (expression: string): Promise<unknown> => {
+      sent.push(expression);
+      return answered;
+    },
+  } as unknown as Driver;
+}
+
+test('resetting the fixture extension sends it the reset message', async () => {
+  const sent: string[] = [];
+
+  await resetFixture(messagingDriver(sent, true), FIXTURE);
+
+  assert.equal(sent.length, 1);
+  assert.match(sent[0] ?? '', /chrome\.runtime\.sendMessage\("fixture-id", 'reset'/);
+});
+
+test('resetting the fixture extension fails when it does not answer', async () => {
+  await assert.rejects(resetFixture(messagingDriver([], false), FIXTURE), /did not answer the reset message/);
 });

@@ -5,7 +5,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
-import { withPinnedFixture } from './siteControls.js';
+import { findFixture, resetFixture, withPinnedFixture } from './siteControls.js';
 
 const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
 const EXTENSION_POPUP = 'div.extension-popup';
@@ -42,6 +42,7 @@ const scenario: Scenario = {
   spec: '078',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
+      await resetFixture(driver, await findFixture(driver));
       await withPinnedFixture(driver, async () => {
         await driver.evaluate(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => chrome.tabs.update(tab.id, { url: ${quoteForJavaScriptSource(ACTION_URL)} }, () => resolve(true))))`);
         const navigated = Date.now() + NAVIGATE_WAIT_MS;

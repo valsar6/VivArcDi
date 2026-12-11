@@ -1,5 +1,5 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { arrangementOf, barWidth, buttonsOf, CompactBar, describeButtons, dragBarTo, MIN_BUTTON, outsideTheBar } from './compactBar.js';
+import { arrangementOf, buttonsOf, CompactBar, describeButtons, dragBarTo, keepingBarWidth, MIN_BUTTON, outsideTheBar } from './compactBar.js';
 import type { Arrangement } from './compactBar.js';
 
 const WIDEST = 600;
@@ -19,9 +19,8 @@ const scenario: Scenario = {
   spec: '076',
   run: (driver) =>
     CompactBar.run(driver, async (bar) => {
-      const original = await barWidth(driver);
       const problems: string[] = [];
-      try {
+      await keepingBarWidth(driver, async () => {
         for (const requested of WIDTHS) {
           const width = await dragBarTo(driver, requested);
           const layout = await bar.layout();
@@ -34,9 +33,7 @@ const scenario: Scenario = {
           ];
           problems.push(...found.map((problem) => `at ${Math.round(width)} px: ${problem}`));
         }
-      } finally {
-        await dragBarTo(driver, original);
-      }
+      });
       if (problems.length > 0) {
         throw new Error(problems.join('; '));
       }
