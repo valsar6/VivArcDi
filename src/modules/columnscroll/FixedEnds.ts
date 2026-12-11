@@ -44,9 +44,10 @@ interface Parts {
   bottom: HTMLElement | null;
   footer: HTMLElement | null;
   frame: HTMLElement | null;
+  contents: HTMLElement[];
 }
 
-const NO_PARTS: Parts = { top: null, host: null, bottom: null, footer: null, frame: null };
+const NO_PARTS: Parts = { top: null, host: null, bottom: null, footer: null, frame: null, contents: [] };
 
 const watchSizes: SizeWatcher = (onResize) => new ResizeObserver(onResize);
 
@@ -54,8 +55,8 @@ const heightOf = (element: HTMLElement | null): number => (element === null ? 0 
 
 const present = (parts: Array<HTMLElement | null>): HTMLElement[] => parts.filter((part): part is HTMLElement => part !== null);
 
-const watched = (column: HTMLElement | null, { top, host, bottom, footer, frame }: Parts): HTMLElement[] =>
-  column === null ? [] : present([column, top, host, bottom, footer, frame]);
+const watched = (column: HTMLElement | null, { top, host, bottom, footer, frame, contents }: Parts): HTMLElement[] =>
+  column === null ? [] : present([column, top, host, bottom, footer, frame, ...contents]);
 
 const sameList = (first: HTMLElement[], second: HTMLElement[]): boolean =>
   first.length === second.length && first.every((element, index) => element === second[index]);
@@ -120,7 +121,9 @@ export class FixedEnds {
   #find(column: HTMLElement): Parts {
     const children = Array.from(column.children) as HTMLElement[];
     const child = (selector: string): HTMLElement | null => children.find((element) => element.matches(selector)) ?? null;
-    return { top: child(this.#selectors.top), host: child(TOP_HOST), bottom: child(this.#selectors.bottom), footer: child(BOTTOM_FOOTER), frame: child(STRIP_FRAME) };
+    const bottom = child(this.#selectors.bottom);
+    const contents = bottom === null ? [] : (Array.from(bottom.children) as HTMLElement[]);
+    return { top: child(this.#selectors.top), host: child(TOP_HOST), bottom, footer: child(BOTTOM_FOOTER), frame: child(STRIP_FRAME), contents };
   }
 
   #mark(previous: HTMLElement | null, current: HTMLElement | null, attribute: string): void {
@@ -152,14 +155,14 @@ export class FixedEnds {
     if (column === null) {
       return;
     }
-    const { top, host, bottom, footer } = this.#parts;
+    const { top, host, footer } = this.#parts;
     const footerHeight = footer !== null && this.#positionOf(footer) !== 'absolute' ? heightOf(footer) : 0;
     const overflows = column.scrollHeight > column.clientHeight + OVERFLOW_SLACK;
     const heights: Array<[string, number]> = [
       [FIXED_TOP_BAR, heightOf(top)],
       [FIXED_TOP_END, heightOf(top) + heightOf(host)],
       [FIXED_FOOTER, footerHeight],
-      [FIXED_BOTTOM_END, overflows ? heightOf(bottom) + footerHeight : 0],
+      [FIXED_BOTTOM_END, overflows ? this.#bottomEnd(column) : 0],
     ];
     heights.forEach(([name, height]) => {
       const value = `${height}px`;
@@ -167,6 +170,15 @@ export class FixedEnds {
         column.style.setProperty(name, value);
       }
     });
+  }
+
+  #bottomEnd(column: HTMLElement): number {
+    const { bottom, footer, contents } = this.#parts;
+    const starts = present([bottom, footer, ...contents])
+      .map((part) => part.getBoundingClientRect())
+      .filter((box) => box.height > 0)
+      .map((box) => box.top);
+    return starts.length === 0 ? 0 : Math.max(0, Math.ceil(column.getBoundingClientRect().bottom - Math.min(...starts)));
   }
 
   #positionOf(element: HTMLElement): string {

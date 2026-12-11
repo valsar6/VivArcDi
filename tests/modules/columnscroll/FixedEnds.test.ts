@@ -182,9 +182,24 @@ test('the fixed ends write a height only when it changes', () => {
   top.height = 40;
   resize();
   flush();
-  assert.deepEqual(column.writes, [FIXED_TOP_BAR, FIXED_TOP_END, FIXED_FOOTER, FIXED_BOTTOM_END]);
+  assert.deepEqual(column.writes, [FIXED_TOP_BAR, FIXED_TOP_END, FIXED_FOOTER]);
   assert.equal(column.properties.get(FIXED_FOOTER), '0px');
-  assert.equal(column.properties.get(FIXED_BOTTOM_END), '6px');
+  assert.equal(column.properties.get(FIXED_BOTTOM_END), '42px');
+  ends.stop();
+});
+
+test('the bottom end counts the buttons that stand above the bottom toolbar', () => {
+  const { ends, observed, flush } = setup();
+  const { column, bottom } = columnOf();
+  overflowing(column);
+  const button = new Part('.button-toolbar');
+  button.height = 33;
+  button.top = bottom.top - button.height;
+  bottom.children = [button, new Part('.toolbar-spacer-flexible')];
+  ends.sync(asColumn(column));
+  flush();
+  assert.ok(observed.has(button));
+  assert.equal(column.properties.get(FIXED_BOTTOM_END), `${COLUMN_HEIGHT - button.top}px`);
   ends.stop();
 });
 
@@ -202,6 +217,11 @@ test('the fixed ends measure only when a part comes, goes or changes size', () =
   resize();
   flush();
   assert.ok(reads() > before);
+  const measured = reads();
+  bottom.children = [new Part('.button-toolbar')];
+  ends.sync(asColumn(column));
+  flush();
+  assert.ok(reads() > measured);
   ends.stop();
 });
 

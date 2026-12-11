@@ -424,3 +424,11 @@ Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.41
   column and the strip frame (`[data-vivarcdi-strip-frame]`): in the compact Breaking wave the bottom
   toolbar keeps its size when the list starts to overflow, and only the strip frame grows (lab,
   2026-12-11). Test: `the fixed ends measure only when a part comes, goes or changes size`.
+- **What B counts (active tab).** With a long list Vivaldi shrinks the bottom toolbar to a 6 px box,
+  and its buttons stand out of it: in Still Water the new tab button at 893-926 above the box at
+  926-932, in Swell the nested buttons at 896-924 (lab, 2026-12-11). A tab scrolled to B's top then had
+  its centre under a button. `--vivarcdi-fixed-bottom-end`, used by the scroll padding and the track,
+  is now the column bottom minus the highest top among the bottom toolbar, its direct children and the
+  footer, while the column overflows, else 0; the children are watched too. This replaces "bottom
+  toolbar plus footer height" in [FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3), which rejected
+  reading the content of B. Test: `the bottom end counts the buttons that stand above the bottom toolbar`.
