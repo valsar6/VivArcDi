@@ -886,3 +886,30 @@ revision of the spec, so the implementation pull request only uses it.
 | Loading `ref`'s scenarios in setup runs `ref`'s module code | Only for this repository's branches (NFR-2); setup has `contents: read` and no secret |
 | `issues/<n>/comments` refused with `pull-requests: write` | AC-23 reads the real result; the comment job is the only one affected |
 | An output too large for `GITHUB_OUTPUT` | The plan holds commits, names and one package entry, a few kilobytes; far below 1 MB |
+
+## Implementation notes
+
+Differences from the text above, recorded while implementing:
+
+- `LabInputs.ts`: the interface of the checked inputs is `LabInputValues`, because a class and an
+  interface of the same name `LabInputs` merge unsafely (`@typescript-eslint/no-unsafe-declaration-merging`);
+  the class keeps `LabInputs.parse`. An empty input takes its default, as a missing one does.
+- `ScenarioSource` also holds the scenario `name`, and `ScenarioCatalog.unmatched` takes the name and
+  spec of each scenario (`Pick<Scenario, 'name' | 'spec'>`), so the planner checks a selection against
+  the sources `LabSources.scenarios` returns.
+- `live-lab.yml`: the three input descriptions that hold a comma are quoted; unquoted, the comma of a
+  YAML flow mapping splits them into a second key.
+- `lab-main-gated`: its `if:` also holds `!cancelled() && needs.gate.result == 'success'`, because a job
+  without a status function is skipped when any job it depends on through `gate` failed, which is the
+  case of a failed `lab-ref` leg that needs `main`.
+- `live-lab-job.yml` sets up Node without `cache: npm`. The job installs the dependencies of the tested
+  commit in `subject/`, so a shared npm cache written there could be read by a later run of the default
+  branch (CodeQL "cache poisoning", PR #549). The supporting test
+  `the lab job that checks out the tested commit shares no cache` keeps it out.
+- `live-lab-job.yml` installs the tooling before it checks out the tested commit, and installs the
+  tested commit with `npm ci --ignore-scripts` (the only install scripts are the project's own
+  `install`, which exits under `npm ci`, and `prepare`, which installs git hooks; the build works
+  without them). A `#` comment in the workflow keeps the order. CodeQL still reports the subject
+  `npm ci` (`actions/cache-poisoning/poisonable-step`); Tore accepted that risk on 2026-12-11: same
+  repository branches only (FR-16), no secret, `contents: read`. The supporting test
+  `the tested commit is checked out after the tooling install and installed without scripts` keeps it.

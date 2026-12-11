@@ -35,7 +35,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
 
 ## Tasks
 
-- [ ] **T1. Shared pieces (FR-2, FR-7, FR-12).** `scripts/lab/LabPlan.ts` (types, `runName`, `slug`)
+- [x] **T1. Shared pieces (FR-2, FR-7, FR-12).** `scripts/lab/LabPlan.ts` (types, `runName`, `slug`)
   as in [LabPlan.ts](design.md#labplants-types-and-names); `scripts/watch/LiveArgs.ts` with
   `FIXTURE_EXTENSION` and `watchLiveArgs`, called by `WatchRun` line 85;
   `ScenarioCatalog.loadFiles` and `ScenarioCatalog.unmatched`, `load` built on `loadFiles`. Tests,
@@ -44,12 +44,12 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `tests/live/LiveChecks.test.ts`, `run names carry the side, the selection and the run` in
   `tests/lab/LabPlan.test.ts`. Done when they pass and `tests/watch` and `tests/live` are green
   unchanged.
-- [ ] **T2. Inputs (AC-2; FR-1 to FR-3).** `scripts/lab/LabInputs.ts` with `LabInputs`,
+- [x] **T2. Inputs (AC-2; FR-1 to FR-3).** `scripts/lab/LabInputs.ts` with `LabInputs`,
   `LabInputError` and `parse`, by the table of
   [LabInputs.parse](design.md#labinputsparse-fr-1-to-fr-3-q-1). Tests in `tests/lab/LabInputs.test.ts`:
   `the selection is split at semicolons` and the supporting `the inputs name the field that is wrong`
   (each rule, defaults, all problems in one error). Done when they pass.
-- [ ] **T3. Specs a pull request touches (AC-9, AC-10; FR-9).** `scripts/lab/TouchedSpecs.ts` with
+- [x] **T3. Specs a pull request touches (AC-9, AC-10; FR-9).** `scripts/lab/TouchedSpecs.ts` with
   `ScenarioSource`, `ScenarioImports.of` and `TouchedSpecs.of`. Tests in
   `tests/lab/TouchedSpecs.test.ts`: `a pull request selects the specs of its spec folders and scenarios`,
   `a scenario helper selects the scenarios that import it` (a helper reached through another helper,
@@ -58,7 +58,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `live scenarios contain no dynamic imports` (AC-25; block and line comments removed outside strings,
   with the three inline cases of the design).
   Done when they pass.
-- [ ] **T4. Table and classes (AC-12 to AC-15; FR-10, FR-11, FR-14).** `scripts/lab/LabTable.ts`
+- [x] **T4. Table and classes (AC-12 to AC-15; FR-10, FR-11, FR-14).** `scripts/lab/LabTable.ts`
   with `Comparison`, `classify` and `render` as in
   [LabTable](design.md#labtable-fr-10-fr-11-fr-14-ac-12-to-ac-15); `classify` decides itself whether
   the comparison was made, and its AC-13 test holds a `ref`-only row with `mainNeeded` false.
@@ -68,13 +68,13 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `a lab run that stops early is shown as not finished`, and the supporting
   `a skipped main side leaves the classes to ref` (`render` with `mainNeeded` false). Done when they
   pass.
-- [ ] **T5. Pull request comment (AC-16; FR-13, FR-15).** `scripts/lab/PullRequestComment.ts` with
+- [x] **T5. Pull request comment (AC-16; FR-13, FR-15).** `scripts/lab/PullRequestComment.ts` with
   `COMMENT_MARK`, `write` and `commentsPath(number: number): string`, an injected `fetch` as
   `IssueTracker`, no code comment. Tests in `tests/lab/PullRequestComment.test.ts`:
   `the pull request comment is written once and then updated` (create, update, pages of 100, a marked
   comment of another author left alone, a refused request throws) and the supporting
   `the comment path goes through the issues endpoint`. Done when they pass.
-- [ ] **T6. Planner (AC-1, AC-3, AC-4, AC-5, AC-7, AC-11; FR-3 to FR-9).** `scripts/lab/LabPlanner.ts`
+- [x] **T6. Planner (AC-1, AC-3, AC-4, AC-5, AC-7, AC-11; FR-3 to FR-9).** `scripts/lab/LabPlanner.ts`
   with `LabSources`, `PullRequestEvent`, `forDispatch` and `forPullRequest`, the order of steps and the
   job rules of [LabPlanner](design.md#labplanner-fr-3-to-fr-9-ac-1-ac-3-to-ac-5-ac-7-ac-11). Tests in
   `tests/lab/LabPlanner.test.ts` with a fake `LabSources`: `the dispatch inputs become a lab plan`,
@@ -85,19 +85,19 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `full-1` with runs `[1]`, also in `a pull request without live scenarios runs the full catalog only`). Needs T2 and T3 in
   the base.
   Done when they pass.
-- [ ] **T7. Lab job (AC-6, AC-8; FR-5, FR-7, FR-12, FR-14).** `scripts/lab/LabJob.ts` with
+- [x] **T7. Lab job (AC-6, AC-8; FR-5, FR-7, FR-12, FR-14).** `scripts/lab/LabJob.ts` with
   `LabJobParts`, `LAB_TIME_LIMIT_MINUTES` and `run` as in
   [LabJob](design.md#labjob-fr-5-fr-7-fr-12-fr-14-ac-6-ac-8), with an injected clock. Tests in
   `tests/lab/LabJob.test.ts` with fake parts: `each repeat runs in its own lab with its own report`,
   `the lab runs with the flags of the snapshot watch`, and the supporting
   `a run that reaches the time limit leaves the later runs not started` and
   `a download error marks every run of the job`. Done when they pass.
-- [ ] **T8. Gate (AC-24; FR-6).** `scripts/lab/LabGate.ts` with `mainNeeded` by the table of
+- [x] **T8. Gate (AC-24; FR-6).** `scripts/lab/LabGate.ts` with `mainNeeded` by the table of
   [LabGate](design.md#labgate-fr-6-ac-24). Test in `tests/lab/LabGate.test.ts`:
   `all main runs are skipped when the ref side is green` (green, one fail in a selection or a full
   run, not finished, `not started`, finished with zero results, missing outcome, dispatch, no `main`
   jobs). Done when it passes.
-- [ ] **T9. Adapters and commands (FR-1, FR-6, FR-8, NFR-4).** `scripts/lab/GitSources.ts` (the table of
+- [x] **T9. Adapters and commands (FR-1, FR-6, FR-8, NFR-4).** `scripts/lab/GitSources.ts` (the table of
   [GitSources](design.md#gitsources-the-only-adapter-that-runs-git)), `scripts/lab/LabCommands.ts`,
   `scripts/lab/cli.ts` with `plan`, `run`, `gate`, `summary` and `comment` and the usage line, and
   `"lab": "tsx scripts/lab/cli.ts"` in `package.json`. Tests in `tests/lab/LabCommands.test.ts` with
@@ -105,7 +105,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `matrix_main` and `compare`), `an input error is printed as a workflow error and exits 1`,
   `gate writes whether main is needed`, `summary reads every outcome file of the runs folder`. Done when they pass and
   `npm run -s lab` without arguments prints the usage and exits 2.
-- [ ] **T10. Workflow (AC-17 to AC-21; FR-1, FR-6, FR-8, FR-12, FR-15, FR-16, NFR-2, NFR-3, NFR-5).**
+- [x] **T10. Workflow (AC-17 to AC-21; FR-1, FR-6, FR-8, FR-12, FR-15, FR-16, NFR-2, NFR-3, NFR-5).**
   `.github/workflows/live-lab.yml` job by job (`setup`, `lab-ref`, `lab-main-direct`, `gate`,
   `lab-main-gated`, `summary`, `comment`) and the reusable `.github/workflows/live-lab-job.yml`, with
   the mandatory `#` comments on the concurrency group and before the ten upload steps, as in

@@ -1,6 +1,6 @@
 {
   "name": "vivarcdi",
-  "version": "0.93.5",
+  "version": "0.94.0",
   "private": true,
   "description": "Make Vivaldi behave like Arc",
   "type": "module",
@@ -18,6 +18,7 @@
     "release": "tsx scripts/release/cli.ts",
     "live": "npm run build && tsx scripts/live/cli.ts",
     "watch": "tsx scripts/watch/cli.ts",
+    "lab": "tsx scripts/lab/cli.ts",
     "review-wait": "tsx scripts/review-wait/cli.ts"
   },
   "devDependencies": {

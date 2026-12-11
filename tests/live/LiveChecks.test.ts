@@ -87,3 +87,68 @@ test('the pinned group scenario keeps the name and spec of 058', async () => {
   assert.ok(scenario, `${PINNED_SCENARIO} has no scenario`);
   assert.equal(scenario.spec, PINNED_SPEC, `${PINNED_SCENARIO} proves spec ${scenario.spec}, not ${PINNED_SPEC}`);
 });
+
+test('unmatched lists the entries that select no scenario', async () => {
+  const scenarios = await ScenarioCatalog.load(join(ROOT, 'tests', 'live', 'scenarios'));
+
+  assert.deepEqual(ScenarioCatalog.unmatched(scenarios, ['nothing', '011', PINNED_SCENARIO, '999']), ['nothing', '999']);
+  assert.deepEqual(ScenarioCatalog.unmatched(scenarios, []), []);
+});
+
+test('loadFiles keeps the order of load', async () => {
+  const folder = join(ROOT, 'tests', 'live', 'scenarios');
+  const files = await ScenarioCatalog.loadFiles(folder);
+  const scenarios = await ScenarioCatalog.load(folder);
+
+  assert.deepEqual(files.map(({ scenario }) => scenario), scenarios);
+  assert.deepEqual(files.map(({ file }) => file), [...files.map(({ file }) => file)].sort());
+  assert.ok(files.every(({ file }) => file.endsWith('.live.ts') && !file.includes('/')));
+});
+
+const DYNAMIC_IMPORT = /\bimport\s*\(|\brequire\s*\(/;
+const QUOTES = new Set(["'", '"', '`']);
+
+function closingOf(text: string, start: number): number {
+  const quote = text[start];
+  let index = start + 1;
+  while (index < text.length && text[index] !== quote) {
+    index += text[index] === '\\' ? 2 : 1;
+  }
+  return index + 1;
+}
+
+function withoutComments(text: string): string {
+  let kept = '';
+  let index = 0;
+  while (index < text.length) {
+    const char = text[index] ?? '';
+    const pair = text.slice(index, index + 2);
+    if (QUOTES.has(char)) {
+      const end = closingOf(text, index);
+      kept += text.slice(index, end);
+      index = end;
+    } else if (pair === '/*') {
+      const end = text.indexOf('*/', index + 2);
+      index = end === -1 ? text.length : end + 2;
+    } else if (pair === '//') {
+      const end = text.indexOf('\n', index);
+      index = end === -1 ? text.length : end;
+    } else {
+      kept += char;
+      index += 1;
+    }
+  }
+  return kept;
+}
+
+const hasDynamicImport = (text: string): boolean => DYNAMIC_IMPORT.test(withoutComments(text));
+
+test('live scenarios contain no dynamic imports', () => {
+  assert.equal(hasDynamicImport("// import('./a.js')\nconst a = 1;"), false);
+  assert.equal(hasDynamicImport("const url = 'https://x'; import('./a.js');"), true);
+  assert.equal(hasDynamicImport("/**\n * {@link import('./a.js')}\n */\nconst a = 1;"), false);
+  const folder = join(ROOT, 'tests', 'live', 'scenarios');
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts'))) {
+    assert.equal(hasDynamicImport(readFileSync(join(folder, file), 'utf8')), false, `${file} holds a dynamic import or a require`);
+  }
+});

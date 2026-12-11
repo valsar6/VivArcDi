@@ -1,0 +1,182 @@
+name: live-lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Branch, tag or commit to test', type: string, required: true }
+      channel: { description: Vivaldi channel, type: choice, options: [stable, snapshot], default: stable }
+      only: { description: 'Scenario names or spec numbers, separated by semicolons', type: string, default: '' }
+      repeat: { description: 'Runs of the selection, 1 to 10', type: string, default: '1' }
+      full: { description: Also run the full catalog once, type: boolean, default: false }
+      compare: { description: Make the same runs on main, type: boolean, default: false }
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions: {}
+
+concurrency:
+  # A labeled event for another label gets a group of its own (run_id), so it never cancels the lab
+  # run of the same pull request; every other event shares the group of its pull request or ref.
+  group: >-
+    ${{ github.event.action == 'labeled' && github.event.label.name != 'lab'
+        && format('live-lab-other-{0}', github.run_id)
+        || format('live-lab-{0}', github.event.pull_request.number || inputs.ref) }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.head.repo.full_name == github.repository
+          && ((github.event.action == 'labeled' && github.event.label.name == 'lab')
+              || (github.event.action == 'synchronize'
+                  && contains(github.event.pull_request.labels.*.name, 'lab'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      matrix_ref: ${{ steps.plan.outputs.matrix_ref }}
+      matrix_main: ${{ steps.plan.outputs.matrix_main }}
+      depends: ${{ steps.plan.outputs.depends }}
+      compare: ${{ steps.plan.outputs.compare }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check the inputs and plan the lab runs
+        id: plan
+        env:
+          LAB_EVENT: ${{ github.event_name }}
+          LAB_REF: ${{ inputs.ref }}
+          LAB_CHANNEL: ${{ inputs.channel }}
+          LAB_ONLY: ${{ inputs.only }}
+          LAB_REPEAT: ${{ inputs.repeat }}
+          LAB_FULL: ${{ inputs.full }}
+          LAB_COMPARE: ${{ inputs.compare }}
+          LAB_PR: ${{ github.event.pull_request.number }}
+          LAB_HEAD: ${{ github.event.pull_request.head.sha }}
+          LAB_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: npm run -s lab -- plan
+
+  lab-ref:
+    needs: setup
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix_ref) }}
+    uses: ./.github/workflows/live-lab-job.yml
+    with:
+      job: ${{ matrix.id }}
+      commit: ${{ matrix.commit }}
+      plan: ${{ needs.setup.outputs.plan }}
+      depends: ${{ needs.setup.outputs.depends }}
+
+  lab-main-direct:
+    needs: setup
+    if: github.event_name == 'workflow_dispatch' && needs.setup.outputs.compare == 'true'
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix_main) }}
+    uses: ./.github/workflows/live-lab-job.yml
+    with:
+      job: ${{ matrix.id }}
+      commit: ${{ matrix.commit }}
+      plan: ${{ needs.setup.outputs.plan }}
+      depends: ${{ needs.setup.outputs.depends }}
+
+  gate:
+    needs: [setup, lab-ref]
+    if: always() && github.event_name == 'pull_request' && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    outputs:
+      main-needed: ${{ steps.gate.outputs.main-needed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lab-ref-*
+          path: runs
+      - name: Decide whether main must run
+        id: gate
+        env:
+          LAB_PLAN: ${{ needs.setup.outputs.plan }}
+        run: npm run -s lab -- gate --runs runs
+
+  lab-main-gated:
+    needs: [setup, gate]
+    if: >-
+      !cancelled() && needs.gate.result == 'success'
+      && github.event_name == 'pull_request' && needs.gate.outputs.main-needed == 'true'
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix_main) }}
+    uses: ./.github/workflows/live-lab-job.yml
+    with:
+      job: ${{ matrix.id }}
+      commit: ${{ matrix.commit }}
+      plan: ${{ needs.setup.outputs.plan }}
+      depends: ${{ needs.setup.outputs.depends }}
+
+  summary:
+    needs: [setup, lab-ref, gate, lab-main-direct, lab-main-gated]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lab-*-*
+          path: runs
+      - name: Write the summary table
+        env:
+          LAB_PLAN: ${{ needs.setup.outputs.plan }}
+          LAB_MAIN_NEEDED: ${{ needs.gate.outputs.main-needed }}
+        run: npm run -s lab -- summary --runs runs --out build/lab-summary.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-summary
+          path: build/lab-summary.md
+
+  comment:
+    needs: [setup, summary]
+    if: always() && github.event_name == 'pull_request' && needs.summary.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab-summary
+      - name: Write or update the lab comment
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run -s lab -- comment --pr "${PR}" --body lab-summary.md

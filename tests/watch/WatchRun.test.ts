@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import { AptIndex } from '../../scripts/watch/AptIndex.js';
 import type { WatchResult } from '../../scripts/watch/IssueText.js';
+import { FIXTURE_EXTENSION, watchLiveArgs } from '../../scripts/watch/LiveArgs.js';
 import { TIME_LIMIT_MINUTES, WatchRun } from '../../scripts/watch/WatchRun.js';
 import type { WatchParts } from '../../scripts/watch/WatchRun.js';
 
@@ -143,4 +144,17 @@ test('a failure to update the issues fails the run', async () => {
 
   await assert.rejects(run.run('snapshot'), /HTTP 403/);
   assert.deepEqual(seen.summaries, []);
+});
+
+test('the watch keeps its live arguments', async () => {
+  const { run, seen } = watch({});
+
+  await run.run('snapshot');
+
+  const args = watchLiveArgs('snapshot', '/work/snapshot/root', '8.4.4226.10');
+  assert.deepEqual(seen.live, [args]);
+  assert.deepEqual(args, [
+    '--channel', 'snapshot', '--vivaldi', '/work/snapshot/root', '--vivaldi-version', '8.4.4226.10', '--no-sandbox',
+    '--extension', FIXTURE_EXTENSION,
+  ]);
 });

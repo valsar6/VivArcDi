@@ -11,6 +11,11 @@ export interface Scenario {
   run(driver: Driver): Promise<void>;
 }
 
+export interface ScenarioFile {
+  file: string;
+  scenario: Scenario;
+}
+
 const SCENARIO_SUFFIX = '.live.ts';
 
 export class ScenarioCheck implements Check {
@@ -49,11 +54,23 @@ export class ScenarioCatalog {
    * @returns The scenarios, sorted by file name.
    */
   public static async load(folder: string): Promise<Scenario[]> {
+    return (await ScenarioCatalog.loadFiles(folder)).map(({ scenario }) => scenario);
+  }
+
+  /**
+   * Loads every `*.live.ts` file of a folder with the name of its file.
+   *
+   * @param folder Usually `tests/live/scenarios`.
+   * @returns The file names and their scenarios, sorted by file name.
+   */
+  public static async loadFiles(folder: string): Promise<ScenarioFile[]> {
     const files = (await readdir(folder)).filter((file) => file.endsWith(SCENARIO_SUFFIX)).sort();
-    const modules = await Promise.all(
-      files.map(async (file) => (await import(pathToFileURL(join(folder, file)).href)) as { default: Scenario }),
+    return Promise.all(
+      files.map(async (file) => {
+        const module = (await import(pathToFileURL(join(folder, file)).href)) as { default: Scenario };
+        return { file, scenario: module.default };
+      }),
     );
-    return modules.map((module) => module.default);
   }
 
   /**
@@ -63,5 +80,14 @@ export class ScenarioCatalog {
    */
   public static select(scenarios: Scenario[], only: string[]): Scenario[] {
     return only.length === 0 ? scenarios : scenarios.filter((item) => only.includes(item.name) || only.includes(item.spec));
+  }
+
+  /**
+   * @param scenarios All scenarios.
+   * @param only Scenario names or spec numbers asked for.
+   * @returns The entries of `only`, in their order, that are neither a scenario name nor a scenario spec.
+   */
+  public static unmatched(scenarios: ReadonlyArray<Pick<Scenario, 'name' | 'spec'>>, only: readonly string[]): string[] {
+    return only.filter((entry) => !scenarios.some((item) => item.name === entry || item.spec === entry));
   }
 }

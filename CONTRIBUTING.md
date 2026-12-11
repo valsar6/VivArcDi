@@ -90,8 +90,12 @@ the installer deploys. Users never need Node.
 | `make check` | Lint, typecheck, all tests and build in one go |
 | `npm run live` | Build, deploy the payload into the lab copy at the extension origin, then run the boot check, the selector check and the live scenarios on that copy; `--only <name or spec>`, `--probe <file>`, `--channel snapshot`, `--vivaldi <root>`, `--vivaldi-version <v>`, `--no-sandbox` |
 | `npm run watch -- run --channel snapshot\|stable [--no-issues]` | What the nightly `snapshot-watch` workflow runs: download the newest Vivaldi of the channel, unpack it, run the live checks, update the issue (Linux with `dpkg-deb` only) |
+| `npm run lab -- plan\|run\|gate\|summary\|comment` | What the `live-lab` workflow runs: check the inputs and plan the runs, run one lab job, decide whether `main` must run, write the summary table, write the pull request comment; inputs come from `LAB_*` variables |
 | `npm run review-wait -- [--since <date>] [--out <dir>]` | Read the merged pull requests with `gh` and report how long each stage (spec, design, code, manual checks) waited; saves `<YYYY-MM-DD>.md` in `--out`, else in the private `.claude/review-wait/`, else in `build/review-wait/` |
 | `npm run release -- check --base origin/main --branch <branch>` | The branch and version check that CI runs on pull requests |
+
+`gh workflow run live-lab.yml -f ref=<branch> -f only=<spec or name;…> -f repeat=<n> -f compare=true`
+runs the lab on Linux in GitHub Actions; the label `lab` on a pull request runs it on each push.
 
 `any` is not allowed. Add tests with every behavior change.
 

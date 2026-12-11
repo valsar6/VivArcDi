@@ -5,11 +5,11 @@ import type { AptIndex, PackageEntry } from './AptIndex.js';
 import { upstreamVersion } from './DebianVersion.js';
 import { IssueText } from './IssueText.js';
 import type { Channel, Failure, WatchResult } from './IssueText.js';
+import { watchLiveArgs } from './LiveArgs.js';
 
 export const TIME_LIMIT_MINUTES = 30;
 
 const MS_PER_MINUTE = 60_000;
-const FIXTURE_EXTENSION = 'tests/live/fixtures/extension';
 
 export interface WatchParts {
   index(signal: AbortSignal): Promise<AptIndex>;
@@ -82,8 +82,7 @@ export class WatchRun {
     const root = await this.#stage(progress, 'download', () => this.#parts.fetchPackage(entry, folder, signal));
     signal.throwIfAborted();
     progress.stage = 'live checks';
-    const args = ['--channel', channel, '--vivaldi', root, '--vivaldi-version', version, '--no-sandbox', '--extension', FIXTURE_EXTENSION];
-    await this.#parts.runLive(args, signal);
+    await this.#parts.runLive(watchLiveArgs(channel, root, version), signal);
     return this.#classify(channel, version, await this.#parts.readReport());
   }
 
