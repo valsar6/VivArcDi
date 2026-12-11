@@ -61,9 +61,11 @@ export class PanelInput extends PanelElement {
   public selected = 0;
   public blurred = 0;
   public onFocus: (() => void) | null = null;
+  public focusOptions: FocusOptions | undefined;
 
-  public override focus(): void {
+  public override focus(options?: FocusOptions): void {
     this.focused += 1;
+    this.focusOptions = options;
     this.onFocus?.();
   }
 

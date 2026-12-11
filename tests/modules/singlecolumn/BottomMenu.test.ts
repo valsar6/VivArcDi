@@ -90,6 +90,14 @@ test('leaves alone what belongs to an item outside the menu', () => {
   menu.close();
 });
 
+test('bottom menus return the focus to their button without scrolling the sidebar', () => {
+  const { document, menu, anchor, rows } = setUp();
+  menu.open(asElement(anchor), rows);
+  press(document, 'Escape');
+  assert.equal(document.activeElement, anchor);
+  assert.deepEqual(anchor.focusOptions, { preventScroll: true });
+});
+
 test('closes when a page takes the focus and does not move it back', () => {
   const waiting: Array<() => void> = [];
   const blurs: Array<() => void> = [];

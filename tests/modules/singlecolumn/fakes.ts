@@ -28,7 +28,8 @@ export class MenuNode extends DomNode {
     return node === this || this.descendants().includes(node as DomNode);
   }
 
-  public override focus(): void {
+  public override focus(options?: FocusOptions): void {
+    this.focusOptions = options;
     (this.ownerDocument as MenuDocument).activeElement = this;
   }
 

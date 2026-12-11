@@ -398,3 +398,12 @@ lab, with no Favorites. Room is `scrollHeight - clientHeight` with 40 tabs, Debi
 | Draggable regions of the window may not follow sticky elements while the list scrolls | AC-5 hits and AC-13 drags; Vivaldi's own controls keep `no-drag` from our rule |
 | `margin-block-start: auto` gives no space if the strip frame takes all the free room | Closed by T1: `gapBelowBottom` 0 with the preview in every wave and with one tab; AC-3 keeps it |
 | Approving 105 makes `every live check has a scenario` fail until T5 lands | The pull request of this design stays Draft until T5 is on it (see tasks) |
+
+## Lab fixes
+
+Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.4191.57, 2026-12-11).
+
+- **Focus in A and B.** A `focus()` scrolls the column to the static place of a sticky element: the
+  address edit popup moved the list from 30 px to 0. Every `focus()` of ours on a field or button that
+  can sit in A or B passes `{ preventScroll: true }`: the address edit input, the site button after the
+  site controls panel, the button of a bottom menu, and the address field of a new tab.

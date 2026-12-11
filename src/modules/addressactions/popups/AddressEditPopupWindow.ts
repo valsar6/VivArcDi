@@ -51,7 +51,7 @@ export class AddressEditPopupWindow extends PopupWindow {
     this.#input = input;
     this.#field = anchor;
     this.#resting = this.#restingOf(anchor);
-    input.focus();
+    input.focus({ preventScroll: true });
     input.select();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);

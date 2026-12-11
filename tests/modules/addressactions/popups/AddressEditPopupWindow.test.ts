@@ -119,6 +119,13 @@ test('address edit popup selects the whole url on open', () => {
   window.close();
 });
 
+test('address edit popup focuses the field without scrolling the sidebar', () => {
+  const { window, input, open } = built();
+  open();
+  assert.deepEqual(input.focusOptions, { preventScroll: true });
+  window.close();
+});
+
 test('address edit popup shows the top row and highlights the first suggestion', () => {
   const { window, field, site, open } = built();
   open();
