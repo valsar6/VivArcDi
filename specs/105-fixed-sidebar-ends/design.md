@@ -42,7 +42,7 @@ the scroll bar track and the scroll padding the heights of A and B.
 
 | Concern | Unit (new or changed) | File |
 |---|---|---|
-| Tiles outside the middle (FR-1, Q-1) | `TabBarAnchor.add(…, place)`, top host | `src/core/dom/TabBarAnchor.ts` |
+| Tiles outside the middle (FR-1, Q-1) | `TabBarAnchor.add(…, place)`, top host; `AnchorHost`, one host each | `src/core/dom/TabBarAnchor.ts`, `src/core/dom/AnchorHost.ts` |
 | The three tile sections use it | call sites pass `'top'` | `BookmarkFavorites.ts`, `PinnedFavorites.ts`, `FirstTileArea.ts` |
 | Marks on Vivaldi's toolbars, heights (FR-1, FR-2, FR-7, Q-5) | `FixedEnds` (new) | `src/modules/columnscroll/FixedEnds.ts` |
 | Follow a new column (FR-7) | `ColumnMark.follow` | `src/modules/columnscroll/ColumnMark.ts` |

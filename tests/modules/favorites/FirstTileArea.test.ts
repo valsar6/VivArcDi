@@ -67,7 +67,8 @@ test('keeps a tile drop area above the space header only while the grid is empty
   area.place(true);
   const element = placed(area);
   assert.ok(element.hasAttribute(FIRST_TILE_ATTRIBUTE));
-  assert.equal(element.nextElementSibling, header);
+  assert.equal(element.parentElement?.getAttribute('data-vivarcdi-anchor'), 'top');
+  assert.equal(element.parentElement?.nextElementSibling, header.parentElement);
   area.place(false);
   assert.equal(area.element, null);
   assert.equal(element.parentElement, null);

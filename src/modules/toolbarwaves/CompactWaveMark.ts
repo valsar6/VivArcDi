@@ -3,11 +3,10 @@ import type { SubtreeWatcher } from '../../core/dom/KeptElement.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 import { FrameTask } from '../../core/support/FrameTask.js';
 import type { FrameTiming } from '../../core/support/FrameTask.js';
+import { BOTTOM_FOOTER } from '../../shared/tabs/TabBarMarks.js';
 
 export const WAVE_COMPACT_ATTRIBUTE = 'data-vivarcdi-wave-compact';
 export const COMPACT_WAVE_SELECTORS = ['browser', 'workspaceButton', 'newTabButton'];
-
-const BOTTOM_FOOTER = ':is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])';
 
 export interface CompactWaveMarkDependencies {
   /** The browser window document. */

@@ -46,13 +46,13 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   on both systems, check `tileCount` is 3 and `elapsedMs` is under 30 000 with no wave `skipped`, and
   record the verdict of the tiles and the top host in the findings. Done when it is recorded and the tiles
   risk of the design reads as measured.
-- [ ] **T2. Top host for the tiles (FR-1, Q-1).** `AnchorPlace`, `TOP_PLACE` and the second host as in
+- [x] **T2. Top host for the tiles (FR-1, Q-1).** `AnchorPlace`, `TOP_PLACE` and the second host as in
   [TabBarAnchor](design.md#tabbaranchor-a-top-host-fr-1-q-1); the three Favorites call sites pass
   `TOP_PLACE`. Tests in `tests/core/dom/TabBarAnchor.test.ts`:
   `the Favorites sections go to a top host before the list host`, plus the existing anchor tests with
   both hosts (each host removed with its last section, both out of a horizontal bar, mark written once).
   Done when those and the tests of the Favorites module pass.
-- [ ] **T3. Fixed ends (FR-2, FR-5, FR-7, FR-8, NFR-3, NFR-4, AC-10).** `FixedEnds`, `ColumnMark.follow`,
+- [x] **T3. Fixed ends (FR-2, FR-5, FR-7, FR-8, NFR-3, NFR-4, AC-10).** `FixedEnds`, `ColumnMark.follow`,
   the wiring in `ColumnScroll` and `BOTTOM_FOOTER` in `TabBarMarks.ts`, as in the design, with
   `--vivarcdi-fixed-bottom-end` at 0 while the column does not overflow (amended after T1). Tests:
   `leaves the top and bottom of the sidebar untouched when the selectors do not match` in
@@ -62,7 +62,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   `tests/modules/columnscroll/FixedEnds.test.ts`, with a fake `SizeWatcher`; the bottom end rule is
   checked inside `the fixed ends write a height only when it changes`. Done when they pass with the
   existing column scroll and compact wave tests.
-- [ ] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
+- [x] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
   [column-scroll.scss](design.md#styles-column-scrollscss-fr-1-to-fr-5-nfr-2): the fill is
   `var(--vivarcdi-space, var(--colorBg))`, opaque also with the sidebar look off, (`--colorTabBar` is empty, T1), and no rule for
   the compact footer (it stays on the row, T1). Test `the fixed top and bottom of the sidebar take the press` in
@@ -70,7 +70,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   toolbars, to `[data-vivarcdi-anchor]` and to the Library footer. Done when it passes and
   `every column scroll rule applies only under the mark`, `WholeWindowInvalidations` and `StyleRecalcs`
   stay green.
-- [ ] **T5. Live scenarios (AC-1 to AC-9).** The helper and the eight scenarios of the
+- [x] **T5. Live scenarios (AC-1 to AC-9).** The helper and the eight scenarios of the
   [table](design.md#live-scenarios-ac-1-to-ac-9), `spec: '105'`, names verbatim:
   `the top toolbar stays fixed while the column scrolls`,
   `the bottom toolbar stays fixed while the column scrolls`,
@@ -88,7 +88,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   Breaking wave scenarios of 076 and the popup scenarios that scroll the list; then the probe again
   (step 5 of the design). Classify each failure as product, scenario or lab. Done when the results are
   in the pull request.
-- [ ] **T7. Documentation, changelog and version (lead).** The manual says that the top and the bottom
+- [x] **T7. Documentation, changelog and version (lead).** The manual says that the top and the bottom
   of the sidebar stay fixed; `docs/architecture.md` names `FixedEnds` and the top host; a `CHANGELOG.md`
   entry; minor bump in `package.json` and `installer/vivarcdi/__init__.py`, read from `main` right before
   the bump (0.92.9 at the time of the design, so 0.93.0). Done when `npm test` (docs tests) is green.

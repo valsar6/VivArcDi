@@ -2,6 +2,7 @@ import { FrameTask } from '../../core/support/FrameTask.js';
 import type { FrameTiming } from '../../core/support/FrameTask.js';
 
 export type ColumnWatcher = (target: Node, onChange: () => void) => () => void;
+export type ColumnListener = (column: HTMLElement | null) => void;
 
 export const COLUMN_SCROLL_ATTRIBUTE = 'data-vivarcdi-column-scroll';
 
@@ -21,8 +22,9 @@ export class ColumnMark {
   #selectors: ColumnSelectors;
   #watch: ColumnWatcher;
   #task: FrameTask;
-  #marked: Element | null = null;
+  #marked: HTMLElement | null = null;
   #unwatch: (() => void) | null = null;
+  #listeners: ColumnListener[] = [];
 
   /**
    * Marks the column of the vertical tab bar, so that `column-scroll.css` makes it the one scroller
@@ -39,6 +41,20 @@ export class ColumnMark {
     this.#selectors = selectors;
     this.#watch = watch;
     this.#task = new FrameTask(() => this.#sync(), timing);
+  }
+
+  /**
+   * Tells a listener the marked column after every check, also when it did not change, so that it
+   * can follow what Vivaldi added or removed in it.
+   *
+   * @param listener Called with the marked column, or null when no column is marked.
+   * @returns A function that stops telling it.
+   */
+  public follow(listener: ColumnListener): () => void {
+    this.#listeners = [...this.#listeners, listener];
+    return () => {
+      this.#listeners = this.#listeners.filter((candidate) => candidate !== listener);
+    };
   }
 
   /**
@@ -61,13 +77,13 @@ export class ColumnMark {
   }
 
   #sync(): void {
-    const column = this.#document.querySelector(this.#selectors.column);
+    const column = this.#document.querySelector<HTMLElement>(this.#selectors.column);
     const wanted = column !== null && this.#document.querySelector(this.#selectors.verticalBar) !== null ? column : null;
-    if (wanted === this.#marked) {
-      return;
+    if (wanted !== this.#marked) {
+      this.#marked?.removeAttribute(COLUMN_SCROLL_ATTRIBUTE);
+      wanted?.setAttribute(COLUMN_SCROLL_ATTRIBUTE, '');
+      this.#marked = wanted;
     }
-    this.#marked?.removeAttribute(COLUMN_SCROLL_ATTRIBUTE);
-    wanted?.setAttribute(COLUMN_SCROLL_ATTRIBUTE, '');
-    this.#marked = wanted;
+    this.#listeners.forEach((listener) => listener(wanted));
   }
 }

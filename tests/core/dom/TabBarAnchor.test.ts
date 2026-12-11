@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TabBarAnchor } from '../../../src/core/dom/TabBarAnchor.js';
+import { TOP_PLACE, TabBarAnchor } from '../../../src/core/dom/TabBarAnchor.js';
 import type { AnchorWatcher, BarWatcher } from '../../../src/core/dom/TabBarAnchor.js';
 import { BROWSER_SELECTOR, DomDocument, DomNode, asDocument, asElement } from '../dom.js';
 
@@ -48,6 +48,28 @@ test('puts sections above the tab list in order, whatever the order they arrive 
   assert.deepEqual(host.children, [grid, folders]);
 });
 
+test('the Favorites sections go to a top host before the list host', () => {
+  const { document, anchor, changed } = setup();
+  const grid = document.createElement('div');
+  anchor.add(asElement(grid), 10, TOP_PLACE);
+  const top = grid.parentElement;
+  assert.ok(top);
+  assert.equal(top.getAttribute('data-vivarcdi-anchor'), 'top');
+  assert.deepEqual(document.parent.children, [top, document.list]);
+  const folders = document.createElement('div');
+  anchor.add(asElement(folders), 20);
+  const list = folders.parentElement;
+  assert.ok(list);
+  assert.equal(list.getAttribute('data-vivarcdi-anchor'), '');
+  assert.deepEqual(document.parent.children, [top, list, document.list]);
+  assert.deepEqual(top.children, [grid]);
+  document.parent.remove();
+  const container = document.createElement('div');
+  container.append(document.list);
+  changed();
+  assert.deepEqual(container.children, [top, list, document.list]);
+});
+
 test('puts the host back when Vivaldi removes it', () => {
   const { document, anchor, changed } = setup();
   const section = document.createElement('div');
@@ -76,8 +98,18 @@ test('puts the host back when Vivaldi moves the tab list to a new container', ()
 test('removes the host with its last section', () => {
   const { document, anchor } = setup();
   const section = document.createElement('div');
+  const grid = document.createElement('div');
   const remove = anchor.add(asElement(section), 20);
+  const removeGrid = anchor.add(asElement(grid), 10, TOP_PLACE);
+  const top = grid.parentElement;
   remove();
+  assert.deepEqual(document.parent.children, [top, document.list]);
+  removeGrid();
+  assert.deepEqual(document.parent.children, [document.list]);
+  const again = anchor.add(asElement(section), 20);
+  anchor.add(asElement(grid), 10, TOP_PLACE)();
+  assert.deepEqual(document.parent.children, [section.parentElement, document.list]);
+  again();
   assert.deepEqual(document.parent.children, [document.list]);
 });
 
@@ -91,6 +123,7 @@ test('the tab bar anchor writes its mark only when it is missing', () => {
   const { document, anchor, changed } = setup();
   const section = document.createElement('div');
   anchor.add(asElement(section), 20);
+  anchor.add(asElement(document.createElement('div')), 10, TOP_PLACE);
   const host = document.parent.children[0];
   assert.ok(host?.hasAttribute('data-vivarcdi-anchor'));
   const original = Reflect.get<DomNode, 'setAttribute'>(DomNode.prototype, 'setAttribute');
@@ -119,11 +152,14 @@ test('the sidebar sections stay out of a horizontal bar', () => {
   const { document, anchor, moveBar } = setup('');
   const grid = document.createElement('div');
   const folders = document.createElement('div');
-  anchor.add(asElement(grid), 10);
+  anchor.add(asElement(grid), 10, TOP_PLACE);
   anchor.add(asElement(folders), 20);
+  moveBar('tabs-left');
+  assert.equal(document.parent.children.length, 3);
   moveBar('theme-dark');
   assert.equal(grid.parentElement, null);
   assert.equal(folders.parentElement, null);
+  assert.deepEqual(document.parent.children, [document.list]);
 });
 
 test('an unreadable bar position keeps the sections out', () => {

@@ -115,9 +115,11 @@ You can point a workspace at any existing folder in `config.json` (see the
   menu close it for real too.
 - **Close a folder's links** with the same **minus** on the folder row while its links are open: their
   tabs close and the folder closes again, without removing the folder or its bookmarks.
-- **Scroll** the column as one list, as in Arc: the Favorites stay in place at the top, the Library footer
-  at the bottom, and the folders and the Today tabs between them scroll together, however long the
-  folders are. The scroll bar is thin and shows only while you scroll.
+- **Scroll** the column as one list, as in Arc: the top of the sidebar (the navigation buttons, the
+  address field and the Favorites) and its bottom (Library, the space switcher and the new tab button)
+  stay fixed, and only the folders and the Today tabs between them scroll together, however long the
+  folders are. With a short list the bottom stays at the bottom edge. The scroll bar is thin, runs only
+  beside the list and shows only while you scroll.
 
 A folder can hold folders: each level is indented a little more, folder names are bold and a click opens
 or closes a nested folder as it does a top-level one. The icon you give a folder is kept by VivArcDi,

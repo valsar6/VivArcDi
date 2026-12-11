@@ -1,6 +1,9 @@
 import { FrameTask } from '../support/FrameTask.js';
 import type { FrameTiming } from '../support/FrameTask.js';
+import { AnchorHost } from './AnchorHost.js';
 import { TabBarPosition } from './TabBarPosition.js';
+
+export { ANCHOR_ATTRIBUTE } from './AnchorHost.js';
 
 export type AnchorWatcher = (target: Node, onChange: () => void) => () => void;
 export type BarWatcher = (target: Element, onChange: () => void) => () => void;
@@ -11,12 +14,16 @@ export interface TabBarAnchorOptions {
   timing?: FrameTiming;
 }
 
+export type AnchorPlace = 'top' | 'list';
+
 interface Entry {
   element: HTMLElement;
   order: number;
+  place: AnchorPlace;
 }
 
-export const ANCHOR_ATTRIBUTE = 'data-vivarcdi-anchor';
+export const TOP_PLACE = 'top';
+const LIST_PLACE = 'list';
 
 const watchTree: AnchorWatcher = (target, onChange) => {
   const observer = new MutationObserver(onChange);
@@ -40,7 +47,7 @@ export class TabBarAnchor {
   #watchBar: BarWatcher;
   #task: FrameTask;
   #entries: Entry[] = [];
-  #host: HTMLElement | null = null;
+  #hosts: Record<AnchorPlace, AnchorHost>;
   #unwatch: (() => void) | null = null;
   #unwatchBar: (() => void) | null = null;
 
@@ -65,6 +72,7 @@ export class TabBarAnchor {
     this.#watch = options.watch ?? watchTree;
     this.#watchBar = options.watchBar ?? watchClass;
     this.#task = new FrameTask(() => this.#sync(), options.timing);
+    this.#hosts = { top: new AnchorHost(document, TOP_PLACE), list: new AnchorHost(document, '') };
   }
 
   /**
@@ -84,15 +92,18 @@ export class TabBarAnchor {
   }
 
   /**
-   * Puts an element in the host, after those with a smaller order.
+   * Puts an element in a host, after those with a smaller order. The `list` host sits right above the
+   * tab list; the `top` host sits right above the `list` host and holds what stays at the top of the
+   * sidebar.
    *
    * @param element The element to show.
    * @param order Its place among the sections: the Favorites grid is 10, the space header 15, the folders 20.
+   * @param place The host that takes it: `list` by default, `TOP_PLACE` for the Favorites.
    * @returns A function that removes the element again.
    * @throws {Error} When the tab list is not found.
    */
-  public add(element: HTMLElement, order: number): () => void {
-    const entry = { element, order };
+  public add(element: HTMLElement, order: number, place: AnchorPlace = LIST_PLACE): () => void {
+    const entry = { element, order, place };
     this.#entries = [...this.#entries, entry].sort((a, b) => a.order - b.order);
     try {
       this.#sync(true);
@@ -105,6 +116,8 @@ export class TabBarAnchor {
       this.#entries = this.#entries.filter((candidate) => candidate !== entry);
       if (this.#entries.length === 0) {
         this.#dispose();
+      } else if (this.#elementsAt(place).length === 0) {
+        this.#hosts[place].remove();
       }
     };
   }
@@ -125,29 +138,31 @@ export class TabBarAnchor {
       }
       return;
     }
-    const host = this.#hostBefore(list);
-    const wanted = this.#entries.map(({ element }) => element);
-    if (wanted.some((element, position) => host.children[position] !== element)) {
-      host.append(...wanted);
-    }
+    this.#show(TOP_PLACE, this.#show(LIST_PLACE, list));
     this.#watchDocument();
   }
 
+  #show(place: AnchorPlace, next: HTMLElement): HTMLElement {
+    const elements = this.#elementsAt(place);
+    if (elements.length === 0) {
+      this.#hosts[place].remove();
+      return next;
+    }
+    return this.#hosts[place].show(elements, next);
+  }
+
+  #elementsAt(place: AnchorPlace): HTMLElement[] {
+    return this.#entries.filter((entry) => entry.place === place).map(({ element }) => element);
+  }
+
   #withdraw(): void {
-    this.#host?.remove();
+    this.#removeHosts();
     this.#entries.forEach(({ element }) => element.remove());
   }
 
-  #hostBefore(list: HTMLElement): HTMLElement {
-    const host = this.#host ?? this.#document.createElement('div');
-    if (!host.hasAttribute(ANCHOR_ATTRIBUTE)) {
-      host.setAttribute(ANCHOR_ATTRIBUTE, '');
-    }
-    if (host.nextElementSibling !== list || host.parentElement !== list.parentElement) {
-      list.before(host);
-    }
-    this.#host = host;
-    return host;
+  #removeHosts(): void {
+    this.#hosts.top.remove();
+    this.#hosts.list.remove();
   }
 
   #watchDocument(): void {
@@ -164,7 +179,6 @@ export class TabBarAnchor {
     this.#unwatch = null;
     this.#unwatchBar?.();
     this.#unwatchBar = null;
-    this.#host?.remove();
-    this.#host = null;
+    this.#removeHosts();
   }
 }

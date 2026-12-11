@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
 import { CompactWaveMark, WAVE_COMPACT_ATTRIBUTE } from '../../../src/modules/toolbarwaves/CompactWaveMark.js';
+import { BOTTOM_FOOTER as FOOTER } from '../../../src/shared/tabs/TabBarMarks.js';
 import { immediateFrames } from '../folders/fakes.js';
 
-const FOOTER = ':is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])';
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const SELECTORS = new SelectorCatalog({ browser: '#browser', workspaceButton: '.workspace', newTabButton: '.newtab' }, 'test');
 

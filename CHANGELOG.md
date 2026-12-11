@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.0"></a>
+## [0.93.0] - 2026-12-11
+
+### Changed
+- The top and the bottom of the sidebar stay fixed while the tab list scrolls, as in Arc: the
+  navigation buttons, the address field and the Favorites at the top, Library, the space switcher and
+  the new tab button at the bottom, in every wave, expanded or compact, after a resize and after the
+  tab bar changes side. The scroll bar runs only beside the list (spec 105, issue #530).
+
 <a id="0.92.10"></a>
 ## [0.92.10] - 2026-12-11
 
