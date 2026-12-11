@@ -9,21 +9,36 @@ import { ScenarioCatalog } from '../../scripts/live/scenarios/ScenarioCatalog.js
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_CHECK = /live: `([^`]+)`/g;
 const DRAFT_STATUS = /^\| Status \| Draft \|/m;
+const APPROVED_STATUS = /^\| Status \| Approved \|/m;
+const PENDING_AMENDMENT = /^\| Amendment \|.*Pending Tore's approval/m;
 const SETTINGS_SPEC = '075';
 const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
 
-function liveChecks(): Map<string, string[]> {
+interface LiveCheck {
+  specs: string[];
+  required: boolean;
+}
+
+function scenariosRequired(text: string): boolean {
+  return !APPROVED_STATUS.test(text) && !PENDING_AMENDMENT.test(text);
+}
+
+function liveChecks(): Map<string, LiveCheck> {
   const specs = join(ROOT, 'specs');
-  const checks = new Map<string, string[]>();
+  const checks = new Map<string, LiveCheck>();
   for (const folder of readdirSync(specs).filter((name) => /^\d{3}-/.test(name))) {
     const text = readFileSync(join(specs, folder, 'spec.md'), 'utf8');
     if (DRAFT_STATUS.test(text)) {
       continue;
     }
     for (const [, name] of text.matchAll(LIVE_CHECK)) {
-      checks.set(name ?? '', [...(checks.get(name ?? '') ?? []), folder.slice(0, 3)]);
+      const known = checks.get(name ?? '') ?? { specs: [], required: false };
+      checks.set(name ?? '', {
+        specs: [...known.specs, folder.slice(0, 3)],
+        required: known.required || scenariosRequired(text),
+      });
     }
   }
   return checks;
@@ -34,10 +49,18 @@ test('every live check has a scenario', async () => {
   const checks = liveChecks();
   const provided = new Set([BOOT_CHECK_NAME, ...scenarios.map((scenario) => scenario.name)]);
 
-  assert.deepEqual([...checks.keys()].filter((name) => !provided.has(name)), []);
+  const missing = [...checks].filter(([name, check]) => check.required && !provided.has(name)).map(([name]) => name);
+  assert.deepEqual(missing, []);
   for (const scenario of scenarios) {
-    assert.ok(checks.get(scenario.name)?.includes(scenario.spec), `${scenario.name} proves no criterion of spec ${scenario.spec}`);
+    assert.ok(checks.get(scenario.name)?.specs.includes(scenario.spec), `${scenario.name} proves no criterion of spec ${scenario.spec}`);
   }
+});
+
+test('live checks of an approved spec or a pending amendment wait for their scenarios', () => {
+  assert.equal(scenariosRequired('| Status | Approved |'), false);
+  assert.equal(scenariosRequired("| Status | Implemented |\n| Amendment | 2026-12-11: AC-27 added. Pending Tore's approval. |"), false);
+  assert.equal(scenariosRequired('| Status | Implemented |\n| Amendment | 2026-12-08: AC-25 added. Approved by Tore |'), true);
+  assert.equal(scenariosRequired('| Status | Implemented |'), true);
 });
 
 test('scenarios are selected by name or spec number', async () => {

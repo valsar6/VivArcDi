@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-11 (in chat: "approvo tutto"); design in [design.md](design.md), tasks in [tasks.md](tasks.md) |
 | Amends | [053](../053-single-scroll/spec.md): the single scroller covers only the list between the two fixed ends of the sidebar (FR-1 to FR-5); the scenario of 053/AC-5 measures the VivArcDi Favorites tiles (FR-9) |
 | Related | [032](../032-compact-tab-bar/spec.md), [074](../074-toolbar-waves/spec.md), [097](../097-single-column-sidebar/spec.md), [101](../101-fewer-style-recalcs/spec.md), [102](../102-whole-window-invalidations/spec.md), [103](../103-horizontal-tab-bars/spec.md); issue [#530](https://github.com/valsar6/VivArcDi/issues/530) |
 
@@ -161,28 +161,28 @@ AC-9 is 053/AC-5 with its scenario corrected by FR-9; it keeps 053's scenario na
   fails because the anchor bounds them. May the tiles be placed outside the scrolling part? 053 NFR-1
   forbids moving or wrapping Vivaldi elements, not VivArcDi's own. Recommendation: yes; NFR-4 still
   holds for Vivaldi's elements, and the design picks how the anchor or the tiles stay fixed.
-  Answer (Tore, 2026-12-10): Yes: the tiles may leave the scrolling part.
+  Answered (Tore, 2026-12-10): Yes: the tiles may leave the scrolling part.
 - [x] **Q-2.** How do the bottom toolbar and the Library footer coexist, given that two sticky
   elements at the bottom compete? Recommendation: B is one block for FR-2; the design keeps the
   footer and the toolbar together, in every wave.
-  Answer (Tore, 2026-12-10): Yes: the bottom toolbar and the Library footer are one block B, in every wave.
+  Answered (Tore, 2026-12-10): Yes: the bottom toolbar and the Library footer are one block B, in every wave.
 - [x] **Q-3.** AC-4 asks the scroll bar to run only beside the list, while 053 Q-4 made
   `#tabs-container`, which also holds A and B, the scroller. Recommendation: keep AC-4 and let the
   design choose between a track limited to the list on `#tabs-container` and another scroller that
   is not a VivArcDi wrapper around Vivaldi's list (053 Q-4 still holds).
-  Answer (Tore, 2026-12-10): Yes: the scroll bar runs beside the list only; 053 Q-4 still holds.
+  Answered (Tore, 2026-12-10): Yes: the scroll bar runs beside the list only; 053 Q-4 still holds.
 - [x] **Q-4.** Does "bar at the top or the bottom" in the decision mean Vivaldi's address bar
   position or a horizontal tab bar? Recommendation: the address bar position, with every wave; the
   horizontal tab bar stays out of scope (103).
-  Answer (Tore, 2026-12-10): Yes: the position of Vivaldi's address bar, in every wave; the horizontal tab bar stays in 103.
+  Answered (Tore, 2026-12-10): Yes: the position of Vivaldi's address bar, in every wave; the horizontal tab bar stays in 103.
 - [x] **Q-5.** 053 NFR-1 allows at most one small observer. If A and B need measuring (for example
   their heights as CSS variables), may the design add one more? Recommendation: yes, through
   `FrameTask` and within NFR-3.
-  Answer (Tore, 2026-12-10): Yes, through `FrameTask`, within the limits of NFR-3.
+  Answered (Tore, 2026-12-10): Yes, through `FrameTask`, within the limits of NFR-3.
 - [x] **Q-6.** Should this spec stay separate, or be folded into 053 as an amendment once approved?
   Recommendation: separate. A Draft amendment inside the Implemented 053 would make
   `every live check has a scenario` fail before the scenarios exist.
-  Answer (Tore, 2026-12-10): Yes: 105 stays separate from 053.
+  Answered (Tore, 2026-12-10): Yes: 105 stays separate from 053.
 
 ## Constraints for the design
 
