@@ -117,7 +117,9 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `every lab run uploads its report as an artifact`, and the supporting
   `the workflow inputs reach the scripts through the environment only`,
   `the full runs of main and ref are separate jobs`, `the main runs wait for the gate` (the pull
-  request path waits, the dispatch path does not and tests the `compare` output) and
+  request path waits, the dispatch path does not and tests the `compare` output),
+  `a dispatch without compare runs no main job` (neither `lab-main-direct` nor `lab-main-gated` runs
+  when `compare` is false, and the summary still renders from `ref` alone) and
   `the repeated upload steps and the concurrency group carry a comment`. Done when they pass,
   `git diff --stat origin/main -- .github/workflows/snapshot-watch.yml .github/workflows/tests.yml` is
   empty, and the YAML is read once by eye for indentation (no parser in the repository).

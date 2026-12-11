@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
-| Approved | – |
+| Status | Approved |
+| Approved | Tore, 2026-12-11 (PR #547, after two reviews) |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-11; Q-1 to Q-7 answered "as recommended"; revised by Tore's decision of 2026-12-11) |
-| Revision | 2026-12-11, after Tore's review: `main` gated on the pull request trigger, repeat 5 on pull requests, static imports only, no forks, workflow comments, measured limits; pending Tore's approval |
+| Revision | 2026-12-11, after Tore's review: `main` gated on the pull request trigger, repeat 5 on pull requests, static imports only, no forks, workflow comments, measured limits; approved by Tore, 2026-12-11 |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [046 design](../046-live-verification/design.md) (`npm run live`, the report), [047 design](../047-snapshot-watch/design.md) (apt index, package, `xvfb`), [099 design](../099-release-assets/design.md) (pure units, one gateway, workflow read as text) |
 
