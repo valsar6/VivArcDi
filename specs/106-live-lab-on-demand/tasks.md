@@ -85,7 +85,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `full-1` with runs `[1]`, also in `a pull request without live scenarios runs the full catalog only`). Needs T2 and T3 in
   the base.
   Done when they pass.
-- [ ] **T7. Lab job (AC-6, AC-8; FR-5, FR-7, FR-12, FR-14).** `scripts/lab/LabJob.ts` with
+- [x] **T7. Lab job (AC-6, AC-8; FR-5, FR-7, FR-12, FR-14).** `scripts/lab/LabJob.ts` with
   `LabJobParts`, `LAB_TIME_LIMIT_MINUTES` and `run` as in
   [LabJob](design.md#labjob-fr-5-fr-7-fr-12-fr-14-ac-6-ac-8), with an injected clock. Tests in
   `tests/lab/LabJob.test.ts` with fake parts: `each repeat runs in its own lab with its own report`,
