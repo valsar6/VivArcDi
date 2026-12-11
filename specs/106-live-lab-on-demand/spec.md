@@ -6,6 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-11 (in chat: "approvo la spec 106"); design in [design.md](design.md), tasks in [tasks.md](tasks.md) |
+| Revised | Tore, 2026-12-11, after a review; the spec stays Approved: on a pull request `main` runs only when a `ref` run fails (FR-6, FR-8, NFR-3, AC-24), repeat 5 on a pull request (FR-8), static scenario imports only (FR-9, AC-25), no forks (FR-16, NFR-2) |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [047 Snapshot watch](../047-snapshot-watch/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -61,7 +62,7 @@ and the minus work on the pinned group` in runs where the code under test did no
 | `gh workflow run live-lab.yml -f ref=… -f only=080 -f repeat=3` | The scenarios of 080 run three times on `ref` |
 | `full=true` | The full catalog runs once more on `ref` |
 | `compare=true` | The same runs happen on `main`, on the same Vivaldi build |
-| Label `lab` on a pull request | Touched scenarios, the full run and `main` for comparison |
+| Label `lab` on a pull request | Touched scenarios five times, the full run once; `main` only if one fails |
 | End of a run | Job summary table, one artifact per run |
 | Pull request run | One comment on the pull request, updated by later runs |
 | Tracking issues | Never written |
@@ -84,16 +85,22 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 - **FR-5.** Each repeat SHALL be a separate `npm run live` with a new lab profile and its own report
   folder, so that one run's failure does not carry into the next.
 - **FR-6.** WHEN `compare` is true, THE workflow SHALL make the same runs on `main` (its own
-  payload and its own scenarios), with the same Vivaldi build as `ref`.
+  payload and its own scenarios), with the same Vivaldi build as `ref`. On the pull request trigger
+  the `main` runs SHALL happen only when at least one run of the `ref` side failed or did not finish;
+  when every `ref` run is green they are skipped and the classes come from `ref` alone. The plan
+  still holds them (AC-7): the skip is decided when the workflow runs, not when it plans.
 - **FR-7.** Both sides SHALL run the lab with the flags of the snapshot watch (`--no-sandbox`, the
   fixture extension, the channel and the Vivaldi version of the downloaded package) under `xvfb`.
 - **FR-8.** The workflow SHALL start on a pull request when the label `lab` is added and on each
   push to a labelled pull request (Q-2). It then runs the scenarios of the specs the pull request
-  touches (FR-9) with `repeat` 3, the full catalog once, and the same on `main`.
+  touches (FR-9) with `repeat` 5, the full catalog once, and the same on `main` under the condition
+  of FR-6. Five runs are a compromise, not a guarantee: an intermittent failure can still pass all
+  five.
 - **FR-9.** The specs a pull request touches SHALL be the numbers of its changed `specs/NNN-*/`
   folders, plus the `spec` of each changed `tests/live/scenarios/*.live.ts`, plus the `spec` of each
   scenario that imports a changed helper in `tests/live/scenarios/` (Q-4). Changes under `src/` add
-  no spec; the full run covers them.
+  no spec; the full run covers them. Only static imports are followed, so the scenario sources SHALL
+  hold no dynamic `import(` and no `require(`.
 - **FR-10.** The job summary SHALL hold one table: one row per scenario, with the passes out of the
   runs on `ref` and, when compared, on `main`, and a column that classifies the row.
 - **FR-11.** The classes SHALL be: `broken` (passes on `main` in every run, fails on `ref` in at
@@ -107,6 +114,8 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 - **FR-14.** A run that stops before its report (download error, Vivaldi does not start, time limit)
   SHALL appear in the table as `not finished` with the stage, not as a failed scenario.
 - **FR-15.** The workflow SHALL NOT open, comment or close any issue.
+- **FR-16.** The workflow SHALL run the lab only for pull requests whose head repository is this
+  repository; it SHALL NOT be extended to forks without a new decision.
 
 ### Non-functional
 
@@ -114,10 +123,12 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
   acquired twice in recent runs (`package-macos` cancelled for `v0.92.4` and on PR #531), and the Mac
   lab needs keychain, signing and Sparkle handling.
 - **NFR-2.** Security: the label trigger uses `pull_request`, never `pull_request_target`; the lab
-  jobs run only when the head repository is this repository; the workflow uses no secret; the lab
-  jobs have `contents: read` only, and only the comment job has `pull-requests: write`.
+  jobs run only when the head repository is this repository, and the workflow is never extended to
+  forks (FR-16); the workflow uses no secret; the lab jobs have `contents: read` only, and only the
+  comment job has `pull-requests: write`.
 - **NFR-3.** Each job has a time limit (Q-6); the full run, the repeats and `main` run as parallel
-  jobs, so no job needs the time of all of them.
+  jobs, so no job needs the time of all of them: on dispatch, `ref` and `main` run in parallel; on a
+  pull request, `main` waits for the gate (FR-6).
 - **NFR-4.** The decisions (input parsing, touched specs, plan of runs, table, classes, comment
   text) live in tested units of `scripts/`, not in shell lines of the workflow.
 - **NFR-5.** The repository is public, so the Linux minutes cost nothing; a new push to the same pull
@@ -145,17 +156,20 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 | AC-15 | IF a run stops before its report, THEN THE summary SHALL show it as not finished with its stage. | auto: `a lab run that stops early is shown as not finished` |
 | AC-16 | WHEN a pull request is run again, THE workflow SHALL update its comment and add none. | auto: `the pull request comment is written once and then updated` |
 | AC-17 | THE workflow SHALL start on the label `lab` and on pushes to a labelled pull request. | auto: `the lab label starts a run when added and on each push` |
-| AC-18 | THE label run SHALL start only for pull requests whose head is this repository, and use no `pull_request_target`. | auto: `the label run only starts for branches of this repository` |
+| AC-18 | THE label run SHALL start only for pull requests whose head is this repository (FR-16), and use no `pull_request_target`. | auto: `the label run only starts for branches of this repository` |
 | AC-19 | THE lab jobs SHALL have `contents: read` only, and only the comment job `pull-requests: write`. | auto: `only the comment job may write to the pull request` |
 | AC-20 | THE workflow SHALL hold no permission and no step that writes to an issue. | auto: `the lab workflow never writes to an issue` |
 | AC-21 | WHEN a run ends, THE workflow SHALL upload its report, screenshots, DOM and log as one artifact. | auto: `every lab run uploads its report as an artifact` |
 | AC-22 | WHEN Tore dispatches the example command, THE run SHALL end with the summary table and the artifacts. | manual: `gh workflow run live-lab.yml -f ref=<branch> -f only=080 -f repeat=3 -f compare=true`, then read the summary |
 | AC-23 | WHEN Tore adds `lab` to a pull request of this repository, THE pull request SHALL get one comment with PASS/FAIL and the difference versus `main`. | manual: add the label, push once more, check one comment changed |
+| AC-24 | WHEN every `ref` run of a pull request run is green, THE workflow SHALL skip all `main` runs. | auto: `all main runs are skipped when the ref side is green` |
+| AC-25 | THE live scenario sources SHALL hold no dynamic `import(` and no `require(`. | auto: `live scenarios contain no dynamic imports` |
 
 ## Out of scope
 
 - A macOS lab in CI (NFR-1).
-- Pull requests from forks (NFR-2): they get no lab run.
+- Pull requests from forks (FR-16, NFR-2): they get no lab run, and extending the lab to them needs a
+  new decision.
 - Changes to the snapshot watch, its issues and its schedule; its 20-minute job limit stays (Q-7).
 - Retrying a failed scenario automatically, and marking scenarios as known intermittent.
 - Making the lab a required check of `tests.yml`.
