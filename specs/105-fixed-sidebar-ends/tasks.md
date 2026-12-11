@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-11 (in chat: "approvo tutto") |
+| Approved | Tore, 2026-12-11 (in chat: "approvo tutto"). Amended 2026-12-11 after T1 (Tore, in chat): T1 rerun with Favorites, T3 bottom end, T4 fill |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -39,11 +39,13 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
 
 ## Tasks
 
-- [ ] **T1. Probe on the lab (design, Probe).** Run [probe.js](probe.js) on `origin/main` as the design
-  says, macOS lab and the Debian container. Record in the design: the verdict per wave, whether the
-  preview keeps the footer on the compact Breaking wave row, the value of `--colorTabBar`, whether the
-  track margins are readable, and `gapBelowBottom`. Done when each risk of the design that the probe
-  answers is closed or the design is amended and approved again.
+- [ ] **T1. Probe on the lab (design, Probe).** First run on `origin/main`, macOS lab and Debian
+  container, 2026-12-11: findings in [T1 findings](design.md#t1-findings), the design amended and
+  approved again the same day. Left: rerun the amended [probe.js](probe.js) with the temporary scenario
+  of [Favorites for the probe](design.md#favorites-for-the-probe) (`npm run live -- --only probe-105`)
+  on both systems, check `tileCount` is 3 and `elapsedMs` is under 30 000 with no wave `skipped`, and
+  record the verdict of the tiles and the top host in the findings. Done when it is recorded and the tiles
+  risk of the design reads as measured.
 - [ ] **T2. Top host for the tiles (FR-1, Q-1).** `AnchorPlace`, `TOP_PLACE` and the second host as in
   [TabBarAnchor](design.md#tabbaranchor-a-top-host-fr-1-q-1); the three Favorites call sites pass
   `TOP_PLACE`. Tests in `tests/core/dom/TabBarAnchor.test.ts`:
@@ -51,16 +53,19 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   both hosts (each host removed with its last section, both out of a horizontal bar, mark written once).
   Done when those and the tests of the Favorites module pass.
 - [ ] **T3. Fixed ends (FR-2, FR-5, FR-7, FR-8, NFR-3, NFR-4, AC-10).** `FixedEnds`, `ColumnMark.follow`,
-  the wiring in `ColumnScroll` and `BOTTOM_FOOTER` in `TabBarMarks.ts`, as in the design. Tests:
+  the wiring in `ColumnScroll` and `BOTTOM_FOOTER` in `TabBarMarks.ts`, as in the design, with
+  `--vivarcdi-fixed-bottom-end` at 0 while the column does not overflow (amended after T1). Tests:
   `leaves the top and bottom of the sidebar untouched when the selectors do not match` in
   `tests/modules/columnscroll/ColumnScroll.test.ts`; `the fixed ends follow a new column`,
   `the fixed ends write a height only when it changes` and
   `the fixed ends mark only the toolbars that are children of the column` in
-  `tests/modules/columnscroll/FixedEnds.test.ts`, with a fake `SizeWatcher`. Done when they pass with the
+  `tests/modules/columnscroll/FixedEnds.test.ts`, with a fake `SizeWatcher`; the bottom end rule is
+  checked inside `the fixed ends write a height only when it changes`. Done when they pass with the
   existing column scroll and compact wave tests.
 - [ ] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
-  [column-scroll.scss](design.md#styles-column-scrollscss-fr-1-to-fr-5-nfr-2), with the fill and the
-  compact footer as T1 found. Test `the fixed top and bottom of the sidebar take the press` in
+  [column-scroll.scss](design.md#styles-column-scrollscss-fr-1-to-fr-5-nfr-2): the fill is
+  `var(--vivarcdi-space, transparent)` as for the footer (`--colorTabBar` is empty, T1), and no rule for
+  the compact footer (it stays on the row, T1). Test `the fixed top and bottom of the sidebar take the press` in
   `tests/styles/ColumnScroll.test.ts`: the compiled styles give `no-drag` to the controls of both marked
   toolbars, to `[data-vivarcdi-anchor]` and to the Library footer. Done when it passes and
   `every column scroll rule applies only under the mark`, `WholeWindowInvalidations` and `StyleRecalcs`
