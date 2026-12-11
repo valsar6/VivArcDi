@@ -6,6 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04; amendment ([stop a Vivaldi that already ended](#amendment-stopping-a-vivaldi-that-already-ended)) approved by Tore, 2026-12-05 |
+| Amendment | 2026-12-11: the root check `extension popup opens` and the outcome `skipped` (FR-15 to FR-18, AC-19 to AC-23), and shorter waits in the lab (FR-19 to FR-22, NFR-7, AC-24 to AC-27); NFR-4 restated. See [the amendment](#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -130,7 +131,7 @@ profile, and anything the harness cannot reach.
 - **NFR-2.** The harness runs on macOS and Debian, the two platforms Tore verifies on.
 - **NFR-3.** No new runtime dependency in the payload or the installer; the harness talks CDP over
   the WebSocket built into Node 24.
-- **NFR-4.** A full run on the current scenarios finishes within five minutes.
+- **NFR-4.** A full run on the current scenarios finishes within the limits of the snapshot watch: 30 minutes inside the run and 40 minutes for the job ([047](../047-snapshot-watch/spec.md)). (Amended 2026-12-11; it was five minutes.)
 - **NFR-5.** The harness works whether or not the user's own Vivaldi is running.
 - **NFR-6.** The harness never symbolises a crash report: Vivaldi ships stripped binaries and its
   symbols are not available here, so a preserved dump is evidence for an upstream issue, not a stack
@@ -201,86 +202,37 @@ What the report says about a Vivaldi that exited stays as in FR-12 and FR-13.
 
 ### Open questions of this amendment
 
-- [x] **Q-1.** Approve the amendment? Answered (Tore, 2026-12-05): yes. The defect is in the code
-  whether or not it caused the cancelled runs.
-- [x] **Q-2.** Cover the start too? The wait for the debugging port also checks only `exitCode`, so a
-  Vivaldi killed by a signal before opening the port is noticed only at the 30-second limit and
-  reported as not opening the port. Answered (Tore, 2026-12-05): no, the start is not covered by this
-  amendment: that wait ends and the run reports a failure.
+- [x] **Q-A1. The list of dependents.** Answer (Tore, 2026-12-11): the verified list below. Verified in the
+  code on 2026-12-11 by searching `tests/live/scenarios/` for every scenario that opens the extension popup
+  (`div.extension-popup`, the `extensionPopup` selector, `openWindow(driver, 'extension')`, `KINDS`). It holds
+  12 scenarios, more than the 10 first recommended; no scenario that uses the extension popup may be missing
+  (a missing one hides a real defect, an extra one only loses coverage). `EXTENSION_POPUP_DEPENDENTS`:
+  1. `address buttons open their popup in a top and bottom bar`
+  2. `address buttons open their popup with a narrow bar`
+  3. `both popup windows close by outside click and by the close button`
+  4. `extension popup follows its shortcut and leaves no style`
+  5. `extension popup opens under its shortcut`
+  6. `extension shortcut opens the extension action`
+  7. `large extension popup stays inside the window`
+  8. `popup follows its button while the list scrolls`
+  9. `popup window follows a resized browser window`
+  10. `popup window is placed for the right, compact and bottom bars`
+  11. `popup window keeps the sidebar still`
+  12. `the strip returns to its size after each popup closes`
 
-## Out of scope
-
-- The scheduled run against Vivaldi snapshots and nightly builds, and the draft fix of broken
-  selectors: the next spec, built on this harness.
-- Running the harness in CI: GitHub runners would need a Vivaldi with a display; decided with the
-  scheduled run.
-- Converting the `manual` criteria of existing specs into `live` scenarios: done spec by spec in
-  later pull requests; this spec ships the harness, the selector check and one scenario per check
-  kind as examples.
-- Pixel comparison of screenshots.
-- Running several specs in parallel and measuring the maintainer's time (later steps of the roadmap).
-- Symbolising a crash report: Vivaldi ships stripped binaries and its symbols are not available here;
-  the harness keeps the report as evidence for an upstream issue.
-- The product fix of the crash of issue #339: the defect is not identified yet; this amendment adds
-  only the diagnostics and the fail-fast that make the diagnosis possible.
-
-## Risks and notes
-
-Measured on 2026-12-04, macOS 27, Vivaldi 8.3.4191.52:
-
-- The lab copies under `~/.cache/vivarcdi/lab/stable-<version>/` updated themselves to the newest
-  build when the lab started them: the `.44`, `.45` and `.47` folders all ended up holding
-  8.3.4191.52, and Sparkle's cache folders under
-  `~/Library/Caches/com.vivaldi.Vivaldi/org.sparkle-project.Sparkle/` changed when the `.44` copy
-  flipped.
-- Every lab run wrote `SULastCheckTime` into the shared `com.vivaldi.Vivaldi` defaults domain, which
-  goes against AC-10.
-- Passing `-SUEnableAutomaticChecks NO` on the command line stops the startup check (2 of 2 runs:
-  `SULastCheckTime` unchanged). It writes nothing, because it goes through NSArgumentDomain, and
-  Chromium ignores the argument. Without it the check ran 8 s after launch, 2 of 2 runs.
-- Rejected, both measured: the profile pref `vivaldi.autoupdate.enabled=false` (the check still ran)
-  and `-SUFeedURL` pointing to a dead port (the check still ran). Editing `Info.plist` breaks the
-  `codesign --verify --deep --strict` check of the lab copy.
-
-Known limit: the existing lab copies already hold the newest build. A lab copy of an older build has
-to be recreated, as a new copy from an older install, after this amendment ships.
-
-AC-16 is `auto` because the flag is visible in the arguments handed to the spawner, as in AC-1.
-AC-17 stays `manual`, like AC-10: it needs the installed Vivaldi's defaults and a real Sparkle, which
-the fake spawner cannot show, and the harness does not read the user's defaults.
-
-## Open questions
-
-- [x] **Lab copy of Vivaldi.** Decided: the harness copies the installed Vivaldi into
-  `~/.cache/vivarcdi/lab/<version>/` (macOS: the `.app` bundle; Debian: `/opt/vivaldi`). Amended on
-  2026-11-18: the copy is no longer patched, because a patched copy breaks the macOS code signature
-  and Gatekeeper refuses it ("damaged", then "rejected" after an ad hoc signature); the payload is
-  injected through CDP instead, which the first run on Tore's Mac proved to work; a `--vivaldi <path>` option points to another build, which the snapshot spec will use.
-  Amended on 2026-12-04: after `prepare` removes any previous payload and verifies the copy, the
-  harness deploys the built payload into `<resources_dir>/vivarcdi/` for the extension-origin page
-  ([083](../083-lab-extension-origin/spec.md)); `window.html` stays unpatched.
-  Alternative: patch the installed Vivaldi and restore it after the run, which is simpler but touches
-  the user's browser.
-- [x] **Raw CDP or Playwright.** Decided: raw CDP over Node's WebSocket (NFR-3), with a small driver
-  of our own. Playwright's `connectOverCDP` gives richer waiting and input but adds a large dev
-  dependency and is built for page targets, not for an extension window like `window.html`.
-- [x] **A third check kind.** Decided: `live: <scenario name>` in the `Check` column, with test-name
-  rules identical to `auto`. Alternative: keep `manual` and add a "covered by" note, which changes no
-  format but hides what is automated.
-- [x] **State-only selectors.** Decided: the selector check opens the workspace popup and pins a tab
-  itself, and lists any other state-only selector in a small map in `tests/live/` so it is reported
-  as `not checked` with a reason instead of failing.
-- [x] **Vivaldi on Debian without a display.** Decided: run under the user's desktop session; a
-  headless or `xvfb` run is decided with CI in the snapshot spec.
-
-## References
-
-- [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
-- [Chrome 136: remote debugging needs a non-default user data directory](https://developer.chrome.com/blog/remote-debugging-port)
-- [Crashpad](https://chromium.googlesource.com/crashpad/crashpad/+/master/README.md): the crash
-  reporter whose dumps the lab profile keeps.
-- [Issue #339: the lab Vivaldi crashes on the pinned-group scenario](https://github.com/valsar6/VivArcDi/issues/339)
-- [Spec 006, versioning and releases](../006-versioning-and-releases/spec.md): a `docs/` branch, no
-  version change.
-- The `vivarcdi-verifica-vivaldi` skill: the manual checklist and the probe scripts this spec
-  automates.
+  Not in the list: the scenarios that open only the site window or the controls panel
+  (`site controls ...`, `site settings window ...`, `popup window closes and leaves the browser as it was`).
+  The implementer repeats the search before the pull request; AC-23 fails when a name is not a scenario.
+  `tests/live/selector-states.json` keeps `extensionPopup` as `notChecked` for the selector check and points
+  its reason at the root check.
+- [x] **Q-A2. Where the root check runs.** Answer (Tore, 2026-12-11): in the live run itself, as the first
+  check, named `extension popup opens`, shown as a row of the report; its recognised failure marks the
+  dependents `skipped`, not `fail`.
+- [x] **Q-A3. The give-up signal.** Answer (Tore, 2026-12-11): the popup window closing (FR-20), with a
+  failure timeout of 3 s. The payload gets no new attribute.
+- [x] **Q-A4. Shared list.** Answer (Tore, 2026-12-11): `tests/live/fixtures/40-tabs.ts`, a `readonly string[]`
+  of 40 URLs (FR-19).
+- [x] **Q-A5. NFR-4.** Answer (Tore, 2026-12-11): NFR-4 is updated to the limits of spec 047, 30 minutes inside
+  the run and 40 minutes for the job.
+- [x] **Q-A6. The snapshot watch.** Answer (Tore, 2026-12-11): in the report of 047 `skipped` gets its own
+  row with the cause, and the counts line includes `skipped` (FR-22, AC-27).
