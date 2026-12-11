@@ -183,8 +183,10 @@ draws the toolbars after the column and rebuilds them on every layout change.
 
 New tokens in `_tokens.scss`: `$fixed-top: '[data-vivarcdi-fixed-top]'`,
 `$fixed-bottom: '[data-vivarcdi-fixed-bottom]'`, `$anchor-top: '[data-vivarcdi-anchor="top"]'`,
-`$fixed-top-layer: 3`, `$fixed-bottom-layer: 2`, `$fixed-fill: var(--vivarcdi-space, transparent)`, the fill
-of the footer today (`column-scroll.scss` line 23); the footer rule uses the token too.
+`$fixed-top-layer: 3`, `$fixed-bottom-layer: 2`, `$fixed-fill: var(--vivarcdi-space, var(--colorBg))`: the
+fill of the footer today (`column-scroll.scss` line 23) with the theme background as an opaque fallback; the
+footer rule uses the token too. With the sidebar look off, `--vivarcdi-space` is empty, and a `transparent`
+fallback let the rows show through A and B (T1 rerun, 2026-12-11).
 All rules sit under `#{$root} #{$tabs-container}#{$column-scroll}`, as the test
 `every column scroll rule applies only under the mark` requires:
 
@@ -389,7 +391,7 @@ lab, with no Favorites. Room is `scrollHeight - clientHeight` with 40 tabs, Debi
 | Risk | Handling |
 |---|---|
 | In the compact Breaking wave the footer is placed by anchor positioning against a toolbar that becomes sticky; Chromium may not follow a sticky anchor | Refuted by T1: with the preview the footer stays on the toolbar's row, `fixed`, its Library hit `own` at the middle and the end. T4 adds no rule for it |
-| `--colorTabBar` is not the tab bar fill on this Vivaldi | Confirmed by T1: it is empty on the column. The fill is `--vivarcdi-space`, the footer's, with `transparent` as the footer's fallback |
+| `--colorTabBar` is not the tab bar fill on this Vivaldi | Confirmed by T1: it is empty on the column. The fill is `--vivarcdi-space`, the footer's, with Vivaldi's `--colorBg` as the opaque fallback when the sidebar look is off |
 | Chromium may not return the track margins from `getComputedStyle(…, '::-webkit-scrollbar-track')` | Closed by T1: they are readable. Their bottom value took the stretched toolbar with one tab, so the bottom end counts only while the column overflows ([FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3)) |
 | Vivaldi scrolls the active tab with `scrollTop` instead of `scrollIntoView`, so the scroll padding does not apply and the tab may sit under B | Not settled by the probe, which never activates a tab. `the active tab scrolls into view` (053) runs in T6; if it fails, the design is amended |
 | The tiles may not stay under the top toolbar once in the top host | Not measured in T1 (no Favorites). T1 reruns the probe with the temporary scenario of [Favorites for the probe](#favorites-for-the-probe) on `origin/main`, and T6 after T2 to T4 |

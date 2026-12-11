@@ -64,7 +64,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   existing column scroll and compact wave tests.
 - [ ] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
   [column-scroll.scss](design.md#styles-column-scrollscss-fr-1-to-fr-5-nfr-2): the fill is
-  `var(--vivarcdi-space, transparent)` as for the footer (`--colorTabBar` is empty, T1), and no rule for
+  `var(--vivarcdi-space, var(--colorBg))`, opaque also with the sidebar look off, (`--colorTabBar` is empty, T1), and no rule for
   the compact footer (it stays on the row, T1). Test `the fixed top and bottom of the sidebar take the press` in
   `tests/styles/ColumnScroll.test.ts`: the compiled styles give `no-drag` to the controls of both marked
   toolbars, to `[data-vivarcdi-anchor]` and to the Library footer. Done when it passes and
