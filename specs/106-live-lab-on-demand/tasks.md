@@ -49,7 +49,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   [LabInputs.parse](design.md#labinputsparse-fr-1-to-fr-3-q-1). Tests in `tests/lab/LabInputs.test.ts`:
   `the selection is split at semicolons` and the supporting `the inputs name the field that is wrong`
   (each rule, defaults, all problems in one error). Done when they pass.
-- [ ] **T3. Specs a pull request touches (AC-9, AC-10; FR-9).** `scripts/lab/TouchedSpecs.ts` with
+- [x] **T3. Specs a pull request touches (AC-9, AC-10; FR-9).** `scripts/lab/TouchedSpecs.ts` with
   `ScenarioSource`, `ScenarioImports.of` and `TouchedSpecs.of`. Tests in
   `tests/lab/TouchedSpecs.test.ts`: `a pull request selects the specs of its spec folders and scenarios`,
   `a scenario helper selects the scenarios that import it` (a helper reached through another helper,
