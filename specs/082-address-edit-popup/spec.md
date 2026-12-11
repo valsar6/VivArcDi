@@ -467,21 +467,26 @@ Escape with typed text and no list open; the main-toolbar address field; macOS.
 
 ### Open questions of the amendment
 
-- [ ] **Q-10.** When does the panel close after Escape: in a 0 ms timeout after the `keydown` (the measured
+- [x] **Q-10.** When does the panel close after Escape: in a 0 ms timeout after the `keydown` (the measured
   candidate, 8 of 8), or on the `keyup` of Escape as Enter does? **Recommendation:** the 0 ms timeout, the one
   measured.
-- [ ] **Q-11.** How is the narrow-bar offset cancelled: inline writes by `AddressFieldPanel` (`transform: none`,
+  Answer (Tore, 2026-12-11): the 0 ms timeout after the `keydown`.
+- [x] **Q-11.** How is the narrow-bar offset cancelled: inline writes by `AddressFieldPanel` (`transform: none`,
   `right: auto`, `margin: 0`, with `!important`, restored by FR-14), or a rule of our stylesheet keyed on
   `[data-vivarcdi-popup="address"]`? **Recommendation:** the inline writes, so AC-9 and AC-23 cover their
   removal and no stylesheet rule depends on Vivaldi's selector.
-- [ ] **Q-12.** Does one Escape always close the panel, also when the user typed text and Vivaldi's first Escape
+  Answer (Tore, 2026-12-11): inline writes by `AddressFieldPanel`, restored by FR-14.
+- [x] **Q-12.** Does one Escape always close the panel, also when the user typed text and Vivaldi's first Escape
   would only revert it? **Recommendation:** yes, one Escape closes the panel, as Q-3 says.
-- [ ] **Q-13.** The two-round `#correct` of #527 has an auto test,
+  Answer (Tore, 2026-12-11): yes, one Escape always closes the panel.
+- [x] **Q-13.** The two-round `#correct` of #527 has an auto test,
   `address edit popup cancels a containing block that shifts a fixed field`, that maps to no acceptance criterion
   of this spec. Does it stay, and does it get an AC? **Recommendation:** keep it as a guard for other offsets
   and record it as part of AC-26 or a new AC in the design.
-- [ ] **Q-14.** Widths of AC-27: 340, 356 and 360 px on the right, as measured. Does the check also run on the
+  Answer (Tore, 2026-12-11): the test and the two-round `#correct` it covers go away with the implementation of FR-15; no AC is added for them.
+- [x] **Q-14.** Widths of AC-27: 340, 356 and 360 px on the right, as measured. Does the check also run on the
   left under 360 px, where the rule does not apply? **Recommendation:** no; AC-16 already covers the left.
+  Answer (Tore, 2026-12-11): no, AC-27 runs on the right only.
 
 ## References
 
