@@ -92,7 +92,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `the lab runs with the flags of the snapshot watch`, and the supporting
   `a run that reaches the time limit leaves the later runs not started` and
   `a download error marks every run of the job`. Done when they pass.
-- [ ] **T8. Gate (AC-24; FR-6).** `scripts/lab/LabGate.ts` with `mainNeeded` by the table of
+- [x] **T8. Gate (AC-24; FR-6).** `scripts/lab/LabGate.ts` with `mainNeeded` by the table of
   [LabGate](design.md#labgate-fr-6-ac-24). Test in `tests/lab/LabGate.test.ts`:
   `all main runs are skipped when the ref side is green` (green, one fail in a selection or a full
   run, not finished, `not started`, finished with zero results, missing outcome, dispatch, no `main`
