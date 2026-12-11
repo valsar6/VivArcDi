@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, activeUrl, withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, activeUrl, revertAddressFields, withAddressInTabBar } from './addressActions.js';
 import { closePanel, openPanel, settleTypedText, typeText } from './addressEdit.js';
 
 const ADDRESS = 'example.com';
@@ -33,18 +33,25 @@ const scenario: Scenario = {
   name: 'address edit popup submits an address and the tab navigates',
   spec: '082',
   run: async (driver) => {
-    await withAddressInTabBar(driver, async () => {
-      try {
-        await openPanel(driver);
-        await driver.evaluate(`document.querySelector(${JSON.stringify(INPUT)})?.select()`);
-        await typeText(driver, ADDRESS);
-        await settleTypedText(driver, ADDRESS);
-        await driver.press('Enter');
-        await waitForAddress(driver);
-      } finally {
-        await closePanel(driver);
-      }
-    });
+    let passed = false;
+    try {
+      await withAddressInTabBar(driver, async () => {
+        try {
+          await openPanel(driver);
+          await driver.evaluate(`document.querySelector(${JSON.stringify(INPUT)})?.select()`);
+          await typeText(driver, ADDRESS);
+          await settleTypedText(driver, ADDRESS);
+          await driver.press('Enter');
+          await waitForAddress(driver);
+        } finally {
+          await closePanel(driver);
+        }
+      });
+      passed = true;
+    } finally {
+      const reverting = revertAddressFields(driver);
+      await (passed ? reverting : reverting.catch((error: unknown) => driver.note(`could not revert the address field: ${String(error)}`)));
+    }
   },
 };
 
