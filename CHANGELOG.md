@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.4"></a>
+## [0.93.4] - 2026-12-11
+
+### Fixed
+- The address field in a tab bar at the top or at the bottom shows the copy link, the extension shortcut
+  and the site controls buttons again, each reachable by a click; only a narrow bar on the left or on the
+  right keeps the site controls button alone (spec 080, issue #468).
+
 <a id="0.93.3"></a>
 ## [0.93.3] - 2026-12-11
 

@@ -25,7 +25,9 @@ The sections above are made for a column. With the tab bar at the top (Vivaldi's
 bottom, VivArcDi does not draw the Favorites grid, the space header, the folders, the + row or the private
 window banner: the bar shows your tabs as Vivaldi draws it, with the address field and the + menu of
 VivArcDi where you have put them. Move the bar between a side and the top or the bottom in Settings >
-Tabs > Tab Bar Position and the sections leave or return at once, with no restart.
+Tabs > Tab Bar Position and the sections leave or return at once, with no restart. An address field in
+such a bar shows all its buttons, copy link, the pinned extensions and site controls; only a narrow bar
+on the left or on the right keeps site controls alone.
 
 ## Favorites
 
