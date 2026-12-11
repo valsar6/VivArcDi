@@ -5,17 +5,17 @@ Origin: VivArcDi
 Label: VivArcDi
 Suite: stable
 Codename: stable
-Date: Fri, 11 Dec 2026 12:35:21 GMT
+Date: Fri, 11 Dec 2026 12:55:51 GMT
 Architectures: all
 Components: main
 Description: VivArcDi apt repository
 SHA256:
- 1ab71986a8567f952bc2b2abce99b49e2f415c163f95aa4bce797a097503c35d             2172 main/binary-all/Packages
- 8e4231fa24a32d37b52775272e2f385acbfa5d81cb9f6c4f8f6c33bfde10a376              731 main/binary-all/Packages.gz
+ ead80f3ca3202898346016ad7408ba3f1852eaf25c1dff15c310410354e6520d             2172 main/binary-all/Packages
+ 240804f5d61c3ab6e67aa562abdb4e1888226b0aaa102fb4275b6c41ea85cc59              734 main/binary-all/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYIAB0WIQQU8mSYo3NNkPdkp71L62i+x7QcjwUCaxvuLwAKCRBL62i+x7Qc
-j0IlAQDfNHa2TQfqnjJVca1Phn2Dw4HIqJhI1oeEYhjfpSmFPgEA1u+K9ghNa3An
-yNOmxFF1ketckCGgNUWIShyRap0zMws=
-=1gIF
+iHUEARYIAB0WIQQU8mSYo3NNkPdkp71L62i+x7QcjwUCaxvy+AAKCRBL62i+x7Qc
+jzcbAQCCLLFNv/ezgfPGuu5PfDLKLyEHG5k/VYtK0uABoHz+pgEAuK8xKMF/2Lx+
+s+IDUWg1Buyr2hnRIhiGWS0WhmfYWA8=
+=Esae
 -----END PGP SIGNATURE-----
