@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-11 (in chat: "approvo tutto") |
+| Approved | Tore, 2026-12-11: spec in chat ("approvo tutto"), design in chat after its review on PR #535 |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-11; Q-1 to Q-6 answered 2026-12-10) |
 | Tasks | [tasks.md](tasks.md) |
 | Probe | [probe.js](probe.js), run as in [Probe](#probe) |
