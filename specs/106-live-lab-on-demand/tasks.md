@@ -68,7 +68,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `a lab run that stops early is shown as not finished`, and the supporting
   `a skipped main side leaves the classes to ref` (`render` with `mainNeeded` false). Done when they
   pass.
-- [ ] **T5. Pull request comment (AC-16; FR-13, FR-15).** `scripts/lab/PullRequestComment.ts` with
+- [x] **T5. Pull request comment (AC-16; FR-13, FR-15).** `scripts/lab/PullRequestComment.ts` with
   `COMMENT_MARK`, `write` and `commentsPath(number: number): string`, an injected `fetch` as
   `IssueTracker`, no code comment. Tests in `tests/lab/PullRequestComment.test.ts`:
   `the pull request comment is written once and then updated` (create, update, pages of 100, a marked
