@@ -55,10 +55,13 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `a scenario helper selects the scenarios that import it` (a helper reached through another helper,
   a multi-line import), and the supporting
   `scenario imports include multi-line and side-effect imports`; in `tests/live/LiveChecks.test.ts`,
-  `live scenarios contain no dynamic imports` (AC-25; block comments removed first, as in the design).
+  `live scenarios contain no dynamic imports` (AC-25; block and line comments removed outside strings,
+  with the three inline cases of the design).
   Done when they pass.
 - [ ] **T4. Table and classes (AC-12 to AC-15; FR-10, FR-11, FR-14).** `scripts/lab/LabTable.ts`
-  with `classify` and `render` as in [LabTable](design.md#labtable-fr-10-fr-11-fr-14-ac-12-to-ac-15).
+  with `Comparison`, `classify` and `render` as in
+  [LabTable](design.md#labtable-fr-10-fr-11-fr-14-ac-12-to-ac-15); `classify` decides itself whether
+  the comparison was made, and its AC-13 test holds a `ref`-only row with `mainNeeded` false.
   Tests in `tests/lab/LabTable.test.ts`: `the summary lists each scenario with its passes per side`,
   `the difference versus main classifies each scenario`,
   `a scenario that passes and fails in the repeats is intermittent`,
@@ -78,7 +81,8 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `invalid inputs stop the run before the lab starts`, `a selection that matches no scenario is refused`,
   `an empty selection runs the full catalog`, `main is compared on the same Vivaldi build`,
   `a pull request without live scenarios runs the full catalog only`, and the supporting
-  `a pull request repeats its selection five times` (`PULL_REQUEST_REPEAT = 5`). Needs T2 and T3 in
+  `a pull request repeats its selection five times` (`PULL_REQUEST_REPEAT = 5`; the full catalog stays
+  `full-1` with runs `[1]`, also in `a pull request without live scenarios runs the full catalog only`). Needs T2 and T3 in
   the base.
   Done when they pass.
 - [ ] **T7. Lab job (AC-6, AC-8; FR-5, FR-7, FR-12, FR-14).** `scripts/lab/LabJob.ts` with
@@ -91,13 +95,14 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
 - [ ] **T8. Gate (AC-24; FR-6).** `scripts/lab/LabGate.ts` with `mainNeeded` by the table of
   [LabGate](design.md#labgate-fr-6-ac-24). Test in `tests/lab/LabGate.test.ts`:
   `all main runs are skipped when the ref side is green` (green, one fail in a selection or a full
-  run, not finished, missing outcome, dispatch, no `main` jobs). Done when it passes.
+  run, not finished, `not started`, finished with zero results, missing outcome, dispatch, no `main`
+  jobs). Done when it passes.
 - [ ] **T9. Adapters and commands (FR-1, FR-6, FR-8, NFR-4).** `scripts/lab/GitSources.ts` (the table of
   [GitSources](design.md#gitsources-the-only-adapter-that-runs-git)), `scripts/lab/LabCommands.ts`,
   `scripts/lab/cli.ts` with `plan`, `run`, `gate`, `summary` and `comment` and the usage line, and
   `"lab": "tsx scripts/lab/cli.ts"` in `package.json`. Tests in `tests/lab/LabCommands.test.ts` with
-  fake units, own names: `plan writes the plan, the matrix and the dependencies` (`matrix_ref` and
-  `matrix_main`), `an input error is printed as a workflow error and exits 1`,
+  fake units, own names: `plan writes the plan, the matrix and the dependencies` (`matrix_ref`,
+  `matrix_main` and `compare`), `an input error is printed as a workflow error and exits 1`,
   `gate writes whether main is needed`, `summary reads every outcome file of the runs folder`. Done when they pass and
   `npm run -s lab` without arguments prints the usage and exits 2.
 - [ ] **T10. Workflow (AC-17 to AC-21; FR-1, FR-6, FR-8, FR-12, FR-15, FR-16, NFR-2, NFR-3, NFR-5).**
@@ -112,7 +117,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `every lab run uploads its report as an artifact`, and the supporting
   `the workflow inputs reach the scripts through the environment only`,
   `the full runs of main and ref are separate jobs`, `the main runs wait for the gate` (the pull
-  request path waits, the dispatch path does not) and
+  request path waits, the dispatch path does not and tests the `compare` output) and
   `the repeated upload steps and the concurrency group carry a comment`. Done when they pass,
   `git diff --stat origin/main -- .github/workflows/snapshot-watch.yml .github/workflows/tests.yml` is
   empty, and the YAML is read once by eye for indentation (no parser in the repository).

@@ -80,8 +80,9 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 - **FR-3.** Before Vivaldi is downloaded, the inputs SHALL be checked: an unknown channel, a
   `repeat` outside 1 to 10, an `only` entry that matches no scenario of `ref`, or a `ref` that does
   not resolve stops the workflow with a message naming the input.
-- **FR-4.** WHEN `only` is empty, the run SHALL be the full catalog once, whatever `full` says, and
-  `repeat` SHALL apply to it.
+- **FR-4.** WHEN `only` is empty on a dispatch, the run SHALL be the full catalog once, whatever
+  `full` says, and `repeat` SHALL apply to it. On a pull request the full catalog SHALL run once even
+  with an empty selection; `repeat` applies only to the selection (FR-8).
 - **FR-5.** Each repeat SHALL be a separate `npm run live` with a new lab profile and its own report
   folder, so that one run's failure does not carry into the next.
 - **FR-6.** WHEN `compare` is true, THE workflow SHALL make the same runs on `main` (its own
@@ -93,7 +94,7 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
   fixture extension, the channel and the Vivaldi version of the downloaded package) under `xvfb`.
 - **FR-8.** The workflow SHALL start on a pull request when the label `lab` is added and on each
   push to a labelled pull request (Q-2). It then runs the scenarios of the specs the pull request
-  touches (FR-9) with `repeat` 5, the full catalog once, and the same on `main` under the condition
+  touches (FR-9) with `repeat` 5, the full catalog once (never repeated, FR-4), and the same on `main` under the condition
   of FR-6. Five runs are a compromise, not a guarantee: an intermittent failure can still pass all
   five.
 - **FR-9.** The specs a pull request touches SHALL be the numbers of its changed `specs/NNN-*/`

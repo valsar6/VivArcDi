@@ -272,7 +272,8 @@ export class LabPlanner {
 
 `forPullRequest` uses Q-1's fixed values: `ref` is the head sha, shown as `headRef`; `channel`
 `stable`; `repeat` 5 (`PULL_REQUEST_REPEAT = 5`, exported by `LabPlanner.ts`); `full` true; `compare`
-true. The selection is `TouchedSpecs.of(changedFiles(head),
+true. `repeat` applies to the selection job only: the full catalog is always the one job `full-1` with
+runs `[1]`, also when the selection is empty (FR-4, FR-8). The selection is `TouchedSpecs.of(changedFiles(head),
 scenarios(head), helpers(head))`, then kept only where a scenario of `ref` has that spec: a touched spec
 with no scenario is dropped, not refused (AC-11). No `LabInputError` is possible after a valid event.
 
@@ -280,13 +281,13 @@ Job rules, for the `ref` side and, when `compare`, the same for `main` with `mai
 
 | Selection | `full` | Jobs per side |
 |---|---|---|
-| empty | any | `full-1` to `full-<repeat>`, one run each (FR-4) |
+| empty | any | on a dispatch `full-1` to `full-<repeat>`, one run each; on a pull request `full-1` only (FR-4) |
 | not empty | false | `selection` with runs 1 to `repeat` |
 | not empty | true | `selection` with runs 1 to `repeat`, and `full-1` |
 
 A selection job holds its repeats one after the other (Q-5). A full run alone takes most of a 30-minute
 job, so repeats of the full catalog (FR-4) are one job each: the only way `repeat` 3 on an empty
-selection fits the limits of Q-6 and NFR-3. The `main` jobs get the same `only` list; entries that
+selection of a dispatch fits the limits of Q-6 and NFR-3. The `main` jobs get the same `only` list; entries that
 match nothing on `main` (a scenario new on `ref`) just select less there and show as `new`.
 
 #### Repeat 5 on a pull request (FR-8)
@@ -305,7 +306,9 @@ Five is a compromise between that probability and the time of a job, not a guara
 fails one run in ten passes all five runs more often than not, and a missed intermittent failure is
 expected. With repeat 5 a wide selection can reach the 24-minute deadline of `LabJob` and lose its
 last repetitions as `not started` (FR-14); that is accepted, and the table shows those runs as
-`not finished`.
+`not finished`. The gate counts a `not started` run as not green (see [LabGate](#labgate-fr-6-ac-24)),
+so `main` then runs even when every completed `ref` run was green: conservative, and it makes the
+saving of the gate less reliable on wide selections.
 
 ### LabJob (FR-5, FR-7, FR-12, FR-14, AC-6, AC-8)
 
@@ -351,8 +354,9 @@ the summary table. It is red only when the tooling itself fails.
 ```ts
 export type RowClass = 'broken' | 'fixed' | 'intermittent' | 'failing' | 'new' | 'removed' | 'pass' | 'not finished';
 export interface Tally { passes: number; runs: number; }
+export interface Comparison { compare: boolean; mainNeeded: boolean; mainFinishedRuns: number; }
 export class LabTable {
-  public static classify(ref: Tally | null, main: Tally | null, compared: boolean): RowClass;
+  public static classify(ref: Tally | null, main: Tally | null, comparison: Comparison): RowClass;
   public static render(plan: LabPlan, outcomes: readonly RunOutcome[], runUrl: string, mainNeeded: boolean): string;
 }
 ```
@@ -367,7 +371,10 @@ together. A result counts when its outcome is `pass` or `fail`; `not checked` co
 name with no counted result is not listed. Every check of the report is a row (the boot check, each
 `selector …` result and each scenario), so a broken selector shows as well.
 
-`classify`, applied top to bottom:
+`classify` decides itself whether the comparison was made, `compare && mainNeeded && mainFinishedRuns >
+0`, so no caller can pass `plan.compare` alone and turn a `ref`-only row into `new` when `main` was
+skipped. `render` builds the `Comparison` from the plan, its `mainNeeded` argument and the finished
+`main` outcomes. Applied top to bottom:
 
 | Case | Class |
 |---|---|
@@ -421,11 +428,11 @@ Applied top to bottom:
 |---|---|
 | The plan holds no `main` job (`compare` false) | `false` |
 | `plan.trigger` is `dispatch` | `true` |
-| A `ref` run of the plan has no outcome, is not finished, or holds a `fail` result | `true` |
+| A `ref` run of the plan has no outcome, is not finished, holds a `fail` result, or is finished with no result at all | `true` |
 | Otherwise (every `ref` run finished and green) | `false` |
 
-A `ref` run with no outcome or not finished counts as not green: the gate cannot tell it passed, so
-`main` runs as planned. `not checked` results count as neither.
+A `ref` run with no outcome, not finished (`not started` included), or finished with zero results
+counts as not green: the gate cannot tell it passed, so `main` runs as planned. `not checked` results count as neither.
 
 Main runs are conditional on the pull request trigger only. When the ref side is green in every run
 (selection and full), the gate job leaves main-needed false and the lab-main job is skipped: there is
@@ -486,7 +493,7 @@ so no input text reaches a shell.
 
 | Command | Reads | Does | Writes |
 |---|---|---|---|
-| `plan` | `LAB_EVENT`, `LAB_REF`, `LAB_CHANNEL`, `LAB_ONLY`, `LAB_REPEAT`, `LAB_FULL`, `LAB_COMPARE`, `LAB_PR`, `LAB_HEAD`, `LAB_HEAD_REF` | `LabInputs.parse` and `forDispatch`, or `forPullRequest` | `GITHUB_OUTPUT`: `plan=<json>`, `matrix_ref=<json>`, `matrix_main=<json>`, `depends=<Depends>`; the plan in the job summary |
+| `plan` | `LAB_EVENT`, `LAB_REF`, `LAB_CHANNEL`, `LAB_ONLY`, `LAB_REPEAT`, `LAB_FULL`, `LAB_COMPARE`, `LAB_PR`, `LAB_HEAD`, `LAB_HEAD_REF` | `LabInputs.parse` and `forDispatch`, or `forPullRequest` | `GITHUB_OUTPUT`: `plan=<json>`, `matrix_ref=<json>`, `matrix_main=<json>`, `depends=<Depends>`, `compare=true` or `false` (the plan's `compare`); the plan in the job summary |
 | `run --job <id> --subject <dir> --out <dir>` | `LAB_PLAN` | `LabJob.run` with `LiveHarness` (`npm run -s live --`, cwd `<subject>`, report `<subject>/build/live`) | `runs/<n>/`, `GITHUB_OUTPUT` names |
 | `gate --runs <dir>` | `LAB_PLAN` | reads every `<dir>/*/outcome.json`, `LabGate.mainNeeded` | `GITHUB_OUTPUT`: `main-needed=true` or `false` |
 | `summary --runs <dir> --out <file>` | `LAB_PLAN`, `LAB_MAIN_NEEDED`, `GITHUB_*` for the run URL | reads every `<dir>/*/outcome.json`, `LabTable.render` with `mainNeeded` (`LAB_MAIN_NEEDED` is `false` only when it says `false`) | `<file>` and `GITHUB_STEP_SUMMARY` |
@@ -551,6 +558,7 @@ setup:
     matrix_ref: ${{ steps.plan.outputs.matrix_ref }}
     matrix_main: ${{ steps.plan.outputs.matrix_main }}
     depends: ${{ steps.plan.outputs.depends }}
+    compare: ${{ steps.plan.outputs.compare }}
 ```
 
 Steps: `actions/checkout@v7` with `fetch-depth: 0`, `actions/setup-node@v7` (`.nvmrc`, npm cache),
@@ -627,7 +635,7 @@ lab-ref:
 
 lab-main-direct:
   needs: setup
-  if: github.event_name == 'workflow_dispatch' && fromJSON(needs.setup.outputs.plan).compare
+  if: github.event_name == 'workflow_dispatch' && needs.setup.outputs.compare == 'true'
   strategy:
     matrix: ${{ fromJSON(needs.setup.outputs.matrix_main) }}
 
@@ -640,7 +648,9 @@ lab-main-gated:
 
 `lab-main-direct` and `lab-main-gated` hold the same `permissions`, `fail-fast: false`, `uses` and
 `with` as `lab-ref`; only `needs`, `if` and the matrix differ. On a dispatch with `compare` the `main` jobs start with the `ref` jobs;
-on a pull request they wait for the gate. At most one of the two runs in a workflow run.
+on a pull request they wait for the gate. At most one of the two runs in a workflow run. The `if` of
+`lab-main-direct` compares the string output `compare` and never parses the plan: after a failed
+setup the outputs are empty and the job is skipped instead of failing on `fromJSON('')`.
 
 ### gate
 
@@ -760,13 +770,16 @@ What each test asserts:
 - **AC-10.** A changed `column.ts`, imported by `fixedEnds.ts` (multi-line import) that one scenario of
   spec `105` imports, gives `['105']`; a scenario that imports only `scripts/live/…` is not selected.
 - **AC-11.** `forPullRequest` with only `src/` changes, and with a changed spec folder that has no
-  scenario: jobs `ref-full-1` and `main-full-1` only. (A pull request with a selection gets
+  scenario: jobs `ref-full-1` and `main-full-1` only, each with runs `[1]` although the pull request
+  repeat is 5. (A pull request with a selection gets
   `ref-selection` with runs 1 to 5, asserted in the supporting test `a pull request repeats its
   selection five times`.)
 - **AC-12.** `render` with three `ref` runs and three `main` runs lists every check name once with
   `2/3` and `3/3` style cells and the class column; the title names both commits, the channel and the
   Vivaldi version.
-- **AC-13.** `classify` table: broken, fixed, failing, new, removed and pass from the two tallies.
+- **AC-13.** `classify` table: broken, fixed, failing, new, removed and pass from the two tallies;
+  a `ref`-only row with `compare` true but `mainNeeded` false, or with no finished `main` run, is
+  `pass`, never `new`.
 - **AC-14.** `ref` 2/3 with `main` 3/3, and `main` 1/3 with `ref` 3/3, are `intermittent`.
 - **AC-15.** An outcome with stage `download`, and a planned run with no outcome, give rows
   `run main full 1: download` and `run ref selection 2: no result`, class `not finished`, and their
@@ -791,13 +804,19 @@ What each test asserts:
   `lab-main-gated` use `./.github/workflows/live-lab-job.yml`.
 - **AC-24.** `LabGate.mainNeeded` of a pull request plan with `compare`: every `ref` run finished with
   `pass` and `not checked` results gives `false`; one `fail` result in any `ref` run (selection or
-  full), one `ref` run not finished, and one planned `ref` run with no outcome each give `true`; a
+  full), one `ref` run not finished, one `ref` run `not started` at the deadline, one `ref` run finished
+  with zero results, and one planned `ref` run with no outcome each give `true`; a
   dispatch plan with `compare` gives `true` with green outcomes; a plan without `main` jobs gives
   `false`. The workflow side is the supporting test `the main runs wait for the gate`.
-- **AC-25.** Reads every `.ts` file under `tests/live/scenarios/`, removes the block comments
-  (`/* … */`, so the JSDoc `{@link import('./addressPopups.js').popupGrid}` of `addressEdit.ts` line 140
-  does not count), and asserts that no file matches `\bimport\s*\(` or `\brequire\s*\(`; the
-  message names the file.
+- **AC-25.** Reads every `.ts` file under `tests/live/scenarios/`, removes the comments, and asserts
+  that no file matches `\bimport\s*\(` or `\brequire\s*\(`; the message names the file. Comments
+  are removed by one scan that skips string and template literals (`'…'`, `"…"`, `` `…` ``, with
+  escapes) and drops `/* … */` and `// …` to the end of the line outside them, so the JSDoc
+  `{@link import('./addressPopups.js').popupGrid}` of `addressEdit.ts` line 140 and a commented
+  `// import(` do not count, while `'https://x'` stays a string and does not start a comment. The
+  stripper is a small function of the test file, checked by the same test on three inline
+  texts: a `// import('./a.js')` line passes, `'https://x'; import('./a.js')` fails, a JSDoc
+  `{@link import('./a.js')}` passes.
 
 The workflow tests read `live-lab.yml` and `live-lab-job.yml` as text with `tests/release/support/WorkflowFile.ts` (no YAML parser,
 as in 099) and assert on one job block at a time.
@@ -815,7 +834,8 @@ issues endpoint` (`PullRequestComment`), `gate writes whether main is needed` (`
 request: `lab-main-gated` needs `setup` and `gate`, its `if` tests `pull_request` and
 `needs.gate.outputs.main-needed == 'true'`, `gate` has `timeout-minutes: 5`; on a dispatch:
 `lab-main-direct` needs `setup` only, not `gate` nor `lab-ref`, and its `if` tests
-`workflow_dispatch`) and `the repeated upload steps and the concurrency group carry a comment`
+`workflow_dispatch` and `needs.setup.outputs.compare == 'true'`; no `if` of the file holds
+`fromJSON(needs.setup.outputs.plan)`) and `the repeated upload steps and the concurrency group carry a comment`
 (`LabWorkflow`).
 
 ## Manual checks of AC-22 and AC-23
