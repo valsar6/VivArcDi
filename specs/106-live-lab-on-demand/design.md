@@ -902,3 +902,7 @@ Differences from the text above, recorded while implementing:
 - `lab-main-gated`: its `if:` also holds `!cancelled() && needs.gate.result == 'success'`, because a job
   without a status function is skipped when any job it depends on through `gate` failed, which is the
   case of a failed `lab-ref` leg that needs `main`.
+- `live-lab-job.yml` sets up Node without `cache: npm`. The job installs the dependencies of the tested
+  commit in `subject/`, so a shared npm cache written there could be read by a later run of the default
+  branch (CodeQL "cache poisoning", PR #549). The supporting test
+  `the lab job that checks out the tested commit shares no cache` keeps it out.

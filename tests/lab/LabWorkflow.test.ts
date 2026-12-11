@@ -147,3 +147,8 @@ test('the repeated upload steps and the concurrency group carry a comment', () =
   assert.match(labJob.text(), /\n {6}# [^\n]+\n {6}# [^\n]+\n {6}- name: [^\n]+\n {8}uses: actions\/upload-artifact@v4/);
   assert.equal(comments(labJob.text()).length, 2);
 });
+
+test('the lab job that checks out the tested commit shares no cache', () => {
+  assert.doesNotMatch(labJob.text(), /^\s*cache:/m);
+  assert.doesNotMatch(labJob.text(), /actions\/cache@/);
+});
