@@ -200,7 +200,7 @@ Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
 `vivarcdi-chain-implementer` runs T26 to T34 in order; T35 is the lead's and needs the lab and Tore.
 
 - [x] **T26. The outcome `skipped` (AC-19, AC-20).** `scripts/live/Report.ts`, `tests/live/Report.test.ts`.
-- [ ] **T27. Wait helpers (AC-25, AC-28, AC-29).** The popup wait and the settled rect wait as helpers
+- [x] **T27. Wait helpers (AC-25, AC-28, AC-29).** The popup wait and the settled rect wait as helpers
   with an injectable clock; `openExtensionWindow` loses its pause and second click. Files
   `tests/live/scenarios/popupWait.ts`, `popupWindows.ts`, `addressPopups.ts`,
   `extension-shortcut-opens-the-extension-action.live.ts`, `tests/live/PopupWait.test.ts`.
