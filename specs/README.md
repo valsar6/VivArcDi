@@ -112,6 +112,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [103 Horizontal tab bars keep their tabs](103-horizontal-tab-bars/spec.md) | 3 | Approved |
 | [104 Reader Mode and Translate first in the address pill](104-pill-page-actions/spec.md) | 3 | Draft |
 | [105 Fixed top and bottom of the sidebar](105-fixed-sidebar-ends/spec.md) | 3 | Approved |
+| [106 Live lab on demand in GitHub Actions](106-live-lab-on-demand/spec.md) | Tooling | Draft |
 
 ## Layout
 
