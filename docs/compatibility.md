@@ -10,10 +10,11 @@ systems, and what a version outside the list gets. What VivArcDi adds once it ru
 | Vivaldi | Channel | Selector file |
 |---|---|---|
 | 8.3.4191.52 | stable | 8.1 |
-| 8.4.4250.3 | snapshot | 8.1 |
+| 8.4.4250.3 | snapshot | 8.4 |
 
 The selector file is the newest file in [`src/selectors/index.json`](../src/selectors/index.json) that
-is not newer than the running Vivaldi; `8.1` is the only one today. The rule is the one of
+is not newer than the running Vivaldi: `8.1` serves 8.1 to 8.3 and `8.4` serves 8.4, where the extension
+popup lost its `extension-popup` class. The rule is the one of
 [the selectors](architecture.md#selectors).
 
 - **Stable** 8.3 is supported. A stable version is supported when no fault of VivArcDi found by the
