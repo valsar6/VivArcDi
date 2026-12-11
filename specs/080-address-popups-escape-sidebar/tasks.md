@@ -166,7 +166,7 @@ work (Q-17). After it, T24 and T25 run in parallel, each in its own `vivarcdi-im
 same base commit: T24 touches only `src/styles/` and `tests/styles/AddressActions.test.ts`, T25 only
 `tests/live/scenarios/`. T26 runs alone on the integrated branch. T27 is owned by the lead. T28 is last.
 
-- [ ] **T23. Measure the field at the top and at the bottom (Q-17).** With Tore's agreement, the probe of
+- [x] **T23. Measure the field at the top and at the bottom (Q-17).** With Tore's agreement, the probe of
   [Measurement before the change](design.md#measurement-before-the-change-q-17) on `origin/main`, macOS lab
   and Debian container, fixture extension loaded and pinned: bar at the top and at the bottom, window
   1440 px and the narrowest Vivaldi accepts, 1 and 40 tabs; field, group and button rects, the bar
@@ -204,7 +204,10 @@ same base commit: T24 touches only `src/styles/` and `tests/styles/AddressAction
   tre pulsanti (copia link, scorciatoia dell'estensione, controlli del sito), tutti dentro il campo;
   cliccare copia link e incollare l'indirizzo altrove, cliccare la scorciatoia e vedere aprirsi il popup
   dell'estensione, cliccare i controlli del sito e vedere aprirsi il pannello; con la finestra stretta
-  annotare se i pulsanti restano dentro il campo; rimettere la barra a sinistra, a destra e nella Breaking
+  annotare se i pulsanti restano dentro il campo; con la barra in alto e la finestra alla larghezza minima
+  (500 px) il campo di Vivaldi non si restringe e passa oltre il bordo della finestra, così i pulsanti oltre
+  il bordo non si raggiungono: è un limite del layout di Vivaldi, già presente oggi ([Measured
+  (T23)](design.md#measured-t23)), da annotare e non da segnalare come errore; rimettere la barra a sinistra, a destra e nella Breaking
   wave compatta e vedere che nella barra stretta resti solo il pulsante dei controlli del sito; con il
   campo nella barra principale nulla cambia. When Tore reports it green on both systems, the amendment is
   implemented.
