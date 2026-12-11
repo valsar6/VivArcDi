@@ -145,6 +145,14 @@ test('site controls panel closes and returns the focus', () => {
   }
 });
 
+test('site controls panel returns the focus without scrolling the sidebar', () => {
+  const setup = built();
+  setup.window.toggle(setup.anchor, true);
+  setup.scene.document.key('Escape');
+  assert.equal(setup.scene.document.activeElement, setup.scene.anchor);
+  assert.deepEqual(setup.scene.anchor.focusOptions, { preventScroll: true });
+});
+
 test('a panel opened with the mouse leaves no focus on the button', () => {
   for (const [name, close] of [...RETURNING, ...LEAVING]) {
     for (const onButton of [false, true]) {

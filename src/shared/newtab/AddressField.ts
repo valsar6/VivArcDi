@@ -45,7 +45,7 @@ export class AddressField {
   #attempt(): void {
     const field = this.#document.querySelector<HTMLInputElement>(this.#selector);
     if (field !== null) {
-      field.focus();
+      field.focus({ preventScroll: true });
       field.select();
     } else if (this.#framesLeft > 0) {
       this.#framesLeft -= 1;

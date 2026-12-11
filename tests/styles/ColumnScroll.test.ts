@@ -153,3 +153,27 @@ test('the fixed top and bottom of the sidebar take the press', () => {
   assert.ok(noDragSelectors(compiledOf('base')).some((selector) => selector.includes('[data-vivarcdi-anchor]')));
   assert.ok(noDragSelectors(compiledOf('single-column')).some((selector) => selector.endsWith('[data-vivarcdi-library-footer]')));
 });
+
+test('the popups of the top toolbar stay above the tiles and the bottom of the sidebar', () => {
+  const css = compiled();
+  const layerOf = (selector: string): number => Number(/z-index:\s*(\d+)/.exec(declarationsOf(css, `${MARK} > ${selector}`))?.[1]);
+  const toolbar = layerOf('[data-vivarcdi-fixed-top]');
+  assert.ok(toolbar > layerOf('[data-vivarcdi-anchor=top]'));
+  assert.ok(toolbar > layerOf('[data-vivarcdi-fixed-bottom]'));
+});
+
+test('the bottom toolbar ends at the edge of the column with no margin of its own', () => {
+  const declarations = declarationsOf(compiled(), `${MARK} > [data-vivarcdi-fixed-bottom]`);
+  assert.match(declarations, /margin-block:\s*auto 0/);
+});
+
+test('only the rows keep clear of the fixed ends when the list scrolls to them', () => {
+  const css = compiled();
+  const column = declarationsOf(css, MARK);
+  assert.doesNotMatch(column, /scroll-padding/);
+  assert.match(column, /overflow-anchor:\s*none/);
+  assert.match(
+    declarationsOf(css, `${MARK} .tab-strip .tab-wrapper`),
+    /scroll-margin-block:\s*var\(--vivarcdi-fixed-top-end, 0\) var\(--vivarcdi-fixed-bottom-end, 0\)/,
+  );
+});

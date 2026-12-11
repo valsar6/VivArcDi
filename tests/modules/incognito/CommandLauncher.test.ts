@@ -26,6 +26,13 @@ test('focuses the address field and selects its text', () => {
   assert.equal(dom.field.selected, true);
 });
 
+test('focuses the address field without scrolling the sidebar', () => {
+  const { dom, address } = setup();
+  dom.field = new FieldNode('input', dom);
+  address.focus();
+  assert.deepEqual(dom.field.focusOptions, { preventScroll: true });
+});
+
 test('waits for an address field that appears on a later frame', () => {
   const { dom, frames, address } = setup();
   address.focus();

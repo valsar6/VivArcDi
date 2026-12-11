@@ -398,3 +398,47 @@ lab, with no Favorites. Room is `scrollHeight - clientHeight` with 40 tabs, Debi
 | Draggable regions of the window may not follow sticky elements while the list scrolls | AC-5 hits and AC-13 drags; Vivaldi's own controls keep `no-drag` from our rule |
 | `margin-block-start: auto` gives no space if the strip frame takes all the free room | Closed by T1: `gapBelowBottom` 0 with the preview in every wave and with one tab; AC-3 keeps it |
 | Approving 105 makes `every live check has a scenario` fail until T5 lands | The pull request of this design stays Draft until T5 is on it (see tasks) |
+
+## Lab fixes
+
+Departures from the design above, after the lab of T6 (Debian 13, Vivaldi 8.3.4191.57, 2026-12-11).
+
+- **Focus in A and B.** A `focus()` scrolls the column to the static place of a sticky element: the
+  address edit popup moved the list from 30 px to 0. Every `focus()` of ours on a field or button that
+  can sit in A or B passes `{ preventScroll: true }`: the address edit input, the site button after the
+  site controls panel, the button of a bottom menu, and the address field of a new tab.
+- **Layers of A.** The top toolbar and the top host shared `$fixed-top-layer: 3`; the host comes later
+  in the column, so it painted over the popups that Vivaldi opens inside the address field (site info,
+  site settings, suggestion list). Measured with `elementFromPoint`: the missed points of the site info
+  popup hit `[data-vivarcdi-first-tile]` in `[data-vivarcdi-anchor="top"]`. The toolbar now has
+  `$fixed-top-layer: 4`, the top host `$fixed-tiles-layer: 3`, B stays at 2. Test:
+  `the popups of the top toolbar stay above the tiles and the bottom of the sidebar`.
+- **Bottom margin of B.** In the Breaking wave Vivaldi gives the bottom toolbar `margin-bottom: -3px`;
+  with `margin-block-start: auto` its box ended 3 px past the column, which then scrolled by 3 px with
+  one tab (AC-3). The marked toolbar now has `margin-block: auto 0`. Test:
+  `the bottom toolbar ends at the edge of the column with no margin of its own`.
+- **When FixedEnds measures (NFR-3).** `sync(column)` requested a measure on every `ColumnMark` check,
+  that is on every frame with an added or removed node, and the measure read layout there: the style
+  recalculations of the 101 benchmark rose by 10.7%. `sync` now reads no layout and requests a measure
+  only when the watched elements change; otherwise only the `ResizeObserver` does. It also watches the
+  column and the strip frame (`[data-vivarcdi-strip-frame]`): in the compact Breaking wave the bottom
+  toolbar keeps its size when the list starts to overflow, and only the strip frame grows (lab,
+  2026-12-11). Test: `the fixed ends measure only when a part comes, goes or changes size`.
+- **What B counts (active tab).** With a long list Vivaldi shrinks the bottom toolbar to a 6 px box,
+  and its buttons stand out of it: in Still Water the new tab button at 893-926 above the box at
+  926-932, in Swell the nested buttons at 896-924 (lab, 2026-12-11). A tab scrolled to B's top then had
+  its centre under a button. `--vivarcdi-fixed-bottom-end`, used by the scroll padding and the track,
+  is now the column bottom minus the highest top among the bottom toolbar, its direct children and the
+  footer, while the column overflows, else 0; the children are watched too. This replaces "bottom
+  toolbar plus footer height" in [FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3), which rejected
+  reading the content of B. Test: `the bottom end counts the buttons that stand above the bottom toolbar`.
+- **Scroll padding and anchoring.** After the focus fix the lab still saw the list move when the address
+  field opened (30 to 63 px) and when Vivaldi focused its site info popup (to 57 px). The first move is the
+  column's scroll anchoring: no child of the column changed size, and `overflow-anchor: none` on the column
+  removed it. The second is Vivaldi's `focus()` on a popup inside A against the column's
+  `scroll-padding-block`. The column now has `overflow-anchor: none` and no scroll padding; the rows
+  (`.tab-strip .tab-wrapper`, which Vivaldi reveals with `scrollIntoViewIfNeeded`) get the same values as
+  `scroll-margin-block`, so the active tab still clears A and B. Measured in the lab with the change:
+  scroll 30 kept after the address field and the site info popup, `tab list keeps its scroll after a popup
+  closes` and `the active tab scrolls into view` pass, no active tab under A or B. Test:
+  `only the rows keep clear of the fixed ends when the list scrolls to them`.

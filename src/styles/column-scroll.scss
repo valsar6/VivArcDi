@@ -2,7 +2,7 @@
 
 #{$root} #{$tabs-container}#{$column-scroll} {
   overflow: hidden auto;
-  scroll-padding-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
+  overflow-anchor: none;
 
   > #{$fixed-top} {
     position: sticky;
@@ -13,7 +13,7 @@
 
   > #{$anchor-top} {
     position: sticky;
-    z-index: $fixed-top-layer;
+    z-index: $fixed-tiles-layer;
     top: var(--vivarcdi-fixed-top-bar, 0);
     background-color: $fixed-fill;
   }
@@ -22,7 +22,7 @@
     position: sticky;
     z-index: $fixed-bottom-layer;
     bottom: var(--vivarcdi-fixed-footer, 0);
-    margin-block-start: auto;
+    margin-block: auto 0;
     background-color: $fixed-fill;
   }
 
@@ -42,6 +42,10 @@
 
   #{$tab-strip} {
     overflow: visible !important;
+  }
+
+  #{$tab-strip} #{$tab-wrapper} {
+    scroll-margin-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
   }
 
   #{$bottom-start} {

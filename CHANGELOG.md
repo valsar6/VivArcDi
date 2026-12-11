@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.2"></a>
+## [0.93.2] - 2026-12-11
+
+### Fixed
+- With the fixed top and bottom of the sidebar: opening the address field no longer scrolls the tab list
+  to the top; the site info popup, the site settings window and the suggestion list are no longer covered
+  by the Favorites; a single tab in the Breaking wave no longer lets the list scroll by 3 px; a tab
+  scrolled into view no longer stops under the new tab button; and the sidebar measures its two ends
+  only when they change size.
+
 <a id="0.93.1"></a>
 ## [0.93.1] - 2026-12-11
 

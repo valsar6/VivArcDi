@@ -18,6 +18,7 @@ export class DomNode {
   public ownerDocument: DomDocument;
   public offsetHeight = 0;
   public focused = false;
+  public focusOptions: FocusOptions | undefined;
   public value = '';
   public rect = { left: 0, right: 0, top: 0, bottom: 0 };
   public selected = false;
@@ -120,8 +121,9 @@ export class DomNode {
     this.bubble({ type: 'click', target: this } as unknown as Event);
   }
 
-  public focus(): void {
+  public focus(options?: FocusOptions): void {
     this.focused = true;
+    this.focusOptions = options;
   }
 
   public getBoundingClientRect(): { left: number; right: number; top: number; bottom: number; height: number } {

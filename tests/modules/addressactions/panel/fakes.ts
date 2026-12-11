@@ -40,6 +40,7 @@ export interface FiredEvent {
 /** An element of the panel: it takes the focus, bubbles events and answers tag and attribute selectors. */
 export class PanelNode extends PanelElement {
   public innerHTML = '';
+  public focusOptions: FocusOptions | undefined;
 
   constructor(
     tagName = 'div',
@@ -48,7 +49,8 @@ export class PanelNode extends PanelElement {
     super(tagName);
   }
 
-  public override focus(): void {
+  public override focus(options?: FocusOptions): void {
+    this.focusOptions = options;
     if (this.owner !== null) this.owner.activeElement = this;
   }
 
