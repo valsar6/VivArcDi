@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.5"></a>
+## [0.93.5] - 2026-12-11
+
+### Changed
+- The nightly snapshot watch gives each channel 30 minutes for its live checks, within a 40 minute
+  job, so the larger set of checks finishes instead of stopping at the old 13 minute limit (spec 047).
+
 <a id="0.93.4"></a>
 ## [0.93.4] - 2026-12-11
 
