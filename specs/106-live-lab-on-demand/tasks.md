@@ -105,7 +105,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `matrix_main` and `compare`), `an input error is printed as a workflow error and exits 1`,
   `gate writes whether main is needed`, `summary reads every outcome file of the runs folder`. Done when they pass and
   `npm run -s lab` without arguments prints the usage and exits 2.
-- [ ] **T10. Workflow (AC-17 to AC-21; FR-1, FR-6, FR-8, FR-12, FR-15, FR-16, NFR-2, NFR-3, NFR-5).**
+- [x] **T10. Workflow (AC-17 to AC-21; FR-1, FR-6, FR-8, FR-12, FR-15, FR-16, NFR-2, NFR-3, NFR-5).**
   `.github/workflows/live-lab.yml` job by job (`setup`, `lab-ref`, `lab-main-direct`, `gate`,
   `lab-main-gated`, `summary`, `comment`) and the reusable `.github/workflows/live-lab-job.yml`, with
   the mandatory `#` comments on the concurrency group and before the ten upload steps, as in

@@ -897,3 +897,8 @@ Differences from the text above, recorded while implementing:
 - `ScenarioSource` also holds the scenario `name`, and `ScenarioCatalog.unmatched` takes the name and
   spec of each scenario (`Pick<Scenario, 'name' | 'spec'>`), so the planner checks a selection against
   the sources `LabSources.scenarios` returns.
+- `live-lab.yml`: the three input descriptions that hold a comma are quoted; unquoted, the comma of a
+  YAML flow mapping splits them into a second key.
+- `lab-main-gated`: its `if:` also holds `!cancelled() && needs.gate.result == 'success'`, because a job
+  without a status function is skipped when any job it depends on through `gate` failed, which is the
+  case of a failed `lab-ref` leg that needs `main`.
