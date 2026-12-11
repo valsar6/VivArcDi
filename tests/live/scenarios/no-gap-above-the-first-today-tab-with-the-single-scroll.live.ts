@@ -1,5 +1,6 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { column, pinOneTab, SETTLE_MS, TOLERANCE } from './column.js';
+import { column, pinOneTab, TOLERANCE } from './column.js';
+import { settleLayout } from './waits.js';
 
 const scenario: Scenario = {
   name: 'no gap above the first Today tab with the single scroll',
@@ -10,7 +11,7 @@ const scenario: Scenario = {
       await chrome.tabs.create({ url: 'about:blank#one', active: false });
       await chrome.tabs.create({ url: 'about:blank#two', active: false });
     })()`);
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
     const marked = await driver.evaluate<boolean>(`document.querySelector(${column(driver)}).hasAttribute('data-vivarcdi-column-scroll')`);
     if (!marked) {
       throw new Error('the column is not marked for the single scroll');

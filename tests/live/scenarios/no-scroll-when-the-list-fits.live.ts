@@ -1,11 +1,12 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { column, scrollers, SETTLE_MS, TOLERANCE } from './column.js';
+import { column, scrollers, TOLERANCE } from './column.js';
+import { settleLayout } from './waits.js';
 
 const scenario: Scenario = {
   name: 'no scroll when the list fits',
   spec: '053',
   run: async (driver) => {
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
     const found = await scrollers(driver);
     if (found.length > 0) {
       throw new Error(`nothing should scroll, found: ${JSON.stringify(found)}`);

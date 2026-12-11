@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
 import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
+import { settleLayout } from './waits.js';
 
 export const WAVE = 'breaking-wave';
 export const WIDTH_PREF = 'vivaldi.tabs.bar.width';
@@ -10,7 +11,6 @@ export const SHOW_NAME_PREF = 'vivaldi.workspaces.button.show_name';
 export const MIN_BUTTON = 24;
 export const MAX_BUTTON = 36;
 const ROW_TOLERANCE = 2;
-const SETTLE_MS = 600;
 const PREF_WAIT_MS = 5000;
 const SETTLE_STEP_MS = 40;
 const SETTLE_LIMIT_MS = 2000;
@@ -304,7 +304,7 @@ export async function dragBarTo(driver: Driver, width: number): Promise<number> 
   })()`);
   try {
     await driver.drag(edge, '[data-live-drag-target]');
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
   } finally {
     await driver.evaluate(`document.querySelectorAll('[data-live-drag-target]').forEach((target) => target.remove())`);
   }
@@ -369,7 +369,7 @@ export async function applyPref(driver: Driver, path: string, value: boolean): P
     if (Date.now() > deadline) {
       throw new Error(`Vivaldi did not store ${path} as ${value}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_STEP_MS));
   }
   await driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
 }

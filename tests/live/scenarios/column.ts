@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { settleLayout } from './waits.js';
 
 export const TOLERANCE = 1;
 export const SETTLE_MS = 1500;
@@ -15,7 +16,7 @@ export async function openTabs(driver: Driver, count = MANY_TABS): Promise<void>
     }
   })()`);
   await driver.waitFor(`document.querySelectorAll(${JSON.stringify(driver.selector('tabStrip'))} + ' .tab-position').length >= ${count}`);
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await settleLayout(driver);
 }
 
 export async function pinOneTab(driver: Driver): Promise<void> {
@@ -39,7 +40,7 @@ export async function openLongFolder(driver: Driver, rows = MANY_TABS): Promise<
       section.append(row);
     }
   })()`);
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await settleLayout(driver);
 }
 
 export function scrollers(driver: Driver): Promise<string[]> {

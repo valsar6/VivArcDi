@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
-import { SETTLE_MS } from './column.js';
+import { settleLayout } from './waits.js';
 
 const ADDRESS = 'https://example.com/';
 const WAIT_MS = 10_000;
@@ -38,7 +38,7 @@ const scenario: Scenario = {
   name: 'a tile becomes a web panel in the panel list',
   spec: '055',
   run: async (driver) => {
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
     const buttons = driver.selector('webPanelButton');
     const count = `document.querySelectorAll(${quoteForJavaScriptSource(buttons)}).length`;
     const before = await driver.evaluate<number>(count);

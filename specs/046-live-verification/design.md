@@ -343,3 +343,8 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 - The 40 URLs live in `tests/live/fixtures/40-tabs.ts` as a frozen `readonly string[]`.
 - Spec 106: `Tally` keeps a count of skipped; `classify` gets the class `skipped`; `LabGate` treats a skipped
   result of `ref` as not green. Watch: `IssueText` lists skipped checks with their cause.
+- `settle` (addressPopups.ts) and the other settle sleeps of 1500 ms now call `settleLayout` of `waits.ts`:
+  the tab strip and the page area read the same in two consecutive frames. The poll intervals that used
+  `SETTLE_MS` became short steps. The named exceptions of AC-26 are `seededWorkspace.ts: STEADY_MS` (the
+  bookmark sync check waits a steady time) and `sidebarTransitions.ts: SAMPLE_MS * SAMPLES` (the check
+  samples a window of time).

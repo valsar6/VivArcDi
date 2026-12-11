@@ -204,7 +204,7 @@ Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
   with an injectable clock; `openExtensionWindow` loses its pause and second click. Files
   `tests/live/scenarios/popupWait.ts`, `popupWindows.ts`, `addressPopups.ts`,
   `extension-shortcut-opens-the-extension-action.live.ts`, `tests/live/PopupWait.test.ts`.
-- [ ] **T28. Settle on a stable rect (FR-21) and no long fixed pause (AC-26).**
+- [x] **T28. Settle on a stable rect (FR-21) and no long fixed pause (AC-26).**
   `tests/live/scenarios/addressPopups.ts`, `tests/live/ScenarioPauses.test.ts`.
 - [ ] **T29. The shared list of 40 tabs (AC-24, AC-32, FR-19).** `tests/live/fixtures/40-tabs.ts`, the spec
   105 scenarios, `tests/live/LongList.test.ts`.

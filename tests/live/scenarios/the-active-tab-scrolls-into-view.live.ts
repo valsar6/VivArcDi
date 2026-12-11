@@ -1,5 +1,6 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
+import { column, openTabs, TOLERANCE } from './column.js';
+import { settleLayout } from './waits.js';
 
 const scenario: Scenario = {
   name: 'the active tab scrolls into view',
@@ -10,7 +11,7 @@ const scenario: Scenario = {
       const tabs = (await chrome.tabs.query({ currentWindow: true })).sort((a, b) => a.id - b.id);
       await chrome.tabs.update(tabs.at(-1).id, { active: true });
     })()`);
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
     const visible = await driver.evaluate<boolean>(`(() => {
       const active = document.querySelector(${JSON.stringify(driver.selector('tabStrip'))} + ' .tab.active').getBoundingClientRect();
       const box = document.querySelector(${column(driver)}).getBoundingClientRect();

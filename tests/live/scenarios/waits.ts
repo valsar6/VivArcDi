@@ -1,3 +1,4 @@
+import type { Driver } from '../../../scripts/live/Driver.js';
 import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 
 export interface WaitClock {
@@ -83,4 +84,17 @@ export async function waitForStable(readFrame: () => Promise<string>, clock: Wai
     previous = current;
   }
   throw new Error(`the layout did not settle within ${limitMs} ms`);
+}
+
+/**
+ * Waits for the layout to settle: the tab strip and the page area read the same in two consecutive frames.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When the layout keeps moving for 3 seconds.
+ */
+export async function settleLayout(driver: Driver): Promise<void> {
+  const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer')].map((css) => JSON.stringify(css)).join(', ');
+  const readFrame = (): Promise<string> =>
+    driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => resolve(JSON.stringify([${areas}].map((css) => document.querySelector(css)?.getBoundingClientRect())))))`);
+  await waitForStable(readFrame, systemClock);
 }
