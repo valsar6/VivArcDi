@@ -1,3 +1,4 @@
+import type { GiveUpCause } from '../../../scripts/live/checks/RootGate.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 
@@ -11,8 +12,6 @@ export interface PopupReading {
   closeButton: boolean;
   extensionWebview: boolean;
 }
-
-export type GiveUpCause = 'unmatched' | 'unattached' | 'none';
 
 export type PopupWait = { state: 'appeared' } | { state: 'gave-up'; cause: GiveUpCause };
 

@@ -20,9 +20,12 @@ import { PayloadServer } from './PayloadServer.js';
 import type { LiveRunParts, RunningVivaldi } from './LiveRun.js';
 import { ProbeRunner } from './probe/ProbeRunner.js';
 import { ProfileDirectory } from './ProfileDirectory.js';
+import { EXTENSION_POPUP_DEPENDENTS } from '../../tests/live/EXTENSION_POPUP_DEPENDENTS.js';
 import { Report } from './Report.js';
-import { ScenarioCatalog, ScenarioCheck } from './scenarios/ScenarioCatalog.js';
+import type { Check } from './Session.js';
+import { ScenarioCatalog } from './scenarios/ScenarioCatalog.js';
 import type { Scenario } from './scenarios/ScenarioCatalog.js';
+import { scenarioChecks } from './scenarios/ScenarioChecks.js';
 import { FIRST_LAUNCH_TIMEOUT_MS, spawnVivaldi, VivaldiProcess } from './VivaldiProcess.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -74,11 +77,15 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
     labWindow: (driver) => new LabWindow(driver),
     pinExtensions: (driver) => pinner.pin(driver),
-    checks: (catalog) => [
-      new BootCheck(modulesOfNormalWindow()),
-      new SelectorCheck(catalog.selectors, readJson<StateMap>(join(LIVE_TESTS, 'selector-states.json'))),
-      ...scenarios.map((scenario) => new ScenarioCheck(scenario)),
-    ],
+    checks: (catalog): Check[] => {
+      const { root, others } = scenarioChecks(scenarios, EXTENSION_POPUP_DEPENDENTS);
+      return [
+        ...root,
+        new BootCheck(modulesOfNormalWindow()),
+        new SelectorCheck(catalog.selectors, readJson<StateMap>(join(LIVE_TESTS, 'selector-states.json'))),
+        ...others,
+      ];
+    },
     report,
     payloadVersion: version,
     browserLog: VIVALDI_LOG,

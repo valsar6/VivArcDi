@@ -1,3 +1,4 @@
+import { PopupGaveUp } from '../../../scripts/live/checks/RootGate.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle, waitStill } from './addressPopups.js';
@@ -8,7 +9,7 @@ import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS, TOLERANCE } from './column.js';
 import { openSiteInfo } from './siteInfo.js';
 import { systemClock, waitForPopupWindow } from './waits.js';
-import type { GiveUpCause, PopupReading } from './waits.js';
+import type { PopupReading } from './waits.js';
 
 export type Kind = 'site' | 'extension';
 
@@ -74,18 +75,6 @@ const READ_POPUP = (driver: Driver): string => `(() => ({
   closeButton: document.querySelector(${JSON.stringify(CLOSE_BUTTON)}) !== null,
   extensionWebview: document.querySelector(${JSON.stringify(`${driver.selector('browser')} webview[src^="chrome-extension://"]`)}) !== null,
 }))()`;
-
-/**
- * Raised when our popup window gave up before a native popup appeared.
- */
-export class PopupGaveUp extends Error {
-  /**
-   * @param reason What the page showed when the window gave up.
-   */
-  constructor(public readonly reason: GiveUpCause) {
-    super(`the extension popup did not open: our popup window gave up (${reason})`);
-  }
-}
 
 /**
  * @param driver The lab driver.
