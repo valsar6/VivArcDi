@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.94.1"></a>
+## [0.94.1] - 2026-12-11
+
+### Fixed
+- On Vivaldi 8.4 an extension popup opened from the extension shortcut of the address field is found and
+  placed under its shortcut again: a selector file for 8.4 names the popup, which lost its
+  `extension-popup` class in that version (specs 078 and 081).
+
 <a id="0.94.0"></a>
 ## [0.94.0] - 2026-12-11
 

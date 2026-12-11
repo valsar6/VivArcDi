@@ -10,7 +10,6 @@ import { CONTROLS_PANEL, withPinnedFixture } from './siteControls.js';
 const WIDTHS = [243, 330];
 const WIDTH_TOLERANCE = 4;
 const EXTENSION_BUTTON = '[data-vivarcdi-address-action="extensionShortcut"]';
-const EXTENSION_POPUP = 'div.extension-popup';
 const POPUP_WAIT_MS = 3000;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -21,7 +20,7 @@ async function leaveFocus(driver: Driver): Promise<void> {
 
 async function closePopups(driver: Driver): Promise<void> {
   await driver.press('Escape').catch(() => undefined);
-  const open = [CONTROLS_PANEL, EXTENSION_POPUP].map(quoteForJavaScriptSource).join(', ');
+  const open = [CONTROLS_PANEL, driver.selector('extensionPopup')].map(quoteForJavaScriptSource).join(', ');
   await driver.waitFor(`[${open}].every((css) => !document.querySelector(css))`, POPUP_WAIT_MS).catch(() => undefined);
   await pause(SETTLE_MS / 3);
 }
@@ -40,7 +39,7 @@ async function checkSiteControls(driver: Driver, width: number): Promise<void> {
 
 async function checkExtensionShortcut(driver: Driver, width: number): Promise<void> {
   const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;
-  const popup = `document.querySelector(${JSON.stringify(EXTENSION_POPUP)})`;
+  const popup = `document.querySelector(${quoteForJavaScriptSource(driver.selector('extensionPopup'))})`;
   await leaveFocus(driver);
   await driver.click(button);
   try {
