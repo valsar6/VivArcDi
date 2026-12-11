@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIVE_CHECK = /live: `([^`]+)`/g;
 const DRAFT_STATUS = /^\| Status \| Draft \|/m;
 const APPROVED_STATUS = /^\| Status \| Approved \|/m;
-const PENDING_AMENDMENT = /^\| Amendment \|.*Pending Tore's approval/m;
+const PENDING_AMENDMENT = /^\| Amendment \|.*(Pending Tore's approval|not yet implemented)/m;
 const SETTINGS_SPEC = '075';
 const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
@@ -56,9 +56,10 @@ test('every live check has a scenario', async () => {
   }
 });
 
-test('live checks of an approved spec or a pending amendment wait for their scenarios', () => {
+test('live checks of an approved spec or an unbuilt amendment wait for their scenarios', () => {
   assert.equal(scenariosRequired('| Status | Approved |'), false);
   assert.equal(scenariosRequired("| Status | Implemented |\n| Amendment | 2026-12-11: AC-27 added. Pending Tore's approval. |"), false);
+  assert.equal(scenariosRequired('| Status | Implemented |\n| Amendment | AC-27 added. Approved by Tore; not yet implemented |'), false);
   assert.equal(scenariosRequired('| Status | Implemented |\n| Amendment | 2026-12-08: AC-25 added. Approved by Tore |'), true);
   assert.equal(scenariosRequired('| Status | Implemented |'), true);
 });
