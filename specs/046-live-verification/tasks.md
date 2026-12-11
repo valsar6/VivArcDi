@@ -215,8 +215,8 @@ Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
 - [x] **T31. Spec 106: `skipped` in the table, the class and the gate (AC-26 to AC-28 of 106).**
   `scripts/lab/LabTable.ts`, `scripts/lab/LabGate.ts` and their tests.
 - [x] **T32. The watch report (FR-22, AC-27).** `scripts/watch/IssueText.ts` and its test.
-- [ ] **T33. Docs and version.** Minor bump 0.95.0, `CHANGELOG.md`, `docs/architecture.md` if the live
+- [x] **T33. Docs and version.** Minor bump 0.95.0, `CHANGELOG.md`, `docs/architecture.md` if the live
   rows name outcomes.
-- [ ] **T34. Self-review and checks.** `npm test`, lint, typecheck, build, `make test-py`, release check.
+- [x] **T34. Self-review and checks.** `npm test`, lint, typecheck, build, `make test-py`, release check.
 - [ ] **T35. Lab runs (lead, with Tore).** `npm run live` on snapshot 8.4 and stable for AC-23 and the
   skip; two runs before and after for AC-33. Remove "not yet implemented" from the headers after it.
