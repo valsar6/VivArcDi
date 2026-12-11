@@ -2,6 +2,33 @@
 
 #{$root} #{$tabs-container}#{$column-scroll} {
   overflow: hidden auto;
+  scroll-padding-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
+
+  > #{$fixed-top} {
+    position: sticky;
+    z-index: $fixed-top-layer;
+    top: 0;
+    background-color: $fixed-fill;
+  }
+
+  > #{$anchor-top} {
+    position: sticky;
+    z-index: $fixed-top-layer;
+    top: var(--vivarcdi-fixed-top-bar, 0);
+    background-color: $fixed-fill;
+  }
+
+  > #{$fixed-bottom} {
+    position: sticky;
+    z-index: $fixed-bottom-layer;
+    bottom: var(--vivarcdi-fixed-footer, 0);
+    margin-block-start: auto;
+    background-color: $fixed-fill;
+  }
+
+  :is(#{$fixed-top}, #{$fixed-bottom}) :is(button, input, #{$address-field}) {
+    -webkit-app-region: no-drag;
+  }
 
   #{$folders} {
     max-height: none;
@@ -19,12 +46,17 @@
 
   #{$bottom-start} {
     position: sticky;
+    z-index: $fixed-bottom-layer;
     bottom: 0;
-    background-color: var(--vivarcdi-space, transparent);
+    background-color: $fixed-fill;
   }
 
   &::-webkit-scrollbar {
     width: $scrollbar-width;
+  }
+
+  &::-webkit-scrollbar-track {
+    margin-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
   }
 
   &::-webkit-scrollbar-thumb {

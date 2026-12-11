@@ -62,7 +62,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   `tests/modules/columnscroll/FixedEnds.test.ts`, with a fake `SizeWatcher`; the bottom end rule is
   checked inside `the fixed ends write a height only when it changes`. Done when they pass with the
   existing column scroll and compact wave tests.
-- [ ] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
+- [x] **T4. Styles (FR-1 to FR-5, NFR-2, AC-11).** The tokens and rules of
   [column-scroll.scss](design.md#styles-column-scrollscss-fr-1-to-fr-5-nfr-2): the fill is
   `var(--vivarcdi-space, var(--colorBg))`, opaque also with the sidebar look off, (`--colorTabBar` is empty, T1), and no rule for
   the compact footer (it stays on the row, T1). Test `the fixed top and bottom of the sidebar take the press` in

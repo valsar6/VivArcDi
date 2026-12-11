@@ -136,3 +136,20 @@ test('column scroll hover rule does not mention the popup', () => {
   assert.equal(selector.includes(':has('), false, selector);
   assert.equal(selector.includes(POPUP), false, selector);
 });
+
+const compiledOf = (name: string): string => sass.compile(`${STYLES}${name}.scss`).css;
+const noDragSelectors = (css: string): string[] =>
+  [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, , body]) => /-webkit-app-region:\s*no-drag/.test(body ?? ''))
+    .flatMap(([, list]) => (list ?? '').split(/,\s*\n/).map((selector) => selector.trim()));
+
+test('the fixed top and bottom of the sidebar take the press', () => {
+  const toolbars = noDragSelectors(compiled());
+  for (const mark of ['[data-vivarcdi-fixed-top]', '[data-vivarcdi-fixed-bottom]']) {
+    for (const control of ['button', 'input', '.UrlBar-AddressField']) {
+      assert.ok(toolbars.some((selector) => selector.includes(MARK) && selector.includes(mark) && selector.includes(control)), `${mark} ${control}`);
+    }
+  }
+  assert.ok(noDragSelectors(compiledOf('base')).some((selector) => selector.includes('[data-vivarcdi-anchor]')));
+  assert.ok(noDragSelectors(compiledOf('single-column')).some((selector) => selector.endsWith('[data-vivarcdi-library-footer]')));
+});
