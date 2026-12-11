@@ -18,6 +18,7 @@ const MAPPING: Record<string, Mapping> = {
   'tabs-tabbar-container': { rule: 'equals', name: 'tabBar' },
   'tab-bar': { rule: 'equals', name: 'verticalTabBar' },
   'narrow-tab-bar': { rule: 'extends', name: 'tabBar' },
+  'narrow-vertical-tab-bar': { rule: 'extends', name: 'tabBar' },
   strip: { rule: 'equals', name: 'tabStrip' },
   panels: { rule: 'in', name: 'panelAddButton' },
   'tab-strip': { rule: 'in', name: 'tabStrip' },

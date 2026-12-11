@@ -632,6 +632,8 @@ Written in this order, not as `#{$tab-bar}.narrow`: the compiled selector then s
 `#tabs-tabbar-container.narrow` as a prefix, so the two AC-11 tests (`selector.includes(NARROW)` and
 `` startsWith(`${ROOT} ${NARROW}`) ``) keep passing unchanged, as the spec asks (AC-11 stays as it is).
 `$narrow-tab-bar` stays for its other user, `src/styles/compact-tab-bar.scss:3` (out of scope).
+`tests/styles/VivaldiNames.test.ts` maps every token of `_vivaldi.scss` to the selector catalog, so the new
+token gets its row there: `'narrow-vertical-tab-bar'` extends `tabBar`, as `'narrow-tab-bar'` does.
 
 ### The SCSS change (FR-7, FR-13)
 
@@ -743,6 +745,34 @@ and of each button, and `elementFromPoint` at each centre. The table goes into t
 Stop rule (Q-17): if in any of these cases the field is narrower than the group (about 70 px) or a button
 lies outside the field, T23 stops the work and brings the table back to Tore; no rule by room is written
 without a new decision.
+
+### Measured (T23)
+
+Measured on 2026-12-11 on `origin/main` 69b119bf (payload 0.93.3): macOS lab Vivaldi 8.3.4191.55, Debian 13
+arm64 container Vivaldi 8.3.4191.57, fixture extension loaded and pinned. The narrowest window Vivaldi
+accepts is 500 px. In all 16 cases the bar classes are `top narrow horizontal-pinned-tabs` or `bottom narrow
+horizontal-pinned-tabs`; the field is always 300 x 30 px, the group 70 px wide once shown, each button 22 px.
+"Hit today" is what `elementFromPoint` finds with today's rules: the copy link (C) and the extension
+shortcut (E) are `display: none`, so only site controls (S) is hit. "Shown" is what it finds with the inline
+styles that undo the narrow rules. Horizontal ranges in CSS px.
+
+| Platform | Pos | Window | Tabs | Field | Group shown | Fits | Hit today → shown |
+|---|---|---|---|---|---|---|---|
+| macOS | top | 1440 | 1, 40 | 282..582 | 508..578 | yes | S → C E S |
+| macOS | top | 500 | 1, 40 | 282..582 | 508..578 | yes, but the field passes the window edge (500) | S → none |
+| macOS | bottom | 1440 | 1, 40 | 204..504 | 430..500 | yes | S → C E S |
+| macOS | bottom | 500 | 1, 40 | 204..504 | 430..500 | yes | S → C E S |
+| Debian | top | 1440 | 1, 40 | 260.3..560.3 | 486.3..556.3 | yes | S → C E S |
+| Debian | top | 500 | 1, 40 | 260.3..560.3 | 486.3..556.3 | yes, but the field passes the window edge | S → E only |
+| Debian | bottom | 1440 | 1, 40 | 204.3..504.3 | 430.3..500.3 | yes | S → C E S |
+| Debian | bottom | 500 | 1, 40 | 204.3..504.3 | 430.3..500.3 | yes | S → C E S |
+
+The stop rule is not triggered: the field is never narrower than the group and the group lies inside the
+field. At the top with a 500 px window Vivaldi's field does not shrink and runs past the window edge, so the
+buttons past the edge cannot be hit; this exists today too. Tore decided on 2026-12-11 (option A) to proceed
+as approved and record it as a limit of Vivaldi's layout: T28 lists it, and the live scenarios run at a
+window where the field fits (the lab's 1260 px). At 500 px the tab strip shows no tab, also Vivaldi's layout
+and out of scope.
 
 ### Mapping
 
