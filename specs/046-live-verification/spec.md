@@ -325,11 +325,15 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
   (`EXTENSION_POPUP_DEPENDENTS`, the 12 scenarios of Q-A1), not inferred from the order of execution. The
   list is a `readonly string[]` in `tests/live/EXTENSION_POPUP_DEPENDENTS.ts`. A check that is not in the list
   SHALL run whatever the root check did, and wherever it comes in the order.
-- **FR-17.** WHEN the root check fails because the selector matched nothing or the popup did not attach, THE
-  harness SHALL not run the dependents. "The popup did not attach" means that the selector matched an element
-  but the popup window could not be attached over CDP; it is distinct from "matched nothing" and from a
-  timeout. IF the root check fails for any other cause (a timeout, a crash, the
-  exit of the browser, a missing fixture), THEN it SHALL fail loudly and the harness SHALL skip nothing.
+- **FR-17.** THE root check SHALL tell three cases apart, read from the page DOM that the Driver already
+  reads (no CDP attachment code). (i) Selector matched nothing: `webview[src^="chrome-extension://"]` under
+  `#browser` exists and `extensionPopup` does not match it (the 8.3-to-8.4 case): recognised. (ii) Popup did
+  not attach: `extensionPopup` matches the native popup, but the close button
+  `button[data-vivarcdi-popup-close]` was removed by the give-up without the popup appearing under it:
+  recognised. (iii) No native popup at all, or neither condition within the limit of FR-20: unrecognised.
+  WHEN the case is (i) or (ii), THE harness SHALL not run the dependents. IF it is (iii), or any other cause
+  (a crash, the exit of the browser, a missing fixture), THEN the root check SHALL fail loudly and the
+  harness SHALL skip nothing. The cases are distinct: "no native popup" is never read as "did not attach".
 - **FR-18.** A dependent that was not run SHALL get the outcome `skipped`, with a detail that names the root
   check and the cause, e.g. `skipped: extensionPopup unmatched`. `skipped` SHALL never be reported as `pass`
   and never count as one; it is not a failure of its own, because the root row already fails the run.
@@ -339,8 +343,16 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
   URLs). A scenario that changes it SHALL leave it as it found it. What each check asserts does not change.
 - **FR-20.** THE scenarios SHALL replace the fixed `pause(POPUP_WAIT_MS + SETTLE_MS)` and the second `appears`
   call of `openExtensionWindow` with one wait with two conditions and one timeout: the popup window appears
-  (success, return at once); the popup window closes (the recognised give-up of Q-A3, return with the
-  cause); neither within 3 s (failure). The payload gets no new attribute.
+  (success, return at once); the close button `button[data-vivarcdi-popup-close]` is removed by the give-up
+  (the recognised give-up of Q-A3, return with the cause); neither within the give-up time plus a margin
+  (failure). The limit is read from the same constant as `POPUP_WAIT_MS` (5000 in `PopupGiveUp.ts`) plus the
+  margin, about 6 s, so that the give-up, 5 s after the click, can be seen. The same limit also covers the
+  unrecognised timeout: a run where no native popup exists fails at about 6 s instead of 3 s, a deliberate
+  and negligible cost. The second click is removed from the shared helper `openExtensionWindow`
+  (`tests/live/scenarios/popupWindows.ts`); no scenario outside `EXTENSION_POPUP_DEPENDENTS` calls it (its
+  only caller is `openWindow`, which they call with `'site'`). The scenario
+  `extension shortcut opens the extension action` keeps its second click as its own step, unchanged. The
+  payload gets no new attribute.
 - **FR-21.** THE `settle` helper of `addressPopups.ts` SHALL wait until the rect it reads is the same in two
   consecutive frames, instead of sleeping `SETTLE_MS / 5` (300 ms).
 - **FR-22.** THE report of the snapshot watch ([047](../047-snapshot-watch/spec.md)) SHALL show a `skipped`
@@ -366,12 +378,12 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
 | AC-22 | IF the root check fails by a timeout, a crash or the exit of the browser, THEN THE harness SHALL skip no check | auto: `an unrecognised cause of the root check skips nothing` |
 | AC-23 | WHEN a Vivaldi shows the extension popup, THE check `extension popup opens` SHALL pass and its row SHALL be in the report | live: `extension popup opens` |
 | AC-24 | THE spec 105 scenarios SHALL take the list of 40 tabs from `tests/live/fixtures/40-tabs.ts` and build it once in a run | auto: `the long list is built once for the spec 105 scenarios` |
-| AC-25 | THE helpers that wait for the popup window (failure timeout 3 s) and for a settled rect SHALL return when their condition holds and fail at their limit | auto: `a wait helper returns on its condition and fails at its limit` |
+| AC-25 | THE helpers that wait for the popup window (failure timeout: the give-up time plus a margin) and for a settled rect SHALL return when their condition holds and fail at their limit | auto: `a wait helper returns on its condition and fails at its limit` |
 | AC-26 | THE scenario sources SHALL hold no fixed pause above 500 ms outside the named list | auto: `scenarios hold no long fixed pause` |
 | AC-27 | WHEN a run has a skipped check, THE report of the snapshot watch SHALL list it as its own row with its cause and count `skipped` before `pass` | auto: `the watch report lists skipped checks with their cause` |
-| AC-28 | WHEN the popup window appears, THE popup wait SHALL return at once, before its 3 s limit: the test measures the elapsed time on a fake clock, fails if the helper waits for the limit (elapsed time not below 3 s, or its timeout timer still pending), and checks the helper does not return before the popup appears | auto: `the popup wait returns as soon as the popup appears` |
-| AC-29 | WHEN the popup wait sees the popup window close, THE popup wait SHALL return the give-up cause and not wait for the limit | auto: `the popup wait returns the give-up cause when the popup closes` |
-| AC-30 | WHEN the root check fails because the selector matched an element but the popup could not be attached, THE harness SHALL skip exactly the checks of `EXTENSION_POPUP_DEPENDENTS` and run every other check | auto: `a popup that does not attach skips only the listed dependents` |
+| AC-28 | WHEN the popup window appears, THE popup wait SHALL return at once, before its limit (the give-up time plus a margin): the test measures the elapsed time on a fake clock, fails if the helper waits for the limit (elapsed time not below that limit, or its timeout timer still pending), and checks the helper does not return before the popup appears | auto: `the popup wait returns as soon as the popup appears` |
+| AC-29 | WHEN the popup wait sees the popup window close, THE popup wait SHALL return the give-up cause, when the close button is removed, and not wait for the limit | auto: `the popup wait returns the give-up cause when the popup closes` |
+| AC-30 | WHEN the root check fails because the `extensionPopup` matches the native popup but its close button was removed by the give-up without the popup appearing under it, THE harness SHALL skip exactly the checks of `EXTENSION_POPUP_DEPENDENTS` and run every other check | auto: `a popup that does not attach skips only the listed dependents` |
 | AC-31 | EVERY name of `EXTENSION_POPUP_DEPENDENTS` SHALL be the name of a scenario of `tests/live/scenarios/` | auto: `every dependent name is a scenario` |
 | AC-32 | THE list of 40 tabs SHALL be the same after a scenario that changes it as before | auto: `a scenario leaves the long list as it found it` |
 | AC-33 | THE full run SHALL be at least 90 s shorter than before FR-19 to FR-21, measured on the same Vivaldi build | manual |
@@ -414,7 +426,8 @@ AC-27 are met in the code that builds the report.
   check, named `extension popup opens`, shown as a row of the report; its recognised failure marks the
   dependents `skipped`, not `fail`.
 - [x] **Q-A3. The give-up signal.** Answer (Tore, 2026-12-11): the popup window closing is the give-up
-  signal, waited for together with the popup appearing in one wait (FR-20), with a failure timeout of 3 s. The payload gets no new attribute.
+  signal, waited for together with the popup appearing in one wait (FR-20), with a failure timeout of the give-up time plus a margin
+  (about 6 s, from the constant of `POPUP_WAIT_MS`). The payload gets no new attribute.
 - [x] **Q-A4. Shared list.** Answer (Tore, 2026-12-11): `tests/live/fixtures/40-tabs.ts`, a `readonly string[]`
   of 40 URLs (FR-19).
 - [x] **Q-A5. NFR-4.** Answer (Tore, 2026-12-11): NFR-4 is updated to the limits of spec 047, 30 minutes inside
