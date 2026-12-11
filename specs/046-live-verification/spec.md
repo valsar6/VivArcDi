@@ -6,7 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04; amendment ([stop a Vivaldi that already ended](#amendment-stopping-a-vivaldi-that-already-ended)) approved by Tore, 2026-12-05 |
-| Amendment | 2026-12-11: the root check `extension popup opens` and the outcome `skipped` (FR-15 to FR-18, AC-19 to AC-23), and shorter waits in the lab (FR-19 to FR-22, NFR-7, AC-24 to AC-27); NFR-4 restated. See [the amendment](#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Approved by Tore, 2026-12-11; not yet implemented. |
+| Amendment | 2026-12-11: the root check `extension popup opens` and the outcome `skipped` (FR-15 to FR-18, AC-19 to AC-23), and shorter waits in the lab (FR-19 to FR-22, NFR-7, AC-24 to AC-33); NFR-4 restated. See [the amendment](#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -202,6 +202,191 @@ What the report says about a Vivaldi that exited stays as in FR-12 and FR-13.
 
 ### Open questions of this amendment
 
+- [x] **Q-1.** Approve the amendment? Answered (Tore, 2026-12-05): yes. The defect is in the code
+  whether or not it caused the cancelled runs.
+- [x] **Q-2.** Cover the start too? The wait for the debugging port also checks only `exitCode`, so a
+  Vivaldi killed by a signal before opening the port is noticed only at the 30-second limit and
+  reported as not opening the port. Answered (Tore, 2026-12-05): no, the start is not covered by this
+  amendment: that wait ends and the run reports a failure.
+
+## Out of scope
+
+- The scheduled run against Vivaldi snapshots and nightly builds, and the draft fix of broken
+  selectors: the next spec, built on this harness.
+- Running the harness in CI: GitHub runners would need a Vivaldi with a display; decided with the
+  scheduled run.
+- Converting the `manual` criteria of existing specs into `live` scenarios: done spec by spec in
+  later pull requests; this spec ships the harness, the selector check and one scenario per check
+  kind as examples.
+- Pixel comparison of screenshots.
+- Running several specs in parallel and measuring the maintainer's time (later steps of the roadmap).
+- Symbolising a crash report: Vivaldi ships stripped binaries and its symbols are not available here;
+  the harness keeps the report as evidence for an upstream issue.
+- The product fix of the crash of issue #339: the defect is not identified yet; this amendment adds
+  only the diagnostics and the fail-fast that make the diagnosis possible.
+
+## Risks and notes
+
+Measured on 2026-12-04, macOS 27, Vivaldi 8.3.4191.52:
+
+- The lab copies under `~/.cache/vivarcdi/lab/stable-<version>/` updated themselves to the newest
+  build when the lab started them: the `.44`, `.45` and `.47` folders all ended up holding
+  8.3.4191.52, and Sparkle's cache folders under
+  `~/Library/Caches/com.vivaldi.Vivaldi/org.sparkle-project.Sparkle/` changed when the `.44` copy
+  flipped.
+- Every lab run wrote `SULastCheckTime` into the shared `com.vivaldi.Vivaldi` defaults domain, which
+  goes against AC-10.
+- Passing `-SUEnableAutomaticChecks NO` on the command line stops the startup check (2 of 2 runs:
+  `SULastCheckTime` unchanged). It writes nothing, because it goes through NSArgumentDomain, and
+  Chromium ignores the argument. Without it the check ran 8 s after launch, 2 of 2 runs.
+- Rejected, both measured: the profile pref `vivaldi.autoupdate.enabled=false` (the check still ran)
+  and `-SUFeedURL` pointing to a dead port (the check still ran). Editing `Info.plist` breaks the
+  `codesign --verify --deep --strict` check of the lab copy.
+
+Known limit: the existing lab copies already hold the newest build. A lab copy of an older build has
+to be recreated, as a new copy from an older install, after this amendment ships.
+
+AC-16 is `auto` because the flag is visible in the arguments handed to the spawner, as in AC-1.
+AC-17 stays `manual`, like AC-10: it needs the installed Vivaldi's defaults and a real Sparkle, which
+the fake spawner cannot show, and the harness does not read the user's defaults.
+
+## Open questions
+
+- [x] **Lab copy of Vivaldi.** Decided: the harness copies the installed Vivaldi into
+  `~/.cache/vivarcdi/lab/<version>/` (macOS: the `.app` bundle; Debian: `/opt/vivaldi`). Amended on
+  2026-11-18: the copy is no longer patched, because a patched copy breaks the macOS code signature
+  and Gatekeeper refuses it ("damaged", then "rejected" after an ad hoc signature); the payload is
+  injected through CDP instead, which the first run on Tore's Mac proved to work; a `--vivaldi <path>` option points to another build, which the snapshot spec will use.
+  Amended on 2026-12-04: after `prepare` removes any previous payload and verifies the copy, the
+  harness deploys the built payload into `<resources_dir>/vivarcdi/` for the extension-origin page
+  ([083](../083-lab-extension-origin/spec.md)); `window.html` stays unpatched.
+  Alternative: patch the installed Vivaldi and restore it after the run, which is simpler but touches
+  the user's browser.
+- [x] **Raw CDP or Playwright.** Decided: raw CDP over Node's WebSocket (NFR-3), with a small driver
+  of our own. Playwright's `connectOverCDP` gives richer waiting and input but adds a large dev
+  dependency and is built for page targets, not for an extension window like `window.html`.
+- [x] **A third check kind.** Decided: `live: <scenario name>` in the `Check` column, with test-name
+  rules identical to `auto`. Alternative: keep `manual` and add a "covered by" note, which changes no
+  format but hides what is automated.
+- [x] **State-only selectors.** Decided: the selector check opens the workspace popup and pins a tab
+  itself, and lists any other state-only selector in a small map in `tests/live/` so it is reported
+  as `not checked` with a reason instead of failing.
+- [x] **Vivaldi on Debian without a display.** Decided: run under the user's desktop session; a
+  headless or `xvfb` run is decided with CI in the snapshot spec.
+
+## References
+
+- [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
+- [Chrome 136: remote debugging needs a non-default user data directory](https://developer.chrome.com/blog/remote-debugging-port)
+- [Crashpad](https://chromium.googlesource.com/crashpad/crashpad/+/master/README.md): the crash
+  reporter whose dumps the lab profile keeps.
+- [Issue #339: the lab Vivaldi crashes on the pinned-group scenario](https://github.com/valsar6/VivArcDi/issues/339)
+- [Spec 006, versioning and releases](../006-versioning-and-releases/spec.md): a `docs/` branch, no
+  version change.
+- The `vivarcdi-verifica-vivaldi` skill: the manual checklist and the probe scripts this spec
+  automates.
+
+## Amendment of 2026-12-11: skipped dependents and shorter waits
+
+Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-11, taken from a review of the CI runs. Spec
+[106](../106-live-lab-on-demand/spec.md) is amended in step (its `skipped` row, class and gate).
+
+### What was measured
+
+- On CI with Vivaldi snapshot 8.4 an extension case whose popup cannot be opened pays fixed waits of about
+  12.5 s: the first `appears` wait (3 s), `pause(POPUP_WAIT_MS + SETTLE_MS)` (5 s + 1.5 s) and the second
+  `appears` wait (3 s)
+  ([popupWindows.ts:72-95](../../tests/live/scenarios/popupWindows.ts)). About 11 to 12 checks pay it, about
+  2.5 min per run.
+- Spec 105 scenarios each build a list of 40 tabs; four of them repeat it in all four waves through
+  `inEachWave` ([fixedEnds.ts:259-272](../../tests/live/scenarios/fixedEnds.ts)): about +90 s.
+- A full run took 7 to 8 min until 2026-12-10 and 11 to 13 min or more on 2026-12-11. NFR-4 says five
+  minutes; the limits of the snapshot watch are 30 min inside the run and 40 min for the job
+  ([047](../047-snapshot-watch/spec.md)).
+- A blanket "skip after the first failure" is not specified: on stable, one flaky miss would skip about 11
+  checks that could have found a real defect.
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| `Outcome` | `pass`, `fail`, `not checked` ([Report.ts:5](../../scripts/live/Report.ts)) | Also `skipped` |
+| Extension popup | Each dependent check tries to open it and waits | One root check opens it; the dependents are skipped when it fails for a recognised cause |
+| Fixed pauses | `pause(POPUP_WAIT_MS + SETTLE_MS)`; `settle` sleeps `SETTLE_MS / 5` | Waits on a condition |
+| 40-tab list | Built by each spec 105 scenario, again in each wave | Built once per run and shared |
+
+### Requirements
+
+- **FR-15.** THE harness SHALL run, as the first check of the live run, a check named
+  `extension popup opens`. It opens the extension popup as a person does (a real click on the shortcut of
+  ours) and tests the `extensionPopup` selector of the running version. Its row is in the report, as
+  `pass` or `fail`.
+- **FR-16.** THE checks that depend on the extension popup SHALL be listed by name in one list in the code
+  (`EXTENSION_POPUP_DEPENDENTS`, the 12 scenarios of Q-A1), not inferred from the order of execution. The
+  list is a `readonly string[]` in `tests/live/EXTENSION_POPUP_DEPENDENTS.ts`. A check that is not in the list
+  SHALL run whatever the root check did, and wherever it comes in the order.
+- **FR-17.** WHEN the root check fails because the selector matched nothing or the popup did not attach, THE
+  harness SHALL not run the dependents. "The popup did not attach" means that the selector matched an element
+  but the popup window could not be attached over CDP; it is distinct from "matched nothing" and from a
+  timeout. IF the root check fails for any other cause (a timeout, a crash, the
+  exit of the browser, a missing fixture), THEN it SHALL fail loudly and the harness SHALL skip nothing.
+- **FR-18.** A dependent that was not run SHALL get the outcome `skipped`, with a detail that names the root
+  check and the cause, e.g. `skipped: extensionPopup unmatched`. `skipped` SHALL never be reported as `pass`
+  and never count as one; it is not a failure of its own, because the root row already fails the run.
+  The Markdown summary SHALL count `skipped` apart from `pass`, `fail` and `not checked`.
+- **FR-19.** THE long list of 40 tabs of the spec 105 scenarios SHALL be built once per run and shared by
+  those scenarios, from one shared list in `tests/live/fixtures/40-tabs.ts` (a `readonly string[]` of 40
+  URLs). A scenario that changes it SHALL leave it as it found it. What each check asserts does not change.
+- **FR-20.** THE scenarios SHALL replace the fixed `pause(POPUP_WAIT_MS + SETTLE_MS)` and the second `appears`
+  call of `openExtensionWindow` with one wait with two conditions and one timeout: the popup window appears
+  (success, return at once); the popup window closes (the recognised give-up of Q-A3, return with the
+  cause); neither within 3 s (failure). The payload gets no new attribute.
+- **FR-21.** THE `settle` helper of `addressPopups.ts` SHALL wait until the rect it reads is the same in two
+  consecutive frames, instead of sleeping `SETTLE_MS / 5` (300 ms).
+- **FR-22.** THE report of the snapshot watch ([047](../047-snapshot-watch/spec.md)) SHALL show a `skipped`
+  check as its own row with its cause, and its counts line SHALL include `skipped`, ordered before `pass`
+  (the order of spec 106: `broken, intermittent, skipped, pass`). Spec 047 itself needs no edit (it does not fix that format): the change
+  is made in the code that builds the report and in the issue text, which 047 already describes as the
+  summary of the report.
+
+### Non-functional
+
+- **NFR-7.** A scenario SHALL hold no fixed pause above 500 ms except where the check measures a time (the
+  sustained-hover and debounce checks), listed by name. A skipped dependent SHALL cost no wait of the popup.
+  The 40-tab list SHALL be built at most once per run. FR-19 to FR-21 SHALL cut a full run by at least
+  90 s, measured on the same Vivaldi build before and after.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-19 | THE report outcomes SHALL be `pass`, `fail`, `not checked` and `skipped`, and `skipped` SHALL not set `failed` | auto: `the report has a skipped outcome that is not a pass or a failure` |
+| AC-20 | THE Markdown summary SHALL count the skipped checks apart from the passes | auto: `the summary counts skipped apart from pass` |
+| AC-21 | WHEN the root check fails because the selector matched nothing, THE harness SHALL give each check of `EXTENSION_POPUP_DEPENDENTS` the outcome `skipped` with a detail that names the root check, and run every other check | auto: `a root cause skips only the listed dependents` |
+| AC-22 | IF the root check fails by a timeout, a crash or the exit of the browser, THEN THE harness SHALL skip no check | auto: `an unrecognised cause of the root check skips nothing` |
+| AC-23 | WHEN a Vivaldi shows the extension popup, THE check `extension popup opens` SHALL pass and its row SHALL be in the report | live: `extension popup opens` |
+| AC-24 | THE spec 105 scenarios SHALL take the list of 40 tabs from `tests/live/fixtures/40-tabs.ts` and build it once in a run | auto: `the long list is built once for the spec 105 scenarios` |
+| AC-25 | THE helpers that wait for the popup window (failure timeout 3 s) and for a settled rect SHALL return when their condition holds and fail at their limit | auto: `a wait helper returns on its condition and fails at its limit` |
+| AC-26 | THE scenario sources SHALL hold no fixed pause above 500 ms outside the named list | auto: `scenarios hold no long fixed pause` |
+| AC-27 | WHEN a run has a skipped check, THE report of the snapshot watch SHALL list it as its own row with its cause and count `skipped` before `pass` | auto: `the watch report lists skipped checks with their cause` |
+| AC-28 | WHEN the popup window appears, THE popup wait SHALL return at once, before its 3 s limit: the test measures the elapsed time on a fake clock, fails if the helper waits for the limit (elapsed time not below 3 s, or its timeout timer still pending), and checks the helper does not return before the popup appears | auto: `the popup wait returns as soon as the popup appears` |
+| AC-29 | WHEN the popup wait sees the popup window close, THE popup wait SHALL return the give-up cause and not wait for the limit | auto: `the popup wait returns the give-up cause when the popup closes` |
+| AC-30 | WHEN the root check fails because the selector matched an element but the popup could not be attached, THE harness SHALL skip exactly the checks of `EXTENSION_POPUP_DEPENDENTS` and run every other check | auto: `a popup that does not attach skips only the listed dependents` |
+| AC-31 | EVERY name of `EXTENSION_POPUP_DEPENDENTS` SHALL be the name of a scenario of `tests/live/scenarios/` | auto: `every dependent name is a scenario` |
+| AC-32 | THE list of 40 tabs SHALL be the same after a scenario that changes it as before | auto: `a scenario leaves the long list as it found it` |
+| AC-33 | THE full run SHALL be at least 90 s shorter than before FR-19 to FR-21, measured on the same Vivaldi build | manual |
+
+AC-23 is `live`: it needs a real Vivaldi. AC-24 to AC-33 keep every existing `live:` check as it is; the
+change is proven by their unchanged result, and the time gain (NFR-7) by two runs recorded in the pull
+request.
+
+AC-33 is `manual`: record two runs on the same Vivaldi build, one before and one after FR-19 to FR-21, with
+their durations, in the pull request.
+
+Spec [047](../047-snapshot-watch/spec.md) fixes neither the set of outcomes of the report nor the format of
+its counts line (it speaks only of "the summary of `build/live/report.md`"), so it needs no edit; FR-22 and
+AC-27 are met in the code that builds the report.
+
 - [x] **Q-A1. The list of dependents.** Answer (Tore, 2026-12-11): the verified list below. Verified in the
   code on 2026-12-11 by searching `tests/live/scenarios/` for every scenario that opens the extension popup
   (`div.extension-popup`, the `extensionPopup` selector, `openWindow(driver, 'extension')`, `KINDS`). It holds
@@ -222,14 +407,14 @@ What the report says about a Vivaldi that exited stays as in FR-12 and FR-13.
 
   Not in the list: the scenarios that open only the site window or the controls panel
   (`site controls ...`, `site settings window ...`, `popup window closes and leaves the browser as it was`).
-  The implementer repeats the search before the pull request; AC-23 fails when a name is not a scenario.
+  The implementer repeats the search before the pull request; AC-31 fails when a name is not a scenario.
   `tests/live/selector-states.json` keeps `extensionPopup` as `notChecked` for the selector check and points
   its reason at the root check.
 - [x] **Q-A2. Where the root check runs.** Answer (Tore, 2026-12-11): in the live run itself, as the first
   check, named `extension popup opens`, shown as a row of the report; its recognised failure marks the
   dependents `skipped`, not `fail`.
-- [x] **Q-A3. The give-up signal.** Answer (Tore, 2026-12-11): the popup window closing (FR-20), with a
-  failure timeout of 3 s. The payload gets no new attribute.
+- [x] **Q-A3. The give-up signal.** Answer (Tore, 2026-12-11): the popup window closing is the give-up
+  signal, waited for together with the popup appearing in one wait (FR-20), with a failure timeout of 3 s. The payload gets no new attribute.
 - [x] **Q-A4. Shared list.** Answer (Tore, 2026-12-11): `tests/live/fixtures/40-tabs.ts`, a `readonly string[]`
   of 40 URLs (FR-19).
 - [x] **Q-A5. NFR-4.** Answer (Tore, 2026-12-11): NFR-4 is updated to the limits of spec 047, 30 minutes inside
