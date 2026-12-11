@@ -17,15 +17,18 @@ jobs:
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.commit }}
-          path: subject
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: npm ci
-      - run: npm ci
+      # The tested commit is checked out only after the tooling is installed, and installed without its
+      # lifecycle scripts: no code chosen by an input runs before or during an install (CodeQL cache
+      # poisoning). Keep this order; do not merge the two checkouts.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          path: subject
+      - run: npm ci --ignore-scripts
         working-directory: subject
       - name: Install xvfb and the libraries Vivaldi depends on, not Vivaldi
         env:

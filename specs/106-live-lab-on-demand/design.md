@@ -906,3 +906,10 @@ Differences from the text above, recorded while implementing:
   commit in `subject/`, so a shared npm cache written there could be read by a later run of the default
   branch (CodeQL "cache poisoning", PR #549). The supporting test
   `the lab job that checks out the tested commit shares no cache` keeps it out.
+- `live-lab-job.yml` installs the tooling before it checks out the tested commit, and installs the
+  tested commit with `npm ci --ignore-scripts` (the only install scripts are the project's own
+  `install`, which exits under `npm ci`, and `prepare`, which installs git hooks; the build works
+  without them). A `#` comment in the workflow keeps the order. CodeQL still reports the subject
+  `npm ci` (`actions/cache-poisoning/poisonable-step`); Tore accepted that risk on 2026-12-11: same
+  repository branches only (FR-16), no secret, `contents: read`. The supporting test
+  `the tested commit is checked out after the tooling install and installed without scripts` keeps it.

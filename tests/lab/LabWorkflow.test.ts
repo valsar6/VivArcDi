@@ -145,10 +145,19 @@ test('the repeated upload steps and the concurrency group carry a comment', () =
   assert.match(lab.text(), /^concurrency:\n {2}# [^\n]+\n {2}# [^\n]+\n {2}group: /m);
   assert.equal(comments(lab.text()).length, 2);
   assert.match(labJob.text(), /\n {6}# [^\n]+\n {6}# [^\n]+\n {6}- name: [^\n]+\n {8}uses: actions\/upload-artifact@v4/);
-  assert.equal(comments(labJob.text()).length, 2);
+  assert.equal(comments(labJob.text()).length, 5);
 });
 
 test('the lab job that checks out the tested commit shares no cache', () => {
   assert.doesNotMatch(labJob.text(), /^\s*cache:/m);
   assert.doesNotMatch(labJob.text(), /actions\/cache@/);
+});
+
+test('the tested commit is checked out after the tooling install and installed without scripts', () => {
+  const text = labJob.text();
+  const toolingInstall = text.indexOf('- run: npm ci\n');
+  const subjectCheckout = text.indexOf('path: subject');
+  assert.ok(toolingInstall !== -1 && subjectCheckout !== -1 && toolingInstall < subjectCheckout);
+  assert.match(text, /- run: npm ci --ignore-scripts\n\s+working-directory: subject/);
+  assert.match(text, /( {6}# [^\n]+\n){3} {6}- uses: actions\/checkout@v7\n {8}with:\n {10}ref: \$\{\{ inputs\.commit \}\}/);
 });
