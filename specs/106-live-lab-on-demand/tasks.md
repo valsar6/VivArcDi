@@ -154,3 +154,11 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
 
   When Tore reports it green, set the spec, the design and this file to `Implemented` with the README
   row.
+
+## Amendment of 2026-12-11: the outcome skipped
+
+Approved, Tore, 2026-12-11. FR-17 to FR-19, AC-26 to AC-28. Done with T31 of
+[spec 046](../046-live-verification/tasks.md).
+
+- [x] **T13. `skipped` in the table, the class and the gate (AC-26 to AC-28).** `scripts/lab/LabTable.ts`,
+  `scripts/lab/LabGate.ts`, `tests/lab/LabTable.test.ts`, `tests/lab/LabGate.test.ts`.

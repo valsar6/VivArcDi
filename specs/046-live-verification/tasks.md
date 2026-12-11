@@ -212,7 +212,7 @@ Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
   `tests/live/EXTENSION_POPUP_DEPENDENTS.ts`, `scripts/live/checks/RootCheck.ts`,
   `scripts/live/checks/SkippingChecks.ts`, `scripts/live/cli.ts`, `tests/live/selector-states.json`,
   `tests/live/RootCheck.test.ts`, the scenario `extension popup opens`.
-- [ ] **T31. Spec 106: `skipped` in the table, the class and the gate (AC-26 to AC-28 of 106).**
+- [x] **T31. Spec 106: `skipped` in the table, the class and the gate (AC-26 to AC-28 of 106).**
   `scripts/lab/LabTable.ts`, `scripts/lab/LabGate.ts` and their tests.
 - [ ] **T32. The watch report (FR-22, AC-27).** `scripts/watch/IssueText.ts` and its test.
 - [ ] **T33. Docs and version.** Minor bump 0.95.0, `CHANGELOG.md`, `docs/architecture.md` if the live

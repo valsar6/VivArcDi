@@ -1,11 +1,12 @@
 import { runName } from './LabPlan.js';
 import type { LabPlan, RunOutcome, Side } from './LabPlan.js';
 
-export type RowClass = 'broken' | 'fixed' | 'intermittent' | 'failing' | 'new' | 'removed' | 'pass' | 'not finished';
+export type RowClass = 'broken' | 'fixed' | 'intermittent' | 'skipped' | 'failing' | 'new' | 'removed' | 'pass' | 'not finished';
 
 export interface Tally {
   passes: number;
   runs: number;
+  skipped: number;
 }
 
 export interface Comparison {
@@ -21,13 +22,14 @@ interface Row {
   rowClass: RowClass;
 }
 
-const CLASS_ORDER: readonly RowClass[] = ['broken', 'not finished', 'intermittent', 'failing', 'new', 'removed', 'fixed', 'pass'];
+const CLASS_ORDER: readonly RowClass[] = ['broken', 'not finished', 'intermittent', 'skipped', 'failing', 'new', 'removed', 'fixed', 'pass'];
 const SHORT_SHA = 8;
 const NONE = '–';
 const NO_RESULT_DETAIL = 'the lab job left no result';
 
 const passesAll = (tally: Tally): boolean => tally.passes === tally.runs;
 const failsAll = (tally: Tally): boolean => tally.passes === 0;
+const skippedAll = (tally: Tally): boolean => tally.skipped === tally.runs;
 const mixed = (tally: Tally | null): boolean => tally !== null && !passesAll(tally) && !failsAll(tally);
 
 function compared({ compare, mainNeeded, mainFinishedRuns }: Comparison): boolean {
@@ -42,7 +44,13 @@ function sideClass(ref: Tally, main: Tally): RowClass | null {
 }
 
 function cell(tally: Tally | null): string {
-  return tally === null ? NONE : `${tally.passes}/${tally.runs}`;
+  if (tally === null) {
+    return NONE;
+  }
+  if (skippedAll(tally)) {
+    return 'skipped';
+  }
+  return tally.skipped === 0 ? `${tally.passes}/${tally.runs}` : `${tally.passes}/${tally.runs} (${tally.skipped} skipped)`;
 }
 
 const escaped = (name: string): string => name.replaceAll('|', '\\|');
@@ -56,9 +64,12 @@ export class LabTable {
    * @param main The passes and runs on `main`, or null when no run of `main` holds the check.
    * @param comparison Whether `main` was asked for, needed by the gate, and how many of its runs finished;
    * without all three, `main` is ignored and the class comes from `ref` alone.
-   * @returns The class of the row.
+   * @returns The class of the row; `skipped` when every run of `ref` skipped the check, whatever `main` did.
    */
   public static classify(ref: Tally | null, main: Tally | null, comparison: Comparison): RowClass {
+    if (ref !== null && skippedAll(ref)) {
+      return 'skipped';
+    }
     if (!compared(comparison)) {
       return ref === null ? 'removed' : LabTable.#alone(ref);
     }
@@ -99,6 +110,9 @@ export class LabTable {
   }
 
   static #both(ref: Tally, main: Tally): RowClass {
+    if (skippedAll(main)) {
+      return LabTable.#alone(ref);
+    }
     if (mixed(ref) || mixed(main)) {
       return 'intermittent';
     }
@@ -130,8 +144,12 @@ export class LabTable {
     for (const outcome of done) {
       for (const { name, outcome: result } of outcome.results.filter((item) => item.outcome !== 'not checked')) {
         const sides = tallies.get(name) ?? { ref: null, main: null };
-        const tally = sides[outcome.side] ?? { passes: 0, runs: 0 };
-        sides[outcome.side] = { passes: tally.passes + (result === 'pass' ? 1 : 0), runs: tally.runs + 1 };
+        const tally = sides[outcome.side] ?? { passes: 0, runs: 0, skipped: 0 };
+        sides[outcome.side] = {
+          passes: tally.passes + (result === 'pass' ? 1 : 0),
+          runs: tally.runs + 1,
+          skipped: tally.skipped + (result === 'skipped' ? 1 : 0),
+        };
         tallies.set(name, sides);
       }
     }

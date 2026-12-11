@@ -913,3 +913,19 @@ Differences from the text above, recorded while implementing:
   `npm ci` (`actions/cache-poisoning/poisonable-step`); Tore accepted that risk on 2026-12-11: same
   repository branches only (FR-16), no secret, `contents: read`. The supporting test
   `the tested commit is checked out after the tooling install and installed without scripts` keeps it.
+
+## Amendment of 2026-12-11: the outcome skipped
+
+- `Tally` gains `skipped`; `passes` counts only passes, `runs` every run. `cell` shows `skipped` when every
+  run was skipped and `P/R (S skipped)` when some were.
+- `classify` returns `skipped` first, when every `ref` run skipped the check, whatever `main` did; the row
+  keeps the `main` cell. A `main` that only skipped the check is ignored and the class comes from `ref`
+  alone. `CLASS_ORDER` puts `skipped` after `intermittent` and before `failing`, so the counts line reads
+  `broken, intermittent, skipped, pass`.
+- `LabGate.green` also refuses a result with the outcome `skipped`, so `main` runs.
+
+| AC | Test | File |
+|---|---|---|
+| AC-26 | `the table shows skipped as its own cell and not as a pass` | `tests/lab/LabTable.test.ts` |
+| AC-27 | `a scenario that is only skipped gets the class skipped` | `tests/lab/LabTable.test.ts` |
+| AC-28 | `a ref run with a skipped check is not green for the gate` | `tests/lab/LabGate.test.ts` |

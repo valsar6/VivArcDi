@@ -5,7 +5,7 @@ const green = (outcome: RunOutcome | undefined): boolean =>
   outcome !== undefined
   && outcome.finished
   && outcome.results.length > 0
-  && outcome.results.every((result) => result.outcome !== 'fail');
+  && outcome.results.every((result) => result.outcome !== 'fail' && result.outcome !== 'skipped');
 
 export class LabGate {
   /**
@@ -14,7 +14,7 @@ export class LabGate {
    * @param plan The plan of the workflow run.
    * @param refOutcomes The outcomes the `ref` jobs saved.
    * @returns False when the plan holds no `main` job, or when it is a pull request run and every planned
-   * `ref` run finished with results and no failure; true otherwise.
+   * `ref` run finished with results, no failure and no skipped check; true otherwise.
    */
   public static mainNeeded(plan: LabPlan, refOutcomes: readonly RunOutcome[]): boolean {
     if (!plan.jobs.some((job) => job.side === 'main')) {

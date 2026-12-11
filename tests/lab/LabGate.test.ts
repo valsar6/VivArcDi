@@ -49,3 +49,12 @@ test('all main runs are skipped when the ref side is green', () => {
   const alone = pullRequestPlan({ compare: false, mainCommit: null, jobs: [job('ref-selection', [1, 2]), job('ref-full-1', [1])] });
   assert.equal(LabGate.mainNeeded(alone, changed(green, 0, { results: fail })), false);
 });
+
+test('a ref run with a skipped check is not green for the gate', () => {
+  const plan = pullRequestPlan();
+  const green = greenRuns(plan);
+  const skipped: CheckResult[] = [...GREEN, { name: 'popup window keeps the sidebar still', outcome: 'skipped', detail: 'skipped: extension popup opens failed, extensionPopup unmatched' }];
+
+  assert.equal(LabGate.mainNeeded(plan, green), false);
+  assert.equal(LabGate.mainNeeded(plan, changed(green, 1, { results: skipped })), true);
+});
