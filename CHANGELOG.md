@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.3"></a>
+## [0.93.3] - 2026-12-11
+
+### Fixed
+- The live scenario of a popup window that follows its button while the tab list scrolls checks that the
+  window stays placed at its button wherever the button is, now that the button stays fixed at the top of
+  the sidebar, still checks that the list scrolled, and reports every placement and window instead of
+  stopping at the first failure.
+
 <a id="0.93.2"></a>
 ## [0.93.2] - 2026-12-11
 
