@@ -11,6 +11,7 @@
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (rows amended with Tore's agreement, 2026-12-08): the site-controls button opens the 096 panel. The site-info popup of this spec is now opened by a click on the address field and then on the info icon of [082](../082-address-edit-popup/spec.md); read "the site-controls button" that way wherever it opens that popup (Summary, FR-1, AC-4, AC-5, AC-8, AC-9, AC-11, AC-25). |
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): Vivaldi 8.4 places the popups with anchor positioning and animates their exit, so the popups are misplaced and stay open (FR-15 to FR-18, AC-30 to AC-35 added, Q-20 to Q-24 open). See [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Approved by Tore, 2026-12-11; not yet implemented. |
+| Amendment | 2026-12-11, gaps of the design of #502: AC-31 keeps its 1 px for width and height and accepts the placement gap as a known difference; AC-34 widened to the compact and top bars and the bookmark popup with the module off; AC-36 added (the 070 coupling check of `extensionPopup`); Q-25 open. Pending Tore's approval. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -494,11 +495,12 @@ the right-bar offset of 576 px; which of the two hypotheses of point 2 holds, or
 | ID | Criterion | Check |
 |---|---|---|
 | AC-30 | THE floating rule of the popups SHALL cancel the anchor positioning of Vivaldi (or the coordinates SHALL be made relative to it, as Q-20 decides) so that `top` and `left` are window coordinates in both models. | auto: `floating popup rule does not depend on the anchor positioning of Vivaldi` |
-| AC-31 | WHEN the popup carries an anchor on 8.4 or none on 8.3, THE site-info and bookmark popups SHALL have their rect where AC-24 and AC-4 put it: the popup's distance from its button is the same on both, within 1 px, and no point of the popup lies outside the window, and its width and height are those it has on 8.3 for the same content (within 1 px). | live: `popup is placed the same with and without anchor positioning` |
+| AC-31 | WHEN the popup carries an anchor on 8.4 or none on 8.3, THE site-info and bookmark popups SHALL have their rect where AC-24 and AC-4 put it: its width and height are those it has on 8.3 for the same content (within 1 px), and no point of the popup lies outside the window. The placement gap (the distance of the popup from its button, about 12 px smaller after the neutralisation than on stable) is a known difference, not covered by the 1 px; see Q-25. | live: `popup is placed the same with and without anchor positioning` |
 | AC-32 | WHEN a popup is leaving (its class list has an exit class), THE component SHALL NOT measure it again nor write its attribute or properties. | auto: `floating popup ignores a popup that is leaving` |
 | AC-33 | WHEN Escape is pressed and the popup is leaving, THE module SHALL NOT press the native button. | auto: `native popup escape does not press the button while the popup is leaving` |
-| AC-34 | WHEN a bookmark popup and a site-info popup are each closed by Escape and by a click outside, in the left, the right and the bottom bar, THE popup SHALL be gone from the DOM within 1 s and the page SHALL have no `data-vivarcdi-floating` attribute and no `--vivarcdi-popup-*` property. | live: `a native popup closed by Escape or outside click is gone within a second` |
+| AC-34 | WHEN a bookmark popup and a site-info popup are each closed by Escape and by a click outside, in the left, the right, the compact, the top and the bottom bar, and the bookmark popup also with the `address-actions` module switched off, THE popup SHALL be gone from the DOM within 1 s and, with the module on, the page SHALL have no `data-vivarcdi-floating` attribute and no `--vivarcdi-popup-*` property. Each bar is measured; none is inferred from another. | live: `a native popup closed by Escape or outside click is gone within a second` |
 | AC-35 | THE six checks of the Measured section, whose names stay as they are, SHALL pass on 8.3 and on 8.4. | live: `popup follows its button while the list scrolls`; live: `popup window is placed for the right, compact and bottom bars`; live: `site settings window opens under its button and clear of the tab strip`; live: `site settings window is visible with a narrow bar`; live: `nothing is left over after a popup closes`; live: `bookmark popup floats above the page` |
+| AC-36 | THE coupling check of [070](../070-vivaldi-coupling-guards/spec.md) SHALL cover `extensionPopup` against the catalog of every Vivaldi version in `index.json` (8.1 and 8.4), no longer as "not checked". | auto: `selector check checks extensionPopup against every version catalog` |
 
 AC-1 to AC-29 keep their ids, texts and checks.
 
@@ -506,7 +508,8 @@ AC-1 to AC-29 keep their ids, texts and checks.
 
 - Switching Vivaldi 8.4 itself, or hiding its exit animation: the popup keeps Vivaldi's animation (Q-22).
 - The popups of 081 and 082 that have their own placement; they are touched only through the red checks above.
-- An 8.4 selector file ([070](../070-vivaldi-coupling-guards/spec.md)): no selector changes in this amendment.
+- Changing a selector or the 8.4 catalog ([070](../070-vivaldi-coupling-guards/spec.md)): `src/selectors/8.4.json` is already merged (PR #550, which gives `extensionPopup` its 8.4 markup). AC-36 is not selector drift: it only makes the existing check of 070 cover a selector that is already in both catalogs.
+- Closing the placement gap of Q-25 in this amendment.
 - Fixing the 576 px right-bar offset by itself: it is measured again after FR-15 (Q-23).
 
 ### Open questions
@@ -535,6 +538,13 @@ AC-1 to AC-29 keep their ids, texts and checks.
   red channel is a "Known problems" row until fixed. The rows of `docs/compatibility.md` for the six checks
   are added by the lead with the implementation, and removed when AC-35 passes.
   Answer (Tore, 2026-12-11): yes, as FR-18. The Known problems rows of `docs/compatibility.md` are curated by hand, not generated, and name the channel and the first Vivaldi version affected.
+- [ ] **Q-25.** The neutralised popup sits about 12 px higher than on stable (147 against 159; site info 157
+  against 162), which AC-31 as first written (1 px) cannot accept. **Recommendation:** AC-31's 1 px applies
+  to width and height only; the placement gap is accepted as a known difference, recorded in
+  [compatibility.md](../../docs/compatibility.md) "Known problems" with its channel and the first Vivaldi
+  version, and the first task measures it and names the cause. A follow-up spec is opened only if it matters
+  to users or the cause turns out to be ours. Alternative: make the rule reproduce the 8.3 offset, which
+  needs a value found by measuring and may need a version test (forbidden by FR-15). Pending Tore's approval.
 
 ## Design options
 
