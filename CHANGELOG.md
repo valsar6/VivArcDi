@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.92.9"></a>
+## [0.92.9] - 2026-12-11
+
+### Fixed
+- The live selector check no longer reports `bookmarkButton` as missing in the default layout, where
+  Vivaldi shows no bookmark button; the bookmark popup scenarios check it on an http page (issue #519).
+
 <a id="0.92.8"></a>
 ## [0.92.8] - 2026-12-10
 
