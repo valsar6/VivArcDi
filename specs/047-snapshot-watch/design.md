@@ -229,7 +229,7 @@ issue rules do not change.
 ### The time limit (`scripts/watch/WatchRun.ts`)
 
 ```ts
-export const TIME_LIMIT_MINUTES = 13;
+export const TIME_LIMIT_MINUTES = 30;
 
 export interface WatchParts {
   index(signal: AbortSignal): Promise<AptIndex>;
@@ -251,9 +251,10 @@ with this single failure, and `report.json` is ignored. The version is the one a
 | Failure | Text |
 |---|---|
 | name | `time limit` |
-| detail | `stopped at the time limit of 13 min, during <stage>` |
+| detail | `stopped at the time limit of 30 min, during <stage>` |
 
-`13` is `TIME_LIMIT_MINUTES`. `IssueText` and `IssueTracker` take this result as any other
+`30` is `TIME_LIMIT_MINUTES`, below the job timeout of 40 minutes (raised from 13 and 20 on
+2026-12-11). `IssueText` and `IssueTracker` take this result as any other
 infrastructure failure (FR-5, FR-6, FR-7), and `$GITHUB_OUTPUT` still gets `version`, which names
 the artifact.
 
@@ -363,7 +364,7 @@ AC-17 and AC-18 start real processes, only `node`, offline (NFR-3). The wiring o
 
 ### Rejected alternatives
 
-- `timeout 13m` around the step in the workflow: it would stop the watch too, before it reports.
+- `timeout 30m` around the step in the workflow: it would stop the watch too, before it reports.
 - A limit inside the harness: a hung harness is what must be stopped, and the download is outside it.
 
 ### Risks

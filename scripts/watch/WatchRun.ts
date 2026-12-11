@@ -6,7 +6,7 @@ import { upstreamVersion } from './DebianVersion.js';
 import { IssueText } from './IssueText.js';
 import type { Channel, Failure, WatchResult } from './IssueText.js';
 
-export const TIME_LIMIT_MINUTES = 13;
+export const TIME_LIMIT_MINUTES = 30;
 
 const MS_PER_MINUTE = 60_000;
 const FIXTURE_EXTENSION = 'tests/live/fixtures/extension';

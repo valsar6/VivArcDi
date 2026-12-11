@@ -76,7 +76,7 @@ opens pull requests: drafting a fix is a later step.
 ### Non-functional
 
 - **NFR-1.** The job needs no secret beyond the workflow's own `GITHUB_TOKEN` with `issues: write`.
-- **NFR-2.** One channel finishes within 15 minutes, download included.
+- **NFR-2.** One channel finishes within 35 minutes, download included.
 - **NFR-3.** `make check` stays offline: the index reader, the issue logic and the DOM dump are unit
   tested with fakes.
 - **NFR-4.** The workflow never writes to the repository, its branches or its releases.
@@ -97,7 +97,7 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-6 | WHEN a run fails and its issue is already open, THE watch SHALL comment on it instead | auto: `a failed run comments on the open issue` |
 | AC-7 | WHEN a run passes, THE watch SHALL close the open issue of its channel naming the version | auto: `a passing run closes the open issue of its channel` |
 | AC-8 | IF the run fails before the checks, THEN THE watch SHALL label the failure infrastructure | auto: `failures before the checks are labelled infrastructure` |
-| AC-9 | WHEN Tore dispatches the workflow for snapshot and stable, BOTH jobs SHALL finish within 15 minutes with a result in the job summary | manual |
+| AC-9 | WHEN Tore dispatches the workflow for snapshot and stable, BOTH jobs SHALL finish within 35 minutes with a result in the job summary | manual |
 | AC-10 | WHEN Tore dispatches the workflow from a branch with one selector renamed, THE watch SHALL open an issue that names that selector and links the artifact | manual |
 | AC-11 | WHEN the run of AC-10 is repeated from main, THE watch SHALL close that issue | manual |
 | AC-12 | WHEN the watch runs the live checks, THE watch SHALL load the fixture extension | auto: `loads the fixture extension in the lab` |
@@ -195,6 +195,9 @@ NFR-2, NFR-3 and NFR-4 still hold.
   stays within NFR-2 and leaves time to report and upload before the 20 minute job timeout. A hang
   in the steps before the check stays unreported.
   **Answered (Tore, 2026-12-05):** 13 minutes.
+  **Raised (Tore, 2026-12-11):** 30 minutes, with a job timeout of 40 minutes and NFR-2 and AC-9 at
+  35 minutes. Up to 2026-12-10 a channel took 7 to 8 minutes; on 2026-12-11, after the live catalog
+  grew, stable reached the 13 minute limit during the live checks and snapshot took 11 minutes.
 - [x] **Q-8.** Should the harness also write its report after each check, so the issue says where a
   run stopped? Recommendation: not in this amendment. The artifact keeps the screenshots and
   `vivaldi.log`; if a timeout is reported and they do not explain it, amend again.
