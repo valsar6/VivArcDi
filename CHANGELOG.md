@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.93.1"></a>
+## [0.93.1] - 2026-12-11
+
+### Fixed
+- The live scenario of a workspace listed elsewhere takes the window out of the workspace it seeded and
+  removes that workspace, its tabs and its bookmark, so tabs opened by later scenarios no longer land in
+  it; the scenario that submits an address reverts the address field to the address of the tab, so a later
+  click on the site info button no longer loads the submitted address (issue #519).
+
 <a id="0.93.0"></a>
 ## [0.93.0] - 2026-12-11
 
