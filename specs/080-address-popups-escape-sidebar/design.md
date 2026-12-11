@@ -885,21 +885,30 @@ the two floating rules gain:
 ```scss
   position-anchor: none;
   position-area: none;
-  width: var(--vivarcdi-popup-width);
-  height: max-content;
 ```
 
-and the same four declarations with `!important` in the `#{$root-site-popup}` rule, as its `top` and `left`
-already have. No version test: 8.3 does not use these properties.
+and the same two declarations with `!important` in the `#{$root-site-popup}` rule, as its `top` and `left`
+already have. No version test: 8.3 does not use these properties. (Amended 2026-12-11, T29: the `width` and
+`height` declarations of the first design are not needed; see below. Approved by Tore, 2026-12-11; not yet
+implemented.)
 
-**Who decides the size after the neutralisation.** The 8.4 popup carries `sized-to-content`, so cancelling
-the anchor alone could place it right and size it wrong. After this change: the **width** comes from
-`--vivarcdi-popup-width` (written by `FloatingPopup` and `SitePopupPlacer` from the measured native width, as
-today); the **height** is `max-content`, capped by the existing `max-height: min(var(--popupMaxHeight, 65vh),
-var(--vivarcdi-popup-max-height))`. The first implementation task reads the computed `width` and `height` of
-the popup on 8.3 and on 8.4 for the same content and confirms they match within 1 px (AC-31); if Vivaldi's
-`sized-to-content` rule still wins on one of them, that task states which property and fixes the rule, and
-reports it, before anything else.
+**Try: `margin: 0 !important`.** The floating rules also gain `margin: 0 !important` on
+`[data-vivarcdi-floating]` (Vivaldi 8.4 popups carry `margin: 3px`, 8.3 has 0). It is a try: it stays only if
+the lab measurements on both channels show the gap gone and no other placement moves (the six checks of AC-35,
+the left, right, compact, top and bottom bars); otherwise it is reverted and the gap is documented as a known
+difference with the two causes of "Measured (T29)". No fixed offset.
+
+**Try: reread at the end of the enter transition.** `FloatingPopup` rereads the position of the bookmark popup
+when Vivaldi's enter transition ends (`transitionend` or `animationend` on the popup, once, no version check),
+through the same coalesced `#align` path and still ignoring a popup that is leaving (AC-32). The lab measures
+whether it changes the gap; it stays only if it does and moves nothing else.
+
+**Who decides the size after the neutralisation.** Measured in T29: the site-info popup is 330 x 312.78 px on
+8.3 and on 8.4 with the anchor cancelled alone, so no `width` or `height` rule is needed and none is added
+(they changed nothing). The width still comes from `--vivarcdi-popup-width` as today. The bookmark popup is
+575.5 px high on 8.4.4254.33 against 565.47 px on 8.3.4191.57 (+10.03 px): Vivaldi's `font-size` is 13 px and
+`line-height` 16.9 px on 8.4 against 11.5 px and 14.95 px on 8.3, and no sizing rule can equalise it. It is a
+known difference, written in the spec (AC-31, Q-25) and in the Known problems row (T36).
 
 #### Measured side effects of the neutralisation (Q-20)
 
@@ -909,13 +918,11 @@ reports it, before anything else.
 | Exit animation | not suppressed: opacity 0.66 at 60 ms, then 0, `transitionend` events fire (Q-22 holds) |
 | Escape | not fixed by this; it needs the press rule |
 
-**Known difference, not a bug: about 12 px.** The neutralised popup is at 147 on 8.4 against 159 on stable
-8.3 (and 157 against 162 for the site info popup). It is unexplained. Two plausible causes: (a) a residual
-anchor property of Vivaldi, such as `position-try-fallbacks`, still acts on the popup; (b) a border or
-padding difference of the native placement of 8.4. AC-31 allows 1 px between the two models, so a gap this
-size fails the check as written; the first implementation task measures it with `getComputedStyle` of the
-popup on both channels and reports the cause. It is not rounded away: if it matters to users, a follow-up
-spec decides; until then AC-31 is not claimed for it, and the Known problems row says so.
+**Measured (T29): the causes of the gap on 8.4.** Vivaldi 8.4 popups carry `margin: 3px` (8.3: 0). The site
+info popup is at top 154 + 3 = 157, a gap of 11 px from its button against 8 px on 8.3. The bookmark popup is
+also read during Vivaldi's enter translate (-4 px), and on 8.4 no second read follows because its class never
+changes (inferred); its gap is 2 px against 6 px on 8.3. The two tries above act on these causes; if they do
+not hold, the gap is a known difference with these two causes (Q-25).
 
 ### Tests
 
@@ -928,14 +935,14 @@ spec decides; until then AC-31 is not claimed for it, and the Known problems row
 | AC-33 | `native popup escape does not press the button while the popup is leaving` | `tests/modules/addressactions/NativePopupEscape.test.ts` |
 | existing | `native popup escape presses its button again when the popup is still open` stays green: it is the 8.3 case, a popup with no exit class | same |
 
-The AC-30 test reads the compiled rule and checks `position-anchor: none`, `position-area: none`, the width
-and the height in both floating rules, and the `!important` of the site popup rule.
+The AC-30 test reads the compiled rule and checks `position-anchor: none` and `position-area: none` in both
+floating rules and the `!important` of the site popup rule (and `margin: 0 !important` while the try stays).
 
 #### Live, `tests/live/scenarios/` (all `spec: '080'`, no version branch, FR-18)
 
 | AC | Scenario (name verbatim) | Notes |
 |---|---|---|
-| AC-31 | `popup is placed the same with and without anchor positioning` | rect, width and height of the bookmark and the site info popup against the AC-4 and AC-24 positions |
+| AC-31 | `popup is placed the same with and without anchor positioning` | rect, width and height of the site info popup against the AC-24 position (within 1 px); the bookmark popup inside the window, its height not asserted (known difference) |
 | AC-34 | `a native popup closed by Escape or outside click is gone within a second` | bookmark and site info popup, Escape and outside click; waits on the removal (observer or 50 ms poll), 1 s is the failure timeout from the request, never a sleep (Q-21) |
 | AC-35 | the six existing scenarios under their names: `popup follows its button while the list scrolls`, `popup window is placed for the right, compact and bottom bars`, `site settings window opens under its button and clear of the tab strip`, `site settings window is visible with a narrow bar`, `nothing is left over after a popup closes`, `bookmark popup floats above the page` | not renamed; green on 8.3 and 8.4 |
 
@@ -971,7 +978,7 @@ and the height in both floating rules, and the `!important` of the site popup ru
    selector file (070): no selector changes". The lab shows 8.4 gives the extension popup a different
    markup than `#browser > div.extension-popup` (`div.button-popup` with a `chrome-extension://` webview).
    Extending the check is a test change; changing the selector is not covered. Needs a spec decision.
-3. **The 12 px difference** against AC-31's 1 px tolerance (see above).
+3. **The 12 px difference** against AC-31's 1 px tolerance: answered in Q-25 (causes measured, two tries, bookmark height a known difference).
 
 ### Known problems row of `docs/compatibility.md` (FR-18, Q-24)
 
@@ -986,8 +993,8 @@ none yet" is updated to point at #502 and to name the version.
 
 - **The classes are renamed** in a later Vivaldi: the press happens again and the popup sticks; AC-34 fails
   visibly. Accepted by Tore as the better failure.
-- **`height: max-content` differs from Vivaldi's content size** for a popup with a scrolling body: the cap
-  `max-height` still applies; AC-31 measures it.
+- **The bookmark popup is taller on 8.4** (+10.03 px, Vivaldi's font size and line height): accepted as a
+  known difference; no sizing rule is added.
 - **`SitePopupPlacer` and `SiteControlsPlacer`** measure on a class change like `FloatingPopup` does. They
   are not changed; the six checks go through them, and a failure there is reported and handled in a new
   amendment.

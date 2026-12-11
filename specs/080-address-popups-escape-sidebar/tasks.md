@@ -214,7 +214,7 @@ same base commit: T24 touches only `src/styles/` and `tests/styles/AddressAction
 
 ## Amendment of 2026-12-11: popups on Vivaldi 8.4 (issue #502)
 
-Spec edits of the amendment (AC-31, AC-34, AC-36, Q-25) are pending Tore's approval; T29 to T38 wait for it
+Spec edits of the amendment (AC-31, AC-34, AC-36, Q-25) are approved by Tore, 2026-12-11, not yet implemented; T29 to T38 wait for it
 where they depend on them (T33 on AC-36, T34 and T35 on AC-31 and AC-34). Design:
 [the amendment](design.md#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502), approved by Tore
 2026-12-11. Branch `fix/popups-vivaldi-8-4` from `origin/main`, patch version bump (T37).
@@ -222,19 +222,24 @@ where they depend on them (T33 on AC-36, T34 and T35 on AC-31 and AC-34). Design
 Order and parallel work: T29 runs first and alone, on the lab with Tore's agreement, and may stop the work.
 After it, T30, T32, T33 and T34 run in parallel, each in its own `vivarcdi-implementer` worktree from the
 same base commit: T30 touches `src/modules/addressactions/PopupLeaving.ts`, `NativePopupEscape.ts` and its
-test; T32 only `src/styles/address-actions.scss` and `tests/styles/AddressActions.test.ts`; T33 only
+test; T32 `src/styles/address-actions.scss` and `tests/styles/AddressActions.test.ts` (its reread part, in `FloatingPopup.ts`, waits for T31); T33 only
 `tests/live/selector-states.json` and `tests/live/SelectorCheck.test.ts`; T34 only `tests/live/scenarios/`.
 T31 runs after T30 is merged (it imports `PopupLeaving.ts`). T35 runs alone on the integrated branch, on the
 lab with Tore's agreement. T36 runs after T35 (channel and first version known). T37 is owned by the lead.
 T38 is last.
 
-- [ ] **T29. Measure the gap and confirm the size (AC-31, Q-25).** With Tore's agreement, on 8.3.4191.57 and
+- [x] **T29. Measure the gap and confirm the size (AC-31, Q-25).** With Tore's agreement, on 8.3.4191.57 and
   8.4.4254.33, read-only: `getComputedStyle` of the bookmark and the site-info popup (`width`, `height`,
   `top`, `left`, `position-try-fallbacks`, border and padding) with and without the neutralised rule
   (probe in the scratchpad). Report the ~12 px placement gap (147 against 159; 157 against 162) and its
   cause, and whether `width: var(--vivarcdi-popup-width)` and `height: max-content` give the 8.3 size within
   1 px; if `sized-to-content` still wins, name the property. No code. Done when the table is in the design
   under "Measured (T29)"; if the size differs by more than 1 px, stop and report before T32.
+  Result (2026-12-11, probes `t29`, `t29b`, `t29c` in the scratchpad): the site-info popup is 330 x 312.78 px on
+  both versions, so no width or height rule is needed; the gap comes from the 3 px popup margin of 8.4 (site
+  info 11 px against 8 px) and, for the bookmark popup, a read during Vivaldi's enter translate (2 px against
+  6 px); the bookmark popup is 575.5 px high on 8.4.4254.33 against 565.47 px on 8.3.4191.57, from Vivaldi's
+  font size and line height, accepted as a known difference (AC-31, Q-25). Approved by Tore, 2026-12-11.
 - [ ] **T30. The press rule (FR-16, FR-17, AC-33).** Parallel with T32, T33, T34. First the test `native popup
   escape does not press the button while the popup is leaving` in
   `tests/modules/addressactions/NativePopupEscape.test.ts`, seen to fail; then `PopupLeaving.ts`
@@ -243,11 +248,18 @@ T38 is last.
 - [ ] **T31. The guard of `FloatingPopup` (FR-17, AC-32).** After T30. First the test `floating popup ignores a
   popup that is leaving` in `tests/modules/addressactions/FloatingPopup.test.ts`, seen to fail; then the
   early return of `#align` on `isLeaving`. Done when it passes and the other `FloatingPopup` tests stay green.
-- [ ] **T32. The neutralisation rule (FR-15, AC-30).** Parallel with T30, T33, T34, after T29. First the test
-  `floating popup rule does not depend on the anchor positioning of Vivaldi` in
-  `tests/styles/AddressActions.test.ts`, seen to fail; then `position-anchor: none`, `position-area: none`,
-  `width` and `height` in both floating rules of `src/styles/address-actions.scss`, `!important` in the
-  site-popup rule, as T29 confirmed. Done when it passes.
+- [ ] **T32. The neutralisation rule, the margin try and the reread (FR-15, AC-30).** Parallel with T30,
+  T33, T34, after T29. First the test `floating popup rule does not depend on the anchor positioning of
+  Vivaldi` in `tests/styles/AddressActions.test.ts`, seen to fail; then `position-anchor: none` and
+  `position-area: none` in both floating rules of `src/styles/address-actions.scss`, `!important` in the
+  site-popup rule; no `width` or `height` rule (T29). Then two tries, each kept only when the lab shows the
+  gap gone (or smaller) and no other placement moved: `margin: 0 !important` on `[data-vivarcdi-floating]`,
+  and the reread of the bookmark popup position by `FloatingPopup` at the end of Vivaldi's enter transition
+  (`transitionend` or `animationend`, no version check, still ignoring a leaving popup), with its own test
+  written first. A try that fails is reverted and the gap stays a known difference with the two causes. No
+  fixed offset. The reread touches `FloatingPopup.ts` and its test like T31: that part runs after T31 is
+  merged. Done when the tests pass and the lab measure of T35 is
+  recorded for each try.
 - [ ] **T33. The 070 coupling check (AC-36).** Parallel with T30, T32, T34. First the test `selector check
   checks extensionPopup against every version catalog` in `tests/live/SelectorCheck.test.ts`, seen to fail;
   then `extensionPopup` in `tests/live/selector-states.json` changes from "notChecked" to a state. No
@@ -262,12 +274,15 @@ T38 is last.
 - [ ] **T35. Lab run on every bar (AC-31, AC-34, AC-35).** On the integrated branch, with Tore's agreement,
   macOS lab and Debian container, 8.3 and 8.4: `npm run live -- --extension tests/live/fixtures/extension
   --only 080`, then the six names of AC-35. Measure the left, right, compact, top and bottom bars and the
-  bookmark popup with the module off each by itself, none inferred from the left bar. Classify each failure
+  bookmark popup with the module off each by itself, none inferred from the left bar; on every bar also
+  measure the gap of each popup from its button, with and without the margin try and the reread of T32, to
+  decide whether each stays. Classify each failure
   as product, scenario or lab. Done when the results are in the pull request.
 - [ ] **T36. Known problems row (FR-18, Q-24).** After T35. Write by hand in `docs/compatibility.md`
   "Known problems" the row of the placement gap and of any red channel, with the channel and the first
   Vivaldi version (for example "snapshot, from 8.4.4250.3", [#502](https://github.com/valsar6/VivArcDi/issues/502)),
-  and update the row "With the bar on the left, the bookmark popup can open with no size and ignore Escape"
+  and the row of the bookmark popup height (575.5 px on 8.4.4254.33 against 565.47 px on 8.3.4191.57, Vivaldi's
+  font size and line height; a known difference), and update the row "With the bar on the left, the bookmark popup can open with no size and ignore Escape"
   to name the version and #502; remove the rows that T35 shows fixed. Done when the page matches T35.
 - [ ] **T37. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (issue #502: popups
   placed and closed on Vivaldi 8.4); tick T29 to T36; once T38 is green, in [spec.md](spec.md) the Amendment
