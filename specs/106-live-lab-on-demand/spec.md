@@ -163,32 +163,39 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 
 ## Open questions
 
-- [ ] **Q-1. Inputs and defaults.** Recommended: `ref` required; `channel` `stable`; `only` empty;
+- [x] **Q-1. Inputs and defaults.** Recommended: `ref` required; `channel` `stable`; `only` empty;
   `repeat` 1, at most 10; `full` false; `compare` false. With `only` empty the run is the full
   catalog (FR-4). The pull request run uses fixed values (FR-8) and no inputs.
-- [ ] **Q-2. Label trigger and its events.** Recommended: yes, on `labeled` (only when the label is
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-2. Label trigger and its events.** Recommended: yes, on `labeled` (only when the label is
   `lab`) and `synchronize` of a pull request that has it. Option: `labeled` only, and Tore removes
   and adds the label again to run once more.
-- [ ] **Q-3. Benchmark in this spec.** The style recalculation benchmark of
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-3. Benchmark in this spec.** The style recalculation benchmark of
   [101](../101-fewer-style-recalcs/spec.md) and [102](../102-whole-window-invalidations/spec.md)
   (interleaved runs of `main` and a ref, medians of recalculations, elements and time over 30
   cycles, 1.4% limit on elements) lives in `.claude/bench/scripts/`, outside the repository.
   Recommended: a follow-up spec that moves it into `scripts/` and adds a `bench` input or a sibling
   workflow with the same structure. It is not needed by FR-1 to FR-15.
-- [ ] **Q-4. Which specs a pull request touches.** Recommended: FR-9 (changed spec folders, changed
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-4. Which specs a pull request touches.** Recommended: FR-9 (changed spec folders, changed
   scenario files, and the importers of changed helpers), with the full run covering `src/`. Options:
   map `src/modules/<name>/` and `src/styles/<name>.scss` to specs; no automatic choice and a list in
   the pull request body. Neither option has a mapping in the repository today.
-- [ ] **Q-5. One job or a matrix.** Recommended: a matrix, one job per side and per kind of run
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-5. One job or a matrix.** Recommended: a matrix, one job per side and per kind of run
   (selection, full), after a setup job that checks the inputs, resolves the commits and the Vivaldi
   version, and before a summary job that reads the artifacts and writes the table and the comment.
   Repeats run one after the other inside their job. Option: one job that runs everything in turn.
-- [ ] **Q-6. Time limit.** Recommended: 30 minutes for each lab job and 5 for the setup and summary
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-6. Time limit.** Recommended: 30 minutes for each lab job and 5 for the setup and summary
   jobs, to be checked against the duration of a full run on `ubuntu-latest` in the first runs. The
   run limit inside the job follows the job limit, as in [047](../047-snapshot-watch/spec.md).
-- [ ] **Q-7. Reuse by the snapshot watch.** Recommended: the new workflow reuses the download of
+  Answer (Tore, 2026-12-11): as recommended.
+- [x] **Q-7. Reuse by the snapshot watch.** Recommended: the new workflow reuses the download of
   `scripts/watch/` (apt index, package, dependencies); the snapshot watch keeps its flow and its
   issues in this spec. Moving it onto the new summary and limits is a follow-up.
+  Answer (Tore, 2026-12-11): as recommended.
 
 ## References
 
