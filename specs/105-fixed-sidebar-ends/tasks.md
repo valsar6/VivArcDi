@@ -70,7 +70,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   toolbars, to `[data-vivarcdi-anchor]` and to the Library footer. Done when it passes and
   `every column scroll rule applies only under the mark`, `WholeWindowInvalidations` and `StyleRecalcs`
   stay green.
-- [ ] **T5. Live scenarios (AC-1 to AC-9).** The helper and the eight scenarios of the
+- [x] **T5. Live scenarios (AC-1 to AC-9).** The helper and the eight scenarios of the
   [table](design.md#live-scenarios-ac-1-to-ac-9), `spec: '105'`, names verbatim:
   `the top toolbar stays fixed while the column scrolls`,
   `the bottom toolbar stays fixed while the column scrolls`,

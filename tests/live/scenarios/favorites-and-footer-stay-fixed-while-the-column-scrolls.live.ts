@@ -1,30 +1,45 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
-import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
-import { column, openTabs, pinOneTab, TOLERANCE } from './column.js';
+import type { Driver } from '../../../scripts/live/Driver.js';
+import { TILES_ATTRIBUTE } from '../../../src/shared/tabs/TabBarMarks.js';
+import { column, openTabs, TOLERANCE } from './column.js';
+import { BOTTOM_FOOTER } from './compactBar.js';
+import { withTile } from './fixedEnds.js';
 
-const FOOTER = `:is([${ARCHIVE_FOOTER_ATTRIBUTE}], [${LIBRARY_FOOTER_ATTRIBUTE}])`;
+interface Positions {
+  tiles: number | null;
+  footer: number;
+}
+
+async function positionsOf(driver: Driver): Promise<Positions> {
+  return driver.evaluate<Positions>(`(() => {
+    const tiles = document.querySelector('[${TILES_ATTRIBUTE}]')?.getBoundingClientRect();
+    return {
+      tiles: tiles && tiles.height > 0 ? tiles.top : null,
+      footer: document.querySelector('${BOTTOM_FOOTER}').getBoundingClientRect().bottom,
+    };
+  })()`);
+}
 
 const scenario: Scenario = {
   name: 'favorites and footer stay fixed while the column scrolls',
   spec: '053',
   run: async (driver) => {
-    await pinOneTab(driver);
-    await openTabs(driver);
-    const positions = `(() => ({
-      pinned: document.querySelector(${JSON.stringify(driver.selector('pinnedTab'))}).getBoundingClientRect().top,
-      footer: document.querySelector('${FOOTER}').getBoundingClientRect().bottom,
-    }))()`;
-    const before = await driver.evaluate<{ pinned: number; footer: number }>(positions);
-    await driver.evaluate(`document.querySelector(${column(driver)}).scrollTop = 1e6`);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const after = await driver.evaluate<{ pinned: number; footer: number }>(positions);
-    if (Math.abs(after.pinned - before.pinned) > TOLERANCE) {
-      throw new Error(`the Favorites moved from ${before.pinned}px to ${after.pinned}px`);
-    }
-    if (Math.abs(after.footer - before.footer) > TOLERANCE) {
-      throw new Error(`the bottom footer moved from ${before.footer}px to ${after.footer}px`);
-    }
+    await withTile(driver, async () => {
+      await openTabs(driver);
+      const before = await positionsOf(driver);
+      if (before.tiles === null) {
+        throw new Error('the Favorites tiles are missing or 0 px high');
+      }
+      await driver.evaluate(`document.querySelector(${column(driver)}).scrollTop = 1e6`);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const after = await positionsOf(driver);
+      if (after.tiles === null || Math.abs(after.tiles - before.tiles) > TOLERANCE) {
+        throw new Error(`the Favorites moved from ${before.tiles}px to ${String(after.tiles)}px`);
+      }
+      if (Math.abs(after.footer - before.footer) > TOLERANCE) {
+        throw new Error(`the bottom footer moved from ${before.footer}px to ${after.footer}px`);
+      }
+    });
   },
 };
 
