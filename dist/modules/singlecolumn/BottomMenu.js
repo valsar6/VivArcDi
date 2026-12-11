@@ -75,7 +75,7 @@ class BottomMenu {
       BottomMenu.#open = null;
     }
     if (restoreFocus) {
-      anchor.focus();
+      anchor.focus({ preventScroll: true });
     }
     this.#deps.onClose?.();
   }

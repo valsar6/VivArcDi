@@ -94,7 +94,7 @@ class SiteControlsPopupWindow extends PopupWindow {
     if (!byKeyboard) {
       if (this.dependencies.document.activeElement === button) button.blur();
     } else if (dismissed && button.isConnected) {
-      button.focus();
+      button.focus({ preventScroll: true });
     }
   }
   #closeFrom(view) {

@@ -1,10 +1,10 @@
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] {
   overflow: hidden auto;
-  scroll-padding-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
+  overflow-anchor: none;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-fixed-top] {
   position: sticky;
-  z-index: 3;
+  z-index: 4;
   top: 0;
   background-color: var(--vivarcdi-space, var(--colorBg));
 }
@@ -18,7 +18,7 @@
   position: sticky;
   z-index: 2;
   bottom: var(--vivarcdi-fixed-footer, 0);
-  margin-block-start: auto;
+  margin-block: auto 0;
   background-color: var(--vivarcdi-space, var(--colorBg));
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-fixed-top], [data-vivarcdi-fixed-bottom]) :is(button, input, .UrlBar-AddressField) {
@@ -34,6 +34,9 @@
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] .tab-strip {
   overflow: visible !important;
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] .tab-strip .tab-wrapper {
+  scroll-margin-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {
   position: sticky;
