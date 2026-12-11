@@ -52,7 +52,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   `the Favorites sections go to a top host before the list host`, plus the existing anchor tests with
   both hosts (each host removed with its last section, both out of a horizontal bar, mark written once).
   Done when those and the tests of the Favorites module pass.
-- [ ] **T3. Fixed ends (FR-2, FR-5, FR-7, FR-8, NFR-3, NFR-4, AC-10).** `FixedEnds`, `ColumnMark.follow`,
+- [x] **T3. Fixed ends (FR-2, FR-5, FR-7, FR-8, NFR-3, NFR-4, AC-10).** `FixedEnds`, `ColumnMark.follow`,
   the wiring in `ColumnScroll` and `BOTTOM_FOOTER` in `TabBarMarks.ts`, as in the design, with
   `--vivarcdi-fixed-bottom-end` at 0 while the column does not overflow (amended after T1). Tests:
   `leaves the top and bottom of the sidebar untouched when the selectors do not match` in

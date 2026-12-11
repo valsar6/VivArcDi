@@ -79,3 +79,31 @@ test('marks the new column when Vivaldi builds another one', () => {
   assert.equal(first.hasAttribute(COLUMN_SCROLL_ATTRIBUTE), false);
   assert.equal(second.hasAttribute(COLUMN_SCROLL_ATTRIBUTE), true);
 });
+
+test('leaves the top and bottom of the sidebar untouched when the selectors do not match', () => {
+  const document = new ColumnDocument();
+  const column = document.add('#column');
+  document.add('#vertical');
+  const warnings: unknown[][] = [];
+  const logger = new Logger('test', { info: (): void => undefined, error: (): void => undefined, warn: (...message: unknown[]): void => void warnings.push(message) });
+  const selectors = new SelectorCatalog({ tabsContainer: '#column', verticalTabBar: '#vertical', tabStrip: '#strip' }, 'test');
+  const context = { document: asDocument(document as never), selectors, logger } as unknown as ModuleContext;
+  const observer = globalThis.MutationObserver;
+  const resize = globalThis.ResizeObserver;
+  let sizeWatches = 0;
+  globalThis.MutationObserver = class { public observe(): void { return undefined; } public disconnect(): void { return undefined; } } as unknown as typeof MutationObserver;
+  globalThis.ResizeObserver = class { constructor() { sizeWatches += 1; } } as unknown as typeof ResizeObserver;
+  const module = new ColumnScroll();
+  try {
+    module.start(context);
+    assert.equal(column.hasAttribute(COLUMN_SCROLL_ATTRIBUTE), true);
+    assert.equal(warnings.length, 1);
+    assert.match(String(warnings[0]?.join(' ')), /the toolbar selectors are missing: the top and bottom of the sidebar scroll with the list/);
+    assert.equal(sizeWatches, 0);
+    assert.equal(column.properties.size, 0);
+  } finally {
+    module.stop();
+    globalThis.MutationObserver = observer;
+    globalThis.ResizeObserver = resize;
+  }
+});

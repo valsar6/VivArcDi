@@ -11,7 +11,10 @@ export class DomNode {
   public attributes = new Map<string, string>();
   public properties = new Map<string, string>();
   public listeners = new Map<string, Listener[]>();
-  public style = { setProperty: (name: string, value: string): Map<string, string> => this.properties.set(name, value) };
+  public style = {
+    setProperty: (name: string, value: string): Map<string, string> => this.properties.set(name, value),
+    removeProperty: (name: string): boolean => this.properties.delete(name),
+  };
   public ownerDocument: DomDocument;
   public offsetHeight = 0;
   public focused = false;
