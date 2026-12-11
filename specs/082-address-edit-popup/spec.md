@@ -10,7 +10,7 @@
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
 | Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Approved by Tore, 2026-12-08 |
 | Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Approved by Tore, 2026-12-11; not yet implemented |
-| Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Pending Tore's approval. |
+| Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Approved by Tore, 2026-12-11; not yet implemented |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -547,14 +547,18 @@ slots of a pinned group and of the favorites tiles.
 
 ### Open questions of the amendment
 
-- [ ] **Q-15.** Tolerance of the amended AC-17: 1 px, or exact equality? **Recommendation:** 1 px, the lab's
+- [x] **Q-15.** Tolerance of the amended AC-17: 1 px, or exact equality? **Recommendation:** 1 px, the lab's
   `TOLERANCE`, since layout values can be fractional and every quantity measured 0 px.
-- [ ] **Q-16.** Does the scenario keep a reading of the `.tab-strip` box, logged as a diagnostic without failing the
+  Answer (Tore, 2026-12-11): 1 px, the lab's `TOLERANCE`.
+- [x] **Q-16.** Does the scenario keep a reading of the `.tab-strip` box, logged as a diagnostic without failing the
   check? **Recommendation:** yes, logged in the detail of the check when it differs, so a stale cap stays visible.
-- [ ] **Q-17.** 080 AC-5, 081 AC-13 and AC-16 here also compare `.tab-strip` through `sidebarRects`. Are they amended
+  Answer (Tore, 2026-12-11): yes, the `.tab-strip` box stays only as a logged diagnostic.
+- [x] **Q-17.** 080 AC-5, 081 AC-13 and AC-16 here also compare `.tab-strip` through `sidebarRects`. Are they amended
   the same way? **Recommendation:** yes, each in its own amendment; this one changes only AC-17.
-- [ ] **Q-18.** Are all slots compared, or only the first and the last of the list? **Recommendation:** all
+  Answer (Tore, 2026-12-11): yes, 080 AC-5, 081 AC-13 and 082 AC-16 are amended separately.
+- [x] **Q-18.** Are all slots compared, or only the first and the last of the list? **Recommendation:** all
   `.tab-position` slots of `.tab-strip`, as a list of rects; 40 rects per placement cost little.
+  Answer (Tore, 2026-12-11): all slots are compared.
 
 ## References
 
