@@ -59,7 +59,7 @@ const CHANNEL = ['snapshot-watch', 'channel:snapshot'];
 
 function result(outcome: WatchResult['outcome'], version = '8.4.4226.3'): WatchResult {
   const failures = outcome === 'pass' ? [] : [{ name: 'selector tabStrip', detail: '#tabs-container .tab-strip in default' }];
-  return { channel: 'snapshot', version, outcome, failures, runUrl: RUN };
+  return { channel: 'snapshot', version, outcome, failures, skipped: [], passes: 0, runUrl: RUN };
 }
 
 function tracker(github: FakeGitHub): IssueTracker {

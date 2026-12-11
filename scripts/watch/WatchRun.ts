@@ -66,7 +66,7 @@ export class WatchRun {
       result = await this.#steps(channel, progress, limit.signal);
     } catch (error) {
       const failure = { name: error instanceof InfrastructureFailure ? 'setup' : RUN_FAILURE, detail: String(error) };
-      result = this.#result(channel, progress.version, 'infrastructure', [failure]);
+      result = this.#result(channel, progress.version, 'infrastructure', { failures: [failure] });
     } finally {
       clearTimeout(timer);
     }
@@ -97,24 +97,25 @@ export class WatchRun {
 
   #timedOut(channel: Channel, { version, stage }: Progress): WatchResult {
     const detail = `stopped at the time limit of ${TIME_LIMIT_MINUTES} min, during ${stage}`;
-    return this.#result(channel, version, 'infrastructure', [{ name: 'time limit', detail }]);
+    return this.#result(channel, version, 'infrastructure', { failures: [{ name: 'time limit', detail }] });
   }
 
   #classify(channel: Channel, version: string, report: { results: CheckResult[] } | null): WatchResult {
     if (report === null) {
-      return this.#result(channel, version, 'infrastructure', [{ name: RUN_FAILURE, detail: 'no report was written' }]);
+      return this.#result(channel, version, 'infrastructure', { failures: [{ name: RUN_FAILURE, detail: 'no report was written' }] });
     }
-    const failures = report.results
-      .filter((item) => item.outcome === 'fail')
-      .map(({ name, detail }) => ({ name, detail }));
+    const rowsOf = (wanted: CheckResult['outcome']): Failure[] =>
+      report.results.filter((item) => item.outcome === wanted).map(({ name, detail }) => ({ name, detail }));
+    const failures = rowsOf('fail');
+    const counted = { skipped: rowsOf('skipped'), passes: rowsOf('pass').length };
     if (failures.length === 0) {
-      return this.#result(channel, version, 'pass', []);
+      return this.#result(channel, version, 'pass', counted);
     }
     const outcome = failures.every((item) => item.name === RUN_FAILURE) ? 'infrastructure' : 'fail';
-    return this.#result(channel, version, outcome, failures);
+    return this.#result(channel, version, outcome, { failures, ...counted });
   }
 
-  #result(channel: Channel, version: string, outcome: WatchResult['outcome'], failures: Failure[]): WatchResult {
-    return { channel, version, outcome, failures, runUrl: this.#parts.runUrl };
+  #result(channel: Channel, version: string, outcome: WatchResult['outcome'], rows: Partial<Pick<WatchResult, 'failures' | 'skipped' | 'passes'>> = {}): WatchResult {
+    return { channel, version, outcome, failures: [], skipped: [], passes: 0, ...rows, runUrl: this.#parts.runUrl };
   }
 }

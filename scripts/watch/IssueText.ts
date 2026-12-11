@@ -11,6 +11,8 @@ export interface WatchResult {
   version: string;
   outcome: WatchOutcome;
   failures: Failure[];
+  skipped: Failure[];
+  passes: number;
   runUrl: string;
 }
 
@@ -58,14 +60,25 @@ export class IssueText {
    * @returns Markdown.
    */
   public static report(result: WatchResult): string {
-    const rows = result.failures.map((failure) => `| ${failure.name} | ${failure.detail.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`);
+    const rows = [...result.failures, ...result.skipped].map((row) => `| ${row.name} | ${row.detail.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`);
     const table = rows.length === 0 ? [] : ['| Check | Detail |', '|---|---|', ...rows, ''];
     return [
       `Vivaldi ${result.channel} ${result.version} ${HEADINGS[result.outcome]}.`,
       '',
+      ...IssueText.#counts(result),
       ...table,
       `Run: ${result.runUrl}`,
       `Artifact \`live-${result.channel}-${result.version}\` on that run: report, screenshots, DOM of window.html.`,
     ].join('\n');
+  }
+
+  static #counts(result: WatchResult): string[] {
+    const counts = [
+      ['fail', result.failures.length],
+      ['skipped', result.skipped.length],
+      ['pass', result.passes],
+    ] as const;
+    const named = counts.filter(([, count]) => count > 0).map(([label, count]) => `${label} ${count}`);
+    return named.length === 0 ? [] : [`Checks: ${named.join(', ')}.`, ''];
   }
 }

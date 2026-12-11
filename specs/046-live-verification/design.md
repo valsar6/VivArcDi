@@ -357,3 +357,6 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
   `skipped: extension popup opens failed, extensionPopup <cause>` while the gate holds a cause. Only
   `PopupGaveUp` with reason `unmatched` or `unattached` sets a cause; any other error, and reason `none`,
   clears it. `scenarioChecks` orders the checks; `cli.ts` puts the root before the boot check.
+- Watch report: `WatchResult` gains `skipped` (name and cause) and `passes`; `IssueText.report` prints a line
+  `Checks: fail N, skipped N, pass N.` (a count only when above zero) and one table row per failed and per
+  skipped check. Test `the watch report lists skipped checks with their cause` in `tests/watch/IssueText.test.ts`.
