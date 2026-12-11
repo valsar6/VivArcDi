@@ -87,3 +87,20 @@ test('the pinned group scenario keeps the name and spec of 058', async () => {
   assert.ok(scenario, `${PINNED_SCENARIO} has no scenario`);
   assert.equal(scenario.spec, PINNED_SPEC, `${PINNED_SCENARIO} proves spec ${scenario.spec}, not ${PINNED_SPEC}`);
 });
+
+test('unmatched lists the entries that select no scenario', async () => {
+  const scenarios = await ScenarioCatalog.load(join(ROOT, 'tests', 'live', 'scenarios'));
+
+  assert.deepEqual(ScenarioCatalog.unmatched(scenarios, ['nothing', '011', PINNED_SCENARIO, '999']), ['nothing', '999']);
+  assert.deepEqual(ScenarioCatalog.unmatched(scenarios, []), []);
+});
+
+test('loadFiles keeps the order of load', async () => {
+  const folder = join(ROOT, 'tests', 'live', 'scenarios');
+  const files = await ScenarioCatalog.loadFiles(folder);
+  const scenarios = await ScenarioCatalog.load(folder);
+
+  assert.deepEqual(files.map(({ scenario }) => scenario), scenarios);
+  assert.deepEqual(files.map(({ file }) => file), [...files.map(({ file }) => file)].sort());
+  assert.ok(files.every(({ file }) => file.endsWith('.live.ts') && !file.includes('/')));
+});

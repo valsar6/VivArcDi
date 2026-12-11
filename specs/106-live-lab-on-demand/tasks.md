@@ -35,7 +35,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
 
 ## Tasks
 
-- [ ] **T1. Shared pieces (FR-2, FR-7, FR-12).** `scripts/lab/LabPlan.ts` (types, `runName`, `slug`)
+- [x] **T1. Shared pieces (FR-2, FR-7, FR-12).** `scripts/lab/LabPlan.ts` (types, `runName`, `slug`)
   as in [LabPlan.ts](design.md#labplants-types-and-names); `scripts/watch/LiveArgs.ts` with
   `FIXTURE_EXTENSION` and `watchLiveArgs`, called by `WatchRun` line 85;
   `ScenarioCatalog.loadFiles` and `ScenarioCatalog.unmatched`, `load` built on `loadFiles`. Tests,
