@@ -180,7 +180,7 @@ same base commit: T24 touches only `src/styles/` and `tests/styles/AddressAction
   together with `narrow address field shows only the site controls button inside the field`, `address
   actions narrow rules start from the narrow tab bar` and `address actions rules all start from the root`,
   unchanged.
-- [ ] **T25. Live scenarios (AC-27, AC-28).** Parallel with T24. `tests/live/scenarios/horizontalAddress.ts`
+- [x] **T25. Live scenarios (AC-27, AC-28).** Parallel with T24. `tests/live/scenarios/horizontalAddress.ts`
   and the two scenarios of the design, `spec: '080'`, names verbatim: `address buttons show in a top and
   bottom bar` and `address buttons open their popup in a top and bottom bar`. Does not need a lab to be
   written; done when `tests/live/LiveChecks.test.ts` (the catalog loads them) and the type check pass.

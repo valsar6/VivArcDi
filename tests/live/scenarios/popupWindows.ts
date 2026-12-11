@@ -37,6 +37,8 @@ export const SITE_SHORTCUT = `${TAB_BAR_FIELD} ${GROUP} ${SITE_BUTTON}`;
 export const EXTENSION_SHORTCUT = `${TAB_BAR_FIELD} ${GROUP} [data-vivarcdi-address-action="extensionShortcut"]`;
 export const MARGIN = 8;
 export const POSITION_PREF = 'vivaldi.tabs.bar.position';
+export const NO_FIXTURE =
+  'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut';
 
 const CLOSE_BUTTON = 'button[data-vivarcdi-popup-close]';
 const PAGE_HEADING = 'h1';
@@ -46,8 +48,6 @@ const GONE_WAIT_MS = 3000;
 const ANIMATION_MS = 300;
 const NEAR = 16;
 const GRID = 5;
-const NO_FIXTURE =
-  'the address field of the tab bar has no extension shortcut; the lab needs the fixture extension (--extension tests/live/fixtures/extension) and the shortcut';
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
