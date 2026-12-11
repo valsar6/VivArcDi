@@ -9,6 +9,7 @@
 | Amended by | [093 Site controls open the site info](../093-site-controls-focus/spec.md) (2026-12-06): the part of the trigger rule that clears the ignored press on the next task is superseded: the mark lasts `IGNORE_FOCUS_MS` (300 ms) and restarts on every ignored press. AC IDs and test names of this spec do not change. |
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (approved by Tore 2026-12-08, in chat): focusing a control the trigger ignores inside the address field, for example with Tab, no longer opens the panel (FR-2, AC-2); the info icon is now the only way of ours to Vivaldi's site info (FR-5, AC-6 unchanged). |
 | Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Approved by Tore, 2026-12-08 |
+| Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Pending Tore's approval. |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -120,6 +121,7 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
   no re-parenting of the native field (081/D-1) and no host element. Its own DOM ascendants SHALL NOT be
   restyled; only the field, its input and its toolbar receive the inline styles that FR-2, FR-13 and FR-14
   describe.
+  Amended 2026-12-11 (issue #519, pending approval): and the ones that FR-15 describes.
 - **FR-5.** The top row SHALL be the native field itself (Vivaldi's favicon and URL), with our info icon at its
   right. The URL SHALL be fully selected when the panel opens (Q-4). WHEN the site settings popup window of 081
   exists (option `siteControls` on), the info icon SHALL open it with the field as anchor (Q-8); by the
@@ -135,6 +137,9 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
   none is highlighted; Up and Down move the highlight; Escape closes the panel and returns the focus to the page
   (the active tab), not to the pill; Tab closes it. Enter and the arrows are Vivaldi's own behaviors and SHALL
   NOT be prevented; Escape and Tab are ours.
+  Amended 2026-12-11 (issue #519, pending approval): Escape SHALL NOT be prevented either. Vivaldi handles it
+  first (it reverts the field to the address of the active tab and closes its suggestion list); then the panel
+  closes and the focus goes to the page. Tab stays ours.
 - **FR-9.** Opening and closing SHALL NOT change the rect of the sidebar, of `.tab-strip` or of the toolbar that
   holds the field, the `scrollTop` of the tab list or the width of its scrollbar (the rule of 080 and 081/FR-4).
 - **FR-10.** WHILE the panel is open, the hover icons of the resting pill (extension, link, reader: the buttons of
@@ -151,6 +156,11 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
 - **FR-14.** WHEN the panel closes or the module stops, THE `style` attribute of the field, of its input and of
   its toolbar SHALL be as it was found: every property the panel wrote SHALL be restored with its former value
   and priority, and the ones that were absent SHALL be removed.
+- **FR-15.** (Amendment of 2026-12-11, pending approval.) WHILE the panel is open, THE drawn rect of the field
+  SHALL be the one the placement computes, whatever offset Vivaldi's own rules add to the focused field: in
+  particular the rule for a tab bar that is not `.wide` (under 360 px) with the sidebar on the right, which sets
+  `transform: translateX(-100%)` and `right: -100%` on `.UrlBar-AddressField:focus-within` (Vivaldi
+  8.3.4191.57, `style/common.css`). The properties the panel writes for this follow FR-14.
 
 ### Non-functional
 
@@ -217,7 +227,7 @@ the amendment.
 | AC-7 | WHEN a press happens outside the panel, or Escape is pressed, or a second window opens, THE panel SHALL close and the pill SHALL return. | auto: `address edit popup closes on outside press, escape and a second window` |
 | AC-8 | WHEN the address is submitted with Enter, or a suggestion is chosen, THE panel SHALL close and Vivaldi SHALL open the address in the active tab; the key and the click SHALL NOT be prevented. | auto: `address edit popup hands the chosen address to vivaldi and closes` |
 | AC-9 | WHEN the panel is closed, THEN no element (the info icon included), listener, observer, style or attribute that it added SHALL remain, and the field, its input and its toolbar SHALL have their `style` attributes from before. | auto: `address edit popup close leaves nothing behind` |
-| AC-10 | WHEN a key is pressed in the panel, THE panel SHALL follow the keyboard of Q-3: Enter and the arrows SHALL NOT be prevented, Escape SHALL close it and return the focus to the page, and Tab SHALL close it. | auto: `address edit popup keyboard enter arrows and escape` |
+| AC-10 | WHEN a key is pressed in the panel, THE panel SHALL follow the keyboard of Q-3: Enter and the arrows SHALL NOT be prevented, Escape SHALL close it and return the focus to the page, and Tab SHALL close it. Amended 2026-12-11 (issue #519, pending approval): Escape SHALL NOT be prevented; the panel SHALL still be open when the Escape `keydown` has been dispatched, and SHALL close and focus the page after it. | auto: `address edit popup keyboard enter arrows and escape` |
 | AC-11 | WHILE the panel is open, THE hover icons of the pill SHALL be hidden without changing their box and SHALL NOT be clickable, and after close the group of 078 SHALL have its rect from before. | auto: `address edit popup hides the pill buttons while open and restores them` |
 | AC-12 | IF building or placing the panel throws, THEN THE module SHALL log it and fall back to Vivaldi's own field, with no style left on it. | auto: `address edit popup failure logs and falls back to the native field` |
 | AC-13 | WHERE the option `addressEdit` is off, THE field SHALL be Vivaldi's own and nothing of ours SHALL be added. | auto: `address edit popup option off leaves the native field` |
@@ -233,6 +243,8 @@ the amendment.
 | AC-23 | WHEN the panel opens, THE component SHALL freeze the toolbar height with an inline `min-height` measured before, SHALL write it again when Vivaldi rewrites it at most once per frame, and on close or stop SHALL restore the `style` of the field, its input and the toolbar exactly as found. | auto: `address edit popup freezes the toolbar height and restores it` |
 | AC-24 | WHEN the address is typed, Vivaldi's list SHALL open inside the fixed panel, unclipped and capped to the window; Down SHALL move the highlight (`aria-activedescendant`), the first item SHALL be highlighted, Escape SHALL close the panel and the list and give the focus to the page, and Enter SHALL navigate the active tab. | live: `address edit popup keeps the native dropdown unclipped and driven by the keyboard` |
 | AC-25 | WHEN a real press lands on the centre of the info icon of the panel, THE element under that point SHALL be the icon or a descendant of it, and the press SHALL open the site settings popup window of 081. | live: `address edit popup info icon takes the press` |
+| AC-26 | WHILE the panel is open over a field to which Vivaldi's narrow-bar rule adds `transform: translateX(-100%)` and `right: -100%`, THE drawn rect of the field SHALL equal the placement, and on close the `style` of the field SHALL be as found. | auto: `address edit popup places the field over vivaldi's narrow right bar shift` |
+| AC-27 | WITH the sidebar on the right and the bar at 340, 356 and 360 px, WHEN the pill is clicked, THE right edge of the panel SHALL be within 4 px of the pill's resting right edge (or clamped inside the window), and the panel and its info icon SHALL be inside the window. | live: `address edit popup stays over the pill in a narrow right bar` |
 
 ## Out of scope
 
@@ -394,6 +406,83 @@ Vivaldi 8.3.4191.52, macOS, 2026-12-08 (Tore's run, quoted from issue #478; not 
 - The site info popup over the tab strip on `https` pages (081 FR-3, AC-11): its own amendment or issue.
 - Whether the button draws a glyph of its own: not measured.
 
+## Amendment of 2026-12-11: Escape and the narrow right bar (issue #519)
+
+Draft, pending Tore's approval. Two defects of issue [#519](https://github.com/valsar6/VivArcDi/issues/519),
+measured on a Debian 13 lab, Vivaldi 8.3.4191.57 stable, window 1260x1004. The implemented behavior of FR-8,
+AC-10 and the placement of FR-2 to FR-4 does not hold in these two cases.
+
+### What changes
+
+| | Before | Amended |
+|---|---|---|
+| Escape | Prevented by the panel; the panel closes and blurs the input (FR-8, AC-10) | Not prevented: Vivaldi reverts the field and closes its list, then the panel closes and the page takes the focus (FR-8, AC-10) |
+| Right bar under 360 px | Vivaldi's `transform` and `right` move the fixed field away from the placement | The field is drawn where the placement says (FR-15, AC-26, AC-27) |
+| Inline styles | Field, input and toolbar for FR-2, FR-13, FR-14 | Also the ones of FR-15, restored by FR-14 (FR-4) |
+| Criteria | AC-1 to AC-25 | AC-10 changed (same test name); AC-26 and AC-27 added; AC-15, AC-16, AC-20 and AC-24 unchanged |
+
+### Escape
+
+- `AddressEditPopupWindow.#onKeydown`
+  ([AddressEditPopupWindow.ts:124-135](../../src/modules/addressactions/popups/AddressEditPopupWindow.ts))
+  listens on the document in the capture phase and, on Escape, calls `preventDefault()`, closes the panel and
+  focuses the page in the same handler. Vivaldi then neither reverts the field nor closes its list on the key;
+  the list goes away only through the blur of the close, a race. The risk "Escape and Vivaldi's dropdown" of
+  [design.md](design.md#risks) recorded this as not measured.
+- The auto test of AC-10, `address edit popup keyboard enter arrows and escape`
+  ([AddressEditPopupWindow.test.ts:205-228](../../tests/modules/addressactions/popups/AddressEditPopupWindow.test.ts)),
+  asserts that Escape is prevented once. Its name stays; its assertion follows the amended AC-10.
+- Live check of AC-24, `address edit popup keeps the native dropdown unclipped and driven by the keyboard`: failing
+  runs 3 of 6 before #527 and 5 of 8 on `e94e4864`. A candidate that does not prevent Escape and closes the
+  panel and focuses the page in a 0 ms timeout passed 8 of 8.
+
+### The narrow right bar
+
+- Vivaldi 8.3.4191.57, `style/common.css`: with `#browser.tabs-right` and `#tabs-tabbar-container:not(.wide)`,
+  `.UrlBar-AddressField:focus-within` gets `justify-content: flex-end`, `transform: translateX(-100%)` and
+  `right: -100%`. The bar has `.wide` at 360 px and not at 356 or 340 px.
+- The panel writes `left` and `top` on the fixed field
+  ([AddressFieldPanel.ts:114-126](../../src/modules/addressactions/popups/AddressFieldPanel.ts)) and corrects them in
+  two rounds against the drawn rect (`#correct`, lines 128-143, added by #527). With the rule above the drawn left
+  moves 0.5 px per px of `left`, so two rounds do not converge.
+
+Measured (probe `probe-519c-narrow-right.json`, sidebar on the right):
+
+| Bar | `.wide` | Written `left` | Computed `right` | Computed `transform` | Drawn left, width | Info icon left |
+|---|---|---|---|---|---|---|
+| 360 | yes | 904px | 8px | none | 904, 348 | 1225 |
+| 356 | no | 473px | -1260px | translateX(-344px) | 980.5, 344 | 1297.5 |
+| 340 | no | 465px | -1260px | translateX(-328px) | 1000.5, 328 | 1301.5 |
+
+At 356 and 340 px the info icon starts beyond the 1260 px window. With only `transform: none` set by the probe the
+drawn left was 1054.9 (356) and 1078.9 (340): `right` alone still moves the field.
+
+- The candidate of the requirement: while the panel is open, the panel writes the properties that cancel the
+  rule (`transform`, `right`, `margin`) on the field, recorded and restored as FR-14 says (Q-11).
+
+### Not measured
+
+The candidate of FR-15 on the lab; a sidebar on the left under 360 px (the rule's selector names `.tabs-right`);
+Escape with typed text and no list open; the main-toolbar address field; macOS.
+
+### Open questions of the amendment
+
+- [ ] **Q-10.** When does the panel close after Escape: in a 0 ms timeout after the `keydown` (the measured
+  candidate, 8 of 8), or on the `keyup` of Escape as Enter does? **Recommendation:** the 0 ms timeout, the one
+  measured.
+- [ ] **Q-11.** How is the narrow-bar offset cancelled: inline writes by `AddressFieldPanel` (`transform: none`,
+  `right: auto`, `margin: 0`, with `!important`, restored by FR-14), or a rule of our stylesheet keyed on
+  `[data-vivarcdi-popup="address"]`? **Recommendation:** the inline writes, so AC-9 and AC-23 cover their
+  removal and no stylesheet rule depends on Vivaldi's selector.
+- [ ] **Q-12.** Does one Escape always close the panel, also when the user typed text and Vivaldi's first Escape
+  would only revert it? **Recommendation:** yes, one Escape closes the panel, as Q-3 says.
+- [ ] **Q-13.** The two-round `#correct` of #527 has an auto test,
+  `address edit popup cancels a containing block that shifts a fixed field`, that maps to no acceptance criterion
+  of this spec. Does it stay, and does it get an AC? **Recommendation:** keep it as a guard for other offsets
+  and record it as part of AC-26 or a new AC in the design.
+- [ ] **Q-14.** Widths of AC-27: 340, 356 and 360 px on the right, as measured. Does the check also run on the
+  left under 360 px, where the rule does not apply? **Recommendation:** no; AC-16 already covers the left.
+
 ## References
 
 - [081 PopupWindow](../081-popup-window/spec.md): the base, `PopupPlacement`, `PopupWindows`, the cases and
@@ -406,3 +495,6 @@ Vivaldi 8.3.4191.52, macOS, 2026-12-08 (Tore's run, quoted from issue #478; not 
 - Issue [#334](https://github.com/valsar6/VivArcDi/issues/334).
 - Tore's screen recording of Arc, 2026-11-30, viewed by Claude as 12 frames (2 per second).
 - Lab measures of the amendment: Vivaldi 8.3.4191.47, `origin/main` 35ae350d, 2026-11-30.
+- Issue [#519](https://github.com/valsar6/VivArcDi/issues/519); pull request #527 (the two-round correction).
+- Lab measures of the amendment of 2026-12-11: Debian 13, Vivaldi 8.3.4191.57 stable, window 1260x1004,
+  `origin/main` `e94e4864`.
