@@ -153,3 +153,58 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   con molte schede aprire un popup e guardare che la lista non sbordi in modo brutto sotto la finestra;
   nella Breaking wave compatta passare il mouse sulla barra, cliccare il pulsante dei controlli del sito (deve aprire il popup, e il pulsante copia link non c'e') e scorrere la lista delle schede con molte schede; controllare che con la barra in alto o in basso e con il campo nella barra principale nulla cambi. When
   Tore reports it green, the spec becomes `Implemented`.
+
+## Amendment of 2026-12-11: the narrow rule is for vertical bars (issue #468)
+
+Approved by Tore on 2026-12-11 (spec and [design](design.md#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468)).
+Branch `fix/address-buttons-horizontal-bar` from `origin/main`, patch version bump (T27). The step of T9
+"con la barra in alto o in basso ... nulla cambi" is superseded for the address field of the tab bar: with
+the bar at the top or at the bottom it now shows all three buttons (T28).
+
+Order and parallel work: T23 runs first and alone, on the lab with Tore's agreement, and may stop the
+work (Q-17). After it, T24 and T25 run in parallel, each in its own `vivarcdi-implementer` worktree from the
+same base commit: T24 touches only `src/styles/` and `tests/styles/AddressActions.test.ts`, T25 only
+`tests/live/scenarios/`. T26 runs alone on the integrated branch. T27 is owned by the lead. T28 is last.
+
+- [ ] **T23. Measure the field at the top and at the bottom (Q-17).** With Tore's agreement, the probe of
+  [Measurement before the change](design.md#measurement-before-the-change-q-17) on `origin/main`, macOS lab
+  and Debian container, fixture extension loaded and pinned: bar at the top and at the bottom, window
+  1440 px and the narrowest Vivaldi accepts, 1 and 40 tabs; field, group and button rects, the bar
+  classes, `elementFromPoint` at each centre. Write the table under "Measured (T23)" in the design and
+  nothing else; no code. Done when the table is in; if the field is narrower than the group or a button
+  lies outside it, stop and report to Tore (no T24 to T28).
+- [ ] **T24. The rule keys on a vertical bar (FR-7, FR-14, AC-26).** Parallel with T25. First the test
+  `address actions narrow rules apply only to a vertical bar` in `tests/styles/AddressActions.test.ts`, seen
+  to fail on the field rule; then `$narrow-vertical-tab-bar` in `src/styles/_vivaldi.scss` and the four
+  rules of `src/styles/address-actions.scss:88-105` scoped by it, as in the design. Done when it passes
+  together with `narrow address field shows only the site controls button inside the field`, `address
+  actions narrow rules start from the narrow tab bar` and `address actions rules all start from the root`,
+  unchanged.
+- [ ] **T25. Live scenarios (AC-27, AC-28).** Parallel with T24. `tests/live/scenarios/horizontalAddress.ts`
+  and the two scenarios of the design, `spec: '080'`, names verbatim: `address buttons show in a top and
+  bottom bar` and `address buttons open their popup in a top and bottom bar`. Does not need a lab to be
+  written; done when `tests/live/LiveChecks.test.ts` (the catalog loads them) and the type check pass.
+- [ ] **T26. Lab run (AC-27, AC-28, AC-11, 081 AC-18).** On the integrated branch, with Tore's agreement,
+  macOS lab and Debian container: `npm run live -- --extension tests/live/fixtures/extension --only 080`,
+  then `--only "popup window is placed for the right, compact and bottom bars"` and `--only "address buttons
+  open their popup with a narrow bar"`. Classify each failure as product, scenario or lab; a misplaced
+  extension window at `[bottom]` is 081's (Q-19) and is reported, not fixed. Done when the results are in
+  the pull request.
+- [ ] **T27. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (issue #468: the
+  address field in a top or bottom tab bar shows copy link, the extension shortcut and site controls again);
+  tick T23 to T26; once T28 is green, in [spec.md](spec.md) the Amendment row from "not yet implemented"
+  to implemented and the stale "pending" words of the Summary, FR-7 and AC-11 removed. Patch bump in `package.json`,
+  `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump
+  (0.93.2 at the time of the design, so 0.93.3);
+  `npm run release -- check --base origin/main --branch fix/address-buttons-horizontal-bar`.
+- [ ] **T28. Manual check (AC-29).** Italian checklist for Tore, macOS and Debian, under
+  `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: con il campo indirizzo nella barra delle
+  schede (prima delle schede, poi dopo le schede) e un'estensione fissata nel pannello dei controlli del
+  sito, mettere la barra delle schede in alto, poi in basso; verificare che nel campo indirizzo si vedano
+  tre pulsanti (copia link, scorciatoia dell'estensione, controlli del sito), tutti dentro il campo;
+  cliccare copia link e incollare l'indirizzo altrove, cliccare la scorciatoia e vedere aprirsi il popup
+  dell'estensione, cliccare i controlli del sito e vedere aprirsi il pannello; con la finestra stretta
+  annotare se i pulsanti restano dentro il campo; rimettere la barra a sinistra, a destra e nella Breaking
+  wave compatta e vedere che nella barra stretta resti solo il pulsante dei controlli del sito; con il
+  campo nella barra principale nulla cambia. When Tore reports it green on both systems, the amendment is
+  implemented.

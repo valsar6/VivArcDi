@@ -5,6 +5,7 @@
 | Status | Approved |
 | Approved | Tore, 2026-11-29 |
 | Spec | [spec.md](spec.md) |
+| Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow rules apply to a left or right bar only; see [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): where the live scenarios below click the site-controls button to open the site info, `openSiteInfo` (now in `tests/live/scenarios/siteInfo.ts`) clicks the address field and then the info icon of 082; the final click of AC-11 opens the 096 panel. |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Option A, step 1 only (Q-1),
@@ -252,6 +253,9 @@ extension shortcut (`$address-extension`, a new token) gets `display: none` unde
 the copy link does, leaving the site-controls button at x 51..73 inside the field. The 243 px and 330 px
 bars of 078 AC-24 do not carry the `narrow` class (measured: `left horizontal-pinned-tabs`), so they keep
 all three buttons.
+
+The amendment of 2026-12-11 (issue #468) scopes these rules to a narrow bar on the left or on the right;
+see [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468).
 
 AC-4 now holds in compact by a real click on our button. The helper `openSiteInfo` loses the fallback that
 sent the pointer sequence to the native button when our button was not hit: it was a symptom of this
@@ -600,3 +604,164 @@ the list does not appear or vanish when a popup opens.
   (`the separator and the minus work on the pinned group`, issue 339) reproduces it on `main`. Run T20 in
   small groups of scenarios, each with a fresh Vivaldi, and read the scenario rows of `report.md` even
   after a crash.
+
+## Amendment of 2026-12-11: the narrow rule is for vertical bars (issue #468)
+
+Approved with the [spec amendment of 2026-12-11](spec.md#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468)
+(Tore, 2026-12-11; Q-16 to Q-19 answered as recommended). It changes the scope of
+[step 4](#step-4-the-narrow-bar-shows-only-the-site-controls-button-fr-7-ac-11-q-7-q-15) and nothing else:
+FR-7 and FR-13 to FR-14, AC-26 to AC-29.
+
+### Vertical or horizontal: the selector (FR-14)
+
+Vivaldi writes the position of the bar as a class of `#tabs-tabbar-container`: `left` or `right` for a
+vertical bar, `top` or `bottom` for a horizontal one (issue #468: `top narrow` and `bottom narrow`; the
+compact bar of the Q-15 table: `left tabs-hover-expand tabs-hover-collapsed narrow ...`). The repository
+already reads that class: `$tab-bar` (`src/styles/_vivaldi.scss:5`, `#tabs-tabbar-container:is(.left,
+.right)`) for the sidebar look and Today, and [103](../103-horizontal-tab-bars/spec.md) FR-5 for the
+payload. The rule keys on the same class, so no window width, media query or container query is read.
+
+One new token in `src/styles/_vivaldi.scss`, next to `$narrow-tab-bar`:
+
+```scss
+$narrow-vertical-tab-bar: '#tabs-tabbar-container.narrow:is(.left, .right)';
+```
+
+Written in this order, not as `#{$tab-bar}.narrow`: the compiled selector then still contains
+`#tabs-tabbar-container.narrow` as a prefix, so the two AC-11 tests (`selector.includes(NARROW)` and
+`` startsWith(`${ROOT} ${NARROW}`) ``) keep passing unchanged, as the spec asks (AC-11 stays as it is).
+`$narrow-tab-bar` stays for its other user, `src/styles/compact-tab-bar.scss:3` (out of scope).
+
+### The SCSS change (FR-7, FR-13)
+
+In `src/styles/address-actions.scss:88-105`, the four rules swap `#{$narrow-tab-bar}` for
+`#{$narrow-vertical-tab-bar}`; selectors, declarations and order stay:
+
+| Rule | Line | Selector after `#{$root}` |
+|---|---|---|
+| field `position: relative` | 88 | `#{$narrow-vertical-tab-bar} #{$address-field}` |
+| group centred, `position: absolute` | 92 | `... #{$address-field} #{$address-group}` |
+| copy link `display: none` | 99 | `... #{$address-field} #{$address-copy}` |
+| extension shortcut `display: none` | 103 | `... #{$address-field} #{$address-extension}` |
+
+With the bar at the top or at the bottom no rule of the file matches, so the group keeps its 078 place
+in the field (the base rule at line 3) as in a wide vertical bar, and the three buttons show (FR-13). The
+address field of the main toolbar is not under `#tabs-tabbar-container` and stays untouched (Q-18). The
+extra class raises the specificity by one class; nothing of Vivaldi's competes with these four rules on
+our own elements, and the field rule only adds `position: relative`.
+
+No rule by room (Q-17): T23 measures the field first and stops the work if it is narrower than the group.
+
+### Unit test (AC-26)
+
+`tests/styles/AddressActions.test.ts`, next to the AC-11 tests, with
+`const NARROW_VERTICAL = '#tabs-tabbar-container.narrow:is(.left, .right)'`:
+
+- `address actions narrow rules apply only to a vertical bar`: every compiled rule whose selector
+  contains `NARROW` starts with `${ROOT} ${NARROW_VERTICAL}`; the four rules (ends in `.UrlBar-AddressField`,
+  `ADDRESS_GROUP`, `COPY_LINK`, `EXTENSION_SHORTCUT`) are among them; no selector of the file contains
+  `.top` or `.bottom`; the compiled CSS has no `@container` and no `@media` that mentions `width`.
+
+Red proof: on today's file the selectors start with `${ROOT} #tabs-tabbar-container.narrow #...`, without
+the `:is(.left, .right)`, so the first assertion fails on the field rule.
+
+### Live scenarios (AC-27, AC-28)
+
+All `spec: '080'`, both need the fixture extension:
+`npm run live -- --extension tests/live/fixtures/extension --only 080`.
+
+| AC | Scenario | File |
+|---|---|---|
+| AC-27 | `address buttons show in a top and bottom bar` | `address-buttons-show-in-a-top-and-bottom-bar.live.ts` |
+| AC-28 | `address buttons open their popup in a top and bottom bar` | `address-buttons-open-their-popup-in-a-top-and-bottom-bar.live.ts` |
+
+Shared helper `tests/live/scenarios/horizontalAddress.ts` (new), built only on existing helpers:
+
+```ts
+export const HORIZONTAL_POSITIONS: readonly string[] = ['top', 'bottom'];
+export const ADDRESS_BUTTONS: ReadonlyArray<readonly [name: string, css: string]>;
+export interface ButtonReading { name: string; box: boolean; inside: boolean; hit: boolean; button: string; field: string }
+
+export function inHorizontalBars(driver: Driver, check: (position: string) => Promise<void>): Promise<void>;
+export function readButtons(driver: Driver): Promise<ButtonReading[]>;
+export function buttonProblems(readings: ButtonReading[]): string[];
+```
+
+- `ADDRESS_BUTTONS` lists, in the 078 order, `copy link` (`COPY_BUTTON`), `extension shortcut`
+  (`[data-vivarcdi-address-action="extensionShortcut"]`) and `site controls` (`SITE_BUTTON`), each under
+  `${TAB_BAR_FIELD} ${GROUP}` (`addressActions.ts`).
+- `inHorizontalBars` runs `withAddressInTabBar` (field in `tabbar_before`, Q-18), then `withPinnedFixture`
+  (`siteControls.ts`), which pins the fixture extension through the 096 panel while the bar is still in
+  its own place, then for each position `atPosition(driver, position, ...)` (`popupWindows.ts`): it
+  writes `vivaldi.tabs.bar.position`, waits for the class, and puts the original value back in `finally`
+  with the position in front of every error (`[top] ...`). Inside, before the check, it waits for the three
+  buttons with `driver.waitForElement`; a missing extension shortcut fails with the `NO_FIXTURE` message of
+  the 078 and 081 scenarios. The same nesting as the 081 AC-18 scenario.
+- `keepingBarWidth` is not used: the scenarios write only the position preference, which `atPosition`
+  restores; the width preference and the drag of the bar are not touched.
+- The extension is pinned by `withPinnedFixture`, not by the runner: the log line "Vivaldi has no
+  setOnToolbar: the extensions are not pinned" of `scripts/live/ExtensionPinner.ts` is about Vivaldi's own
+  toolbar, while the shortcut of 096 FR-11 follows the VivArcDi pins (`vivarcdi.pinnedExtensions`), which
+  `withPinnedFixture` writes through the panel and puts back.
+- `readButtons` reads, in one `driver.evaluate`, for each button: `box` (`getClientRects().length > 0`),
+  `inside` (its rect within the rect of `TAB_BAR_FIELD`), `hit` (`elementFromPoint` at its centre,
+  `closest` of its css is the button) and the two rects as text; `buttonProblems` turns each false into
+  a message such as `the extension shortcut has no box` or `the copy link button {rect} lies outside the
+  field {rect}`.
+
+Scenarios:
+
+- **AC-27**: `inHorizontalBars`, then `buttonProblems(await readButtons(driver))` must be empty at `top`
+  and at `bottom`; the error lists every problem of the position.
+- **AC-28**: `inHorizontalBars`; at each position `openWindow(driver, 'extension')` then
+  `closeWindow(driver, 'extension')` (`popupWindows.ts`: a real click on the shortcut, a second click when
+  the first one only ran the action), then `openSiteControls(driver)` and `closeSiteControls(driver)`
+  (`siteControls.ts`: a real click on the site-controls button, the 096 panel awaited, Escape). A
+  `closeWindow` outcome of "stayed open" is an error. The placement of the extension window is not
+  checked here: [081](../081-popup-window/spec.md) AC-18 owns it (Q-19).
+
+The copy link is not clicked in AC-28: the spec asks only for the extension popup and the 096 panel, and
+`copy button puts the address in the clipboard` of 078 covers the action. AC-29 (manual) asks Tore to try
+all three.
+
+Both scenarios fail on today's `main`: `readButtons` finds no box for the copy link and the extension
+shortcut, and the first click on the shortcut lands at 0,0 (the AC-18 message of 081 at `[bottom]`).
+
+### Measurement before the change (Q-17)
+
+T23 runs a probe with `npm run live -- --extension tests/live/fixtures/extension --probe <file>` (the file
+under the scratchpad, Tore's agreement for the lab) on `origin/main`, macOS lab and the Debian container.
+Because the rule of today hides two buttons, the probe first sets inline styles that undo it on the field
+of the tab bar (`display: inline-flex` on the copy link and the extension shortcut, `position: static` on
+the group; inline beats the rule) and removes them at the end. For the bar at the top and at the bottom,
+window 1440 px wide and the narrowest width Vivaldi accepts (`writeBounds` of `popupWindows.ts`), with 1
+and with 40 tabs, it records: the classes of `#tabs-tabbar-container`, the rect of the field, of the group
+and of each button, and `elementFromPoint` at each centre. The table goes into this design under
+"Measured (T23)".
+
+Stop rule (Q-17): if in any of these cases the field is narrower than the group (about 70 px) or a button
+lies outside the field, T23 stops the work and brings the table back to Tore; no rule by room is written
+without a new decision.
+
+### Mapping
+
+| AC | Check | Where |
+|---|---|---|
+| AC-26 | auto: `address actions narrow rules apply only to a vertical bar` | `tests/styles/AddressActions.test.ts` |
+| AC-27 | live: `address buttons show in a top and bottom bar` | `tests/live/scenarios/address-buttons-show-in-a-top-and-bottom-bar.live.ts` |
+| AC-28 | live: `address buttons open their popup in a top and bottom bar` | `tests/live/scenarios/address-buttons-open-their-popup-in-a-top-and-bottom-bar.live.ts` |
+| AC-29 | manual | T28 |
+| AC-11 | unchanged; `narrow address field shows only the site controls button inside the field`, `address actions narrow rules start from the narrow tab bar` and `site controls button is reachable in the narrow bar` stay green | as before |
+
+### Risks
+
+- **The top bar is not measured with the shortcut** (spec, "Not measured"): 081 AC-18 runs only at the
+  bottom. T23 measures it before any code.
+- **Vivaldi's own narrow rules at the top or bottom**: the measured cascade of step 4 is for `.tabs-left`;
+  if Vivaldi narrows the field in a `top narrow` bar too, T23 sees a narrow field and the stop rule applies.
+- **081 AC-18 at `[bottom]`**: with the shortcut shown the extension step can click it; if the window is
+  then misplaced, that failure belongs to 081 (Q-19) and is reported, not fixed here.
+- **A compact bar on the right** carries `right`, so it keeps the narrow rules; it is not run on the lab
+  (the compact placement of the scenarios is on the left).
+- **Debian**: not measured before T23; [103](../103-horizontal-tab-bars/spec.md) NFR-3 asks for the same
+  behavior on macOS and Debian, so T23, T26 and T28 run on both.
