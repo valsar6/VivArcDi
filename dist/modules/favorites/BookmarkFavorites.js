@@ -1,5 +1,5 @@
 import { LabelKeys } from "../../core/browser/LinkLabels.js";
-import { TabBarAnchor } from "../../core/dom/TabBarAnchor.js";
+import { TOP_PLACE, TabBarAnchor } from "../../core/dom/TabBarAnchor.js";
 import { SerialTask } from "../../core/support/SerialTask.js";
 import { TabUnloader } from "../../core/tabs/TabUnloader.js";
 import { FavoriteLabels } from "./FavoriteLabels.js";
@@ -101,7 +101,7 @@ class BookmarkFavorites {
       return null;
     }
     try {
-      this.#detach ??= this.#anchor.add(this.#view.element, GRID_ORDER);
+      this.#detach ??= this.#anchor.add(this.#view.element, GRID_ORDER, TOP_PLACE);
     } catch {
       return null;
     }

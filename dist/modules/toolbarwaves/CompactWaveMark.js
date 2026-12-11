@@ -1,8 +1,8 @@
 import { watchSubtree } from "../../core/dom/KeptElement.js";
 import { FrameTask } from "../../core/support/FrameTask.js";
+import { BOTTOM_FOOTER } from "../../shared/tabs/TabBarMarks.js";
 const WAVE_COMPACT_ATTRIBUTE = "data-vivarcdi-wave-compact";
 const COMPACT_WAVE_SELECTORS = ["browser", "workspaceButton", "newTabButton"];
-const BOTTOM_FOOTER = ":is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer])";
 class CompactWaveMark {
   #deps;
   #task;

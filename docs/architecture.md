@@ -101,6 +101,10 @@ observer attached to such a container stays on the detached node and never fires
 VivArcDi keeps in the interface are therefore watched from a node that outlives the layout (the
 document or `#browser`), and their place is looked up again on every check: see `KeptElement` and
 `TabBarAnchor`, and the [incident of 2026-11-11](incidents/2026-11-11-sidebar-sections-lost.md).
+`TabBarAnchor` keeps two hosts in the column of a vertical tab bar: the Favorites go to the top host,
+`[data-vivarcdi-anchor="top"]`, which stays fixed at the top of the sidebar, and the other sections to
+the list host right above the tab list, which scrolls with it
+([spec 105](../specs/105-fixed-sidebar-ends/spec.md)).
 
 Modules are registered in `src/modules/index.ts` and enabled in `config.json` under their id.
 
@@ -113,6 +117,7 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `reopen-pinned` | `reopen/` | Reopens a pinned tab on its own page and dates its last opening | [007](../specs/007-reopen-pinned-tabs/spec.md) |
 | `bookmark-folders` | `folders/` | Bookmark folders of the workspace in the tab bar, editable; nested folders from the folder menu and a symbol for each folder, kept as a label (`LinkLabels`) and drawn on the front of the folder icon; the icon picker (`IconPicker`, built from `PickerHeader` and `SymbolGrid`) is shared with the link picker | [009](../specs/009-bookmark-folders-in-tab-bar/spec.md), [010](../specs/010-folders-per-workspace/spec.md), [012](../specs/012-editable-folders/spec.md), [094](../specs/094-nested-folders/spec.md) |
 | `live-folders` | `livefolders/` | Folders filled from GitHub | [026](../specs/026-live-folders/spec.md) |
+| `column-scroll` | `columnscroll/` | The column of the vertical tab bar scrolls as one list (`ColumnMark`, `StripOverflow`); `FixedEnds` marks Vivaldi's toolbars above and below the list and writes the heights of both ends, so the top and the bottom of the sidebar stay fixed and only the list between them scrolls | [053](../specs/053-single-scroll/spec.md), [105](../specs/105-fixed-sidebar-ends/spec.md) |
 | `folder-preview` | `folderpreview/` | Preview of a folder's links on hover | [008](../specs/008-folder-hover-preview/spec.md) |
 | `today-archive` | `today/` | Today tabs, archiving after a delay, the archive panel | [004](../specs/004-today-tabs-and-keyboard/spec.md) |
 | `copy-url` | `copyurl/` | Copies the address of the active tab | [014](../specs/014-arc-shortcuts/spec.md) |

@@ -1,4 +1,4 @@
-import { TabBarAnchor } from "../../core/dom/TabBarAnchor.js";
+import { TOP_PLACE, TabBarAnchor } from "../../core/dom/TabBarAnchor.js";
 import { GRID_ORDER } from "./BookmarkFavorites.js";
 const FIRST_TILE_ATTRIBUTE = "data-vivarcdi-first-tile";
 const OPEN_ATTRIBUTE = "data-vivarcdi-open";
@@ -37,7 +37,7 @@ class FirstTileArea {
       return;
     }
     try {
-      this.#detach ??= this.#anchor.add(this.#element, GRID_ORDER);
+      this.#detach ??= this.#anchor.add(this.#element, GRID_ORDER, TOP_PLACE);
     } catch {
       this.#detach = null;
     }

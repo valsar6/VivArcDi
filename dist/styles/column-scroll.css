@@ -1,5 +1,28 @@
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] {
   overflow: hidden auto;
+  scroll-padding-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-fixed-top] {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  background-color: var(--vivarcdi-space, var(--colorBg));
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-anchor=top] {
+  position: sticky;
+  z-index: 3;
+  top: var(--vivarcdi-fixed-top-bar, 0);
+  background-color: var(--vivarcdi-space, var(--colorBg));
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-fixed-bottom] {
+  position: sticky;
+  z-index: 2;
+  bottom: var(--vivarcdi-fixed-footer, 0);
+  margin-block-start: auto;
+  background-color: var(--vivarcdi-space, var(--colorBg));
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-fixed-top], [data-vivarcdi-fixed-bottom]) :is(button, input, .UrlBar-AddressField) {
+  -webkit-app-region: no-drag;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] [data-vivarcdi-folders] {
   max-height: none;
@@ -14,11 +37,15 @@
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {
   position: sticky;
+  z-index: 2;
   bottom: 0;
-  background-color: var(--vivarcdi-space, transparent);
+  background-color: var(--vivarcdi-space, var(--colorBg));
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]::-webkit-scrollbar {
   width: 6px;
+}
+#browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]::-webkit-scrollbar-track {
+  margin-block: var(--vivarcdi-fixed-top-end, 0) var(--vivarcdi-fixed-bottom-end, 0);
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]::-webkit-scrollbar-thumb {
   border-radius: 6px;
