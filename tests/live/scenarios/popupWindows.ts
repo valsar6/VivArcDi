@@ -6,7 +6,7 @@ import type { Rect } from './addressPopups.js';
 import { closeBy, expectClosed } from './closeOutcome.js';
 import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
-import { SETTLE_MS } from './column.js';
+import { SETTLE_MS, TOLERANCE } from './column.js';
 import { openSiteInfo } from './siteInfo.js';
 
 export type Kind = 'site' | 'extension';
@@ -19,6 +19,12 @@ export interface Size {
 export interface How {
   end: boolean;
   above: boolean;
+}
+
+export interface Follow {
+  popup: Rect;
+  anchor: Rect;
+  scrollTop: number;
 }
 
 export interface Bounds extends Size {
@@ -273,6 +279,22 @@ export function placedProblems(popup: Rect, anchor: Rect, size: Size, how: How):
   const gap = how.above ? Math.abs(popup.bottom - anchor.top) : Math.abs(popup.top - anchor.bottom);
   const problems = gap > NEAR ? [`the popup is ${Math.round(gap)} px from the ${how.above ? 'top' : 'bottom'} of its button, expected within ${NEAR}`] : [];
   return [...problems, ...alignedProblems(popup, anchor, size, how.end)];
+}
+
+/**
+ * Checks a window after the tab list scrolled under it: the list reached the wanted offset, and the window
+ * is still placed at its button, wherever the button is now.
+ *
+ * @param after The window, its button and the scrollTop of the list after the scroll.
+ * @param wantedTop The scrollTop the list was scrolled to.
+ * @param size The window size.
+ * @param how Whether the popup aligns to the end of the button, and whether it sits above it.
+ * @returns Why the window did not follow its button or the list did not scroll, empty when all is right.
+ */
+export function followProblems(after: Follow, wantedTop: number, size: Size, how: How): string[] {
+  const scrolled = Math.abs(after.scrollTop - wantedTop) <= TOLERANCE;
+  const problems = scrolled ? [] : [`the tab list reads scrollTop ${after.scrollTop}, not ${wantedTop}`];
+  return [...problems, ...placedProblems(after.popup, after.anchor, size, how)];
 }
 
 function alignedProblems(popup: Rect, anchor: Rect, size: Size, end: boolean): string[] {
