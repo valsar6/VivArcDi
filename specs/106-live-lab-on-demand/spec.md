@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-11 (in chat: "approvo la spec 106"); design in [design.md](design.md), tasks in [tasks.md](tasks.md) |
 | Revised | Tore, 2026-12-11, after a review; the spec stays Approved: on a pull request `main` runs only when a `ref` run fails (FR-6, FR-8, NFR-3, AC-24), repeat 5 on a pull request (FR-8), static scenario imports only (FR-9, AC-25), no forks (FR-16, NFR-2) |
-| Amendment | 2026-12-11: `skipped` is its own outcome, cell and class `skipped`, and a ref run with a skipped check is not green for the gate (FR-17 to FR-19, AC-26 to AC-28). Follows the amendment of [046](../046-live-verification/spec.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Pending Tore's approval. |
+| Amendment | 2026-12-11: `skipped` is its own outcome, cell and class `skipped`, and a ref run with a skipped check is not green for the gate (FR-17 to FR-19, AC-26 to AC-28). Follows the amendment of [046](../046-live-verification/spec.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Approved by Tore, 2026-12-11; not yet implemented. |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [047 Snapshot watch](../047-snapshot-watch/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -227,7 +227,7 @@ Example: `gh workflow run live-lab.yml -f ref=fix/xyz -f only=080 -f repeat=3 -f
 
 ## Amendment of 2026-12-11: the outcome skipped
 
-Draft, pending Tore's approval. The outcome `skipped` of
+Approved by Tore, 2026-12-11; not yet implemented. The code of 106 is in main (PR #549) and the spec stays `Approved` in the header (the index test accepts only the four statuses of the README; `In progress` is the word of the missing-features list, spec 098): Implemented follows T12, with AC-22 and AC-23, still open. The outcome `skipped` of
 [046](../046-live-verification/spec.md#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits) is a
 check that was not run because its root check failed for a recognised cause. It is neither a pass nor a
 failure, and the table and the gate of this spec have to say so.
@@ -245,11 +245,11 @@ failure, and the table and the gate of this spec have to say so.
 
 - **FR-17.** THE `Tally` of a scenario SHALL count a `skipped` result in no pass and in no failure, and
   keep it in a count of its own; `LabTable` SHALL show it as the cell `skipped` (not `0/3`, not `-`).
-- **FR-18.** `classify` SHALL give a scenario that was skipped in every run of its side, and in none passed,
-  the class `skipped`. A scenario that was skipped in some runs and passed in the others is
-  `intermittent`; a skipped scenario never gets `pass`. On the comparison, a scenario skipped on `ref` and passing on `main` keeps the class `skipped`, because its root row
-  fails and carries the class `broken` or `failing` (Q-B1). In the sort order `skipped` comes after
-  `failing` and before `new`.
+- **FR-18.** `classify` SHALL have a class `skipped`, which is never `broken` and never `pass`. A scenario
+  skipped in every run of `ref` has the class `skipped` whatever `main` did, and the row keeps the `main`
+  side for context: `ref` skipped with `main` passing shows `main` 3/3, `ref` skipped with `main` failing shows
+  `main` 0/3, both sides skipped shows `skipped` on both. A scenario skipped in some runs and passed in the
+  others is `intermittent`. In the sort order `skipped` comes after `intermittent` and before `failing`.
 - **FR-19.** `LabGate.mainNeeded` SHALL treat a `ref` run that holds a `skipped` result as not green, so `main`
   runs as planned: the gate cannot tell that the skipped checks pass, and the comparison on `main` shows
   whether the root also fails there.
@@ -264,8 +264,7 @@ failure, and the table and the gate of this spec have to say so.
 
 ### Open questions of this amendment
 
-- [ ] **Q-B1. Class on the comparison.** Recommended: FR-18 as written, `skipped` on both sides keeps the
-  class and the root row carries the verdict; the alternative is to class a skipped `ref` against a passing
-  `main` as `broken`, which blames the dependents for a cause that is the root's.
-- [ ] **Q-B2. The summary header.** Recommended: add `skipped N` to the counts line (`broken 1, skipped 11,
-  pass 140`) only when N is above zero.
+- [x] **Q-B1. Class on the comparison.** Answer (Tore, 2026-12-11): `skipped` is a dedicated class on the
+  comparison, never `broken` and never `pass`; the row keeps the `main` side for context (FR-18).
+- [x] **Q-B2. The summary header.** Answer (Tore, 2026-12-11): the counts line orders
+  `broken, intermittent, skipped, pass`, `skipped` before `pass`, shown only when above zero.
