@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
+import { WORKSPACE_NAMES, withSeededWorkspace } from './seededWorkspace.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -18,11 +19,6 @@ const CLOSE_WAIT_MS = 1_000;
 const QUIET_WAIT_MS = 10_000;
 const CLOSE_FAILED = 'the workspace popup did not close with Escape or the workspace button';
 const CREATE_LEFT_POPUP = 'the workspace menu was left open after creating the workspace';
-
-const WORKSPACE_NAMES = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => {
-  const list = result.value ?? result;
-  resolve((list ?? []).map((entry) => entry.name));
-}))`;
 
 const FOCUSED = `(() => {
   const element = document.activeElement;
@@ -139,10 +135,12 @@ const scenario: Scenario = {
       quietTab = await createTab(driver);
       await leaveTextField(driver);
       await waitForQuiet(driver);
-      await seedSpace(driver, SEED_NAME, SEED_SYNC_ID);
-      await waitForWorkspace(driver, SEED_NAME);
-      await expectPopupGone(driver, CREATE_LEFT_POPUP);
-      await driveWindow(driver);
+      await withSeededWorkspace(driver, { name: SEED_NAME, url: `${SPACE_URL}${SEED_SYNC_ID}` }, async () => {
+        await seedSpace(driver, SEED_NAME, SEED_SYNC_ID);
+        await waitForWorkspace(driver, SEED_NAME);
+        await expectPopupGone(driver, CREATE_LEFT_POPUP);
+        await driveWindow(driver);
+      });
     } finally {
       if (quietTab !== null) {
         await driver.evaluate(`chrome.tabs.remove(${quietTab}).catch(() => undefined)`);

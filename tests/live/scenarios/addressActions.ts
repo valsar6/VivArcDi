@@ -14,7 +14,7 @@ export const ADDRESS_IN_TAB_BAR: ToolbarLists = {
   after: ['NewTab'],
 };
 
-const START_PAGE = 'chrome://vivaldi-webui/startpage';
+export const START_PAGE = 'chrome://vivaldi-webui/startpage';
 const BUTTONS_WAIT_MS = 3000;
 const POLL_MS = 100;
 const NAVIGATE_WAIT_MS = 10_000;
@@ -94,5 +94,65 @@ export async function waitForButtons(driver: Driver, what: string): Promise<void
     await driver.waitFor(both, BUTTONS_WAIT_MS);
   } catch {
     throw new Error(`${what}: the address field of the tab bar has no copy-link and site-controls buttons`);
+  }
+}
+
+function parsed(text: string): string | null {
+  try {
+    return new URL(text).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param value What an address field reads.
+ * @param url The address of the active tab.
+ * @returns Whether the field shows that address as Vivaldi does: empty on the start page, else the same URL
+ * once parsed, `file://` for `file:///` included.
+ */
+export function addressFieldShows(value: string, url: string): boolean {
+  if (value === '') {
+    return url === START_PAGE;
+  }
+  const shown = parsed(value);
+  return shown !== null && shown === parsed(url);
+}
+
+interface FieldReading {
+  url: string;
+  values: string[];
+}
+
+function readFields(driver: Driver): Promise<FieldReading> {
+  return driver.evaluate<FieldReading>(`${ACTIVE_URL}.then((url) => ({ url,
+    values: [...document.querySelectorAll(${JSON.stringify(driver.selector('addressField'))})].map((input) => input.value) }))`);
+}
+
+/**
+ * Puts the address fields back on the address of the active tab. Vivaldi can keep a submitted address in its
+ * field after the tab is sent elsewhere by the tabs API, and a later click in the field would load it again:
+ * Escape in a field that reads another address reverts it, then the focus leaves the field.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When a field still reads another address than the tab.
+ */
+export async function revertAddressFields(driver: Driver): Promise<void> {
+  const css = driver.selector('addressField');
+  const fields = (await readFields(driver)).values.length;
+  for (let tried = 0; tried < fields; tried++) {
+    const { url, values } = await readFields(driver);
+    const stale = values.findIndex((value) => !addressFieldShows(value, url));
+    if (stale === -1) {
+      return;
+    }
+    await driver.evaluate(`document.querySelectorAll(${JSON.stringify(css)})[${stale}]?.focus()`);
+    await driver.press('Escape');
+    await driver.evaluate('document.activeElement?.blur()');
+  }
+  const { url, values } = await readFields(driver);
+  const stale = values.filter((value) => !addressFieldShows(value, url));
+  if (stale.length > 0) {
+    throw new Error(`the address field reads ${JSON.stringify(stale)} while the tab is at ${url}`);
   }
 }
