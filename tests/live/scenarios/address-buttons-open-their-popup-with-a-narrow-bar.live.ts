@@ -52,11 +52,7 @@ async function checkExtensionShortcut(driver: Driver, width: number): Promise<vo
     await leaveFocus(driver);
     await driver.click(button);
     if (!(await opened(driver))) {
-      await leaveFocus(driver);
-      await driver.click(button);
-      if (!(await opened(driver))) {
-        throw new Error(`with a bar ${width} px wide the extension popup did not open after two mouse clicks on the extension shortcut`);
-      }
+      throw new Error(`with a bar ${width} px wide the extension popup did not open after a mouse click on the extension shortcut`);
     }
   } finally {
     await closePopups(driver);

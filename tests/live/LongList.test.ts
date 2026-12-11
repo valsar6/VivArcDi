@@ -21,7 +21,7 @@ function recordingDriver(): { driver: Driver; expressions: string[] } {
   return { driver, expressions };
 }
 
-test('the long list is built once for the spec 105 scenarios', async () => {
+test('the long list is shared by the spec 105 scenarios', async () => {
   const again = (await import('./fixtures/40-tabs.js')).LONG_LIST;
   assert.equal(again, LONG_LIST);
   assert.equal(LONG_LIST.length, TAB_COUNT);
