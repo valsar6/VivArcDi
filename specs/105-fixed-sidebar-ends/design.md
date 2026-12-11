@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Approved | Tore, 2026-12-11 (in chat: "approvo tutto") |
+| Approved | Tore, 2026-12-11 (in chat: "approvo tutto"). Amended 2026-12-11 after T1 (Tore, in chat): the [findings](#t1-findings), the fill from `--vivarcdi-space`, the bottom track margin only while the column overflows, the risks the probe closed, and a probe that waits for the tab bar, ends within 30 s and gets its Favorites from a temporary scenario |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-11; Q-1 to Q-6 answered 2026-12-10) |
 | Tasks | [tasks.md](tasks.md) |
 | Probe | [probe.js](probe.js), run as in [Probe](#probe) |
@@ -20,7 +20,8 @@ It says **how**; the spec says **what**. Line numbers are those of `origin/main`
 Vivaldi's `.toolbar-tabbar-after` and the bottom footer (`KeptElement`, last child). The two toolbars and
 the anchor scroll with everything else. The anchor holds the Favorites grid (order 10 and 11) and the
 middle sections (space header 15, folders 20, new tab row 30), so sticky on the tiles is bounded by the
-anchor and cannot work (lab, 2026-12-10). The footer is already sticky (lines 20-24) and stays.
+anchor and cannot work (lab, 2026-12-10). The footer is already sticky (lines 20-24) and stays. T1
+confirmed this on Debian and macOS ([findings](#t1-findings)).
 
 ## Approach
 
@@ -141,12 +142,23 @@ when its text changes (102 FR-3):
 | `--vivarcdi-fixed-top-bar` | height of the top toolbar |
 | `--vivarcdi-fixed-top-end` | top toolbar plus top host |
 | `--vivarcdi-fixed-footer` | footer height if its computed `position` is not `absolute`, else 0 |
-| `--vivarcdi-fixed-bottom-end` | bottom toolbar plus that footer height |
+| `--vivarcdi-fixed-bottom-end` | bottom toolbar plus that footer height while the column overflows (`scrollHeight > clientHeight + 1`), else 0 |
 
 Heights are `Math.ceil` of `getBoundingClientRect().height`, in `px`; a missing part counts 0. With no
 column, `sync(null)` unobserves everything and removes the marks; the properties go with the old column.
 `stop()` cancels the task, disconnects, removes the marks and the four properties. The default
 `SizeWatcher` wraps `new ResizeObserver(onResize)`.
+
+The bottom end counts only while the column overflows (amended after T1). Vivaldi stretches the bottom
+toolbar over the free room of a short list: with one tab its box was 722 px on Debian and 582 px on
+macOS, so the track margin became 758 px and 618 px. With no overflow there is no scroll bar and no
+scroll, so neither the track margin nor the scroll padding has a use; whenever the column overflows there
+is no free room, and the box of B is its content (6 px toolbar plus 36 px footer, or 44 px in the compact
+Breaking wave). This rule uses only the boxes already read. Reading the content of B instead (the boxes
+of the toolbar's children) was rejected: its layout differs per wave and the footer sits on the toolbar's
+row in the compact Breaking wave. The fit to overflow crossing is seen because the toolbar's box changes
+then (`ResizeObserver`) and because a tab added or removed runs `ColumnMark.#sync`, which calls
+`sync(column)` and requests a measure.
 
 ### ColumnScroll (FR-8, AC-10)
 
@@ -171,7 +183,10 @@ draws the toolbars after the column and rebuilds them on every layout change.
 
 New tokens in `_tokens.scss`: `$fixed-top: '[data-vivarcdi-fixed-top]'`,
 `$fixed-bottom: '[data-vivarcdi-fixed-bottom]'`, `$anchor-top: '[data-vivarcdi-anchor="top"]'`,
-`$fixed-top-layer: 3`, `$fixed-bottom-layer: 2`, `$fixed-fill: var(--vivarcdi-space, var(--colorTabBar))`.
+`$fixed-top-layer: 3`, `$fixed-bottom-layer: 2`, `$fixed-fill: var(--vivarcdi-space, var(--colorBg))`: the
+fill of the footer today (`column-scroll.scss` line 23) with the theme background as an opaque fallback; the
+footer rule uses the token too. With the sidebar look off, `--vivarcdi-space` is empty, and a `transparent`
+fallback let the rows show through A and B (T1 rerun, 2026-12-11).
 All rules sit under `#{$root} #{$tabs-container}#{$column-scroll}`, as the test
 `every column scroll rule applies only under the mark` requires:
 
@@ -192,8 +207,8 @@ Rules:
 
 - A is above B (3 over 2), so a popup of the address field that reaches down over B stays visible; both
   are above the rows, which have no `z-index` in the column (FR-4).
-- The fill is the space colour of 028 when the sidebar look is on, else Vivaldi's tab bar colour; the
-  probe prints both before T4 relies on `--colorTabBar`.
+- The fill is the space colour of 028, as for the footer. `--colorTabBar` is not used: T1 read it empty
+  on `#tabs-container` on both systems, while `--vivarcdi-space` was `#d0c9c5`, the footer fill.
 - No `:has()`, no transition, no rule on `#browser` or `body` (101 FR-1, FR-2, 102 FR-1): the states come
   from the marks and the four properties live on the column.
 - The empty parts of A and B get no `-webkit-app-region` of ours, so they stay what Vivaldi makes them.
@@ -215,7 +230,7 @@ moves of each part beyond `TOLERANCE` (`column.ts`, 1 px). The long list is `wit
 | AC-1 | `the-top-toolbar-stays-fixed-while-the-column-scrolls.live.ts` | each of the four waves, then once with the address field in the tab bar (`withAddressInTabBar`): top toolbar and address field move 0 |
 | AC-2 | `the-bottom-toolbar-stays-fixed-while-the-column-scrolls.live.ts` | each wave: bottom of the toolbar and of the Library button within 1 px of the column bottom at 0, middle and end |
 | AC-3 | `the-bottom-toolbar-stays-at-the-edge-when-the-list-fits.live.ts` | one tab, each wave: `scrollHeight - clientHeight` ≤ 1 and the lowest bottom of B within 1 px of the column bottom |
-| AC-4 | `the-scroll-bar-stays-between-the-top-and-bottom-of-the-sidebar.live.ts` | the track margins (computed `::-webkit-scrollbar-track` margins, or the two properties if the probe shows the pseudo is not readable) start at or below A and end at or above B |
+| AC-4 | `the-scroll-bar-stays-between-the-top-and-bottom-of-the-sidebar.live.ts` | with the long list, the computed `::-webkit-scrollbar-track` margins (readable, T1) start at or below A and end at or above B |
 | AC-5 | `the-list-never-covers-the-top-and-bottom-of-the-sidebar.live.ts` | at middle and end, `elementFromPoint` at the centre of the address field, a tile and the Library button is that control or inside it |
 | AC-6 | `the-top-and-bottom-of-the-sidebar-stay-fixed-after-a-window-resize.live.ts` | 1200 x 700, then 1200 x 900: A and B inside the column, then the AC-1 and AC-2 reads |
 | AC-7 | `the-top-and-bottom-of-the-sidebar-stay-fixed-in-the-compact-bar.live.ts` | `inPlacement(driver, 'compact')`, reads with the bar narrow and again after `hoverNarrowBar` |
@@ -253,6 +268,15 @@ preference itself. It does open 40 blank tabs and choose each wave through the t
 same path as the settings page; both happen only in the throwaway lab profile, which is removed after the
 run.
 
+Two limits shape it (amended after T1):
+
+- `--probe` evaluates the file once, as soon as `window.html` answers, when `#tabs-container` may not
+  exist yet. The probe first waits up to 10 s for the column and the toolbar waves service, and returns
+  `error` if either is missing.
+- One evaluation must answer within the 30 s of `CdpConnection` (`COMMAND_TIMEOUT_MS`). The probe waits
+  150 ms after a scroll and 600 ms after a wave, records `readyMs` and `elapsedMs`, and starts no new wave
+  after 24 s: a wave it did not reach reads `skipped`. To split a run, shorten `WAVES` in a local copy.
+
 What it reports, per wave (`still-water`, `ripple`, `swell`, `breaking-wave`, the last in its compact form
 when the footer and both buttons are there) and once with one tab (`start`):
 
@@ -262,29 +286,95 @@ when the footer and both buttons are there) and once with one tab (`start`):
 - `scrollers`: every element of the tab bar that overflows with `overflow-y: auto | scroll` (expected:
   `tabs-container` only);
 - `positions.middle` and `.end`: moves and `elementFromPoint` hits (`own` or `covered by …`);
+- `tileCount`: the tiles in the grid; 0 means the Favorites were not seeded;
 - `gapBelowBottom`: column bottom minus the lowest bottom of B (expected 0 with one tab);
 - `parents`: the chain from each part up to `#tabs-container` (the Cause above);
 - `styles`, `properties`, `trackStyle`: computed `position`, `z-index`, fill and `app-region`, the four
-  `--vivarcdi-fixed-*` values, `--colorTabBar`, and whether the track margins are readable;
+  `--vivarcdi-fixed-*` values, `--colorTabBar`, `--vivarcdi-space` and the track margins;
 - `preview`: the same, with the sticky rules of this design applied by a temporary `<style>` (removed
-  afterwards). The preview cannot fix the tiles, which need the top host of T2.
+  afterwards), the bottom track margin only while the column overflows. The preview cannot fix the
+  tiles, which need the top host of T2.
 
-Run it, on a Mac or Debian desktop with Vivaldi, and only with Tore's agreement (AGENTS.md):
+### Favorites for the probe
+
+The lab profile has no Favorites bookmarks, and three pinned tabs gave no tiles, so in T1 the address
+field, the tiles and the top host were `absent` in every wave. The probe cannot add them: `ProbeGuard`
+refuses any `bookmarks` create call in a probe, and that guard stays as it is. The tiles come instead from
+a temporary scenario that is never committed: it seeds three tiles with `createTile`
+(`tests/live/scenarios/tile.ts` line 19), which scenarios may do, then runs the same file through
+`ProbeRunner`, so the guard still checks the probe, and writes the JSON to `build/live/`. Save it in the
+probe worktree as `tests/live/scenarios/probe-105-with-favorites.live.ts`:
+
+```ts
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { ProbeRunner } from '../../../scripts/live/probe/ProbeRunner.js';
+import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { createTile } from './tile.js';
+
+const scenario: Scenario = {
+  name: 'probe 105 with Favorites',
+  spec: 'probe-105',
+  run: async (driver) => {
+    for (const site of ['https://example.com/#105-a', 'https://example.org/#105-b', 'https://example.net/#105-c']) {
+      await createTile(driver, site);
+    }
+    const source = await readFile('specs/105-fixed-sidebar-ends/probe.js', 'utf8');
+    await mkdir('build/live', { recursive: true });
+    await writeFile('build/live/105-probe-favorites.json', JSON.stringify(await new ProbeRunner(driver).run(source), null, 2));
+  },
+};
+
+export default scenario;
+```
+
+### Running it
+
+On a Mac or Debian desktop with Vivaldi, and only with Tore's agreement (AGENTS.md):
 
 1. `git fetch origin && git worktree add ../vivarcdi-105-probe origin/main` (or the branch to check).
 2. `cd ../vivarcdi-105-probe && npm ci`.
-3. `npm run live -- --probe specs/105-fixed-sidebar-ends/probe.js > ../105-probe-main.json`; it builds,
-   starts the lab Vivaldi on a throwaway profile, prints the JSON and closes Vivaldi. With the snapshot:
-   add `--channel snapshot`.
-4. Read `verdict` and `scrollers` in each wave block. Before the change: A and the tiles `scrolls`, the
-   footer `fixed`. With `preview`: the toolbars and the footer `fixed`, B with no gap.
-5. After T2 to T4, run step 3 on the feature branch: every part of A and B `fixed`, every hit `own`,
-   `gapBelowBottom` 0, `tabs-container` the only scroller.
-6. `git worktree remove ../vivarcdi-105-probe`.
+3. Without Favorites: `npm run live -- --probe specs/105-fixed-sidebar-ends/probe.js > ../105-probe.json`;
+   it builds, starts the lab Vivaldi on a throwaway profile, prints the JSON and closes Vivaldi. With the
+   snapshot: add `--channel snapshot`.
+4. With Favorites: save the scenario above, then `npm run live -- --only probe-105`; the result is in
+   `build/live/105-probe-favorites.json`, and the scenario passes when the probe ran. While the file is
+   there, the scenario checks of `tests/live/LiveChecks.test.ts` fail in that worktree; that is expected,
+   and the worktree is thrown away.
+5. Read `verdict`, `scrollers` and `tileCount` in each wave block; `tileCount` must be 3 in step 4.
+6. After T2 to T4, run steps 3 and 4 on the feature branch: every part of A and B, the tiles included,
+   `fixed`, every hit `own`, `gapBelowBottom` 0, `tabs-container` the only scroller.
+7. `git worktree remove --force ../vivarcdi-105-probe` (the scenario file is not committed).
 
 The probe cannot reach the narrow compact bar of 032 or move the bar to the right: both need a write to
 Vivaldi's preferences, which `ProbeGuard` refuses. AC-7 and AC-8 cover them in the scenarios, which may
 write preferences.
+
+### T1 findings
+
+T1 ran on `origin/main` (2026-12-11), Vivaldi 8.3.4191.57, in the Debian 13 container and on the macOS
+lab, with no Favorites. Room is `scrollHeight - clientHeight` with 40 tabs, Debian / macOS.
+
+| Wave | Room (px) | Today: scrolls | Preview: fixed |
+|---|---|---|---|
+| still-water | 592 / 732 | A, list, B toolbar | A, B |
+| ripple | 632 / 772 | A, list, B toolbar | A, B |
+| swell | 632 / 772 | A, list, B toolbar | A, B |
+| breaking-wave, compact | 597 / 737 | A, list, B toolbar, footer, Library | A, B |
+
+- `tabs-container` is the only scroller in every wave; the top toolbar and the footer are direct children
+  of it (`parents`). The Cause holds.
+- Today the footer stays put in the first three waves only; in the compact Breaking wave it is anchored to
+  the bottom toolbar and scrolls with it. At the middle of the scroll the list covers the Library button
+  (`covered by tab-header`) in every wave.
+- With the preview the list host scrolls, A and B stay, every Library hit is `own` at the middle and the
+  end, also in the compact Breaking wave, and `gapBelowBottom` is 0 in every wave and with one tab.
+- `--colorTabBar` is empty on `#tabs-container`; `--vivarcdi-space` is `#d0c9c5`.
+- The track margins are readable: top 36 px (Still Water, Breaking Wave) or 76 px (Ripple, Swell), bottom
+  42 px (6 px toolbar and 36 px footer) or 44 px (compact Breaking wave, footer out of the flow). With one
+  tab the bottom toolbar was 722 px (Debian) and 582 px (macOS) high, hence the bottom end rule of
+  [FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3).
+- Not measured: the tiles and the top host (no Favorites; rerun with step 4 in T1), and the active tab
+  against B (left to T6).
 
 ## Compatibility
 
@@ -300,10 +390,11 @@ write preferences.
 
 | Risk | Handling |
 |---|---|
-| In the compact Breaking wave the footer is placed by anchor positioning against a toolbar that becomes sticky; Chromium may not follow a sticky anchor | The preview of the probe shows it (T1). If the footer leaves the row, T4 makes the footer sticky at `bottom: 0` in that wave too, and the design is amended before T4 |
-| `--colorTabBar` is not the tab bar fill on this Vivaldi | The probe prints it and `--vivarcdi-space` (T1); T4 takes the value the probe shows |
-| Chromium may not return the track margins from `getComputedStyle(…, '::-webkit-scrollbar-track')` | AC-4 then compares the two properties with the boxes of A and B, and a style test pins that the track rule uses them |
-| Vivaldi scrolls the active tab with `scrollTop` instead of `scrollIntoView`, so the scroll padding does not apply and the tab may sit under B | `the active tab scrolls into view` (053) runs in T6; if it fails, the design is amended |
+| In the compact Breaking wave the footer is placed by anchor positioning against a toolbar that becomes sticky; Chromium may not follow a sticky anchor | Refuted by T1: with the preview the footer stays on the toolbar's row, `fixed`, its Library hit `own` at the middle and the end. T4 adds no rule for it |
+| `--colorTabBar` is not the tab bar fill on this Vivaldi | Confirmed by T1: it is empty on the column. The fill is `--vivarcdi-space`, the footer's, with Vivaldi's `--colorBg` as the opaque fallback when the sidebar look is off |
+| Chromium may not return the track margins from `getComputedStyle(…, '::-webkit-scrollbar-track')` | Closed by T1: they are readable. Their bottom value took the stretched toolbar with one tab, so the bottom end counts only while the column overflows ([FixedEnds](#fixedends-fr-1-fr-2-fr-5-fr-7-nfr-3)) |
+| Vivaldi scrolls the active tab with `scrollTop` instead of `scrollIntoView`, so the scroll padding does not apply and the tab may sit under B | Not settled by the probe, which never activates a tab. `the active tab scrolls into view` (053) runs in T6; if it fails, the design is amended |
+| The tiles may not stay under the top toolbar once in the top host | Not measured in T1 (no Favorites). T1 reruns the probe with the temporary scenario of [Favorites for the probe](#favorites-for-the-probe) on `origin/main`, and T6 after T2 to T4 |
 | Draggable regions of the window may not follow sticky elements while the list scrolls | AC-5 hits and AC-13 drags; Vivaldi's own controls keep `no-drag` from our rule |
-| `margin-block-start: auto` gives no space if the strip frame takes all the free room | `gapBelowBottom` in the probe and AC-3 |
+| `margin-block-start: auto` gives no space if the strip frame takes all the free room | Closed by T1: `gapBelowBottom` 0 with the preview in every wave and with one tab; AC-3 keeps it |
 | Approving 105 makes `every live check has a scenario` fail until T5 lands | The pull request of this design stays Draft until T5 is on it (see tasks) |
