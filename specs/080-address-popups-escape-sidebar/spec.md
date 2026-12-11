@@ -10,7 +10,7 @@
 | Extends | [078](../078-url-pill-actions/spec.md) (site-controls button and its collapse rule). Touches [074](../074-toolbar-waves/spec.md) (address field in the tab bar) and [076](../076-compact-breaking-wave/spec.md) (`container-type` on the tab bar). |
 | Amended by | [096 Site controls panel](../096-site-controls-panel/spec.md) (rows amended with Tore's agreement, 2026-12-08): the site-controls button opens the 096 panel. The site-info popup of this spec is now opened by a click on the address field and then on the info icon of [082](../082-address-edit-popup/spec.md); read "the site-controls button" that way wherever it opens that popup (Summary, FR-1, AC-4, AC-5, AC-8, AC-9, AC-11, AC-25). |
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Approved by Tore, 2026-12-11; not yet implemented. |
-| Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): Vivaldi 8.4 places the popups with anchor positioning and animates their exit, so the popups are misplaced and stay open (FR-15 to FR-18, AC-30 to AC-35 added, Q-20 to Q-24 open). See [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Pending Tore's approval. |
+| Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): Vivaldi 8.4 places the popups with anchor positioning and animates their exit, so the popups are misplaced and stay open (FR-15 to FR-18, AC-30 to AC-35 added, Q-20 to Q-24 open). See [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -72,8 +72,8 @@ approval.** A tab bar at the top or at the bottom also carries the `narrow` clas
 the copy link and the extension shortcut there too. The amendment scopes them to a vertical bar; see
 [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468).
 
-**Amendment of 2026-12-11 (issue [#502](https://github.com/valsar6/VivArcDi/issues/502)), pending Tore's
-approval.** Vivaldi 8.4 places the popups with CSS anchor positioning and animates their exit. The popups are
+**Amendment of 2026-12-11 (issue [#502](https://github.com/valsar6/VivArcDi/issues/502)), approved by Tore 2026-12-11; not yet
+implemented.** Vivaldi 8.4 places the popups with CSS anchor positioning and animates their exit. The popups are
 placed and closed the same on 8.3 and 8.4; see
 [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502).
 
@@ -420,7 +420,7 @@ AC-11 and its checks stay as they are: they run in the compact bar, which is on 
 
 ## Amendment of 2026-12-11: popups on Vivaldi 8.4 (issue #502)
 
-Amendment of 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502). Pending Tore's approval. Vivaldi 8.4 changes how the
+Amendment of 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502). Approved by Tore, 2026-12-11; not yet implemented. Vivaldi 8.4 changes how the
 native popups are placed and how they close. Both changes make the requirements of FR-2, FR-9, FR-10 and
 FR-5 fail on 8.4 while they hold on 8.3.
 
@@ -468,10 +468,14 @@ the right-bar offset of 576 px; which of the two hypotheses of point 2 holds, or
 
 ### Requirements
 
-- **FR-15.** THE placement of a floating popup (FR-2, FR-9, FR-10) SHALL give the same position in the
-  window on every supported Vivaldi version, whether Vivaldi places the popup with fixed `top` and `left`
-  (8.3) or with CSS anchor positioning (8.4). The rule SHALL NOT test the Vivaldi version, and SHALL NOT
-  leave an anchor property of Vivaldi acting on the popup while it is floating (Q-20 chooses how).
+- **FR-15.** THE placement of a floating popup (FR-2, FR-9, FR-10) SHALL give the same position and the
+  same size in the window on every supported Vivaldi version, whether Vivaldi places the popup with fixed
+  `top` and `left` (8.3) or with CSS anchor positioning (8.4). Our placement decides the position and the
+  size: the popup is `sized-to-content` on 8.4, so cancelling the anchor alone could place it well and size
+  it badly. The rule SHALL NOT test the Vivaldi version, SHALL NOT leave an anchor property or an automatic
+  size of Vivaldi acting on the popup while it is floating (Q-20 chooses how; the width comes from
+  `--vivarcdi-popup-width`, and the design says whether the height is given up to Vivaldi's content size or
+  set by an explicit `max-content` equivalent), and the popup SHALL stay fully inside the window.
 - **FR-16.** WHEN a native popup of the address field is closed by Escape or by an outside click, THE
   popup SHALL be removed from the DOM within 1 s (Q-21), also when Vivaldi runs an exit animation, and
   nothing of ours SHALL keep it, re-place it, or reopen it during that time.
@@ -490,7 +494,7 @@ the right-bar offset of 576 px; which of the two hypotheses of point 2 holds, or
 | ID | Criterion | Check |
 |---|---|---|
 | AC-30 | THE floating rule of the popups SHALL cancel the anchor positioning of Vivaldi (or the coordinates SHALL be made relative to it, as Q-20 decides) so that `top` and `left` are window coordinates in both models. | auto: `floating popup rule does not depend on the anchor positioning of Vivaldi` |
-| AC-31 | WHEN the popup carries an anchor on 8.4 or none on 8.3, THE site-info and bookmark popups SHALL have their rect where AC-24 and AC-4 put it: the popup's distance from its button is the same on both, within 1 px, and no point of the popup lies outside the window. | live: `popup is placed the same with and without anchor positioning` |
+| AC-31 | WHEN the popup carries an anchor on 8.4 or none on 8.3, THE site-info and bookmark popups SHALL have their rect where AC-24 and AC-4 put it: the popup's distance from its button is the same on both, within 1 px, and no point of the popup lies outside the window, and its width and height are those it has on 8.3 for the same content (within 1 px). | live: `popup is placed the same with and without anchor positioning` |
 | AC-32 | WHEN a popup is leaving (its class list has an exit class), THE component SHALL NOT measure it again nor write its attribute or properties. | auto: `floating popup ignores a popup that is leaving` |
 | AC-33 | WHEN Escape is pressed and the popup is leaving, THE module SHALL NOT press the native button. | auto: `native popup escape does not press the button while the popup is leaving` |
 | AC-34 | WHEN a bookmark popup and a site-info popup are each closed by Escape and by a click outside, in the left, the right and the bottom bar, THE popup SHALL be gone from the DOM within 1 s and the page SHALL have no `data-vivarcdi-floating` attribute and no `--vivarcdi-popup-*` property. | live: `a native popup closed by Escape or outside click is gone within a second` |
@@ -507,25 +511,30 @@ AC-1 to AC-29 keep their ids, texts and checks.
 
 ### Open questions
 
-- [ ] **Q-20.** Neutralize the anchor properties or move to the anchor model? **Recommendation:** neutralize:
+- [x] **Q-20.** Neutralize the anchor properties or move to the anchor model? **Recommendation:** neutralize:
   `position-anchor: none` and `position-area: none` on the floating rule, so the existing `top` and `left`
   stay window coordinates and nothing else changes; one rule, no version test, and 8.3 ignores unknown
   properties it does not use. Moving to the anchor model means reading the anchor from the popup and
   dropping the script on 8.4 only, which needs a version test that FR-15 forbids. Untested: the first
   design task checks the neutralized rule on 8.4, right bar included.
-- [ ] **Q-21.** How long may the exit take? **Recommendation:** 1 s. Vivaldi's own exit ends within 500 ms
+  Answer (Tore, 2026-12-11): neutralize the anchor properties. If `position-anchor: none` suppresses Vivaldi's exit animation, that is an accepted side effect or is avoided; the first design task measures it. FR-15 now covers the size too.
+- [x] **Q-21.** How long may the exit take? **Recommendation:** 1 s. Vivaldi's own exit ends within 500 ms
   with the module disabled; 1 s leaves a margin for a slow machine and is far under the 3 s measured. Check
   every 50 ms, never a fixed wait.
-- [ ] **Q-22.** Keep Vivaldi's exit animation? **Recommendation:** yes; the amendment only stops us blocking
+  Answer (Tore, 2026-12-11): 1 s, measured from the moment we ask for the close. The check waits on the removal (polling or an observer) and does not sleep 1 s; 1 s is the failure timeout.
+- [x] **Q-22.** Keep Vivaldi's exit animation? **Recommendation:** yes; the amendment only stops us blocking
   it. Alternative: remove the popup at once, which fights Vivaldi's own state.
-- [ ] **Q-23.** Does the Escape cause need its own analysis task before the design? **Recommendation:** yes,
+  Answer (Tore, 2026-12-11): keep Vivaldi's exit animation.
+- [x] **Q-23.** Does the Escape cause need its own analysis task before the design? **Recommendation:** yes,
   one read-only task first: bisect on 8.4 with `FloatingPopup` alone, `NativePopupEscape` alone and
   `SiteControlsPlacer` alone disabled, and report which keeps the popup. The two hypotheses call for
   different fixes (FR-17 covers both), and the same task re-measures the right-bar offset of 576 px.
-- [ ] **Q-24.** How are channel-specific checks expressed? **Recommendation:** they are not: the scenarios
+  Answer (Tore, 2026-12-11): yes, a read-only analysis before the design, time-boxed to 30-60 minutes, that tells H1 (we block the exit animation) from H2 (`NativePopupEscape` presses the native button during the exit), or both. If the time-box ends unclear, the design proceeds with H1 and H2 is a follow-up.
+- [x] **Q-24.** How are channel-specific checks expressed? **Recommendation:** they are not: the scenarios
   have no version branch (FR-18); the nightly watch runs them on the snapshot, the stable lab on 8.3, and a
   red channel is a "Known problems" row until fixed. The rows of `docs/compatibility.md` for the six checks
   are added by the lead with the implementation, and removed when AC-35 passes.
+  Answer (Tore, 2026-12-11): yes, as FR-18. The Known problems rows of `docs/compatibility.md` are curated by hand, not generated, and name the channel and the first Vivaldi version affected.
 
 ## Design options
 
