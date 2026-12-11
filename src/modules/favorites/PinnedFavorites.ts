@@ -4,7 +4,7 @@ import type { Logger } from '../../core/support/Logger.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 import { LabelKeys } from '../../core/browser/LinkLabels.js';
 import { SerialTask } from '../../core/support/SerialTask.js';
-import { TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
+import { TOP_PLACE, TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { TabData } from '../../core/tabs/TabData.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
 import { OwnPage } from '../../shared/tabs/OwnPage.js';
@@ -159,7 +159,7 @@ export class PinnedFavorites implements TileSource {
       return null;
     }
     try {
-      this.#detach ??= this.#anchor.add(this.#view.element, PINNED_GRID_ORDER);
+      this.#detach ??= this.#anchor.add(this.#view.element, PINNED_GRID_ORDER, TOP_PLACE);
     } catch {
       return null;
     }

@@ -46,7 +46,7 @@ T3, T4, T5 -> T6 lab -> T7 docs and version -> T8 benchmark -> T9 manual checkli
   on both systems, check `tileCount` is 3 and `elapsedMs` is under 30 000 with no wave `skipped`, and
   record the verdict of the tiles and the top host in the findings. Done when it is recorded and the tiles
   risk of the design reads as measured.
-- [ ] **T2. Top host for the tiles (FR-1, Q-1).** `AnchorPlace`, `TOP_PLACE` and the second host as in
+- [x] **T2. Top host for the tiles (FR-1, Q-1).** `AnchorPlace`, `TOP_PLACE` and the second host as in
   [TabBarAnchor](design.md#tabbaranchor-a-top-host-fr-1-q-1); the three Favorites call sites pass
   `TOP_PLACE`. Tests in `tests/core/dom/TabBarAnchor.test.ts`:
   `the Favorites sections go to a top host before the list host`, plus the existing anchor tests with

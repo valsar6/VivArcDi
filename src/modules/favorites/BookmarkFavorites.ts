@@ -4,7 +4,7 @@ import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 import type { HiddenTabs } from '../../shared/tabs/HiddenTabs.js';
 import type { Logger } from '../../core/support/Logger.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
-import { TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
+import { TOP_PLACE, TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { SerialTask } from '../../core/support/SerialTask.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
 import { FavoriteLabels } from './FavoriteLabels.js';
@@ -141,7 +141,7 @@ export class BookmarkFavorites implements TileSource {
       return null;
     }
     try {
-      this.#detach ??= this.#anchor.add(this.#view.element, GRID_ORDER);
+      this.#detach ??= this.#anchor.add(this.#view.element, GRID_ORDER, TOP_PLACE);
     } catch {
       return null;
     }
