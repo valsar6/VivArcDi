@@ -328,8 +328,8 @@ export class LabJob {
 }
 ```
 
-1. A deadline of `LAB_TIME_LIMIT_MINUTES` from the start, as `WatchRun` keeps 13 minutes inside its
-   20-minute job (`WatchRun.ts` line 9): 6 minutes stay for checkout, two `npm ci`, `apt` and the
+1. A deadline of `LAB_TIME_LIMIT_MINUTES` from the start, as `WatchRun` keeps its own limit below its
+   job timeout (`TIME_LIMIT_MINUTES` in `WatchRun.ts`; 30 inside 40 since PR #548): 6 minutes stay for checkout, two `npm ci`, `apt` and the
    uploads, inside the 30 minutes of Q-6.
 2. `fetchPackage(plan.vivaldi, <workDir>/vivaldi, signal)` once. An error marks every run of the job
    `not finished`, stage `download`, with the message as detail.
@@ -705,7 +705,7 @@ ${{ github.token }}`.
 
 ### What does not change
 
-`snapshot-watch.yml`, its issues, its schedule and its 20-minute limit (Q-7); `WatchRun` apart from
+`snapshot-watch.yml`, its issues, its schedule and its own time limits (Q-7; spec 047 sets them, PR #548 raised them to 30 and 40 minutes); `WatchRun` apart from
 calling `watchLiveArgs`; `tests.yml` (the lab is not a required check); `npm run live` and its options
 (NFR-6).
 
