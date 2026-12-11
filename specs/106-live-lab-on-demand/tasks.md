@@ -97,7 +97,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `all main runs are skipped when the ref side is green` (green, one fail in a selection or a full
   run, not finished, `not started`, finished with zero results, missing outcome, dispatch, no `main`
   jobs). Done when it passes.
-- [ ] **T9. Adapters and commands (FR-1, FR-6, FR-8, NFR-4).** `scripts/lab/GitSources.ts` (the table of
+- [x] **T9. Adapters and commands (FR-1, FR-6, FR-8, NFR-4).** `scripts/lab/GitSources.ts` (the table of
   [GitSources](design.md#gitsources-the-only-adapter-that-runs-git)), `scripts/lab/LabCommands.ts`,
   `scripts/lab/cli.ts` with `plan`, `run`, `gate`, `summary` and `comment` and the usage line, and
   `"lab": "tsx scripts/lab/cli.ts"` in `package.json`. Tests in `tests/lab/LabCommands.test.ts` with
