@@ -206,7 +206,7 @@ Approved, Tore, 2026-12-11. FR-15 to FR-22, NFR-7 and AC-19 to AC-33
   `extension-shortcut-opens-the-extension-action.live.ts`, `tests/live/PopupWait.test.ts`.
 - [x] **T28. Settle on a stable rect (FR-21) and no long fixed pause (AC-26).**
   `tests/live/scenarios/addressPopups.ts`, `tests/live/ScenarioPauses.test.ts`.
-- [ ] **T29. The shared list of 40 tabs (AC-24, AC-32, FR-19).** `tests/live/fixtures/40-tabs.ts`, the spec
+- [x] **T29. The shared list of 40 tabs (AC-24, AC-32, FR-19).** `tests/live/fixtures/40-tabs.ts`, the spec
   105 scenarios, `tests/live/LongList.test.ts`.
 - [ ] **T30. The dependents and the root check (AC-21, AC-22, AC-23, AC-30, AC-31, FR-15 to FR-18).**
   `tests/live/EXTENSION_POPUP_DEPENDENTS.ts`, `scripts/live/checks/RootCheck.ts`,

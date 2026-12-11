@@ -1,18 +1,18 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { LONG_LIST } from '../fixtures/40-tabs.js';
 import { settleLayout } from './waits.js';
 
 export const TOLERANCE = 1;
 export const SETTLE_MS = 1500;
-const MANY_TABS = 40;
 
 export function column(driver: Driver): string {
   return JSON.stringify(driver.selector('tabsContainer'));
 }
 
-export async function openTabs(driver: Driver, count = MANY_TABS): Promise<void> {
+export async function openTabs(driver: Driver, count = LONG_LIST.length): Promise<void> {
   await driver.evaluate(`(async () => {
-    for (let index = 0; index < ${count}; index += 1) {
-      await chrome.tabs.create({ url: 'about:blank#tab-' + index, active: false });
+    for (const url of ${JSON.stringify(LONG_LIST.slice(0, count))}) {
+      await chrome.tabs.create({ url, active: false });
     }
   })()`);
   await driver.waitFor(`document.querySelectorAll(${JSON.stringify(driver.selector('tabStrip'))} + ' .tab-position').length >= ${count}`);
@@ -27,7 +27,7 @@ export async function pinOneTab(driver: Driver): Promise<void> {
   await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('pinnedTab'))}) !== null`);
 }
 
-export async function openLongFolder(driver: Driver, rows = MANY_TABS): Promise<void> {
+export async function openLongFolder(driver: Driver, rows = LONG_LIST.length): Promise<void> {
   await driver.evaluate(`(() => {
     const section = document.querySelector('[data-vivarcdi-folders]');
     section.removeAttribute('data-vivarcdi-empty');

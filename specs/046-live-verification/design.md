@@ -348,3 +348,7 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
   `SETTLE_MS` became short steps. The named exceptions of AC-26 are `seededWorkspace.ts: STEADY_MS` (the
   bookmark sync check waits a steady time) and `sidebarTransitions.ts: SAMPLE_MS * SAMPLES` (the check
   samples a window of time).
+- The long list is `LONG_LIST` of `tests/live/fixtures/40-tabs.ts`, a frozen `readonly string[]` created
+  once when the module loads; `openTabs` and `openLongFolder` read it. The tabs themselves are still
+  created in each scenario that needs them, because `driver.reset()` closes them between scenarios;
+  `withLongList` already wraps `inEachWave`, so the waves do not rebuild them.
