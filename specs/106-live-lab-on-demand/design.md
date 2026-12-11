@@ -886,3 +886,11 @@ revision of the spec, so the implementation pull request only uses it.
 | Loading `ref`'s scenarios in setup runs `ref`'s module code | Only for this repository's branches (NFR-2); setup has `contents: read` and no secret |
 | `issues/<n>/comments` refused with `pull-requests: write` | AC-23 reads the real result; the comment job is the only one affected |
 | An output too large for `GITHUB_OUTPUT` | The plan holds commits, names and one package entry, a few kilobytes; far below 1 MB |
+
+## Implementation notes
+
+Differences from the text above, recorded while implementing:
+
+- `LabInputs.ts`: the interface of the checked inputs is `LabInputValues`, because a class and an
+  interface of the same name `LabInputs` merge unsafely (`@typescript-eslint/no-unsafe-declaration-merging`);
+  the class keeps `LabInputs.parse`. An empty input takes its default, as a missing one does.

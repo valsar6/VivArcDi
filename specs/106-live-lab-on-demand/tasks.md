@@ -44,7 +44,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `tests/live/LiveChecks.test.ts`, `run names carry the side, the selection and the run` in
   `tests/lab/LabPlan.test.ts`. Done when they pass and `tests/watch` and `tests/live` are green
   unchanged.
-- [ ] **T2. Inputs (AC-2; FR-1 to FR-3).** `scripts/lab/LabInputs.ts` with `LabInputs`,
+- [x] **T2. Inputs (AC-2; FR-1 to FR-3).** `scripts/lab/LabInputs.ts` with `LabInputs`,
   `LabInputError` and `parse`, by the table of
   [LabInputs.parse](design.md#labinputsparse-fr-1-to-fr-3-q-1). Tests in `tests/lab/LabInputs.test.ts`:
   `the selection is split at semicolons` and the supporting `the inputs name the field that is wrong`
