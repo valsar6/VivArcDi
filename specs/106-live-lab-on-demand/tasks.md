@@ -58,7 +58,7 @@ T10 -> T11 version and docs (lead) -> T12 manual checklist and measures (lead, w
   `live scenarios contain no dynamic imports` (AC-25; block and line comments removed outside strings,
   with the three inline cases of the design).
   Done when they pass.
-- [ ] **T4. Table and classes (AC-12 to AC-15; FR-10, FR-11, FR-14).** `scripts/lab/LabTable.ts`
+- [x] **T4. Table and classes (AC-12 to AC-15; FR-10, FR-11, FR-14).** `scripts/lab/LabTable.ts`
   with `Comparison`, `classify` and `render` as in
   [LabTable](design.md#labtable-fr-10-fr-11-fr-14-ac-12-to-ac-15); `classify` decides itself whether
   the comparison was made, and its AC-13 test holds a `ref`-only row with `mainNeeded` false.
