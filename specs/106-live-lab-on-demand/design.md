@@ -936,6 +936,8 @@ Differences from the text above, recorded while implementing:
   reads the clock before and after `check.run` and sets the same `durationMs` on every result that check
   returns. A scenario returns one result, so for a scenario it is the duration of that scenario; the boot
   check and the selector check return several results, which then share the duration of their check.
+  For a check that returns several results, `durationMs` is the duration of the whole check and is repeated
+  on every one of its results; it is not split between them.
 - `report.json` keeps its fields and names and adds `durationMs` to each result. `report.md` gets a fourth
   column `Time`, in seconds with one decimal; a result with no duration has an empty cell. The first three
   columns are unchanged.
