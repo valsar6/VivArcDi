@@ -106,7 +106,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: lab-ref-*
           path: runs
@@ -145,7 +145,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: lab-*-*
           path: runs
@@ -154,7 +154,7 @@ jobs:
           LAB_PLAN: ${{ needs.setup.outputs.plan }}
           LAB_MAIN_NEEDED: ${{ needs.gate.outputs.main-needed }}
         run: npm run -s lab -- summary --runs runs --out build/lab-summary.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: lab-summary
           path: build/lab-summary.md
@@ -172,7 +172,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: lab-summary
       - name: Write or update the lab comment
