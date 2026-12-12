@@ -133,6 +133,7 @@ A version is promoted when `main` is green on stable in the live lab, with the e
   - fails on the snapshot channel that are already tracked (#559, spec 080).
 - The threshold is per check, not over the whole run: one flaky check in 154 is not a rate for that check.
 - An issue with a timebox that expires without a fix becomes an entry in the known problems of [docs/compatibility.md](docs/compatibility.md), and the promotion goes ahead.
+- The criterion is not yet met for `settleLayout` (`the layout did not settle within 3000 ms`, #563): it fails in 3 of 4 runs. Promotion is conditional on closing #563 or bringing the check below the threshold.
 
 ## Commits and pull requests
 
