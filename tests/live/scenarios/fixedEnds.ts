@@ -81,16 +81,17 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
  * column back at the top.
  *
  * @param driver The lab driver.
+ * @param collectReadings Whether to include the last frame readings if settling times out.
  * @returns The three readings, in that order.
  * @throws {Error} When the column does not overflow.
  */
-export async function scrolledReadings(driver: Driver): Promise<EndsReading[]> {
+export async function scrolledReadings(driver: Driver, collectReadings = false): Promise<EndsReading[]> {
   const readings = [await readEnds(driver)];
   const room = readings[0]?.room ?? 0;
   try {
     for (const offset of [Math.floor(room / 2), room]) {
       await scrollColumn(driver, offset);
-      await settle(driver);
+      await settle(driver, [], collectReadings);
       readings.push(await readEnds(driver));
     }
   } finally {
@@ -211,10 +212,11 @@ export async function expectTopFixed(driver: Driver, required: Part[] = ['topBar
  * the bottom end stays at the bottom of the column.
  *
  * @param driver The lab driver.
+ * @param collectReadings Whether to include the last frame readings if settling times out.
  * @throws {Error} With every problem found.
  */
-export async function expectBottomFixed(driver: Driver): Promise<void> {
-  const readings = await scrolledReadings(driver);
+export async function expectBottomFixed(driver: Driver, collectReadings = false): Promise<void> {
+  const readings = await scrolledReadings(driver, collectReadings);
   failOn([...movedParts(readings, BOTTOM_STILL, ['library']), ...readings.flatMap(bottomGap)]);
 }
 
@@ -223,10 +225,11 @@ export async function expectBottomFixed(driver: Driver): Promise<void> {
  *
  * @param driver The lab driver.
  * @param required The top parts that must be there.
+ * @param collectReadings Whether to include the last frame readings if settling times out.
  * @throws {Error} With every problem found.
  */
-export async function expectFixedEnds(driver: Driver, required: Part[] = ['topBar']): Promise<void> {
-  const readings = await scrolledReadings(driver);
+export async function expectFixedEnds(driver: Driver, required: Part[] = ['topBar'], collectReadings = false): Promise<void> {
+  const readings = await scrolledReadings(driver, collectReadings);
   failOn([
     ...movedParts(readings, TOP_STILL, required),
     ...movedParts(readings, BOTTOM_STILL, ['library']),
