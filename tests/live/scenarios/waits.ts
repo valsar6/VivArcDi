@@ -131,7 +131,7 @@ export async function waitForStable(
  *   not in the page reads as absent.
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
-export async function settleLayout(driver: Driver, extra: readonly string[] = [], collectReadings = false): Promise<void> {
+export async function settleLayout(driver: Driver, extra: readonly string[] = [], collectReadings = true): Promise<void> {
   const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer'), ...extra].map((css) => JSON.stringify(css)).join(', ');
   const readFrame = (): Promise<string> =>
     driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => resolve(JSON.stringify([${areas}].map((css) => document.querySelector(css)?.getBoundingClientRect())))))`);

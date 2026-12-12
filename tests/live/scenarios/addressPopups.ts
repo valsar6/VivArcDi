@@ -446,7 +446,7 @@ export async function closePopup(driver: Driver): Promise<CloseOutcome> {
  * @param extra CSS selectors of more elements to watch.
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
-export async function settle(driver: Driver, extra: readonly string[] = [], collectReadings = false): Promise<void> {
+export async function settle(driver: Driver, extra: readonly string[] = [], collectReadings = true): Promise<void> {
   await settleLayout(driver, extra, collectReadings);
 }
 
