@@ -122,6 +122,18 @@ project is complete. The rules are in [spec 006](specs/006-versioning-and-releas
   release by CI, with notes generated from the merged pull requests. Nobody tags by hand.
 - Moving to `1.0.0` is Tore's decision and changes the policy in spec 006 first.
 
+## Promotion criteria
+
+A version is promoted when `main` is green on stable in the live lab, with the exceptions below.
+
+- **Blocks promotion:** a check that fails in every run on stable (a deterministic fail), for example the six fails of main 0.96.0 caused by #557.
+- **Does not block promotion:**
+  - a check that fails in fewer than 5% of its own runs over at least 10 runs, with an open issue that carries a timebox;
+  - the time of the CI run;
+  - fails on the snapshot channel that are already tracked (#559, spec 080).
+- The threshold is per check, not over the whole run: one flaky check in 154 is not a rate for that check.
+- An issue with a timebox that expires without a fix becomes an entry in the known problems of [docs/compatibility.md](docs/compatibility.md), and the promotion goes ahead.
+
 ## Commits and pull requests
 
 - A commit message is a **subject line only**, 50 to 80 characters. No body, no trailers, no
