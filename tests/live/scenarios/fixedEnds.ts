@@ -78,7 +78,8 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
 
 /**
  * Reads the two ends with the column at the top, scrolled to the middle and scrolled to its end, and puts the
- * column back at the top.
+ * column back at the top. It settles the layout first: a list still mounting or unmounting changes the room
+ * to scroll between the first reading and the scroll (#563).
  *
  * @param driver The lab driver.
  * @param collectReadings Whether to include the last frame readings if settling times out; on by default.
@@ -86,6 +87,7 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
  * @throws {Error} When the column does not overflow.
  */
 export async function scrolledReadings(driver: Driver, collectReadings = true): Promise<EndsReading[]> {
+  await settle(driver, [], collectReadings);
   const readings = [await readEnds(driver)];
   const room = readings[0]?.room ?? 0;
   try {
