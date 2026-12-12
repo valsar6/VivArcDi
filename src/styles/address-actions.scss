@@ -75,6 +75,8 @@
   inset-block-end: auto;
   width: var(--vivarcdi-popup-width);
   margin-left: 0;
+  position-anchor: none;
+  position-area: none;
   max-height: min(var(--popupMaxHeight, 65vh), var(--vivarcdi-popup-max-height));
 }
 
@@ -83,6 +85,8 @@
   left: var(--vivarcdi-popup-left) !important;
   right: auto !important;
   inset-block-end: auto !important;
+  position-anchor: none !important;
+  position-area: none !important;
 }
 
 #{$root} #{$narrow-vertical-tab-bar} #{$address-field} {

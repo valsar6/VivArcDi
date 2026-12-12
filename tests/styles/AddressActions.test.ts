@@ -225,6 +225,20 @@ test('root site popup rule overrides the inline position of Vivaldi', () => {
     .forEach(({ selector, body }) => assert.equal(body.includes('!important'), false, selector));
 });
 
+test('floating popup rule does not depend on the anchor positioning of Vivaldi', () => {
+  const floating = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  assert.equal(floating.length, 2);
+  floating.forEach(({ selector, body }) => {
+    assert.match(body, /(?:^|\s)position-anchor: none/, selector);
+    assert.match(body, /(?:^|\s)position-area: none/, selector);
+  });
+  const own = floating.find(({ selector }) => selector === `${ROOT} > .SiteInfo.button-popup[data-vivarcdi-floating]`);
+  assert.ok(own);
+  assert.match(own.body, /(?:^|\s)position-anchor: none !important/);
+  assert.match(own.body, /(?:^|\s)position-area: none !important/);
+  assert.equal(/(?:width|height): (?!var)/.test(own.body), false);
+});
+
 test('address edit popup info icon paints above the native box', () => {
   const tokens = readFileSync(`${STYLES}_tokens.scss`, 'utf8');
   const token = /\$address-panel-info-z-index:\s*(\d+)/.exec(tokens);
