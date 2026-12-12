@@ -75,7 +75,7 @@ test('the lab workflow never writes to an issue', () => {
 
 test('every lab run uploads its report as an artifact', () => {
   const run = labJob.job('run');
-  const uploads = run.split('\n      - ').filter((step) => step.includes('uses: actions/upload-artifact@v4'));
+  const uploads = run.split('\n      - ').filter((step) => step.includes('uses: actions/upload-artifact@v7'));
   assert.equal(uploads.length, RUNS.length);
   RUNS.forEach((position, index) => {
     const step = uploads[index] ?? '';
@@ -144,7 +144,7 @@ test('the repeated upload steps and the concurrency group carry a comment', () =
   const comments = (text: string): string[] => text.split('\n').filter((line) => line.trimStart().startsWith('#'));
   assert.match(lab.text(), /^concurrency:\n {2}# [^\n]+\n {2}# [^\n]+\n {2}group: /m);
   assert.equal(comments(lab.text()).length, 2);
-  assert.match(labJob.text(), /\n {6}# [^\n]+\n {6}# [^\n]+\n {6}- name: [^\n]+\n {8}uses: actions\/upload-artifact@v4/);
+  assert.match(labJob.text(), /\n {6}# [^\n]+\n {6}# [^\n]+\n {6}- name: [^\n]+\n {8}uses: actions\/upload-artifact@v7/);
   assert.equal(comments(labJob.text()).length, 5);
 });
 

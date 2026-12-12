@@ -57,7 +57,7 @@ jobs:
       - name: Build a signed test repository from the package and read it with apt
         run: scripts/check-apt-repo.sh build/vivarcdi_*_all.deb
       - run: sudo apt-get update && sudo apt-get install -y lintian && lintian --fail-on error build/*.deb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vivarcdi-deb
           path: build/*.deb
@@ -100,7 +100,7 @@ jobs:
       - name: Sign with a Developer ID
         if: env.MACOS_SIGNING_IDENTITY != ''
         run: echo "A Developer ID is configured. Signing and notarizing are not implemented yet, the app keeps its ad hoc signature."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vivarcdi-dmg
           path: build/VivArcDi-*.dmg
@@ -173,12 +173,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: needs.package-deb.result == 'success'
         with:
           name: vivarcdi-deb
           path: packages
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: needs.package-macos.result == 'success'
         with:
           name: vivarcdi-dmg

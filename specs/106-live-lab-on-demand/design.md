@@ -602,7 +602,7 @@ jobs:
    subject --out runs` with `JOB: ${{ inputs.job }}` and `LAB_PLAN: ${{ inputs.plan }}`. The screen is
    the watch's (line 57); `LabWindow` pins the lab window to 1260x1004 inside it, as in every live run
    (`scripts/live/LabWindow.ts` line 23).
-6. Ten steps `actions/upload-artifact@v4`, one per position 1 to 10 (`repeat` is at most 10):
+6. Ten steps `actions/upload-artifact@v7`, one per position 1 to 10 (`repeat` is at most 10):
    `if: always() && steps.lab.outputs.name<n> != ''`, `name: ${{ steps.lab.outputs.name<n> }}`,
    `path: runs/<n>/`, `if-no-files-found: warn`. The block starts with the mandatory comment:
 
@@ -665,7 +665,7 @@ gate:
     main-needed: ${{ steps.gate.outputs.main-needed }}
 ```
 
-Steps: checkout, setup-node, `npm ci`; `actions/download-artifact@v4` with `pattern: lab-ref-*` and
+Steps: checkout, setup-node, `npm ci`; `actions/download-artifact@v7` with `pattern: lab-ref-*` and
 `path: runs`; `id: gate`: `npm run -s lab -- gate --runs runs` with `LAB_PLAN`. It reads only the
 `outcome.json` of each folder. A failed `lab-ref` leg leaves no artifact, and `LabGate` counts its runs
 as not green. The gate runs on the pull request trigger only; on a dispatch it is skipped and its
@@ -682,10 +682,10 @@ summary:
   permissions: { contents: read }
 ```
 
-Steps: checkout, setup-node, `npm ci`; `actions/download-artifact@v4` with `pattern: lab-*-*` and
+Steps: checkout, setup-node, `npm ci`; `actions/download-artifact@v7` with `pattern: lab-*-*` and
 `path: runs` (one folder per artifact); `npm run -s lab -- summary --runs runs --out
 build/lab-summary.md` with `LAB_PLAN` and `LAB_MAIN_NEEDED: ${{ needs.gate.outputs.main-needed }}`
-(empty when the gate failed or was skipped on a dispatch, which counts as needed); `actions/upload-artifact@v4` of `build/lab-summary.md` as
+(empty when the gate failed or was skipped on a dispatch, which counts as needed); `actions/upload-artifact@v7` of `build/lab-summary.md` as
 `lab-summary`. The pattern does not match `lab-summary`.
 
 ### comment
@@ -799,7 +799,7 @@ What each test asserts:
 - **AC-20.** Neither file holds an `issues:` permission, a `gh issue`, an `npm run -s watch -- run` or an
   `/issues` path; `PullRequestComment.ts` writes only through `issues/<n>/comments` of the event's
   number (asserted in AC-16).
-- **AC-21.** `live-lab-job.yml` holds ten `actions/upload-artifact@v4` steps with `always()`, names
+- **AC-21.** `live-lab-job.yml` holds ten `actions/upload-artifact@v7` steps with `always()`, names
   from `steps.lab.outputs.name<n>` and paths `runs/<n>/`; `lab-ref`, `lab-main-direct` and
   `lab-main-gated` use `./.github/workflows/live-lab-job.yml`.
 - **AC-24.** `LabGate.mainNeeded` of a pull request plan with `compare`: every `ref` run finished with

@@ -45,70 +45,70 @@ jobs:
       # Ten fixed upload steps, one per run position: a step cannot loop over the names LabJob writes,
       # and repeat is at most 10.
       - name: Upload run 1
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name1 != ''
         with:
           name: ${{ steps.lab.outputs.name1 }}
           path: runs/1/
           if-no-files-found: warn
       - name: Upload run 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name2 != ''
         with:
           name: ${{ steps.lab.outputs.name2 }}
           path: runs/2/
           if-no-files-found: warn
       - name: Upload run 3
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name3 != ''
         with:
           name: ${{ steps.lab.outputs.name3 }}
           path: runs/3/
           if-no-files-found: warn
       - name: Upload run 4
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name4 != ''
         with:
           name: ${{ steps.lab.outputs.name4 }}
           path: runs/4/
           if-no-files-found: warn
       - name: Upload run 5
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name5 != ''
         with:
           name: ${{ steps.lab.outputs.name5 }}
           path: runs/5/
           if-no-files-found: warn
       - name: Upload run 6
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name6 != ''
         with:
           name: ${{ steps.lab.outputs.name6 }}
           path: runs/6/
           if-no-files-found: warn
       - name: Upload run 7
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name7 != ''
         with:
           name: ${{ steps.lab.outputs.name7 }}
           path: runs/7/
           if-no-files-found: warn
       - name: Upload run 8
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name8 != ''
         with:
           name: ${{ steps.lab.outputs.name8 }}
           path: runs/8/
           if-no-files-found: warn
       - name: Upload run 9
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name9 != ''
         with:
           name: ${{ steps.lab.outputs.name9 }}
           path: runs/9/
           if-no-files-found: warn
       - name: Upload run 10
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.lab.outputs.name10 != ''
         with:
           name: ${{ steps.lab.outputs.name10 }}
