@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SelectorCatalog } from '../../src/core/dom/SelectorCatalog.js';
 import { SelectorCheck } from '../../scripts/live/checks/SelectorCheck.js';
-import type { SelectorState } from '../../scripts/live/checks/SelectorStates.js';
+import type { SelectorState, StateMap } from '../../scripts/live/checks/SelectorStates.js';
 import type { Driver } from '../../scripts/live/Driver.js';
 import type { Session } from '../../scripts/live/Session.js';
+import { quoteForJavaScriptSource } from '../../scripts/live/JavaScriptSource.js';
 import { tempDir, writeJson } from './fakes.js';
 
 function session(present: string[]): Session {
@@ -17,6 +18,11 @@ function session(present: string[]): Session {
       }
     },
   } as unknown as Driver;
+  return { driver, console: undefined as never };
+}
+
+function present(css: string): Session {
+  const driver = { waitFor: async (expression: string) => assert.equal(expression, `document.querySelector(${quoteForJavaScriptSource(css)})`) } as unknown as Driver;
   return { driver, console: undefined as never };
 }
 
@@ -90,6 +96,29 @@ test('selector check lists a state for every popup selector of 8.1', () => {
   assert.equal(selectors.extensionPopup, '#browser > div.extension-popup');
   assert.equal(selectors.sidebarEnd, '#tabs-tabbar-container.right');
   assert.equal('extensionPopupArrow' in selectors, false);
+});
+
+test('selector check checks extensionPopup against every version catalog', async () => {
+  const root = join(import.meta.dirname, '..', '..');
+  const read = <T>(path: string): T => JSON.parse(readFileSync(join(root, path), 'utf8')) as T;
+  const states = read<StateMap>('tests/live/selector-states.json');
+  const entry = states['extensionPopup'];
+  const { versions } = read<{ versions: string[] }>('src/selectors/index.json');
+
+  assert.ok(versions.includes('8.1') && versions.includes('8.4'));
+  assert.equal(typeof entry, 'string');
+  const name = typeof entry === 'string' ? entry : '';
+  for (const version of versions) {
+    const catalog = read<Record<string, string>>(`src/selectors/${version}.json`);
+    const css = catalog['extensionPopup'] ?? '';
+    const log: string[] = [];
+    const known = { default: state('default', log), [name]: state(name, log) };
+
+    const results = await new SelectorCheck({ extensionPopup: css }, states, known).run(present(css));
+
+    assert.deepEqual(results.map(({ name, outcome }) => [name, outcome]), [['selector extensionPopup', 'pass']], version);
+    assert.deepEqual(log, [`enter ${name}`, `leave ${name}`], version);
+  }
 });
 
 test('site info popup selector matches the address field and the browser root', () => {
