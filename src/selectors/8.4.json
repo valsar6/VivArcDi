@@ -52,7 +52,7 @@
   "siteInfoPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton > .button-popup, #browser > .SiteInfo.button-popup",
   "bookmarkPopup": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton-Button > .button-popup",
   "bookmarkButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton .BookmarkButton-Button button",
-  "extensionPopup": "#browser > div.button-popup:has(> webview[src^=\"chrome-extension://\"])",
+  "extensionPopup": "#browser > div.no-such-popup-probe",
   "siteInfoButton": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton button",
   "tabAddressField": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) [data-name=\"AddressField\"]",
   "tabAddressInput": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField input.UrlBar-UrlField",
