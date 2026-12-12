@@ -146,11 +146,24 @@ test('report lists versions, results and console lines', async () => {
   assert.equal(report['vivaldiVersion'], '8.3.4191.44');
   assert.equal(report['payloadVersion'], '0.59.0');
   assert.equal(report['catalogVersion'], '8.1');
-  assert.deepEqual(report['results'], [{ name: 'selector browser', outcome: 'pass', detail: '#browser in default' }]);
+  const [recorded] = report['results'] as CheckResult[];
+  assert.deepEqual({ ...recorded, durationMs: 0 }, { name: 'selector browser', outcome: 'pass', detail: '#browser in default', durationMs: 0 });
   assert.deepEqual(report['console'], [{ level: 'info', text: `[VivArcDi] ${ACTIVE}` }]);
   const summary = readFileSync(join(dir, 'report.md'), 'utf8');
   assert.match(summary, /Vivaldi 8\.3\.4191\.44, VivArcDi 0\.59\.0, selectors 8\.1/);
   assert.match(summary, /\| selector browser \| pass \|/);
+});
+
+test('a recorded scenario carries a non-negative duration in report.json and report.md', async () => {
+  const { run, dir } = harness([check([{ name: 'a scenario', outcome: 'pass', detail: 'spec 046' }])]);
+
+  await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  const duration = report.results[0]?.durationMs;
+  assert.equal(typeof duration, 'number');
+  assert.ok((duration ?? -1) >= 0);
+  assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /\| a scenario \| pass \| spec 046 \| \d+\.\d s \|/);
 });
 
 test('harness injects the served payload before window.html loads', async () => {

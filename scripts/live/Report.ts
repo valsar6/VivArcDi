@@ -9,6 +9,7 @@ export interface CheckResult {
   outcome: Outcome;
   detail: string;
   screenshot?: string;
+  durationMs?: number;
 }
 
 export interface RunFacts {
@@ -19,6 +20,7 @@ export interface RunFacts {
   crashReports: string[];
 }
 
+const MS_PER_SECOND = 1000;
 const MARKS: Record<Outcome, string> = { pass: 'pass', fail: '**FAIL**', 'not checked': 'not checked', skipped: 'skipped' };
 
 export class Report {
@@ -137,7 +139,8 @@ export class Report {
   #markdown(facts: RunFacts): string {
     const rows = this.#results.map((result) => {
       const shot = result.screenshot === undefined ? '' : ` ([screenshot](${result.screenshot}))`;
-      return `| ${result.name} | ${MARKS[result.outcome]} | ${result.detail}${shot} |`;
+      const time = result.durationMs === undefined ? '' : `${(result.durationMs / MS_PER_SECOND).toFixed(1)} s`;
+      return `| ${result.name} | ${MARKS[result.outcome]} | ${result.detail}${shot} | ${time} |`;
     });
     return [
       '# VivArcDi live run',
@@ -148,8 +151,8 @@ export class Report {
       '',
       this.#counts(),
       '',
-      '| Check | Result | Detail |',
-      '|---|---|---|',
+      '| Check | Result | Detail | Time |',
+      '|---|---|---|---|',
       ...rows,
       '',
       ...this.#notes.flatMap((note) => [`Note: ${note}`, '']),

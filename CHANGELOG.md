@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.96.0"></a>
+## [0.96.0] - 2026-12-12
+
+### Added
+- The report of the live run records how long each check took: `durationMs` in `report.json` and a `Time`
+  column in `report.md` (spec 106).
+
 <a id="0.95.0"></a>
 ## [0.95.0] - 2026-12-11
 

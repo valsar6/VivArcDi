@@ -191,7 +191,10 @@ export class LiveRun {
   }
 
   async #runCheck(check: Check, session: Session): Promise<void> {
+    const started = Date.now();
     const results = await check.run(session);
+    const durationMs = Date.now() - started;
+    results.forEach((result) => (result.durationMs = durationMs));
     this.#parts.report.add(results);
     const failed = results.filter((result: CheckResult) => result.outcome === 'fail');
     if (failed.some((result) => isNoElementFailure(result.detail)) && this.#window !== null) {

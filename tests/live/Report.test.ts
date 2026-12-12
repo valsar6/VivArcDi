@@ -34,3 +34,18 @@ test('the summary counts skipped apart from pass', async () => {
   const { summary } = await summaryOf(RESULTS);
   assert.match(summary, /Checks: 2 pass, 0 fail, 1 not checked, 1 skipped\./);
 });
+
+test('the report writes the duration of a result to report.json and report.md', async () => {
+  const dir = tempDir();
+  const report = new Report(dir);
+  report.add([{ name: 'slow', outcome: 'pass', detail: 'ok', durationMs: 12_340 }, { name: 'untimed', outcome: 'pass', detail: 'ok' }]);
+  await report.write(FACTS);
+
+  const written = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  const summary = readFileSync(join(dir, 'report.md'), 'utf8');
+  assert.equal(written.results[0]?.durationMs, 12_340);
+  assert.equal(written.results[1]?.durationMs, undefined);
+  assert.match(summary, /\| Check \| Result \| Detail \| Time \|/);
+  assert.match(summary, /\| slow \| pass \| ok \| 12\.3 s \|/);
+  assert.match(summary, /\| untimed \| pass \| ok \| {2}\|/);
+});
