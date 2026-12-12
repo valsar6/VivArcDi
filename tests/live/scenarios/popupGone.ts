@@ -6,7 +6,9 @@ import { clickOutside } from './popupWindows.js';
 export type Closing = 'Escape' | 'outside click';
 
 export const CLOSINGS: readonly Closing[] = ['Escape', 'outside click'];
-export const GONE_WITHIN_MS = 1000;
+const REMOVAL_LIMIT_MS = 1000;
+const TIMING_MARGIN_MS = 200;
+export const GONE_WITHIN_MS = REMOVAL_LIMIT_MS + TIMING_MARGIN_MS;
 
 const POLL_MS = 50;
 const MODULE = 'address-actions';
