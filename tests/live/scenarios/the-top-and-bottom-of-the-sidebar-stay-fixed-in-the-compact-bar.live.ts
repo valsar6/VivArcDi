@@ -8,10 +8,10 @@ const scenario: Scenario = {
   run: async (driver) => {
     await withLongList(driver, () =>
       inPlacement(driver, 'compact', async () => {
-        await expectFixedEnds(driver);
+        await expectFixedEnds(driver, ['topBar'], true);
         await hoverNarrowBar(driver);
         try {
-          await expectFixedEnds(driver);
+          await expectFixedEnds(driver, ['topBar'], true);
         } catch (error) {
           throw new Error(`with the bar expanded by hover: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
         }

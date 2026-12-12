@@ -6,7 +6,7 @@ const scenario: Scenario = {
   name: 'the bottom toolbar stays fixed while the column scrolls',
   spec: '105',
   run: async (driver) => {
-    await withLongList(driver, () => inEachWave(driver, () => expectBottomFixed(driver)));
+    await withLongList(driver, () => inEachWave(driver, () => expectBottomFixed(driver, true)));
   },
 };
 

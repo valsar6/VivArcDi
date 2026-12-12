@@ -7,6 +7,11 @@ export interface WaitClock {
   sleep(ms: number): Promise<void>;
 }
 
+export interface StableWaitOptions {
+  quietMs?: number;
+  collectReadings?: boolean;
+}
+
 export interface PopupReading {
   popup: boolean;
   closeButton: boolean;
@@ -38,6 +43,20 @@ function decided(reading: PopupReading, seenButton: boolean): PopupWait | null {
     return { state: 'appeared' };
   }
   return seenButton && !reading.closeButton ? { state: 'gave-up', cause: giveUpCause(reading) } : null;
+}
+
+function recordReading(readings: string[] | null, reading: string): void {
+  if (readings === null) {
+    return;
+  }
+  readings.push(reading);
+  if (readings.length > 20) {
+    readings.shift();
+  }
+}
+
+function readingDetails(readings: string[] | null): string {
+  return readings !== null && readings.length > 0 ? `; frame readings: ${readings.join(' -> ')}` : '';
 }
 
 /**
@@ -72,23 +91,34 @@ export async function waitForPopupWindow(read: () => Promise<PopupReading>, cloc
  * @param readFrame Reads the value after the next frame.
  * @param clock The clock; a fake one in tests.
  * @param limitMs How long to wait.
- * @param quietMs How long the reading must stay the same; 0 asks for two equal frames only.
+ * @param options Quiet period and optional bounded frame history for timeout diagnostics.
  * @throws {Error} When the reading keeps changing until the limit.
  */
-export async function waitForStable(readFrame: () => Promise<string>, clock: WaitClock, limitMs = STABLE_LIMIT_MS, quietMs = 0): Promise<void> {
+export async function waitForStable(
+  readFrame: () => Promise<string>,
+  clock: WaitClock,
+  limitMs = STABLE_LIMIT_MS,
+  options: StableWaitOptions = {},
+): Promise<void> {
   const deadline = clock.now() + limitMs;
   let previous: string | null = null;
   let since = clock.now();
+  const readings = options.collectReadings ? [] : null;
+  const quietMs = options.quietMs ?? 0;
   while (clock.now() < deadline) {
     const current = await readFrame();
-    if (current !== previous) {
-      since = clock.now();
-    } else if (clock.now() - since >= quietMs) {
-      return;
+    recordReading(readings, current);
+    const now = clock.now();
+    if (current === previous) {
+      if (now - since >= quietMs) {
+        return;
+      }
+    } else {
+      since = now;
     }
     previous = current;
   }
-  throw new Error(`the layout did not settle within ${limitMs} ms`);
+  throw new Error(`the layout did not settle within ${limitMs} ms${readingDetails(readings)}`);
 }
 
 /**
@@ -101,9 +131,12 @@ export async function waitForStable(readFrame: () => Promise<string>, clock: Wai
  *   not in the page reads as absent.
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
-export async function settleLayout(driver: Driver, extra: readonly string[] = []): Promise<void> {
+export async function settleLayout(driver: Driver, extra: readonly string[] = [], collectReadings = false): Promise<void> {
   const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer'), ...extra].map((css) => JSON.stringify(css)).join(', ');
   const readFrame = (): Promise<string> =>
     driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => resolve(JSON.stringify([${areas}].map((css) => document.querySelector(css)?.getBoundingClientRect())))))`);
-  await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, extra.length > 0 ? QUIET_MS : 0);
+  await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, {
+    quietMs: extra.length > 0 ? QUIET_MS : 0,
+    collectReadings,
+  });
 }
