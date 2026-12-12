@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.96.1"></a>
+## [0.96.1] - 2026-12-12
+
+### Fixed
+- The live check of the extension shortcut opens its popup on the first click: the fixture extension is armed
+  before the click, so the first click no longer only runs its `onClicked` handler and the popup no longer
+  opens on the second click (spec 046).
+- The settled-layout wait of the live checks waits for a quiet period on popups and buttons, so the popup is
+  no longer read before it has reached its place under the shortcut (spec 046).
+
 <a id="0.96.0"></a>
 ## [0.96.0] - 2026-12-12
 
