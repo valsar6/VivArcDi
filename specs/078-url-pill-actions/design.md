@@ -317,7 +317,7 @@ live scenarios:
 - `extension shortcut opens the extension action` needs the lab to load the fixture extension
   `tests/live/fixtures/extension/` (MV3, unpacked: an action with no popup whose `onClicked` sets a
   badge text and counts the clicks, then calls `chrome.action.setPopup` to a page of its own, so the
-  second click opens a popup). Run with `npm run live -- --extension tests/live/fixtures/extension`.
+  second click opens a popup; the message `arm` gives it the popup at once, which the popup scenarios of 046 use before their first click). Run with `npm run live -- --extension tests/live/fixtures/extension`.
   The scenario reads the extension id from `.toolbar-extensions button[data-name]`, clicks the
   shortcut, checks the badge text, clicks again and checks that `div.extension-popup` holds a
   `webview`; without the option it fails with a message that names `--extension`.

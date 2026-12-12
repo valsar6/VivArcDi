@@ -355,7 +355,7 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
   once when the module loads; `openTabs` and `openLongFolder` read it. The tabs themselves are still
   created in each scenario that needs them, because `driver.reset()` closes them between scenarios;
   `withLongList` already wraps `inEachWave`, so the waves do not rebuild them.
-- The root check is the scenario `extension popup opens` (spec 046). `RootCheck` runs it first and tells a
+- The root check is the scenario `extension popup opens` (spec 046). It arms the fixture first (`armFixture`, message `arm`: the action gets `popup.html`), so the first click opens the native popup. `RootCheck` runs it first and tells a
   `RootGate` why it failed; `GatedCheck` wraps each scenario of `EXTENSION_POPUP_DEPENDENTS` and returns
   `skipped: extension popup opens failed, extensionPopup <cause>` while the gate holds a cause. Only
   `PopupGaveUp` with reason `unmatched` or `unattached` sets a cause; any other error, and reason `none`,
