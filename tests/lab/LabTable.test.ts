@@ -55,8 +55,8 @@ test('the summary lists each scenario with its passes per side', () => {
 
 test('the difference versus main classifies each scenario', () => {
   const both: Comparison = { compare: true, mainNeeded: true, mainFinishedRuns: 3 };
-  const all = (runs: number): Tally => ({ passes: runs, runs });
-  const none = (runs: number): Tally => ({ passes: 0, runs });
+  const all = (runs: number): Tally => ({ passes: runs, runs, skipped: 0 });
+  const none = (runs: number): Tally => ({ passes: 0, runs, skipped: 0 });
 
   assert.equal(LabTable.classify(none(3), all(3), both), 'broken');
   assert.equal(LabTable.classify(all(3), none(3), both), 'fixed');
@@ -79,9 +79,9 @@ test('the difference versus main classifies each scenario', () => {
 test('a scenario that passes and fails in the repeats is intermittent', () => {
   const both: Comparison = { compare: true, mainNeeded: true, mainFinishedRuns: 3 };
 
-  assert.equal(LabTable.classify({ passes: 2, runs: 3 }, { passes: 3, runs: 3 }, both), 'intermittent');
-  assert.equal(LabTable.classify({ passes: 3, runs: 3 }, { passes: 1, runs: 3 }, both), 'intermittent');
-  assert.equal(LabTable.classify({ passes: 1, runs: 2 }, null, { compare: false, mainNeeded: true, mainFinishedRuns: 0 }), 'intermittent');
+  assert.equal(LabTable.classify({ passes: 2, runs: 3, skipped: 0 }, { passes: 3, runs: 3, skipped: 0 }, both), 'intermittent');
+  assert.equal(LabTable.classify({ passes: 3, runs: 3, skipped: 0 }, { passes: 1, runs: 3, skipped: 0 }, both), 'intermittent');
+  assert.equal(LabTable.classify({ passes: 1, runs: 2, skipped: 0 }, null, { compare: false, mainNeeded: true, mainFinishedRuns: 0 }), 'intermittent');
 });
 
 test('a lab run that stops early is shown as not finished', () => {
@@ -120,4 +120,37 @@ test('a skipped main side leaves the classes to ref', () => {
   const unfinished = LabTable.render(comparedPlan(), outcomes, RUN_URL, true);
   assert.ok(unfinished.includes('main: no finished run'));
   assert.ok(unfinished.includes('| run main selection 3: no result | – | not finished |'));
+});
+
+test('the table shows skipped as its own cell and not as a pass', () => {
+  const plan = comparedPlan();
+  const [refJob, mainJob] = plan.jobs as [LabJobPlan, LabJobPlan];
+  const outcomes = [1, 2, 3].flatMap((run) => [
+    finished(plan, refJob, run, [result('vivaldi starts', 'pass'), result(SELECTION, 'skipped'), result('both sides', 'skipped'), result('main fails', 'skipped')]),
+    finished(plan, mainJob, run, [result('vivaldi starts', 'pass'), result(SELECTION, 'pass'), result('both sides', 'skipped'), result('main fails', 'fail')]),
+  ]);
+
+  const text = LabTable.render(plan, outcomes, RUN_URL, true);
+
+  assert.ok(text.includes(`| ${SELECTION} | skipped | 3/3 | skipped |`));
+  assert.ok(text.includes('| both sides | skipped | skipped | skipped |'));
+  assert.ok(text.includes('| main fails | skipped | 0/3 | skipped |'));
+  assert.ok(text.includes('skipped 3, pass 1'));
+  assert.ok(!text.includes('0/3 | 3/3'));
+});
+
+test('a scenario that is only skipped gets the class skipped', () => {
+  const both: Comparison = { compare: true, mainNeeded: true, mainFinishedRuns: 3 };
+  const alone: Comparison = { compare: false, mainNeeded: true, mainFinishedRuns: 0 };
+  const skipped: Tally = { passes: 0, runs: 3, skipped: 3 };
+  const passes: Tally = { passes: 3, runs: 3, skipped: 0 };
+  const fails: Tally = { passes: 0, runs: 3, skipped: 0 };
+
+  assert.equal(LabTable.classify(skipped, passes, both), 'skipped');
+  assert.equal(LabTable.classify(skipped, fails, both), 'skipped');
+  assert.equal(LabTable.classify(skipped, skipped, both), 'skipped');
+  assert.equal(LabTable.classify(skipped, null, both), 'skipped');
+  assert.equal(LabTable.classify(skipped, null, alone), 'skipped');
+  assert.equal(LabTable.classify({ passes: 2, runs: 3, skipped: 1 }, passes, both), 'intermittent');
+  assert.equal(LabTable.classify(passes, skipped, both), 'pass');
 });

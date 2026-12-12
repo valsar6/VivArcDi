@@ -1,4 +1,4 @@
-import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
+import { PopupGaveUp } from '../../../scripts/live/checks/RootGate.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { activeUrl, GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons } from './addressActions.js';
 import { hiddenReason, hoverNarrowBar, leaveBar, rectOf, settle, waitStill } from './addressPopups.js';
@@ -8,6 +8,8 @@ import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS, TOLERANCE } from './column.js';
 import { openSiteInfo } from './siteInfo.js';
+import { systemClock, waitForPopupWindow } from './waits.js';
+import type { PopupReading } from './waits.js';
 
 export type Kind = 'site' | 'extension';
 
@@ -43,7 +45,6 @@ export const NO_FIXTURE =
 const CLOSE_BUTTON = 'button[data-vivarcdi-popup-close]';
 const PAGE_HEADING = 'h1';
 const OURS = '[data-vivarcdi-popup], [data-vivarcdi-popup-state], [data-vivarcdi-popup-close]';
-const OPEN_WAIT_MS = 3000;
 const GONE_WAIT_MS = 3000;
 const ANIMATION_MS = 300;
 const NEAR = 16;
@@ -69,13 +70,18 @@ export function anchorCss(kind: Kind): string {
   return kind === 'site' ? TAB_BAR_FIELD : EXTENSION_SHORTCUT;
 }
 
-async function appears(driver: Driver, css: string): Promise<boolean> {
-  try {
-    await driver.waitFor(`document.querySelector(${JSON.stringify(css)})`, OPEN_WAIT_MS);
-    return true;
-  } catch {
-    return false;
-  }
+const READ_POPUP = (driver: Driver): string => `(() => ({
+  popup: document.querySelector(${JSON.stringify(popupCss(driver, 'extension'))}) !== null,
+  closeButton: document.querySelector(${JSON.stringify(CLOSE_BUTTON)}) !== null,
+  extensionWebview: document.querySelector(${JSON.stringify(`${driver.selector('browser')} webview[src^="chrome-extension://"]`)}) !== null,
+}))()`;
+
+/**
+ * @param driver The lab driver.
+ * @returns What the page shows of an extension popup: the native popup, our close button, the extension webview.
+ */
+export function readPopup(driver: Driver): Promise<PopupReading> {
+  return driver.evaluate<PopupReading>(READ_POPUP(driver));
 }
 
 async function openExtensionWindow(driver: Driver): Promise<void> {
@@ -85,20 +91,15 @@ async function openExtensionWindow(driver: Driver): Promise<void> {
   await hoverNarrowBar(driver);
   await waitStill(driver, anchor);
   await driver.click(anchor);
-  if (await appears(driver, popupCss(driver, 'extension'))) {
-    return;
-  }
-  await pause(POPUP_WAIT_MS + SETTLE_MS);
-  await driver.click(anchor);
-  if (!(await appears(driver, popupCss(driver, 'extension')))) {
-    throw new Error('the extension popup did not open after a click on its button of ours');
+  const outcome = await waitForPopupWindow(() => readPopup(driver), systemClock);
+  if (outcome.state === 'gave-up') {
+    throw new PopupGaveUp(outcome.cause);
   }
 }
 
 /**
  * Opens a window as a person does: the site info through the info icon of the address panel, an extension with
- * a real click on its shortcut of ours. The shortcut is clicked a second time when the first click only ran
- * the action of the fixture extension.
+ * a real click on its shortcut of ours.
  *
  * @param driver The lab driver.
  * @param kind Which window.

@@ -1,11 +1,11 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { SETTLE_MS } from './column.js';
+import { settleLayout } from './waits.js';
 
 export const LINK_ROW = '[data-live-link]';
 
 export async function openTodayTab(driver: Driver): Promise<void> {
   await driver.evaluate(`chrome.tabs.create({ url: 'about:blank#today-title', active: false })`);
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await settleLayout(driver);
 }
 
 export async function addLinkRow(driver: Driver): Promise<void> {

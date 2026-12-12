@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { settleLayout } from './waits.js';
 
 const TOLERANCE = 1;
 
@@ -26,7 +27,7 @@ const scenario: Scenario = {
   spec: '050',
   run: async (driver) => {
     await openTabs(driver);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await settleLayout(driver);
     const gap = await gapAboveFirstVisibleSlot(driver);
     if (Math.abs(gap) > TOLERANCE) {
       throw new Error(`the first visible slot starts ${gap}px below the top of the strip`);

@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ConsoleLine } from './ConsoleLog.js';
 
-export type Outcome = 'pass' | 'fail' | 'not checked';
+export type Outcome = 'pass' | 'fail' | 'not checked' | 'skipped';
 
 export interface CheckResult {
   name: string;
@@ -19,7 +19,7 @@ export interface RunFacts {
   crashReports: string[];
 }
 
-const MARKS: Record<Outcome, string> = { pass: 'pass', fail: '**FAIL**', 'not checked': 'not checked' };
+const MARKS: Record<Outcome, string> = { pass: 'pass', fail: '**FAIL**', 'not checked': 'not checked', skipped: 'skipped' };
 
 export class Report {
   #dir: string;
@@ -146,6 +146,8 @@ export class Report {
       '',
       `Browser output: ${facts.browserLog}`,
       '',
+      this.#counts(),
+      '',
       '| Check | Result | Detail |',
       '|---|---|---|',
       ...rows,
@@ -157,6 +159,11 @@ export class Report {
       '',
       ...this.#crashSection(facts.crashReports),
     ].join('\n');
+  }
+
+  #counts(): string {
+    const count = (outcome: Outcome): number => this.#results.filter((result) => result.outcome === outcome).length;
+    return `Checks: ${count('pass')} pass, ${count('fail')} fail, ${count('not checked')} not checked, ${count('skipped')} skipped.`;
   }
 
   #crashSection(files: string[]): string[] {

@@ -158,3 +158,14 @@ test('the watch keeps its live arguments', async () => {
     '--extension', FIXTURE_EXTENSION,
   ]);
 });
+
+test('skipped checks reach the result with their cause and the passes are counted', async () => {
+  const skipped: CheckResult = { name: 'popup window keeps the sidebar still', outcome: 'skipped', detail: 'skipped: extension popup opens failed, extensionPopup unmatched' };
+  const { run } = watch({}, [{ name: 'selector browser', outcome: 'pass', detail: '' }, failed('extension popup opens'), skipped]);
+
+  const { result } = await run.run('snapshot');
+
+  assert.equal(result.outcome, 'fail');
+  assert.deepEqual(result.skipped, [{ name: skipped.name, detail: skipped.detail }]);
+  assert.equal(result.passes, 1);
+});

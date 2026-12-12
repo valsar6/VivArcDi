@@ -326,3 +326,37 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 | A lab crash may leave no `.dmp` in the profile's `Crashpad/`, and the Debian layout is inferred | T18 (tasks.md) runs `npm run live` on Tore's Mac against the known crash of issue #339 and corrects the path if it differs |
 | A crash report of an unrelated process on the same machine falls inside the run's time window on macOS, or macOS rewrites an older report during the run | The `.ips` file name must start with the lab executable's process name and the `pid` in its body must be the lab Vivaldi's pid |
 | The socket `close` event of a graceful shutdown races the harness's own `close()` call | `close()` sets a flag before closing the socket, so the trailing event is recognized as self-inflicted and never calls `die()` |
+
+## Amendment of 2026-12-11: skipped dependents and shorter waits
+
+- `Outcome` gains `skipped`; the Markdown gets a line `Checks: N pass, N fail, N not checked, N skipped.`
+- `popupWait.ts` holds `waitForPopupWindow(read, clock)`: it polls the page for the native popup
+  (`appeared`), the close button (seen, then removed: `gave-up`) and the webview of an extension; it
+  returns at once on a condition and fails at `POPUP_WAIT_MS + POPUP_WAIT_MARGIN_MS` (the constant of
+  `PopupGiveUp.ts` plus 1000). The clock is injected (`now`, `sleep`) so the test measures elapsed time.
+  A stable rect wait follows the same shape with two equal readings in consecutive frames.
+- The root check classifies the wait result: `unmatched` (webview of an extension under `#browser`, no
+  `extensionPopup` match) and `unattached` (`extensionPopup` matches, close button gone by the give-up)
+  are recognised; `none`, a timeout or any thrown error is unrecognised. `RootCheck` carries the cause; a
+  `SkippingChecks` wrapper turns each check of `EXTENSION_POPUP_DEPENDENTS` into `skipped` after a
+  recognised failure and leaves every other check alone.
+- The 40 URLs live in `tests/live/fixtures/40-tabs.ts` as a frozen `readonly string[]`.
+- Spec 106: `Tally` keeps a count of skipped; `classify` gets the class `skipped`; `LabGate` treats a skipped
+  result of `ref` as not green. Watch: `IssueText` lists skipped checks with their cause.
+- `settle` (addressPopups.ts) and the other settle sleeps of 1500 ms now call `settleLayout` of `waits.ts`:
+  the tab strip and the page area read the same in two consecutive frames. The poll intervals that used
+  `SETTLE_MS` became short steps. The named exceptions of AC-26 are `seededWorkspace.ts: STEADY_MS` (the
+  bookmark sync check waits a steady time) and `sidebarTransitions.ts: SAMPLE_MS * SAMPLES` (the check
+  samples a window of time).
+- The long list is `LONG_LIST` of `tests/live/fixtures/40-tabs.ts`, a frozen `readonly string[]` created
+  once when the module loads; `openTabs` and `openLongFolder` read it. The tabs themselves are still
+  created in each scenario that needs them, because `driver.reset()` closes them between scenarios;
+  `withLongList` already wraps `inEachWave`, so the waves do not rebuild them.
+- The root check is the scenario `extension popup opens` (spec 046). `RootCheck` runs it first and tells a
+  `RootGate` why it failed; `GatedCheck` wraps each scenario of `EXTENSION_POPUP_DEPENDENTS` and returns
+  `skipped: extension popup opens failed, extensionPopup <cause>` while the gate holds a cause. Only
+  `PopupGaveUp` with reason `unmatched` or `unattached` sets a cause; any other error, and reason `none`,
+  clears it. `scenarioChecks` orders the checks; `cli.ts` puts the root before the boot check.
+- Watch report: `WatchResult` gains `skipped` (name and cause) and `passes`; `IssueText.report` prints a line
+  `Checks: fail N, skipped N, pass N.` (a count only when above zero) and one table row per failed and per
+  skipped check. Test `the watch report lists skipped checks with their cause` in `tests/watch/IssueText.test.ts`.

@@ -1,6 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
-import { SETTLE_MS, TOLERANCE } from './column.js';
+import { TOLERANCE } from './column.js';
+import { settleLayout } from './waits.js';
 
 interface Box {
   width: number;
@@ -26,12 +27,11 @@ const scenario: Scenario = {
         const field = document.querySelector(${box}).closest('[data-name="AddressField"]');
         return { field: size(field), row: size(field.parentElement), input: size(field.querySelector('input')) };
       })()`);
-      const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
       const shown = await measure();
       await driver.evaluate(`document.querySelector(${group}).style.display = 'none'`);
       let hidden: Sizes;
       try {
-        await wait();
+        await settleLayout(driver);
         hidden = await measure();
       } finally {
         await driver.evaluate(`document.querySelector(${group}).style.removeProperty('display')`);

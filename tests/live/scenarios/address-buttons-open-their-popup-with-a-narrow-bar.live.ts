@@ -1,11 +1,12 @@
-import { POPUP_WAIT_MS as GIVE_UP_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { SETTLE_MS } from './column.js';
 import { dragBarTo, keepingBarWidth } from './compactBar.js';
+import { readPopup } from './popupWindows.js';
 import { CONTROLS_PANEL, withPinnedFixture } from './siteControls.js';
+import { systemClock, waitForPopupWindow } from './waits.js';
 
 const WIDTHS = [243, 330];
 const WIDTH_TOLERANCE = 4;
@@ -37,21 +38,21 @@ async function checkSiteControls(driver: Driver, width: number): Promise<void> {
   }
 }
 
+async function opened(driver: Driver): Promise<boolean> {
+  try {
+    return (await waitForPopupWindow(() => readPopup(driver), systemClock)).state === 'appeared';
+  } catch {
+    return false;
+  }
+}
+
 async function checkExtensionShortcut(driver: Driver, width: number): Promise<void> {
   const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;
-  const popup = `document.querySelector(${quoteForJavaScriptSource(driver.selector('extensionPopup'))})`;
-  await leaveFocus(driver);
-  await driver.click(button);
   try {
-    await driver.waitFor(popup, POPUP_WAIT_MS);
-  } catch {
-    await pause(GIVE_UP_MS + SETTLE_MS);
     await leaveFocus(driver);
     await driver.click(button);
-    try {
-      await driver.waitFor(popup, POPUP_WAIT_MS);
-    } catch {
-      throw new Error(`with a bar ${width} px wide the extension popup did not open after two mouse clicks on the extension shortcut`);
+    if (!(await opened(driver))) {
+      throw new Error(`with a bar ${width} px wide the extension popup did not open after a mouse click on the extension shortcut`);
     }
   } finally {
     await closePopups(driver);

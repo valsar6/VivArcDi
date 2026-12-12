@@ -7,9 +7,10 @@ import { keepingToolbars, waitForGroup } from './keepToolbars.js';
 import { classifyHidden, popupFactsSource } from './popupVisibility.js';
 import type { PopupFacts } from './popupVisibility.js';
 import { getPref, NARROW_PREF, setPref, WIDTH_PREF } from './compactBar.js';
-import { column, openTabs, SETTLE_MS, TOLERANCE } from './column.js';
+import { column, openTabs, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
+import { settleLayout } from './waits.js';
 
 export type Placement = 'left' | 'right' | 'top' | 'bottom' | 'compact';
 
@@ -305,7 +306,7 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
   if (collapsed) {
     await driver.hover(bar);
     await driver.waitFor(`!document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await settleLayout(driver);
   }
 }
 
@@ -438,13 +439,13 @@ export async function closePopup(driver: Driver): Promise<CloseOutcome> {
 }
 
 /**
- * Waits for the popup to be gone and for the layout to settle.
+ * Waits for the layout to settle: the tab strip and the page area read the same in two consecutive frames.
  *
  * @param driver The lab driver.
+ * @throws {Error} When the layout keeps moving for 3 seconds.
  */
 export async function settle(driver: Driver): Promise<void> {
-  await driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, ${FRAME_MS})))`);
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS / 5));
+  await settleLayout(driver);
 }
 
 /**
@@ -482,7 +483,7 @@ async function pointerOffBar(driver: Driver): Promise<void> {
       return;
     }
     await leaveBar(driver);
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
   }
 }
 

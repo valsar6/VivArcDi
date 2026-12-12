@@ -7,6 +7,20 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.95.0"></a>
+## [0.95.0] - 2026-12-11
+
+### Added
+- The live run starts with the check `extension popup opens`. When it fails because the extension popup
+  selector matched nothing or the popup did not attach, the twelve checks that need that popup are reported
+  as `skipped`, with the cause, and are not run; any other failure of it skips nothing. The report, the lab
+  table and gate of the live lab and the report of the snapshot watch count and list `skipped` apart from
+  `pass` (specs 046, 106 and 047).
+
+### Changed
+- The live checks wait for the extension popup and for a settled layout instead of fixed pauses, and share one
+  list of 40 tabs (spec 046).
+
 <a id="0.94.1"></a>
 ## [0.94.1] - 2026-12-11
 

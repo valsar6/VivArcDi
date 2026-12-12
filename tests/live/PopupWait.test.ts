@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { POPUP_LIMIT_MS, POPUP_POLL_MS, waitForPopupWindow, waitForStable } from './scenarios/waits.js';
+import type { PopupReading, WaitClock } from './scenarios/waits.js';
+
+const FRAME_MS = 16;
+const NOTHING: PopupReading = { popup: false, closeButton: false, extensionWebview: false };
+const OPENING: PopupReading = { ...NOTHING, closeButton: true };
+
+interface Fake {
+  clock: WaitClock;
+  elapsed: () => number;
+}
+
+function fakeClock(): Fake {
+  let now = 0;
+  return { clock: { now: () => now, sleep: async (ms) => void (now += ms) }, elapsed: () => now };
+}
+
+function sequence<T>(fake: Fake, steps: T[], tick: number): () => Promise<T> {
+  let index = 0;
+  return async () => {
+    const step = steps[Math.min(index, steps.length - 1)] as T;
+    index += 1;
+    if (tick > 0) {
+      await fake.clock.sleep(tick);
+    }
+    return step;
+  };
+}
+
+test('the popup wait returns as soon as the popup appears', async () => {
+  const fake = fakeClock();
+  const opened: PopupReading = { ...OPENING, popup: true };
+  const outcome = await waitForPopupWindow(sequence(fake, [NOTHING, OPENING, OPENING, opened], 0), fake.clock);
+  assert.deepEqual(outcome, { state: 'appeared' });
+  assert.ok(fake.elapsed() < POPUP_LIMIT_MS, `waited ${fake.elapsed()} ms`);
+  assert.equal(fake.elapsed(), 3 * POPUP_POLL_MS);
+});
+
+test('the popup wait returns the give-up cause when the popup closes', async () => {
+  const fake = fakeClock();
+  const webview: PopupReading = { ...NOTHING, extensionWebview: true };
+  const read = sequence(fake, [OPENING, { ...OPENING, extensionWebview: true }, webview], 0);
+  const outcome = await waitForPopupWindow(read, fake.clock);
+  assert.deepEqual(outcome, { state: 'gave-up', cause: 'unmatched' });
+  assert.ok(fake.elapsed() < POPUP_LIMIT_MS);
+  const late = sequence(fakeClock(), [OPENING, { ...NOTHING, popup: true }], 0);
+  assert.deepEqual(await waitForPopupWindow(late, fake.clock), { state: 'gave-up', cause: 'unattached' });
+  assert.deepEqual(await waitForPopupWindow(sequence(fake, [OPENING, NOTHING], 0), fake.clock), { state: 'gave-up', cause: 'none' });
+});
+
+test('a wait helper returns on its condition and fails at its limit', async () => {
+  const fake = fakeClock();
+  await waitForStable(sequence(fake, ['a', 'b', 'b'], FRAME_MS), fake.clock);
+  assert.equal(fake.elapsed(), 3 * FRAME_MS);
+  const never = fakeClock();
+  let frame = 0;
+  const moving = async (): Promise<string> => {
+    await never.clock.sleep(FRAME_MS);
+    frame += 1;
+    return String(frame);
+  };
+  await assert.rejects(waitForStable(moving, never.clock, 100), /did not settle within 100 ms/);
+  assert.ok(never.elapsed() >= 100);
+  const quiet = fakeClock();
+  await assert.rejects(waitForPopupWindow(sequence(quiet, [NOTHING], 0), quiet.clock), /within 6000 ms/);
+  assert.equal(quiet.elapsed(), POPUP_LIMIT_MS);
+});

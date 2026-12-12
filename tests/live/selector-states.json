@@ -66,7 +66,7 @@
     "notChecked": "a popup exists only while open"
   },
   "extensionPopup": {
-    "notChecked": "needs an extension popup open; the scenarios of spec 081 prove it"
+    "notChecked": "needs an extension popup open; the root check `extension popup opens` proves it"
   },
   "extensionButtons": {
     "notChecked": "needs an extension loaded; the scenario of spec 078 proves it"
