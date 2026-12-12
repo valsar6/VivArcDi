@@ -110,12 +110,12 @@ export async function openWindow(driver: Driver, kind: Kind): Promise<void> {
 }
 
 /**
- * Lets the opening animation end.
+ * Lets the opening animation end: the popups and their buttons keep their place for a quiet period.
  *
  * @param driver The lab driver.
  */
 export async function afterOpen(driver: Driver): Promise<void> {
-  await settle(driver);
+  await settle(driver, KINDS.flatMap((kind) => [popupCss(driver, kind), anchorCss(kind)]));
   await pause(ANIMATION_MS);
 }
 

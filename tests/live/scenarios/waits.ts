@@ -19,6 +19,7 @@ export const POPUP_WAIT_MARGIN_MS = 1000;
 export const POPUP_LIMIT_MS = POPUP_WAIT_MS + POPUP_WAIT_MARGIN_MS;
 export const POPUP_POLL_MS = 50;
 export const STABLE_LIMIT_MS = 3000;
+export const QUIET_MS = 200;
 
 export const systemClock: WaitClock = {
   now: () => Date.now(),
@@ -65,19 +66,24 @@ export async function waitForPopupWindow(read: () => Promise<PopupReading>, cloc
 }
 
 /**
- * Waits until a reading taken once a frame is the same in two consecutive frames.
+ * Waits until a reading taken once a frame is the same in two consecutive frames and has stayed the same for
+ * a quiet period.
  *
  * @param readFrame Reads the value after the next frame.
  * @param clock The clock; a fake one in tests.
  * @param limitMs How long to wait.
+ * @param quietMs How long the reading must stay the same; 0 asks for two equal frames only.
  * @throws {Error} When the reading keeps changing until the limit.
  */
-export async function waitForStable(readFrame: () => Promise<string>, clock: WaitClock, limitMs = STABLE_LIMIT_MS): Promise<void> {
+export async function waitForStable(readFrame: () => Promise<string>, clock: WaitClock, limitMs = STABLE_LIMIT_MS, quietMs = 0): Promise<void> {
   const deadline = clock.now() + limitMs;
   let previous: string | null = null;
+  let since = clock.now();
   while (clock.now() < deadline) {
     const current = await readFrame();
-    if (current === previous) {
+    if (current !== previous) {
+      since = clock.now();
+    } else if (clock.now() - since >= quietMs) {
       return;
     }
     previous = current;
@@ -86,14 +92,18 @@ export async function waitForStable(readFrame: () => Promise<string>, clock: Wai
 }
 
 /**
- * Waits for the layout to settle: the tab strip and the page area read the same in two consecutive frames.
+ * Waits for the layout to settle: the tab strip, the page area and any extra element read the same in two
+ * consecutive frames. With extra elements the reading must also stay the same for a quiet period, so a popup
+ * that has not started to move yet is not taken for a popup that has arrived.
  *
  * @param driver The lab driver.
+ * @param extra CSS selectors of more elements to watch, such as a popup and its button; an element that is
+ *   not in the page reads as absent.
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
-export async function settleLayout(driver: Driver): Promise<void> {
-  const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer')].map((css) => JSON.stringify(css)).join(', ');
+export async function settleLayout(driver: Driver, extra: readonly string[] = []): Promise<void> {
+  const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer'), ...extra].map((css) => JSON.stringify(css)).join(', ');
   const readFrame = (): Promise<string> =>
     driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => resolve(JSON.stringify([${areas}].map((css) => document.querySelector(css)?.getBoundingClientRect())))))`);
-  await waitForStable(readFrame, systemClock);
+  await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, extra.length > 0 ? QUIET_MS : 0);
 }

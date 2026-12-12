@@ -63,6 +63,11 @@ test('a wait helper returns on its condition and fails at its limit', async () =
   };
   await assert.rejects(waitForStable(moving, never.clock, 100), /did not settle within 100 ms/);
   assert.ok(never.elapsed() >= 100);
+  const early = fakeClock();
+  await waitForStable(sequence(early, ['a', 'a', 'b', 'b', 'b', 'b', 'b', 'b'], FRAME_MS), early.clock, 1000, 3 * FRAME_MS);
+  assert.equal(early.elapsed(), 6 * FRAME_MS);
+  const flicker = fakeClock();
+  await assert.rejects(waitForStable(sequence(flicker, ['a', 'a', 'a', 'b', 'b'], FRAME_MS), flicker.clock, 5 * FRAME_MS, 4 * FRAME_MS), /did not settle within 80 ms/);
   const quiet = fakeClock();
   await assert.rejects(waitForPopupWindow(sequence(quiet, [NOTHING], 0), quiet.clock), /within 6000 ms/);
   assert.equal(quiet.elapsed(), POPUP_LIMIT_MS);

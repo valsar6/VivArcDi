@@ -344,7 +344,10 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 - Spec 106: `Tally` keeps a count of skipped; `classify` gets the class `skipped`; `LabGate` treats a skipped
   result of `ref` as not green. Watch: `IssueText` lists skipped checks with their cause.
 - `settle` (addressPopups.ts) and the other settle sleeps of 1500 ms now call `settleLayout` of `waits.ts`:
-  the tab strip and the page area read the same in two consecutive frames. The poll intervals that used
+  the tab strip and the page area read the same in two consecutive frames. `settleLayout` takes optional
+  extra selectors; with them the reading must also stay the same for `QUIET_MS` (200 ms), because a popup that has
+  not started to move reads as still. `afterOpen` watches both popups and both buttons this way, with no fixed
+  pause and no second click. The poll intervals that used
   `SETTLE_MS` became short steps. The named exceptions of AC-26 are `seededWorkspace.ts: STEADY_MS` (the
   bookmark sync check waits a steady time) and `sidebarTransitions.ts: SAMPLE_MS * SAMPLES` (the check
   samples a window of time).
