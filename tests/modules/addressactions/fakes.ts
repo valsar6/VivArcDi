@@ -20,6 +20,11 @@ export const SITE_INFO_MISSING = 'the site info button was not found: the site c
 export class AddressElement extends FakeElement {
   public disabled = false;
   public received: string[] = [];
+  public classes = new Set<string>();
+  public classList = {
+    add: (name: string): Set<string> => this.classes.add(name),
+    contains: (name: string): boolean => this.classes.has(name),
+  };
 
   public get lastElementChild(): AddressElement | null {
     return (this.children.at(-1) as AddressElement | undefined) ?? null;

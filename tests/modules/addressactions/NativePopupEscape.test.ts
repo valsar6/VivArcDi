@@ -46,6 +46,18 @@ test('native popup escape presses its button again when the popup is still open'
   pointers.restore();
 });
 
+test('native popup escape does not press the button while the popup is leaving', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  document.key('Escape');
+  popup.classList.add('button-popup-exit');
+  popup.classList.add('button-popup-exit-active');
+  timers.fire();
+  assert.deepEqual(button.received, []);
+  escape.stop();
+  pointers.restore();
+});
+
 test('native popup escape leaves a popup that closed before the key finished', () => {
   pointers.install();
   const { document, button, timers, escape } = scene();
