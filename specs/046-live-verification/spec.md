@@ -298,7 +298,7 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
   `appears` wait (3 s)
   ([popupWindows.ts:72-95](../../tests/live/scenarios/popupWindows.ts)). About 11 to 12 checks pay it, about
   2.5 min per run.
-- Spec 105 scenarios each build a list of 40 tabs; four of them repeat it in all four waves through
+- Spec 105 scenarios each create 40 tabs; four of them repeat it in all four waves through
   `inEachWave` ([fixedEnds.ts:259-272](../../tests/live/scenarios/fixedEnds.ts)): about +90 s.
 - A full run took 7 to 8 min until 2026-12-10 and 11 to 13 min or more on 2026-12-11. NFR-4 says five
   minutes; the limits of the snapshot watch are 30 min inside the run and 40 min for the job
@@ -313,7 +313,7 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
 | `Outcome` | `pass`, `fail`, `not checked` ([Report.ts:5](../../scripts/live/Report.ts)) | Also `skipped` |
 | Extension popup | Each dependent check tries to open it and waits | One root check opens it; the dependents are skipped when it fails for a recognised cause |
 | Fixed pauses | `pause(POPUP_WAIT_MS + SETTLE_MS)`; `settle` sleeps `SETTLE_MS / 5` | Waits on a condition |
-| 40-tab list | Built by each spec 105 scenario, again in each wave | Built once per run and shared |
+| 40-tab list | Built by each spec 105 scenario, again in each wave | One shared frozen list of URLs; the tabs are created per scenario |
 
 ### Requirements
 
@@ -338,9 +338,12 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
   check and the cause, e.g. `skipped: extensionPopup unmatched`. `skipped` SHALL never be reported as `pass`
   and never count as one; it is not a failure of its own, because the root row already fails the run.
   The Markdown summary SHALL count `skipped` apart from `pass`, `fail` and `not checked`.
-- **FR-19.** THE long list of 40 tabs of the spec 105 scenarios SHALL be built once per run and shared by
-  those scenarios, from one shared list in `tests/live/fixtures/40-tabs.ts` (a `readonly string[]` of 40
-  URLs). A scenario that changes it SHALL leave it as it found it. What each check asserts does not change.
+- **FR-19.** THE list of 40 tabs of the spec 105 scenarios SHALL be defined once, as one frozen module-level
+  list shared by those scenarios, in `tests/live/fixtures/40-tabs.ts` (a `readonly string[]` of 40 URLs). The
+  tabs themselves are created per scenario, because `driver.reset()` closes them between scenarios. A
+  scenario that changes the list SHALL leave it as it found it. What each check asserts does not change.
+  (Amended 2026-12-11: it said the tabs were built once per run. Approved by Tore, 2026-12-11; not yet
+  implemented.)
 - **FR-20.** THE scenarios SHALL replace the fixed `pause(POPUP_WAIT_MS + SETTLE_MS)` and the second `appears`
   call of `openExtensionWindow` with one wait with two conditions and one timeout: the popup window appears
   (success, return at once); the close button `button[data-vivarcdi-popup-close]` is removed by the give-up
@@ -365,8 +368,10 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
 
 - **NFR-7.** A scenario SHALL hold no fixed pause above 500 ms except where the check measures a time (the
   sustained-hover and debounce checks), listed by name. A skipped dependent SHALL cost no wait of the popup.
-  The 40-tab list SHALL be built at most once per run. FR-19 to FR-21 SHALL cut a full run by at least
-  90 s, measured on the same Vivaldi build before and after.
+  FR-19 to FR-21 are meant to cut a full run by about 90 s; the figure is measured by AC-33 on the same
+  Vivaldi build before and after, not assumed. If the 40-tab part does not contribute (the tabs are still
+  created per scenario), the other optimizations have to cover the rest, or the figure becomes what the two
+  runs show. (Amended 2026-12-11. Approved by Tore, 2026-12-11; not yet implemented.)
 
 ### Acceptance criteria
 
@@ -377,7 +382,7 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
 | AC-21 | WHEN the root check fails because the selector matched nothing, THE harness SHALL give each check of `EXTENSION_POPUP_DEPENDENTS` the outcome `skipped` with a detail that names the root check, and run every other check | auto: `a root cause skips only the listed dependents` |
 | AC-22 | IF the root check fails by a timeout, a crash or the exit of the browser, THEN THE harness SHALL skip no check | auto: `an unrecognised cause of the root check skips nothing` |
 | AC-23 | WHEN a Vivaldi shows the extension popup, THE check `extension popup opens` SHALL pass and its row SHALL be in the report | live: `extension popup opens` |
-| AC-24 | THE spec 105 scenarios SHALL take the list of 40 tabs from `tests/live/fixtures/40-tabs.ts` and build it once in a run | auto: `the long list is built once for the spec 105 scenarios` |
+| AC-24 | THE spec 105 scenarios SHALL take the list of 40 tabs from the one frozen list of `tests/live/fixtures/40-tabs.ts`, the same list (identity) for every scenario and wave | auto: `the long list is shared by the spec 105 scenarios` |
 | AC-25 | THE helpers that wait for the popup window (failure timeout: the give-up time plus a margin) and for a settled rect SHALL return when their condition holds and fail at their limit | auto: `a wait helper returns on its condition and fails at its limit` |
 | AC-26 | THE scenario sources SHALL hold no fixed pause above 500 ms outside the named list | auto: `scenarios hold no long fixed pause` |
 | AC-27 | WHEN a run has a skipped check, THE report of the snapshot watch SHALL list it as its own row with its cause and count `skipped` before `pass` | auto: `the watch report lists skipped checks with their cause` |
@@ -385,8 +390,8 @@ Approved by Tore, 2026-12-11; not yet implemented. Decisions of Tore of 2026-12-
 | AC-29 | WHEN the popup wait sees the popup window close, THE popup wait SHALL return the give-up cause, when the close button is removed, and not wait for the limit | auto: `the popup wait returns the give-up cause when the popup closes` |
 | AC-30 | WHEN the root check fails because the `extensionPopup` matches the native popup but its close button was removed by the give-up without the popup appearing under it, THE harness SHALL skip exactly the checks of `EXTENSION_POPUP_DEPENDENTS` and run every other check | auto: `a popup that does not attach skips only the listed dependents` |
 | AC-31 | EVERY name of `EXTENSION_POPUP_DEPENDENTS` SHALL be the name of a scenario of `tests/live/scenarios/` | auto: `every dependent name is a scenario` |
-| AC-32 | THE list of 40 tabs SHALL be the same after a scenario that changes it as before | auto: `a scenario leaves the long list as it found it` |
-| AC-33 | THE full run SHALL be at least 90 s shorter than before FR-19 to FR-21, measured on the same Vivaldi build | manual |
+| AC-32 | THE shared list of 40 tabs SHALL be frozen and the same after a scenario that changes it (`withLongList`) as before | auto: `a scenario leaves the long list as it found it` |
+| AC-33 | THE full run time SHALL be measured on the same Vivaldi build before and after FR-19 to FR-21, and the gain recorded (target about 90 s, NFR-7) | manual |
 
 AC-23 is `live`: it needs a real Vivaldi. AC-24 to AC-33 keep every existing `live:` check as it is; the
 change is proven by their unchanged result, and the time gain (NFR-7) by two runs recorded in the pull
