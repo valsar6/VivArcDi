@@ -989,6 +989,10 @@ example: "Address popups are misplaced and stay open after Escape | snapshot, fr
 existing row "With the bar on the left, the bookmark popup can open with no size and ignore Escape | both |
 none yet" is updated to point at #502 and to name the version.
 
+### Known: the compact toolbar shifts 6 px
+
+Compact toolbar shifts 6 px (address edit, site settings); known, tracked in [#559](https://github.com/valsar6/VivArcDi/issues/559), no task.
+
 ### Risks
 
 - **The classes are renamed** in a later Vivaldi: the press happens again and the popup sticks; AC-34 fails
