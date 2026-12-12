@@ -8,6 +8,7 @@ import { keepingToolbars } from './keepToolbars.js';
 import { removeSavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
+import { QUIET_MS, STABLE_LIMIT_MS, systemClock, waitForStable } from './waits.js';
 
 export const WAVES = ['still-water', 'ripple', 'swell', 'breaking-wave'];
 
@@ -77,6 +78,23 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
 }
 
 /**
+ * Waits until the scroll height and the height of the column stay the same for a quiet period: the column
+ * rectangle can be still while a wave or the list changes its content height by a few pixels (#563).
+ *
+ * @param driver The lab driver.
+ * @param collectReadings Whether to include the last readings if it times out.
+ * @throws {Error} When the room to scroll keeps changing for 3 seconds.
+ */
+async function settleRoom(driver: Driver, collectReadings: boolean): Promise<void> {
+  const readFrame = (): Promise<string> =>
+    driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => {
+      const box = document.querySelector(${column(driver)});
+      resolve(JSON.stringify([box.scrollHeight, box.clientHeight]));
+    }))`);
+  await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, { quietMs: QUIET_MS, collectReadings });
+}
+
+/**
  * Reads the two ends with the column at the top, scrolled to the middle and scrolled to its end, and puts the
  * column back at the top. It settles the layout first: a list still mounting or unmounting changes the room
  * to scroll between the first reading and the scroll (#563).
@@ -88,6 +106,7 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
  */
 export async function scrolledReadings(driver: Driver, collectReadings = true): Promise<EndsReading[]> {
   await settle(driver, [], collectReadings);
+  await settleRoom(driver, collectReadings);
   const readings = [await readEnds(driver)];
   const room = readings[0]?.room ?? 0;
   try {
