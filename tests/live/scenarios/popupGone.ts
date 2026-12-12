@@ -58,7 +58,7 @@ export async function closeAndWatch(driver: Driver, closing: Closing): Promise<{
 export async function expectGoneWithin(driver: Driver, what: string, closing: Closing, withModule: boolean): Promise<void> {
   const { gone, elapsedMs } = await closeAndWatch(driver, closing);
   if (!gone) {
-    throw new Error(`the ${what} popup was still in the document ${elapsedMs} ms after ${closing}, the limit is ${GONE_WITHIN_MS} ms`);
+    throw new Error(`the ${what} popup was still in the document ${elapsedMs} ms after ${closing}, the limit is ${GONE_WITHIN_MS} ms (${REMOVAL_LIMIT_MS} ms of the spec plus ${TIMING_MARGIN_MS} ms for the poll and the lab; the exit animation is not measured)`);
   }
   if (withModule) {
     const marks = await floatingMarks(driver);
