@@ -162,8 +162,8 @@ async function turnOn(driver: Driver, fixture: Fixture): Promise<void> {
   await driver.evaluate(`new Promise((resolve) => chrome.management.setEnabled(${quoteForJavaScriptSource(fixture.id)}, true, () => resolve(true)))`);
 }
 
-const resetSource = (id: string): string =>
-  `new Promise((resolve) => chrome.runtime.sendMessage(${quoteForJavaScriptSource(id)}, 'reset', (answer) =>
+const messageSource = (id: string, message: 'reset' | 'arm'): string =>
+  `new Promise((resolve) => chrome.runtime.sendMessage(${quoteForJavaScriptSource(id)}, '${message}', (answer) =>
     resolve(chrome.runtime.lastError === undefined && answer === true)))`;
 
 /**
@@ -176,8 +176,22 @@ const resetSource = (id: string): string =>
  * @throws {Error} When the fixture does not answer the reset.
  */
 export async function resetFixture(driver: Driver, fixture: Fixture): Promise<void> {
-  if (!(await driver.evaluate<boolean>(resetSource(fixture.id)))) {
+  if (!(await driver.evaluate<boolean>(messageSource(fixture.id, 'reset')))) {
     throw new Error('the fixture extension did not answer the reset message; the lab needs the current tests/live/fixtures/extension');
+  }
+}
+
+/**
+ * Gives the action of the fixture extension its popup at once, so that the first click on the shortcut opens
+ * the native popup instead of only running `onClicked`, whatever an earlier scenario left.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @throws {Error} When the fixture does not answer the arm message.
+ */
+export async function armFixture(driver: Driver, fixture: Fixture): Promise<void> {
+  if (!(await driver.evaluate<boolean>(messageSource(fixture.id, 'arm')))) {
+    throw new Error('the fixture extension did not answer the arm message; the lab needs the current tests/live/fixtures/extension');
   }
 }
 

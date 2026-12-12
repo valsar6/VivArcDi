@@ -7,6 +7,10 @@ chrome.action.onClicked.addListener(async () => {
 });
 
 chrome.runtime.onMessageExternal.addListener((message, _sender, reply) => {
+  if (message === 'arm') {
+    chrome.action.setPopup({ popup: 'popup.html' }).then(() => reply(true));
+    return true;
+  }
   if (message !== 'reset') {
     return false;
   }

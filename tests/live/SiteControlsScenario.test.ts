@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver } from '../../scripts/live/Driver.js';
 import { openSiteInfo } from './scenarios/siteInfo.js';
-import { resetFixture } from './scenarios/siteControls.js';
+import { armFixture, resetFixture } from './scenarios/siteControls.js';
 
 const MOVING_READINGS = 2;
 
@@ -57,4 +57,17 @@ test('resetting the fixture extension sends it the reset message', async () => {
 
 test('resetting the fixture extension fails when it does not answer', async () => {
   await assert.rejects(resetFixture(messagingDriver([], false), FIXTURE), /did not answer the reset message/);
+});
+
+test('arming the fixture extension sends it the arm message', async () => {
+  const sent: string[] = [];
+
+  await armFixture(messagingDriver(sent, true), FIXTURE);
+
+  assert.equal(sent.length, 1);
+  assert.match(sent[0] ?? '', /chrome\.runtime\.sendMessage\("fixture-id", 'arm'/);
+});
+
+test('arming the fixture extension fails when it does not answer', async () => {
+  await assert.rejects(armFixture(messagingDriver([], false), FIXTURE), /did not answer the arm message/);
 });
