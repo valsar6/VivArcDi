@@ -8,6 +8,7 @@ import type { CloseOutcome, StayedOpen } from './closeOutcome.js';
 import { getPref, setPref } from './compactBar.js';
 import { SETTLE_MS, TOLERANCE } from './column.js';
 import { openSiteInfo } from './siteInfo.js';
+import { armFixture, findFixture } from './siteControls.js';
 import { systemClock, waitForPopupWindow } from './waits.js';
 import type { PopupReading } from './waits.js';
 
@@ -88,6 +89,7 @@ async function openExtensionWindow(driver: Driver): Promise<void> {
   const anchor = anchorCss('extension');
   await waitForButtons(driver, 'a popup window cannot be opened');
   await driver.waitForElement(anchor).catch(() => Promise.reject(new Error(NO_FIXTURE)));
+  await armFixture(driver, await findFixture(driver));
   await hoverNarrowBar(driver);
   await waitStill(driver, anchor);
   await driver.click(anchor);
@@ -110,12 +112,12 @@ export async function openWindow(driver: Driver, kind: Kind): Promise<void> {
 }
 
 /**
- * Lets the opening animation end.
+ * Lets the opening animation end: the popups and their buttons keep their place for a quiet period.
  *
  * @param driver The lab driver.
  */
 export async function afterOpen(driver: Driver): Promise<void> {
-  await settle(driver);
+  await settle(driver, KINDS.flatMap((kind) => [popupCss(driver, kind), anchorCss(kind)]));
   await pause(ANIMATION_MS);
 }
 

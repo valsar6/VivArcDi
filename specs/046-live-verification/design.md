@@ -344,7 +344,12 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
 - Spec 106: `Tally` keeps a count of skipped; `classify` gets the class `skipped`; `LabGate` treats a skipped
   result of `ref` as not green. Watch: `IssueText` lists skipped checks with their cause.
 - `settle` (addressPopups.ts) and the other settle sleeps of 1500 ms now call `settleLayout` of `waits.ts`:
-  the tab strip and the page area read the same in two consecutive frames. The poll intervals that used
+  the tab strip and the page area read the same in two consecutive frames. `settleLayout` takes optional
+  extra selectors; with them the reading must also stay the same for `QUIET_MS` (200 ms), because a popup that has
+  not started to move reads as still; 200 ms is many frames at 60 Hz (about 16.7 ms each) and shorter than the
+  300 ms opening animation of the popups. `afterOpen` watches both popups and both buttons this way, with a
+  quiet period on popups and buttons; the pre-existing `pause(ANIMATION_MS)` after the settle is unchanged; no
+  second click is added. The poll intervals that used
   `SETTLE_MS` became short steps. The named exceptions of AC-26 are `seededWorkspace.ts: STEADY_MS` (the
   bookmark sync check waits a steady time) and `sidebarTransitions.ts: SAMPLE_MS * SAMPLES` (the check
   samples a window of time).
@@ -352,7 +357,7 @@ No selector is added. The harness reads `src/selectors/` as it is. It relies on:
   once when the module loads; `openTabs` and `openLongFolder` read it. The tabs themselves are still
   created in each scenario that needs them, because `driver.reset()` closes them between scenarios;
   `withLongList` already wraps `inEachWave`, so the waves do not rebuild them.
-- The root check is the scenario `extension popup opens` (spec 046). `RootCheck` runs it first and tells a
+- The root check is the scenario `extension popup opens` (spec 046). It arms the fixture first (`armFixture`, message `arm`: the action gets `popup.html`), so the first click opens the native popup. `RootCheck` runs it first and tells a
   `RootGate` why it failed; `GatedCheck` wraps each scenario of `EXTENSION_POPUP_DEPENDENTS` and returns
   `skipped: extension popup opens failed, extensionPopup <cause>` while the gate holds a cause. Only
   `PopupGaveUp` with reason `unmatched` or `unattached` sets a cause; any other error, and reason `none`,
