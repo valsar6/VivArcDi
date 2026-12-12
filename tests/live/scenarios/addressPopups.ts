@@ -439,13 +439,15 @@ export async function closePopup(driver: Driver): Promise<CloseOutcome> {
 }
 
 /**
- * Waits for the layout to settle: the tab strip and the page area read the same in two consecutive frames.
+ * Waits for the layout to settle: the tab strip, the page area and any extra element read the same in two
+ * consecutive frames, and stay so for a quiet period when there are extra elements.
  *
  * @param driver The lab driver.
+ * @param extra CSS selectors of more elements to watch.
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
-export async function settle(driver: Driver): Promise<void> {
-  await settleLayout(driver);
+export async function settle(driver: Driver, extra: readonly string[] = []): Promise<void> {
+  await settleLayout(driver, extra);
 }
 
 /**
