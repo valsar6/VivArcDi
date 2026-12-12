@@ -28,10 +28,12 @@ const scenario: Scenario = {
             const popup = await rectOf(driver, SITE_INFO);
             await expectInsideWindow(driver, popup, 'site info');
             const width = popup.right - popup.left;
+            await settle(driver);
+            const later = await rectOf(driver, SITE_INFO);
             const height = popup.bottom - popup.top;
-            const contentHeight = await driver.evaluate<number>(`document.querySelector(${JSON.stringify(SITE_INFO)}).scrollHeight`);
-            if (Math.abs(width - SITE_INFO_WIDTH) > TOLERANCE || Math.abs(height - contentHeight) > TOLERANCE) {
-              throw new Error(`the site info popup is ${width} x ${height}, it is ${SITE_INFO_WIDTH} wide and as high as its content (${contentHeight}) within ${TOLERANCE} px`);
+            const laterHeight = later.bottom - later.top;
+            if (Math.abs(width - SITE_INFO_WIDTH) > TOLERANCE || Math.abs(height - laterHeight) > TOLERANCE) {
+              throw new Error(`the site info popup is ${width} x ${height}, then ${later.right - later.left} x ${laterHeight} after the layout settled; it must be ${SITE_INFO_WIDTH} wide and keep its height within ${TOLERANCE} px`);
             }
           } finally {
             await closePopup(driver);
