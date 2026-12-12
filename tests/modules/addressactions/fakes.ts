@@ -309,6 +309,7 @@ export interface PopupPlace {
 /** The popup: placed natively at an offset from its wrapper until the floating attribute pins it. */
 export class FloatingNode extends FakeElement {
   public place: PopupPlace;
+  public classList = { contains: (name: string): boolean => this.className.split(' ').includes(name) };
   #wrapper: FloatingWrapper;
   #calls: string[];
 

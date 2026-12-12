@@ -227,3 +227,15 @@ test('floating popup asks for no frame while nothing changes', () => {
   });
   assert.equal(timers, 0);
 });
+
+test('floating popup ignores a popup that is leaving', () => {
+  const scene = engaged();
+  const before = scene.popup.pinned();
+  const reads = scene.count('popup-rect:native');
+  scene.popup.className += ' button-popup-exit button-popup-exit-active';
+  scene.wrapper.move(0, -5);
+  scrolled(scene);
+  assert.deepEqual(scene.popup.pinned(), before);
+  assert.equal(scene.count('popup-rect:native'), reads);
+  assert.equal(scene.popup.hasAttribute(FLOATING_ATTRIBUTE), true);
+});

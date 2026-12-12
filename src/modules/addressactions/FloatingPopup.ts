@@ -2,6 +2,7 @@ import { watchSubtree } from '../../core/dom/KeptElement.js';
 import type { SubtreeWatcher } from '../../core/dom/KeptElement.js';
 import { FrameTask } from '../../core/support/FrameTask.js';
 import type { FrameTiming } from '../../core/support/FrameTask.js';
+import { isLeaving } from './PopupLeaving.js';
 
 export const FLOATING_ATTRIBUTE = 'data-vivarcdi-floating';
 
@@ -134,7 +135,7 @@ export class FloatingPopup {
 
   #align(): void {
     const engaged = this.#engaged;
-    if (engaged === null) {
+    if (engaged === null || isLeaving(engaged.popup)) {
       return;
     }
     this.#resetScroll(engaged.column);
