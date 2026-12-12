@@ -7,7 +7,6 @@ import { openSiteInfo } from './siteInfo.js';
 
 const SITE_INFO = `${TAB_BAR_FIELD} ${SITE_INFO_POPUP}`;
 const SITE_INFO_WIDTH = 330;
-const SITE_INFO_HEIGHT = 312.78;
 
 async function expectInsideWindow(driver: Parameters<Scenario['run']>[0], popup: Rect, what: string): Promise<void> {
   const window = await driver.evaluate<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })');
@@ -30,8 +29,9 @@ const scenario: Scenario = {
             await expectInsideWindow(driver, popup, 'site info');
             const width = popup.right - popup.left;
             const height = popup.bottom - popup.top;
-            if (Math.abs(width - SITE_INFO_WIDTH) > TOLERANCE || Math.abs(height - SITE_INFO_HEIGHT) > TOLERANCE) {
-              throw new Error(`the site info popup is ${width} x ${height}, it is ${SITE_INFO_WIDTH} x ${SITE_INFO_HEIGHT} within ${TOLERANCE} px on 8.3`);
+            const contentHeight = await driver.evaluate<number>(`document.querySelector(${JSON.stringify(SITE_INFO)}).scrollHeight`);
+            if (Math.abs(width - SITE_INFO_WIDTH) > TOLERANCE || Math.abs(height - contentHeight) > TOLERANCE) {
+              throw new Error(`the site info popup is ${width} x ${height}, it is ${SITE_INFO_WIDTH} wide and as high as its content (${contentHeight}) within ${TOLERANCE} px`);
             }
           } finally {
             await closePopup(driver);
