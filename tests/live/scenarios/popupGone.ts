@@ -1,0 +1,99 @@
+import type { Driver } from '../../../scripts/live/Driver.js';
+import { SETTINGS_KEY } from './settingsPage.js';
+import { ANY_POPUP, FOCUS_POPUP, floatingMarks } from './addressPopups.js';
+import { clickOutside } from './popupWindows.js';
+
+export type Closing = 'Escape' | 'outside click';
+
+export const CLOSINGS: readonly Closing[] = ['Escape', 'outside click'];
+export const GONE_WITHIN_MS = 1000;
+
+const POLL_MS = 50;
+const MODULE = 'address-actions';
+const DEFAULT_WAVES = 'still-water';
+const RELOAD_GAP_MS = 200;
+const BOOT_WAIT_MS = 15_000;
+
+interface SavedChoices {
+  waves?: unknown;
+  modules?: Record<string, boolean>;
+}
+
+const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve) => {
+  const gone = () => document.querySelector(${JSON.stringify(css)}) === null;
+  if (gone()) { resolve(true); return; }
+  const finish = (value) => { observer.disconnect(); clearInterval(timer); clearTimeout(limit); resolve(value); };
+  const observer = new MutationObserver(() => { if (gone()) finish(true); });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  const timer = setInterval(() => { if (gone()) finish(true); }, ${POLL_MS});
+  const limit = setTimeout(() => finish(gone()), ${Math.max(withinMs, 0)});
+})`;
+
+/**
+ * Closes the open popup of the address field by one gesture and waits for its removal from the document.
+ *
+ * @param driver The lab driver.
+ * @param closing Escape, after giving the popup the focus when it has none, or a click over the page.
+ * @returns Whether the popup was gone within a second of the request, and how long it took.
+ */
+export async function closeAndWatch(driver: Driver, closing: Closing): Promise<{ gone: boolean; elapsedMs: number }> {
+  if (closing === 'Escape') {
+    await driver.evaluate(FOCUS_POPUP);
+  }
+  const requested = Date.now();
+  await (closing === 'Escape' ? driver.press('Escape') : clickOutside(driver, 'page'));
+  const gone = await driver.evaluate<boolean>(REMOVAL(ANY_POPUP, GONE_WITHIN_MS - (Date.now() - requested)));
+  return { gone, elapsedMs: Date.now() - requested };
+}
+
+/**
+ * @param driver The lab driver.
+ * @param what The popup, for the message.
+ * @param closing The gesture, for the message.
+ * @param withModule Whether the address-actions module is on, so that its marks must be gone too.
+ * @throws {Error} When the popup is still in the document after a second, or the page keeps a floating mark.
+ */
+export async function expectGoneWithin(driver: Driver, what: string, closing: Closing, withModule: boolean): Promise<void> {
+  const { gone, elapsedMs } = await closeAndWatch(driver, closing);
+  if (!gone) {
+    throw new Error(`the ${what} popup was still in the document ${elapsedMs} ms after ${closing}, the limit is ${GONE_WITHIN_MS} ms`);
+  }
+  if (withModule) {
+    const marks = await floatingMarks(driver);
+    if (marks.attribute !== 0 || marks.properties !== 0) {
+      throw new Error(`after ${closing} closed the ${what} popup the page keeps ${marks.attribute} floating attributes and ${marks.properties} popup properties`);
+    }
+  }
+}
+
+function switchedOff(stored: unknown): string {
+  const known = typeof stored === 'string' ? (JSON.parse(stored) as SavedChoices) : {};
+  const waves = typeof known.waves === 'string' ? known.waves : DEFAULT_WAVES;
+  return JSON.stringify({ waves, modules: { ...known.modules, [MODULE]: false } });
+}
+
+async function reloadWindow(driver: Driver): Promise<void> {
+  await driver.evaluate('setTimeout(() => location.reload(), 0)');
+  await new Promise((resolve) => setTimeout(resolve, RELOAD_GAP_MS));
+  await driver.waitFor(`document.readyState === 'complete' && document.querySelector(${JSON.stringify(driver.selector('tabBar'))}) !== null`, BOOT_WAIT_MS);
+}
+
+/**
+ * Switches the address-actions module off in the saved choices, reloads window.html so that it boots without
+ * the module, runs the check, then puts the saved choices back and reloads again.
+ *
+ * @param driver The lab driver.
+ * @param check What to look at with the module off.
+ */
+export async function withModuleOff(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const stored = await driver.storage<unknown>(SETTINGS_KEY);
+  const key = JSON.stringify(SETTINGS_KEY);
+  try {
+    await driver.evaluate(`chrome.storage.local.set({ [${key}]: ${JSON.stringify(switchedOff(stored))} })`);
+    await reloadWindow(driver);
+    await check();
+  } finally {
+    await driver.evaluate(stored === undefined ? `chrome.storage.local.remove(${key})` : `chrome.storage.local.set({ [${key}]: ${JSON.stringify(stored)} })`);
+    await reloadWindow(driver);
+  }
+}

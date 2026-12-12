@@ -410,7 +410,7 @@ async function focusedElement(driver: Driver): Promise<string> {
   })()`);
 }
 
-const FOCUS_POPUP = `(() => {
+export const FOCUS_POPUP = `(() => {
   const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
   if (popup && !popup.contains(document.activeElement)) {
     (popup.querySelector('input, textarea, select, button, [tabindex]') ?? popup).focus();
