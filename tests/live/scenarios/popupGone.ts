@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { SETTINGS_KEY } from './settingsPage.js';
 import { ANY_POPUP, FOCUS_POPUP, floatingMarks } from './addressPopups.js';
 import { clickOutside } from './popupWindows.js';
+import { systemClock, waitForPopupOpen } from './waits.js';
 
 export type Closing = 'Escape' | 'outside click';
 
@@ -21,6 +22,11 @@ interface SavedChoices {
   modules?: Record<string, boolean>;
 }
 
+const OPACITY_AFTER_FRAME = `new Promise((resolve) => requestAnimationFrame(() => {
+  const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+  resolve(popup === null ? 0 : Number(getComputedStyle(popup).opacity));
+}))`;
+
 const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve) => {
   const gone = () => document.querySelector(${JSON.stringify(css)}) === null;
   if (gone()) { resolve(true); return; }
@@ -32,13 +38,16 @@ const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve
 })`;
 
 /**
- * Closes the open popup of the address field by one gesture and waits for its removal from the document.
+ * Waits until the open popup of the address field is fully opaque, closes it by one gesture and waits for its
+ * removal from the document. Vivaldi ignores a click outside during the first ~120 ms of the opening.
  *
  * @param driver The lab driver.
  * @param closing Escape, after giving the popup the focus when it has none, or a click over the page.
  * @returns Whether the popup was gone within a second of the request, and how long it took.
+ * @throws {Error} When the popup is not fully opaque within 150 ms.
  */
 export async function closeAndWatch(driver: Driver, closing: Closing): Promise<{ gone: boolean; elapsedMs: number }> {
+  await waitForPopupOpen(() => driver.evaluate<number>(OPACITY_AFTER_FRAME), systemClock);
   if (closing === 'Escape') {
     await driver.evaluate(FOCUS_POPUP);
   }
