@@ -194,7 +194,7 @@ from step 1 with a new snapshot.
   checklist, and "Windows supported" is not tested by CI: AC-1 to AC-7 are `manual` and the payload
   has never been run on a Windows Vivaldi in the lab. Mitigation: mark Windows "tested by hand, not in
   the lab" in `docs/compatibility.md` until a Windows job exists, and repeat the checklist before each
-  release until then. With option (a) the release waits for the job.
+  release until then. Until the Windows lab job (T10), a Windows regression is caught only by the manual checklist of T9; the first release ships after that checklist, not after a CI run.
 - **The first Windows release has no package-manager install until moderation ends** (winget one to
   three days, chocolatey days). The release notes link the direct EXE and ZIP meanwhile.
 - **SmartScreen and antivirus false positives** on a PyInstaller-built EXE, with or without signing.
