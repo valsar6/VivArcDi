@@ -35,7 +35,9 @@ installer, an Inno Setup script that wraps it, and two package manifests.
 - Decided in Q-2: the setup EXE wraps a PyInstaller build of the Python package (the macOS app
   already does this with `packaging/macos/VivArcDi.spec`), which keeps one code base for the patch logic.
 - The engine entry point is `packaging/windows/app_main.py`: it runs the installer CLI and, through
-  `--setup-exit-code`, writes the exit code that `GetCustomSetupExitCode` returns from the setup.
+  `--setup-exit-code`, writes the exit code that `GetCustomSetupExitCode` returns from the setup. The
+  command line mode runs the frozen engine itself for `reapply`, so the Run key command needs no staged
+  Python files.
 
 ## Installer code: a `WindowsPlatform` behind the platform abstraction
 
