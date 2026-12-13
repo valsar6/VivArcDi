@@ -48,6 +48,17 @@ class SudoAdvisor(PermissionAdvisor):
         return f"Cannot write to {path}. Run the installer with sudo."
 
 
+class WindowsAdvisor(PermissionAdvisor):
+    """For Windows, where a Vivaldi installed for all users sits in Program Files and needs elevation."""
+
+    def explain(self, path: Path) -> str:
+        return (
+            f"Cannot write to {path}. A Vivaldi installed in %PROGRAMFILES% is not writable without "
+            "elevation: run the installer from a terminal opened as administrator, "
+            "or install Vivaldi for your user only."
+        )
+
+
 class MacOSAdvisor(PermissionAdvisor):
     """For macOS, where two protections can block the installer.
 
