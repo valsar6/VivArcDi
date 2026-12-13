@@ -61,7 +61,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   messages with fake folders and CRLF fixtures; the hook is `manual` until T10.
   Done when `test_windows_finds_per_user_vivaldi`, `test_windows_stops_when_vivaldi_is_missing_and_changes_nothing`
   and `test_windows_system_wide_vivaldi_is_reported_without_elevation` pass.
-- [ ] **T4. PyInstaller build and Inno Setup script.** Files: `packaging/windows/VivArcDi.spec`,
+- [x] **T4. PyInstaller build and Inno Setup script.** Files: `packaging/windows/VivArcDi.spec`,
   `packaging/windows/VivArcDi.iss`, `packaging/windows/build_setup.py`, `packaging/windows/requirements.txt`.
   Build the installer entry point with PyInstaller (as `packaging/macos/VivArcDi.spec` does) and wrap
   it with Inno Setup: `PrivilegesRequired=lowest`, install folder `{localappdata}\Programs\VivArcDi`,
