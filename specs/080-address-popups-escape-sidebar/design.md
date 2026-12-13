@@ -6,7 +6,7 @@
 | Approved | Tore, 2026-11-29 |
 | Spec | [spec.md](spec.md) |
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow rules apply to a left or right bar only; see [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). |
-| Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): popups on Vivaldi 8.4 (FR-15 to FR-18, AC-30 to AC-35); see [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Draft until Tore approves it. |
+| Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): popups on Vivaldi 8.4 (FR-15 to FR-18, AC-30 to AC-35); see [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Approved by Tore, 2026-12-11. |
 | Base | Based on origin/docs/080-8-4-anchor-positioning 56d9c1d7 until PR #551 merges; rebase on main after the merge. |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): where the live scenarios below click the site-controls button to open the site info, `openSiteInfo` (now in `tests/live/scenarios/siteInfo.ts`) clicks the address field and then the info icon of 082; the final click of AC-11 opens the 096 panel. |
 
