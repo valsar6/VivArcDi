@@ -96,8 +96,12 @@ For the first release the installer looks only for a per-user Vivaldi (FR-3, AC-
 
 1. `%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, the default of the
    Vivaldi installer for the current user.
-2. `%PROGRAMFILES%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, looked for so that
-   the installer can say what it found.
+2. `%PROGRAMFILES%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, read only so
+   that the installer can say what it found.
+
+System-wide Vivaldi installations under %PROGRAMFILES% are not written to: VivArcDi is per-user and
+never elevates. The "not found" message names the system-wide path when present and says administrator
+rights would be needed; VivArcDi does not elevate.
 
 A system-wide Vivaldi in `%PROGRAMFILES%` is writable only with administrator rights. Because the spec
 forbids elevation and puts system-wide installs out of scope, the installer finds it and stops with a
