@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable, Mapping
+from typing import Callable, Mapping, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC_FILE = Path(__file__).resolve().parent / "VivArcDi.spec"
@@ -18,7 +18,7 @@ ISCC_NAME = "ISCC.exe"
 ISCC_VARIABLE = "ISCC"
 
 Runner = Callable[..., subprocess.CompletedProcess]
-Which = Callable[[str], str | None]
+Which = Callable[[str], Optional[str]]
 
 
 class SetupBuildError(Exception):
