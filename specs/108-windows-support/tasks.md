@@ -29,7 +29,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
 | T9 | T1 to T8 | manual |
 | T10 | T9 and the first release | auto |
 
-- [ ] **T1. Platform abstraction: nothing Unix-only at import.** Files: `installer/vivarcdi/platforms.py`,
+- [x] **T1. Platform abstraction: nothing Unix-only at import.** Files: `installer/vivarcdi/platforms.py`,
   `permissions.py`, `hooks.py`, `takeover.py`, `running.py`, the macOS and Debian platforms, and
   `tests/installer/`. Move `import pwd` and `pwd.getpwnam` out of module level into
   `Platform.invoking_user_home()`; replace `os.geteuid` in `is_root` by `Platform.is_elevated()`; keep

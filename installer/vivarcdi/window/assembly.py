@@ -35,7 +35,7 @@ def assemble_presenter(
 
     A macOS context gets a VivaldiQuitter unless `quitter` is given; other systems get none.
     """
-    guard = ProcessGuard(context.platform.process_names(), runner)
+    guard = ProcessGuard(context.platform.process_names(), runner, context.platform.process_check_command)
     if quitter is None and isinstance(context.platform, MacOSPlatform):
         quitter = VivaldiQuitter(runner, guard)
     model = StatusModel(context.platform, context.installations, context.ownership.is_registered)

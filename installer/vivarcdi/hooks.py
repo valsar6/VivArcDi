@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import plistlib
 import shlex
 from abc import ABC, abstractmethod
@@ -8,7 +7,7 @@ from pathlib import Path
 from typing import Callable
 
 from .errors import HookRegistrationError
-from .system import CommandResult, CommandRunner
+from .system import CommandResult, CommandRunner, current_uid
 
 
 class UpdateHook(ABC):
@@ -97,14 +96,14 @@ class LaunchAgentHook(UpdateHook):
         agents_dir: Path,
         watch_paths: list[Path],
         runner: CommandRunner,
-        uid_provider: Callable[[], int] = os.getuid,
+        uid_provider: Callable[[], int] | None = None,
         bundle_id: str | None = None,
     ):
         self._bundle_id = bundle_id
         self._path = agents_dir / f"{self.LABEL}.plist"
         self._watch_paths = watch_paths
         self._runner = runner
-        self._uid_provider = uid_provider
+        self._uid_provider = uid_provider or current_uid
 
     def install(self, command: list[str]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)

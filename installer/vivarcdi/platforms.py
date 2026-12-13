@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 import platform
-import pwd
 from abc import ABC, abstractmethod
 from pathlib import Path
 
@@ -11,6 +10,7 @@ from .handoff import NoHandoff, ReapplyHandoff, TerminalHandoff
 from .hooks import AptHook, LaunchAgentHook, UpdateHook
 from .installation import VivaldiInstallation
 from .permissions import MacOSAdvisor, PermissionAdvisor, SudoAdvisor
+from .running import pgrep_command
 from .system import CommandRunner
 
 
@@ -67,6 +67,26 @@ class Platform(ABC):
     @abstractmethod
     def process_names(self) -> list[str]:
         """Names of the running Vivaldi processes."""
+
+    def process_check_command(self, name: str) -> list[str]:
+        """The command that succeeds when a process with this name is running."""
+        return pgrep_command(name)
+
+    def invoking_user_home(self) -> Path:
+        """The home of the person at the keyboard, also when the installer runs under sudo."""
+        sudo_user = os.environ.get("SUDO_USER")
+        if sudo_user:
+            import pwd
+
+            try:
+                return Path(pwd.getpwnam(sudo_user).pw_dir)
+            except KeyError:
+                pass
+        return Path.home()
+
+    def is_elevated(self) -> bool:
+        """True when the installer runs with administrator rights."""
+        return os.geteuid() == 0
 
 
 class MacOSPlatform(Platform):
@@ -164,7 +184,7 @@ class DebianPlatform(Platform):
     ):
         self._root = root
         self._runner = runner or CommandRunner()
-        self._home = home or invoking_user_home()
+        self._home = home or self.invoking_user_home()
 
     def find_installations(self) -> list[VivaldiInstallation]:
         installations = []
@@ -245,18 +265,3 @@ class PlatformFactory:
         family = {fields.get("ID", "")} | set(fields.get("ID_LIKE", "").split())
         return "debian" in family
 
-
-def invoking_user_home() -> Path:
-    """The home of the person at the keyboard, also when the installer runs under sudo."""
-    sudo_user = os.environ.get("SUDO_USER")
-    if sudo_user:
-        try:
-            return Path(pwd.getpwnam(sudo_user).pw_dir)
-        except KeyError:
-            pass
-    return Path.home()
-
-
-def is_root() -> bool:
-    """True when the installer runs with administrator rights."""
-    return os.geteuid() == 0
