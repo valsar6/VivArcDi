@@ -8,7 +8,7 @@ from .. import __version__
 from ..cli import REPO_ROOT
 from ..errors import WindowUnavailableError
 from ..modes import InstallMode
-from ..platforms import Platform, invoking_user_home
+from ..platforms import Platform
 from ..releases import ReleaseChecker
 from ..system import CommandRunner
 from .assembly import build_presenter
@@ -65,6 +65,6 @@ class TkWindowLauncher:
         """A folder the user can write: the data folder, except on Debian where it belongs to root."""
         if platform.name != "Debian":
             return mode.data_dir(platform)
-        home = self._home or invoking_user_home()
+        home = self._home or platform.invoking_user_home()
         base = Path(os.environ.get("XDG_STATE_HOME") or home / ".local" / "state")
         return base / "vivarcdi"

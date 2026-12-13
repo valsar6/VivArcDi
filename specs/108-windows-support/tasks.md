@@ -1,0 +1,117 @@
+# 108 Windows support: tasks
+
+| | |
+|---|---|
+| Status | Draft |
+| Spec | [spec.md](spec.md) |
+| Design | [design.md](design.md) |
+
+Ordered, small and independently reviewable. Each task names the files it touches, the acceptance
+criteria it satisfies, what it depends on and when it is done. Branch `features/108-windows-support`
+(minor version, read late from `main` before bumping), with one pull request per group of dependent
+tasks. The `Check` column of the table says whether the criterion is `auto`, `live` or `manual`; the
+lab has no Windows job yet (Q-3), so every criterion except AC-8 is `manual` until T10 exists.
+
+Tasks T1 to T3 are Python on any platform and are tested on Linux and macOS with Windows fixtures
+(paths with `\`, CRLF in `window.html`). T4 to T8 build and publish the artifacts. T9 is Tore's, on a
+clean Windows VM. T10 comes after the first release (Q-3).
+
+| Task | Depends on | Checks |
+|---|---|---|
+| T1 | none | auto |
+| T2 | T1 | auto |
+| T3 | T2 | auto, manual |
+| T4 | T2 | manual |
+| T5 | T4 | manual |
+| T6 | T4 | manual |
+| T7 | T4 | auto, manual |
+| T8 | T3, T4 | manual |
+| T9 | T1 to T8 | manual |
+| T10 | T9 and the first release | auto |
+
+- [x] **T1. Platform abstraction: nothing Unix-only at import.** Files: `installer/vivarcdi/platforms.py`,
+  `permissions.py`, `hooks.py`, `takeover.py`, `running.py`, the macOS and Debian platforms, and
+  `tests/installer/`. Move `import pwd` and `pwd.getpwnam` out of module level into
+  `Platform.invoking_user_home()`; replace `os.geteuid` in `is_root` by `Platform.is_elevated()`; keep
+  `pwd.getpwuid` inside the Unix `PermissionAdvisor` modules; change the defaults `uid_provider=os.getuid`
+  of `LaunchAgentHook` (`hooks.py:100`) and of the takeover class (`takeover.py:47`) to `None`, resolved
+  to `os.getuid` when the macOS or Linux platform builds the object; give `ProcessGuard` the process
+  check from the platform instead of the fixed `pgrep -x` (`running.py:15`). Unix behavior and its
+  existing tests stay unchanged. Satisfies FR-7, AC-8. Check `auto`. Done when
+  `test_installer_imports_on_windows_without_unix_only_modules` passes on Linux and macOS: it parses
+  every module the package imports at import time and fails when one references `pwd`, `grp`,
+  `os.getuid` or `os.geteuid` outside a function body; and the existing installer tests pass unchanged.
+- [ ] **T2. `WindowsPlatform` and the Windows branch of `PlatformFactory`.** Files:
+  `installer/vivarcdi/platforms.py`, `tests/installer/`. Add `WindowsPlatform` with the members of the
+  design (`data_dir` `%LOCALAPPDATA%\VivArcDi`, `requires_root` `False`, `modifier` `ctrl`,
+  `profile_roots`, `process_names` `vivaldi.exe`, `is_elevated` through `ctypes.windll.shell32`,
+  `invoking_user_home` `Path.home()`, the `tasklist` process check, `NoHandoff`), and a
+  `platform.system() == "Windows"` branch in `PlatformFactory.create` before the
+  `UnsupportedPlatformError`, whose message names Windows. Satisfies FR-1, FR-7, AC-8. Check `auto`.
+  Done when `test_factory_returns_windows_platform_on_windows`, `test_windows_platform_never_requires_root`
+  and `test_windows_platform_builds_without_unix_modules` pass on Linux with the system name patched.
+- [ ] **T3. Vivaldi detection and update hook.** Files: `installer/vivarcdi/platforms.py` (or a
+  `windows` module next to it), `permissions.py`, `hooks.py`, `tests/installer/`. Implement
+  `find_installations` over `%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi\window.html`
+  and the `Vivaldi Snapshot` channel; find `%PROGRAMFILES%\Vivaldi\...` only to stop with a message that
+  names the path (no elevation); when neither holds a `window.html`, stop before changing any file with
+  "Vivaldi was not found", the two places looked at and the Vivaldi download link. Decide and implement
+  the update hook (per-user scheduled task or Run key) that reapplies the payload after a Vivaldi
+  update, and write that decision in the design. Satisfies FR-3, AC-4. Check `auto` for detection and
+  messages with fake folders and CRLF fixtures; the hook is `manual` until T10.
+  Done when `test_windows_finds_per_user_vivaldi`, `test_windows_stops_when_vivaldi_is_missing_and_changes_nothing`
+  and `test_windows_system_wide_vivaldi_is_reported_without_elevation` pass.
+- [ ] **T4. PyInstaller build and Inno Setup script.** Files: `packaging/windows/VivArcDi.spec`,
+  `packaging/windows/VivArcDi.iss`, `packaging/windows/build_setup.py`, `packaging/windows/requirements.txt`.
+  Build the installer entry point with PyInstaller (as `packaging/macos/VivArcDi.spec` does) and wrap
+  it with Inno Setup: `PrivilegesRequired=lowest`, install folder `{localappdata}\Programs\VivArcDi`,
+  uninstaller under `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall`, runs `install` at the
+  end of the setup and `uninstall` at the start of the uninstall; silent switches `/VERYSILENT
+  /SUPPRESSMSGBOXES /NORESTART`; a non-zero exit code on failure; output
+  `VivArcDi-<version>-setup.exe`. The version is read from `installer/vivarcdi/__init__.py`. Satisfies
+  FR-2, FR-4, NFR-1, NFR-2, AC-3, AC-5. Check `manual` (T9 steps 3 and 8); the build script has an
+  `auto` test that the `.iss` has `PrivilegesRequired=lowest`: `test_setup_script_requires_no_elevation`.
+  Done when the EXE builds on a Windows machine or VM and the test passes.
+- [ ] **T5. winget manifest.** Files: `packaging/windows/winget/` (renderer, template),
+  `tests/packaging/`. Render the manifest with `PackageIdentifier` `valsar6.VivArcDi`, `InstallerType:
+  inno`, `Scope: user`, the release URL and `InstallerSha256` of the final EXE. The first submission is
+  by hand: `wingetcreate new`, then a pull request to `microsoft/winget-pkgs` (Q-4); automated from
+  the second release. Satisfies FR-5, AC-1. Check `manual` (T9 step 5); the renderer has
+  `test_winget_manifest_carries_the_exe_checksum`. Done when the test passes and the first submission
+  is open; `winget install VivArcDi` is claimed only after that pull request is merged.
+- [ ] **T6. Chocolatey package.** Files: `packaging/windows/chocolatey/vivarcdi.nuspec`,
+  `tools/chocolateyinstall.ps1`, `tools/chocolateyuninstall.ps1`, `tests/packaging/`. Install with
+  `Install-ChocolateyPackage`, the URL, `-Checksum` and `-ChecksumType sha256`, and the silent
+  arguments; uninstall runs the Inno uninstaller silently. The first push is by hand with `choco pack`
+  and `choco push` (Q-4); automated from the second release. Satisfies FR-5, AC-2. Check `manual` (T9
+  step 6); `test_chocolatey_script_passes_the_checksum_and_silent_arguments` is `auto`. Done when the
+  test passes and the first version is pushed; `choco install vivarcdi` is claimed only after
+  moderation approves it.
+- [ ] **T7. Portable ZIP.** Files: `packaging/windows/build_zip.py`, `packaging/windows/README.txt`,
+  `tests/packaging/`. Build `VivArcDi-<version>-win.zip` with the same `dist/` payload, the `installer/`
+  package and a `README.txt` with the steps to apply and undo by hand. Satisfies FR-6, AC-6. Check
+  `auto` for the file list and `manual` on T9 step 9. Done when
+  `test_portable_zip_holds_the_same_payload_as_dist` passes.
+- [ ] **T8. Uninstall leaves nothing.** Files: `installer/vivarcdi/` (uninstall path for Windows),
+  `packaging/windows/VivArcDi.iss`, `tests/installer/`. The uninstall deletes the `vivarcdi` folder in
+  every `Application\<version>\resources\vivaldi\` and restores `window.html` from the backup in
+  `%LOCALAPPDATA%\VivArcDi`; a failed patch restores `window.html` and reports the error. Satisfies
+  NFR-1, AC-7. Check `auto` on fake folders (`test_uninstall_removes_the_payload_from_every_version_folder`,
+  `test_uninstall_restores_window_html_from_the_backup`) and `manual` on T9 step 4. Done when both
+  tests pass.
+- [ ] **T9. Manual test on a clean Windows VM.** Files: none in the repository; the Italian checklist
+  for Tore goes in the project files, built from the 10 steps of the
+  [design](design.md#manual-test-on-a-clean-vm). Tore runs it before the first release (Q-3(b)) and
+  copies the result into the release pull request. Satisfies AC-1 to AC-7 (`manual`) and AC-8 on the
+  checklist. Depends on T1 to T8. Done when the 10 steps pass; a failure stops the release and restarts
+  from step 1 on a new snapshot. After it, `docs/compatibility.md` and the README say "tested by hand,
+  not in the lab", that the Windows EXE is unsigned and that the macOS build is not notarized (Q-1);
+  the version is bumped to the next minor in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`, and the index of `specs/README.md` keeps every row.
+- [ ] **T10. Windows job in the lab.** Files: `.github/workflows/tests.yml`, `tests/`. After the first
+  release (Q-3), add a standard `windows-latest` job (free on a public repository) that runs
+  `python -c 'import installer.vivarcdi'` and the installer tests, and later the `live` scenarios the
+  lab can run on Windows. Satisfies AC-8 as an `auto` check on Windows. Done when the job is green on a
+  pull request; then the `manual` marks of the criteria it covers move to `auto` or `live` in the spec,
+  and `docs/compatibility.md` drops "not in the lab". When the last task is merged the spec becomes
+  `Implemented`.

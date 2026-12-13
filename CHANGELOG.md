@@ -7,13 +7,21 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
-<a id="0.96.3"></a>
-## [0.96.3] - 2026-12-13
+<a id="0.97.1"></a>
+## [0.97.1] - 2026-12-13
 
 ### Fixed
 - Two tries to close the placement gap of the floating address popups on Vivaldi 8.4: the popup margin of
   Vivaldi is dropped, and the bookmark popup is read again when its enter transition ends. Both are kept only
   if the lab shows the gap gone and nothing else moved (spec 080, Q-25, issue #502).
+
+<a id="0.97.0"></a>
+## [0.97.0] - 2026-12-13
+
+### Added
+- Windows support, step 1: platform abstraction. The installer package no longer needs `pwd`, `grp`, `os.getuid` or
+  `os.geteuid` to be imported: the home of the invoking user, the administrator check and the process check now
+  belong to the platform (spec 108, T1).
 
 <a id="0.96.2"></a>
 ## [0.96.2] - 2026-12-12
