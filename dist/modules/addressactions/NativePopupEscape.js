@@ -1,5 +1,6 @@
 import { systemTimers } from "../../core/support/Timers.js";
 import { nativeClick } from "./NativeClick.js";
+import { isLeaving } from "./PopupLeaving.js";
 const ESCAPE = "Escape";
 class NativePopupEscape {
   #document;
@@ -42,7 +43,8 @@ class NativePopupEscape {
     }, 0);
   };
   #press() {
-    if (!this.#isOpen()) return;
+    const popup = this.#document.querySelector(this.#popup);
+    if (popup === null || isLeaving(popup)) return;
     const button = this.#document.querySelector(this.#button);
     if (button !== null) nativeClick(button);
   }
