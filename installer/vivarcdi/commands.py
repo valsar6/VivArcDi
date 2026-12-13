@@ -97,7 +97,7 @@ class InstallCommand(Command):
             report.error(conflict)
             return 1
         if not found:
-            report.error(f"No Vivaldi installation found on {context.platform.name}")
+            report.error(context.platform.missing_installation_message())
             return 1
         refusal = self._downgrade(context, found)
         if refusal:
@@ -239,7 +239,7 @@ class StatusCommand(Command):
         report = context.reporter
         found = context.platform.find_installations()
         if not found:
-            report.info(f"No Vivaldi installation found on {context.platform.name}")
+            report.info(context.platform.missing_installation_message())
         for installation in found:
             report.info(f"{installation.label}: {self._describe(context, installation)}")
         self._report_stage(context, installed_version(context, found))

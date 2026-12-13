@@ -50,14 +50,14 @@ clean Windows VM. T10 comes after the first release (Q-3).
   `UnsupportedPlatformError`, whose message names Windows. Satisfies FR-1, FR-7, AC-8. Check `auto`.
   Done when `test_factory_returns_windows_platform_on_windows`, `test_windows_platform_never_requires_root`
   and `test_windows_platform_builds_without_unix_modules` pass on Linux with the system name patched.
-- [ ] **T3. Vivaldi detection and update hook.** Files: `installer/vivarcdi/platforms.py` (or a
+- [x] **T3. Vivaldi detection and update hook.** Files: `installer/vivarcdi/platforms.py` (or a
   `windows` module next to it), `permissions.py`, `hooks.py`, `tests/installer/`. Implement
   `find_installations` over `%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi\window.html`
   and the `Vivaldi Snapshot` channel; find `%PROGRAMFILES%\Vivaldi\...` only to stop with a message that
   names the path (no elevation); when neither holds a `window.html`, stop before changing any file with
-  "Vivaldi was not found", the two places looked at and the Vivaldi download link. Decide and implement
-  the update hook (per-user scheduled task or Run key) that reapplies the payload after a Vivaldi
-  update, and write that decision in the design. Satisfies FR-3, AC-4. Check `auto` for detection and
+  "Vivaldi was not found", the two places looked at and the Vivaldi download link. Implement the
+  update hook, a per-user Run key value that reapplies the payload at logon after a Vivaldi update
+  (the decision is written in the design). Satisfies FR-3, AC-4. Check `auto` for detection and
   messages with fake folders and CRLF fixtures; the hook is `manual` until T10.
   Done when `test_windows_finds_per_user_vivaldi`, `test_windows_stops_when_vivaldi_is_missing_and_changes_nothing`
   and `test_windows_system_wide_vivaldi_is_reported_without_elevation` pass.
