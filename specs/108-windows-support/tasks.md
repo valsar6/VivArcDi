@@ -41,7 +41,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   `test_installer_imports_on_windows_without_unix_only_modules` passes on Linux and macOS: it parses
   every module the package imports at import time and fails when one references `pwd`, `grp`,
   `os.getuid` or `os.geteuid` outside a function body; and the existing installer tests pass unchanged.
-- [ ] **T2. `WindowsPlatform` and the Windows branch of `PlatformFactory`.** Files:
+- [x] **T2. `WindowsPlatform` and the Windows branch of `PlatformFactory`.** Files:
   `installer/vivarcdi/platforms.py`, `tests/installer/`. Add `WindowsPlatform` with the members of the
   design (`data_dir` `%LOCALAPPDATA%\VivArcDi`, `requires_root` `False`, `modifier` `ctrl`,
   `profile_roots`, `process_names` `vivaldi.exe`, `is_elevated` through `ctypes.windll.shell32`,

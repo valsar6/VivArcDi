@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.98.0"></a>
+## [0.98.0] - 2026-12-13
+
+### Added
+- Windows support, step 2: WindowsPlatform and the Windows branch of the platform factory (spec 108, T2)
+
 <a id="0.97.0"></a>
 ## [0.97.0] - 2026-12-13
 
