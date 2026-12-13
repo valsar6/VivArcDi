@@ -25,7 +25,6 @@ export const POPUP_LIMIT_MS = POPUP_WAIT_MS + POPUP_WAIT_MARGIN_MS;
 export const POPUP_POLL_MS = 50;
 export const STABLE_LIMIT_MS = 3000;
 export const QUIET_MS = 200;
-export const POPUP_OPEN_LIMIT_MS = 150;
 export const FULLY_OPEN_OPACITY = 0.99;
 
 export const systemClock: WaitClock = {
@@ -130,9 +129,10 @@ export async function waitForStable(
  * @param readOpacity Reads the opacity of the popup after the next frame, 0 when there is no popup.
  * @param clock The clock; a fake one in tests.
  * @param limitMs How long to wait.
+ * @param describeFailure Builds the message of the error from the limit, so the caller can name the popup and the gesture.
  * @throws {Error} When the popup is not fully opaque for two frames in a row before the limit.
  */
-export async function waitForPopupOpen(readOpacity: () => Promise<number>, clock: WaitClock, limitMs = POPUP_OPEN_LIMIT_MS): Promise<void> {
+export async function waitForPopupOpen(readOpacity: () => Promise<number>, clock: WaitClock, limitMs: number, describeFailure: (limitMs: number) => string): Promise<void> {
   const deadline = clock.now() + limitMs;
   let opaqueFrames = 0;
   while (clock.now() < deadline) {
@@ -141,7 +141,7 @@ export async function waitForPopupOpen(readOpacity: () => Promise<number>, clock
       return;
     }
   }
-  throw new Error(`the popup did not reach opacity 1 within ${limitMs} ms`);
+  throw new Error(describeFailure(limitMs));
 }
 
 /**

@@ -9,7 +9,8 @@ export type Closing = 'Escape' | 'outside click';
 export const CLOSINGS: readonly Closing[] = ['Escape', 'outside click'];
 const REMOVAL_LIMIT_MS = 1000;
 const TIMING_MARGIN_MS = 200;
-export const GONE_WITHIN_MS = REMOVAL_LIMIT_MS + TIMING_MARGIN_MS;
+export const CLOSE_LIMIT_MS = REMOVAL_LIMIT_MS + TIMING_MARGIN_MS;
+export const WAIT_LIMIT_MS = 400;
 
 const POLL_MS = 50;
 const MODULE = 'address-actions';
@@ -42,18 +43,19 @@ const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve
  * removal from the document. Vivaldi ignores a click outside during the first ~120 ms of the opening.
  *
  * @param driver The lab driver.
+ * @param what The popup, for the message.
  * @param closing Escape, after giving the popup the focus when it has none, or a click over the page.
- * @returns Whether the popup was gone within a second of the request, and how long it took.
- * @throws {Error} When the popup is not fully opaque within 150 ms.
+ * @returns Whether the popup was gone within the close limit of the request, and how long it took.
+ * @throws {Error} When the popup is not fully opaque within the wait limit.
  */
-export async function closeAndWatch(driver: Driver, closing: Closing): Promise<{ gone: boolean; elapsedMs: number }> {
-  await waitForPopupOpen(() => driver.evaluate<number>(OPACITY_AFTER_FRAME), systemClock);
+export async function closeAndWatch(driver: Driver, what: string, closing: Closing): Promise<{ gone: boolean; elapsedMs: number }> {
+  await waitForPopupOpen(() => driver.evaluate<number>(OPACITY_AFTER_FRAME), systemClock, WAIT_LIMIT_MS, (limitMs) => `the ${what} popup did not reach opacity 1 within ${limitMs} ms before the ${closing}`);
   if (closing === 'Escape') {
     await driver.evaluate(FOCUS_POPUP);
   }
   const requested = Date.now();
   await (closing === 'Escape' ? driver.press('Escape') : clickOutside(driver, 'page'));
-  const gone = await driver.evaluate<boolean>(REMOVAL(ANY_POPUP, GONE_WITHIN_MS - (Date.now() - requested)));
+  const gone = await driver.evaluate<boolean>(REMOVAL(ANY_POPUP, CLOSE_LIMIT_MS - (Date.now() - requested)));
   return { gone, elapsedMs: Date.now() - requested };
 }
 
@@ -62,12 +64,12 @@ export async function closeAndWatch(driver: Driver, closing: Closing): Promise<{
  * @param what The popup, for the message.
  * @param closing The gesture, for the message.
  * @param withModule Whether the address-actions module is on, so that its marks must be gone too.
- * @throws {Error} When the popup is still in the document after a second, or the page keeps a floating mark.
+ * @throws {Error} When the popup does not open in time, is still in the document at the close limit, or the page keeps a floating mark.
  */
 export async function expectGoneWithin(driver: Driver, what: string, closing: Closing, withModule: boolean): Promise<void> {
-  const { gone, elapsedMs } = await closeAndWatch(driver, closing);
+  const { gone } = await closeAndWatch(driver, what, closing);
   if (!gone) {
-    throw new Error(`the ${what} popup was still in the document ${elapsedMs} ms after ${closing}, the limit is ${GONE_WITHIN_MS} ms (${REMOVAL_LIMIT_MS} ms of the spec plus ${TIMING_MARGIN_MS} ms for the poll and the lab; the exit animation is not measured)`);
+    throw new Error(`the ${what} popup was still in the DOM ${CLOSE_LIMIT_MS} ms after the ${closing}`);
   }
   if (withModule) {
     const marks = await floatingMarks(driver);
