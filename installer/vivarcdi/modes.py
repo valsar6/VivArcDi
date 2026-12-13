@@ -107,6 +107,8 @@ class CommandLineMode(InstallMode):
         return platform.permission_advisor()
 
     def reapply_command(self, repo_root: Path, data_dir: Path) -> list[str]:
+        if getattr(sys, "frozen", False):
+            return [sys.executable, "reapply"]
         return [sys.executable, str(staged_installer_path(data_dir)), "reapply"]
 
     def reapply_handoff(self, platform: Platform, reapply_command: list[str]) -> ReapplyHandoff:
