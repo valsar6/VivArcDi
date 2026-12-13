@@ -563,6 +563,18 @@ AC-1 to AC-29 keep their ids, texts and checks.
   line height), written here and in the Known problems row of
   [compatibility.md](../../docs/compatibility.md) (T36), with its channel and first version.
 
+- [ ] **Q-26.** Must an outside click during the enter animation of a popup close it? **Measured (run
+  49049145352, 8.4.4254.33 snapshot, left bar, site-info popup):** when the outside click lands 0 to 14 ms
+  after the popup opened, the popup never gets `button-popup-exit` or `button-popup-exit-active` and stays in
+  the document; when it lands about 150 ms after, the popup is removed about 190 ms later. The behaviour is
+  the same on every run of the scenario. **Recommendation:** decide whether AC-34 covers the case. If it
+  does, it is a product defect (`NativePopupEscape` or `FloatingPopup`); if it does not, the check of
+  AC-34 waits for the end of the enter animation (`enter-done`) before the gesture and FR-16 says so.
+  **Options:** (a) the product closes the popup during the enter animation, fixed in `NativePopupEscape` or
+  `FloatingPopup`; (b) a click during the enter animation may be ignored, the check waits for `enter-done`
+  and one line is added to FR-16; (c) the behaviour depends on how long the animation runs, which is
+  measured before deciding.
+
 ## Design options
 
 - **A (superseded by Q-9 in its step 2), styles in two steps.** (1) Replace the `opacity: 0` collapse of `.SiteInfoButton`
