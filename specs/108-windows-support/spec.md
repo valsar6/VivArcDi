@@ -104,20 +104,24 @@ checklist of Q-3(b) until then. A criterion whose result can be read by a script
   SmartScreen warns; the macOS build is not notarized and Gatekeeper warns. The `compatibility.md`
   row of the release says so. Signing is a future decision, not on the roadmap; the options are kept in
   the [design](design.md#code-signing) for that day.
-- [ ] **Q-2.** Installer technology: a native Inno Setup installer, or a PyInstaller build of the
+- [x] **Q-2.** Installer technology: a native Inno Setup installer, or a PyInstaller build of the
   Python package wrapped by the installer? Recommendation: Inno Setup around the PyInstaller build,
   which the macOS app already uses, so the installer logic stays in one Python code base.
-- [ ] **Q-3.** How is the first Windows release tested?
+  **Answer (Tore, 2026-12-13):** Inno Setup around the PyInstaller build.
+- [x] **Q-3.** How is the first Windows release tested?
   (a) A Windows job in the lab before the first release.
   (b) A first release with a documented manual test on a clean Windows VM (checklist: snapshot,
   signature, winget, chocolatey, uninstall), and the Windows job after it.
   Recommendation: (b) with the checklist in the [design](design.md#manual-test-on-a-clean-vm), because
   the lab has no Windows runner yet and the first EXE is needed to give the job something to run.
   The first release is then tested by hand and says so in `docs/compatibility.md`.
-- [ ] **Q-4.** Automation of `wingetcreate` and `choco push` in CI: now, or by hand for the first
+  **Answer (Tore, 2026-12-13):** option (b), a manual test on a clean Windows VM before the first release, and the Windows lab job after it.
+- [x] **Q-4.** Automation of `wingetcreate` and `choco push` in CI: now, or by hand for the first
   release? Recommendation: by hand for the first release, automated from the second.
-- [ ] **Q-5.** Windows on ARM: in scope or out? Recommendation: out for the first release; Vivaldi
+  **Answer (Tore, 2026-12-13):** `wingetcreate` and `choco push` by hand for the first release, automated from the second.
+- [x] **Q-5.** Windows on ARM: in scope or out? Recommendation: out for the first release; Vivaldi
   ships an ARM64 build, so ask again when the x64 release is stable.
+  **Answer (Tore, 2026-12-13):** Windows on ARM is out of the first release; reconsider when x64 is stable.
 
 ## References
 

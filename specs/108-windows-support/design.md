@@ -172,7 +172,7 @@ If signing is ever wanted, the options are:
 
 ## Manual test on a clean VM
 
-Q-3 option (b) tests the first release by hand, on a clean Windows virtual machine. Commands run in
+Q-3 option (b) tests the first release by hand, on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
 PowerShell as a standard user, in the folder that holds the release files. Each step is a pass or a fail
 and is copied into the pull request of the release. A fail stops the release: fix, rebuild and restart
 from step 1 with a new snapshot.
