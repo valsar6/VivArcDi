@@ -2,13 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
-| Approved | – |
-| Spec | [spec.md](spec.md) (Draft; Q-1 to Q-5 open) |
+| Status | Approved |
+| Approved | Tore, 2026-12-13 |
+| Spec | [spec.md](spec.md) (Approved; Q-1 to Q-5 decided, see spec.md) |
 | Builds on | [016 design](../016-plug-and-play-installer/design.md), [017 design](../017-package-managers/design.md) |
 
-It says **how**; the spec says **what**. This is a proposal for discussion: nothing here is decided
-while the open questions of the spec are open, and no `tasks.md` exists until the spec is approved.
+It says **how**; the spec says **what**. Q-1 to Q-5 of the spec are decided, and the work is split in [tasks.md](tasks.md).
 
 ## Approach
 
@@ -33,9 +32,8 @@ installer, an Inno Setup script that wraps it, and two package manifests.
 - The setup runs the installer's `install` command at the end of the install and `uninstall` at the
   start of the uninstall, so Vivaldi's `window.html` is patched and restored by the same Python code as
   on the other platforms (NFR-1, AC-7).
-- What the setup EXE contains depends on Q-2: a PyInstaller build of the Python package (the macOS app
-  already does this with `packaging/macos/VivArcDi.spec`), or a smaller native installer that
-  re-implements the patch. The first keeps one code base for the patch logic.
+- Decided in Q-2: the setup EXE wraps a PyInstaller build of the Python package (the macOS app
+  already does this with `packaging/macos/VivArcDi.spec`), which keeps one code base for the patch logic.
 
 ## Installer code: a `WindowsPlatform` behind the platform abstraction
 
@@ -87,7 +85,7 @@ the macOS and Linux platforms only. `running.py` uses `pgrep -x`; on Windows the
 (or `Get-Process`), passed to `ProcessGuard` by `WindowsPlatform` behind `Platform`.
 
 AC-8 is an automated test, pending the Windows runner of Q-3(a) and run by hand on the checklist of
-Q-3(b) until then, with two parts: a run of `python -c 'import installer.vivarcdi'` on a
+Q-3(b) (T9) until then, with two parts: a run of `python -c 'import installer.vivarcdi'` on a
 `windows-latest` runner of the test workflow (a CI change for the implementation, not for this
 pull request), and a test on every platform that parses the modules the package imports at import time
 and fails when one references `pwd`, `grp`, `os.getuid` or `os.geteuid` outside a function body.
@@ -128,7 +126,7 @@ Linux platforms do.
   --submit` opens a pull request to `microsoft/winget-pkgs`. That repository validates the manifest
   automatically (download, hash, install in a sandbox, SmartScreen check) and then a moderator
   reviews it; expect one to three days.
-- With Q-4 answered "automate", the release workflow runs `wingetcreate update --submit` with a token
+- From the second release (Q-4), the release workflow runs `wingetcreate update --submit` with a token
   of a dedicated account.
 - **`winget install VivArcDi` works only after that pull request is merged.** Until then the release
   has the EXE and the ZIP but not the package-manager install. The README says so for each release.
@@ -143,7 +141,7 @@ Linux platforms do.
   community repository. Every version goes through automated checks (virus scan, install and
   uninstall test) and then a human moderator; the first version can take days and a rejection asks for a
   fix and a new push.
-- With Q-4 answered "automate", the release workflow packs and pushes with an API key held in a
+- From the second release (Q-4), the release workflow packs and pushes with an API key held in a
   repository secret.
 - **`choco install vivarcdi` works only after moderation approves the version.** Until then it is
   listed as pending and does not install by default.
@@ -172,7 +170,7 @@ If signing is ever wanted, the options are:
 
 ## Manual test on a clean VM
 
-Q-3 option (b) tests the first release by hand, on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
+Q-3 option (b), task T9, tests the first release by hand, on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
 PowerShell as a standard user, in the folder that holds the release files. Each step is a pass or a fail
 and is copied into the pull request of the release. A fail stops the release: fix, rebuild and restart
 from step 1 with a new snapshot.
