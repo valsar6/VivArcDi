@@ -14,7 +14,7 @@ from .preferences import ShortcutTable
 from .preferences_backup import PreferencesBackupStore
 from .payload import PayloadDeployer
 from .legacy_token import LegacyTokenFiles
-from .platforms import Platform, PlatformFactory, is_root
+from .platforms import Platform, PlatformFactory
 from .profiles import ProfileLocator
 from .prompt import ConsolePrompt
 from .reporter import Reporter
@@ -56,14 +56,14 @@ def build_context(
         ProfileLocator(platform.profile_roots()),
         ShortcutTable.load(platform.modifier),
         PreferencesBackupStore(data_dir / "preferences-backups"),
-        ProcessGuard(platform.process_names(), runner),
+        ProcessGuard(platform.process_names(), runner, platform.process_check_command),
         reporter,
     )
     theme = ThemeService(
         ProfileLocator(platform.profile_roots()),
         ThemeCatalog.load(),
         PreferencesBackupStore(data_dir / "preferences-backups"),
-        ProcessGuard(platform.process_names(), runner),
+        ProcessGuard(platform.process_names(), runner, platform.process_check_command),
         reporter,
     )
     return InstallerContext(
@@ -137,6 +137,11 @@ def theme_choice(arguments: argparse.Namespace) -> str:
     return THEME_APPLY if answered else THEME_ASK
 
 
+def is_root(platform: Platform) -> bool:
+    """True when the installer runs with the administrator rights of this platform."""
+    return platform.is_elevated()
+
+
 def main(argv: list[str]) -> int:
     """Entry point. Returns the process exit code."""
     arguments = parse_arguments(argv)
@@ -148,13 +153,13 @@ def main(argv: list[str]) -> int:
         if not mode.supports(platform):
             reporter.error(f"--mode {mode.name} is not for {platform.name}")
             return 1
-        if command.needs_root and platform.requires_root and not is_root():
+        if command.needs_root and platform.requires_root and not is_root(platform):
             reporter.error(f"On {platform.name} run it with sudo: sudo python3 installer {command.name}")
             return 1
-        if not platform.allows_root and is_root():
+        if not platform.allows_root and is_root(platform):
             reporter.error(f"On {platform.name} run it without sudo: python3 installer {command.name}")
             return 1
-        if command.refuses_root and is_root():
+        if command.refuses_root and is_root(platform):
             reporter.error(f"Run it without sudo, the profile belongs to you: python3 installer {command.name}")
             return 1
         context = build_context(
@@ -165,7 +170,7 @@ def main(argv: list[str]) -> int:
         context.show_keys = getattr(arguments, "keys", False)
         context.theme_choice = theme_choice(arguments)
         context.theme_id = getattr(arguments, "theme", None)
-        context.profile_is_yours = not is_root()
+        context.profile_is_yours = not is_root(platform)
         context.prompt = ConsolePrompt()
         context.dry_run = getattr(arguments, "dry_run", False)
         context.restore_shortcuts = getattr(arguments, "restore_shortcuts", False)

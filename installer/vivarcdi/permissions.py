@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import getpass
 import os
-import pwd
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 
 def owner_of(path: Path) -> str:
     """Return the user name that owns a path, or its numeric id when unknown."""
+    import pwd
+
     uid = path.stat().st_uid
     try:
         return pwd.getpwuid(uid).pw_name
