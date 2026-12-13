@@ -8,6 +8,7 @@ import { keepingToolbars } from './keepToolbars.js';
 import { removeSavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
+import { QUIET_MS, STABLE_LIMIT_MS, systemClock, waitForStable } from './waits.js';
 
 export const WAVES = ['still-water', 'ripple', 'swell', 'breaking-wave'];
 
@@ -77,15 +78,35 @@ export async function readEnds(driver: Driver): Promise<EndsReading> {
 }
 
 /**
- * Reads the two ends with the column at the top, scrolled to the middle and scrolled to its end, and puts the
- * column back at the top.
+ * Waits until the scroll height and the height of the column stay the same for a quiet period: the column
+ * rectangle can be still while a wave or the list changes its content height by a few pixels (#563).
  *
  * @param driver The lab driver.
- * @param collectReadings Whether to include the last frame readings if settling times out.
+ * @param collectReadings Whether to include the last readings if it times out.
+ * @throws {Error} When the room to scroll keeps changing for 3 seconds.
+ */
+async function settleRoom(driver: Driver, collectReadings: boolean): Promise<void> {
+  const readFrame = (): Promise<string> =>
+    driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => {
+      const box = document.querySelector(${column(driver)});
+      resolve(JSON.stringify([box.scrollHeight, box.clientHeight]));
+    }))`);
+  await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, { quietMs: QUIET_MS, collectReadings });
+}
+
+/**
+ * Reads the two ends with the column at the top, scrolled to the middle and scrolled to its end, and puts the
+ * column back at the top. It settles the layout first: a list still mounting or unmounting changes the room
+ * to scroll between the first reading and the scroll (#563).
+ *
+ * @param driver The lab driver.
+ * @param collectReadings Whether to include the last frame readings if settling times out; on by default.
  * @returns The three readings, in that order.
  * @throws {Error} When the column does not overflow.
  */
-export async function scrolledReadings(driver: Driver, collectReadings = false): Promise<EndsReading[]> {
+export async function scrolledReadings(driver: Driver, collectReadings = true): Promise<EndsReading[]> {
+  await settle(driver, [], collectReadings);
+  await settleRoom(driver, collectReadings);
   const readings = [await readEnds(driver)];
   const room = readings[0]?.room ?? 0;
   try {
@@ -212,10 +233,10 @@ export async function expectTopFixed(driver: Driver, required: Part[] = ['topBar
  * the bottom end stays at the bottom of the column.
  *
  * @param driver The lab driver.
- * @param collectReadings Whether to include the last frame readings if settling times out.
+ * @param collectReadings Whether to include the last frame readings if settling times out; on by default.
  * @throws {Error} With every problem found.
  */
-export async function expectBottomFixed(driver: Driver, collectReadings = false): Promise<void> {
+export async function expectBottomFixed(driver: Driver, collectReadings = true): Promise<void> {
   const readings = await scrolledReadings(driver, collectReadings);
   failOn([...movedParts(readings, BOTTOM_STILL, ['library']), ...readings.flatMap(bottomGap)]);
 }
@@ -225,10 +246,10 @@ export async function expectBottomFixed(driver: Driver, collectReadings = false)
  *
  * @param driver The lab driver.
  * @param required The top parts that must be there.
- * @param collectReadings Whether to include the last frame readings if settling times out.
+ * @param collectReadings Whether to include the last frame readings if settling times out; on by default.
  * @throws {Error} With every problem found.
  */
-export async function expectFixedEnds(driver: Driver, required: Part[] = ['topBar'], collectReadings = false): Promise<void> {
+export async function expectFixedEnds(driver: Driver, required: Part[] = ['topBar'], collectReadings = true): Promise<void> {
   const readings = await scrolledReadings(driver, collectReadings);
   failOn([
     ...movedParts(readings, TOP_STILL, required),

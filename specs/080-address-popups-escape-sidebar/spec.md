@@ -481,6 +481,8 @@ the right-bar offset of 576 px; which of the two hypotheses of point 2 holds, or
 - **FR-16.** WHEN a native popup of the address field is closed by Escape or by an outside click, THE
   popup SHALL be removed from the DOM within 1 s (Q-21), also when Vivaldi runs an exit animation, and
   nothing of ours SHALL keep it, re-place it, or reopen it during that time.
+  A click during the first ~120 ms of the opening animation may be ignored; the scenario waits for the popup
+  to be fully open (opacity 1) before the outside click, with a 150 ms upper bound.
 - **FR-17.** WHILE a popup is leaving (Vivaldi has added its exit classes), THE component SHALL NOT measure it
   again, SHALL NOT set its attribute or properties again, and `NativePopupEscape` SHALL NOT press the native
   button. FR-5 holds when the popup is finally removed: no attribute, custom property, class, listener or
@@ -562,6 +564,25 @@ AC-1 to AC-29 keep their ids, texts and checks.
   KNOWN DIFFERENCE (575.5 px on 8.4.4254.33 against 565.47 px on 8.3.4191.57, cause: Vivaldi's font size and
   line height), written here and in the Known problems row of
   [compatibility.md](../../docs/compatibility.md) (T36), with its channel and first version.
+
+- [x] **Q-26.** Must an outside click during the enter animation of a popup close it? **Measured (run
+  49049145352, 8.4.4254.33 snapshot, left bar, site-info popup):** when the outside click lands 0 to 14 ms
+  after the popup opened, the popup never gets `button-popup-exit` or `button-popup-exit-active` and stays in
+  the document; when it lands about 150 ms after, the popup is removed about 190 ms later. The behaviour is
+  the same on every run of the scenario. **Recommendation:** decide whether AC-34 covers the case. If it
+  does, it is a product defect (`NativePopupEscape` or `FloatingPopup`); if it does not, the check of
+  AC-34 waits for the end of the enter animation (`enter-done`) before the gesture and FR-16 says so.
+  **Options:** (a) the product closes the popup during the enter animation, fixed in `NativePopupEscape` or
+  `FloatingPopup`; (b) a click during the enter animation may be ignored, the check waits for `enter-done`
+  and one line is added to FR-16; (c) the behaviour depends on how long the animation runs, which is
+  measured before deciding.
+
+  Answer (Tore, 2026-12-13): option (b), with the scenario waiting for a real signal. The outside-click
+  scenario waits for the popup to be fully open (opacity 1, stable for two frames) before the outside click,
+  with a 150 ms upper bound; `enter-done` is not used, it was never observed on the site-info popup. A click
+  during the first ~120 ms of the opening animation may be ignored; 150 ms is the accepted bound. FR-16
+  says so in one line. Measured (run 49097810163, 8.4.4254.33): a click at 30, 60 and 90 ms does not close
+  the popup, a click at 120 ms closes it 185 ms later.
 
 ## Design options
 
