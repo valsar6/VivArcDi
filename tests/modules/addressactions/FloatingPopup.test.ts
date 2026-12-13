@@ -239,3 +239,33 @@ test('floating popup ignores a popup that is leaving', () => {
   assert.equal(scene.count('popup-rect:native'), reads);
   assert.equal(scene.popup.hasAttribute(FLOATING_ATTRIBUTE), true);
 });
+
+const BOOKMARK_INIT: FloatingInit = { wrapper: BOOKMARK_WRAPPER, place: BOOKMARK_PLACE, className: 'button-popup button-popup-left' };
+
+test('floating popup reads the bookmark popup again when its enter ends', () => {
+  const scene = new FloatingScene(BOOKMARK_INIT);
+  scene.started();
+  scene.open();
+  scene.frames.flush();
+  const during = scene.popup.pinned();
+  scene.popup.place = { ...BOOKMARK_PLACE, dy: BOOKMARK_PLACE.dy + 4 };
+  scene.popup.fire('transitionend', {});
+  assert.deepEqual(scene.popup.pinned(), during);
+  scene.popup.fire('transitionend');
+  assert.equal(scene.popup.pinned().top, scene.popup.nativeBox().top);
+  assert.notEqual(scene.popup.pinned().top, during.top);
+  const reads = scene.count('popup-rect:native');
+  scene.popup.fire('animationend');
+  assert.equal(scene.count('popup-rect:native'), reads);
+});
+
+test('floating popup does not read a leaving popup again at the end of its enter', () => {
+  const scene = engaged();
+  const before = scene.popup.pinned();
+  const reads = scene.count('popup-rect:native');
+  scene.popup.className += ' button-popup-exit button-popup-exit-active';
+  scene.popup.place = { ...SITE_PLACE, dy: SITE_PLACE.dy + 4 };
+  scene.popup.fire('transitionend');
+  assert.deepEqual(scene.popup.pinned(), before);
+  assert.equal(scene.count('popup-rect:native'), reads);
+});
