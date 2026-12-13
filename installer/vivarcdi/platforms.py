@@ -4,12 +4,13 @@ import os
 import platform
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Mapping
 
 from .errors import UnsupportedPlatformError
 from .handoff import NoHandoff, ReapplyHandoff, TerminalHandoff
 from .hooks import AptHook, LaunchAgentHook, UpdateHook
 from .installation import VivaldiInstallation
-from .permissions import MacOSAdvisor, PermissionAdvisor, SudoAdvisor
+from .permissions import MacOSAdvisor, PermissionAdvisor, SudoAdvisor, WindowsAdvisor
 from .running import pgrep_command
 from .system import CommandRunner
 
@@ -235,6 +236,59 @@ class DebianPlatform(Platform):
         return result.stdout.strip().split("-")[0]
 
 
+class WindowsPlatform(Platform):
+    """Vivaldi on Windows, installed for the user under %LOCALAPPDATA%."""
+
+    name = "Windows"
+
+    def __init__(self, environ: Mapping[str, str] | None = None, home: Path | None = None):
+        self._environ = os.environ if environ is None else environ
+        self._home = home or Path.home()
+
+    def find_installations(self) -> list[VivaldiInstallation]:
+        return []
+
+    @property
+    def data_dir(self) -> Path:
+        return self._local_app_data / "VivArcDi"
+
+    @property
+    def requires_root(self) -> bool:
+        return False
+
+    def update_hook(self) -> UpdateHook:
+        raise NotImplementedError("The Windows update hook arrives in T3 of spec 108")
+
+    def permission_advisor(self) -> PermissionAdvisor:
+        return WindowsAdvisor()
+
+    @property
+    def modifier(self) -> str:
+        return "ctrl"
+
+    def profile_roots(self) -> list[tuple[str, Path]]:
+        return [("stable", self._local_app_data / "Vivaldi" / "User Data")]
+
+    def process_names(self) -> list[str]:
+        return ["vivaldi.exe"]
+
+    def process_check_command(self, name: str) -> list[str]:
+        return ["cmd", "/c", "tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "|", "find", "/I", name]
+
+    def invoking_user_home(self) -> Path:
+        return self._home
+
+    def is_elevated(self) -> bool:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+    @property
+    def _local_app_data(self) -> Path:
+        configured = self._environ.get("LOCALAPPDATA")
+        return Path(configured) if configured else self._home / "AppData" / "Local"
+
+
 class PlatformFactory:
     """Chooses the Platform for the machine the installer runs on."""
 
@@ -245,14 +299,16 @@ class PlatformFactory:
     def create(self) -> Platform:
         """Return the matching Platform.
 
-        Raises UnsupportedPlatformError on anything but macOS and Debian-based Linux.
+        Raises UnsupportedPlatformError on anything but macOS, Windows and Debian-based Linux.
         """
         if self._system == "Darwin":
             return MacOSPlatform()
         if self._system == "Linux" and self._is_debian_based():
             return DebianPlatform()
+        if self._system == "Windows":
+            return WindowsPlatform()
         raise UnsupportedPlatformError(
-            f"VivArcDi supports macOS and Debian-based Linux, not {self._system}"
+            f"VivArcDi supports macOS, Windows and Debian-based Linux, not {self._system}"
         )
 
     def _is_debian_based(self) -> bool:
