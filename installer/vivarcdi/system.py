@@ -1,7 +1,16 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import dataclass
+
+
+def current_uid() -> int:
+    """The numeric id of the current user; raises NotImplementedError where the system has none."""
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:
+        raise NotImplementedError("This system has no numeric user ids")
+    return getuid()
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import plistlib
 import shutil
 from abc import ABC, abstractmethod
@@ -10,7 +9,7 @@ from typing import Callable
 from .handoff import TerminalHandoff
 from .hooks import LaunchAgentHook
 from .staging import remove_staged_copy
-from .system import CommandRunner
+from .system import CommandRunner, current_uid
 
 KEPT_FOLDERS = ("backups", "preferences-backups")
 
@@ -44,13 +43,13 @@ class MacOSTakeover(LegacyTakeover):
         data_dir: Path,
         app_executable: Path,
         runner: CommandRunner,
-        uid_provider: Callable[[], int] = os.getuid,
+        uid_provider: Callable[[], int] | None = None,
     ):
         self._agent_plist = agent_plist
         self._data_dir = data_dir
         self._app_executable = app_executable
         self._runner = runner
-        self._uid_provider = uid_provider
+        self._uid_provider = uid_provider or current_uid
 
     def run(self) -> bool:
         removed_agent = self._remove_foreign_agent()
