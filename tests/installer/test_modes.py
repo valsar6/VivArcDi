@@ -1,7 +1,9 @@
 import io
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from support import FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source
 from vivarcdi.cli import build_context
@@ -61,6 +63,21 @@ class DebianModesTest(ModeCase):
     def test_modes_know_their_platform(self):
         self.assertTrue(DebPackageMode().supports(self.platform))
         self.assertFalse(MacAppMode().supports(self.platform))
+
+
+class CommandLineReapplyTest(ModeCase):
+    def test_frozen_engine_reapply_command_runs_the_engine_itself(self):
+        data_dir = self.root / "data"
+        with patch.object(sys, "frozen", True, create=True), patch.object(
+            sys, "executable", "/engine/vivarcdi-setup-engine.exe"
+        ):
+            command = CommandLineMode().reapply_command(self.repo, data_dir)
+        self.assertEqual(command, ["/engine/vivarcdi-setup-engine.exe", "reapply"])
+
+    def test_command_line_reapply_command_runs_the_staged_installer_from_source(self):
+        data_dir = self.root / "data"
+        command = CommandLineMode().reapply_command(self.repo, data_dir)
+        self.assertEqual(command, [sys.executable, str(data_dir / "installer"), "reapply"])
 
 
 class MacAppModeTest(ModeCase):
