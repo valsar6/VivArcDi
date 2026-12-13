@@ -2,13 +2,15 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-13 |
 | Builds on | [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md), [017 Package managers](../017-package-managers/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
+
+Approved in session on 2026-12-13; GitHub does not allow a review on a PR opened by the same account, so this PR records the approval.
 
 ## Summary
 
