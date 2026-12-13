@@ -68,8 +68,8 @@ added and restores Vivaldi's `window.html`.
   reports the error, as on the other platforms.
 - **NFR-2.** The Windows installer adds no dependency to the payload; the payload in `dist/` is the
   same on every platform.
-- **NFR-3.** Whether the code of the release is signed, and how, is decided in Q-1; until then the
-  [compatibility notes](../../docs/compatibility.md) say what the user sees.
+- **NFR-3.** The Windows installer is unsigned and the macOS build is not notarized (Q-1). Every
+  release has no recurring cost: no Azure Artifact Signing and no Apple Developer notarization.
 
 ## Acceptance criteria
 
@@ -82,10 +82,11 @@ added and restores Vivaldi's `window.html`.
 | AC-5 | WHEN the installer runs with `/VERYSILENT`, THE installer SHALL show no window and SHALL exit with code 0 | manual |
 | AC-6 | THE portable ZIP SHALL contain the same payload as the installer | manual |
 | AC-7 | WHEN VivArcDi is uninstalled, THE uninstaller SHALL leave no VivArcDi file in the Vivaldi folder and SHALL restore the original `window.html` | manual |
-| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules` |
+| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules`, pending the Windows runner of Q-3(a); manual on the checklist of Q-3(b) until then |
 
 AC-1 to AC-7 are `manual` until Q-3 is answered: the lab has no Windows job, so no `live` scenario can
-prove them on Windows yet. AC-8 is `auto` and runs on a Windows runner of the CI test workflow. A criterion whose result can be read by a script gets an `auto` or
+prove them on Windows yet. AC-8 is `auto`, pending the Windows runner of Q-3(a); manual on the
+checklist of Q-3(b) until then. A criterion whose result can be read by a script gets an `auto` or
 `live` check as soon as Windows has a place to run it.
 
 ## Out of scope
@@ -93,16 +94,16 @@ prove them on Windows yet. AC-8 is `auto` and runs on a Windows runner of the CI
 - System-wide installation for every user of the computer.
 - MSI, MSIX and the Microsoft Store.
 - Windows on ARM, unless Q-5 puts it in scope.
+- Code signing of the Windows installer and Apple notarization of the macOS build (Q-1).
 - Windows versions older than the ones Vivaldi itself supports.
 
 ## Open questions
 
-- [ ] **Q-1.** Code signing: Azure Trusted Signing (now Artifact Signing), an OV certificate, or a
-  first unsigned release with a note in `docs/compatibility.md`? Recommendation: unsigned first
-  release with the note, and an OV certificate from the second release. Microsoft's quickstart says
-  "Individual developers must be located in the United States or Canada", and organizations only in a
-  list of countries, so Trusted Signing is an option only if the maintainer qualifies; see the
-  [design](design.md#code-signing).
+- [x] **Q-1.** Code signing. **Decided by Tore: unsigned first release.** No recurring cost: no
+  Azure Artifact Signing, no Apple Developer notarization. The Windows installer is unsigned and
+  SmartScreen warns; the macOS build is not notarized and Gatekeeper warns. The `compatibility.md`
+  row of the release says so. Signing is a future decision, not on the roadmap; the options are kept in
+  the [design](design.md#code-signing) for that day.
 - [ ] **Q-2.** Installer technology: a native Inno Setup installer, or a PyInstaller build of the
   Python package wrapped by the installer? Recommendation: Inno Setup around the PyInstaller build,
   which the macOS app already uses, so the installer logic stays in one Python code base.

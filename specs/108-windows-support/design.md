@@ -80,7 +80,14 @@ before the `UnsupportedPlatformError`, whose message now names Windows. `invokin
 so no caller imports a Unix module. The Unix classes keep their behavior; their existing tests stay as
 they are.
 
-AC-8 is an automated test with two parts: a run of `python -c 'import installer.vivarcdi'` on a
+Two of these are easy to miss because they fail at import, not at call. The defaults `uid_provider=os.getuid` of `LaunchAgentHook` (`hooks.py:100`) and of the takeover class (`takeover.py:47`) are
+evaluated when the module loads, and `os.getuid` does not exist on Windows. They move inside the
+function: the parameter defaults to `None` and is resolved to `os.getuid` when the object is built, on
+the macOS and Linux platforms only. `running.py` uses `pgrep -x`; on Windows the check is `tasklist`
+(or `Get-Process`), passed to `ProcessGuard` by `WindowsPlatform` behind `Platform`.
+
+AC-8 is an automated test, pending the Windows runner of Q-3(a) and run by hand on the checklist of
+Q-3(b) until then, with two parts: a run of `python -c 'import installer.vivarcdi'` on a
 `windows-latest` runner of the test workflow (a CI change for the implementation, not for this
 pull request), and a test on every platform that parses the modules the package imports at import time
 and fails when one references `pwd`, `grp`, `os.getuid` or `os.geteuid` outside a function body.
@@ -149,41 +156,39 @@ the file list of the payload in the ZIP against `dist/`, as the macOS and Debian
 
 ## Code signing
 
-Windows SmartScreen warns on unsigned EXEs, and the warning lasts until the file builds reputation.
-Options:
+Decided in Q-1: the first Windows release is unsigned and the macOS build is not notarized, so there is
+no recurring cost. SmartScreen warns on the Windows EXE and Gatekeeper warns on the macOS app. The
+row of `docs/compatibility.md` that says so is written by the pull request of the release that changes
+that file, not by this one. Signing is a future decision and is not on the roadmap.
+
+If signing is ever wanted, the options are:
 
 | Option | Cost | Effect |
 |---|---|---|
-| Azure Trusted Signing (now Artifact Signing) | A paid Azure subscription; the price is on [Microsoft's pricing page](https://azure.microsoft.com/pricing/details/artifact-signing/) and is not checked here | Signs from CI with no hardware token. **Eligibility:** the [quickstart](https://learn.microsoft.com/azure/artifact-signing/quickstart) says "Individual developers must be located in the United States or Canada", and organizations must be in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand, Japan, South Korea, Singapore, Switzerland, Norway or Israel. Free and trial subscriptions are not supported. Community reports of 2026 describe individual onboarding as restricted during the preview; check before relying on it. |
-| OV certificate | About 200 to 400 USD per year (to verify with the vendor) | Since 2023 the key must be on a hardware token or a cloud HSM, which makes CI signing a paid or awkward step. SmartScreen reputation builds slowly. |
-| EV certificate | About 300 to 600 USD per year (to verify with the vendor) | Immediate SmartScreen trust at the price of a hardware token and an organization identity check. |
-| Unsigned first release | 0 | SmartScreen warns; the note in `docs/compatibility.md` explains "More info, Run anyway". winget and chocolatey still work. |
-
-Recommendation for Q-1: an unsigned first release with the note in `docs/compatibility.md`, and an OV
-certificate from the second release. Trusted Signing becomes the better choice only if the maintainer
-is an individual located in the United States or Canada, or an organization in the listed countries;
-that is a fact only Tore can confirm, and the spec does not assume it.
+| Azure Trusted Signing (now Artifact Signing) | A paid Azure subscription; the price is on [Microsoft's pricing page](https://azure.microsoft.com/pricing/details/artifact-signing/) | Signs from CI with no hardware token. The [quickstart](https://learn.microsoft.com/azure/artifact-signing/quickstart) says "Individual developers must be located in the United States or Canada"; organizations must be in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand, Japan, South Korea, Singapore, Switzerland, Norway or Israel. Free and trial subscriptions are not supported. |
+| OV certificate | About 200 to 400 USD per year (to verify with the vendor) | Since 2023 the key must be on a hardware token or a cloud HSM. SmartScreen reputation builds slowly. |
+| EV certificate | About 300 to 600 USD per year (to verify with the vendor) | Immediate SmartScreen trust, at the price of a hardware token and an organization identity check. |
+| Apple Developer notarization (macOS) | 99 USD per year | Removes the Gatekeeper warning; spec 086 already removes the quarantine attribute for Homebrew. |
 
 ## Manual test on a clean VM
 
-Q-3 option (b) tests the first release by hand, on a clean Windows virtual machine, with this checklist.
-Each line is a pass or a fail and is copied into the pull request of the release.
+Q-3 option (b) tests the first release by hand, on a clean Windows virtual machine. Commands run in
+PowerShell as a standard user, in the folder that holds the release files. Each step is a pass or a fail
+and is copied into the pull request of the release. A fail stops the release: fix, rebuild and restart
+from step 1 with a new snapshot.
 
-1. Take a snapshot of the clean VM; install Vivaldi stable for the current user; open it once and
-   close it.
-2. Signature: right-click the EXE, Properties, Digital Signatures: the signature is there and valid, or
-   (unsigned release) SmartScreen shows the warning that `docs/compatibility.md` describes.
-3. Run the EXE as a standard user: no elevation prompt (AC-3). Open Vivaldi: VivArcDi works.
-4. Uninstall from Apps and features: Vivaldi opens without VivArcDi and the `vivarcdi` folder is gone
-   from `resources\vivaldi` (AC-7).
-5. Revert to the snapshot. Run `winget install VivArcDi` (from a local manifest before the package is
-   merged), check Vivaldi, then `winget uninstall VivArcDi` (AC-1).
-6. Revert to the snapshot. Run `choco install vivarcdi` (from the local `.nupkg` before moderation),
-   check Vivaldi, then `choco uninstall vivarcdi` (AC-2).
-7. Revert to the snapshot, rename the Vivaldi folder, run the EXE: it stops with the "Vivaldi was not
-   found" message and changes no file (AC-4).
-8. Revert to the snapshot. Run the EXE with `/VERYSILENT`: no window, exit code 0 (AC-5).
-9. Unzip the portable ZIP and compare its payload with the installed one (AC-6).
+| # | Do | Expected | If it fails |
+|---|---|---|---|
+| 1 | Snapshot the clean VM. Install Vivaldi stable for the current user, open it once, close it. `Test-Path "$env:LOCALAPPDATA\Vivaldi\Application"` | `True` | Reinstall Vivaldi for the current user, not for all users |
+| 2 | Open the EXE's Properties, Digital Signatures tab; run it from the browser download | Unsigned release: no signature tab, SmartScreen shows "Windows protected your PC" and "More info, Run anyway" works (Q-1) | If SmartScreen blocks with no "Run anyway", record it in the release notes and `compatibility.md` |
+| 3 | `.\VivArcDi-<version>-setup.exe` as a standard user, then open Vivaldi | No elevation prompt (AC-3); Vivaldi opens with VivArcDi; `Test-Path "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi"` is `True` | Read `%LOCALAPPDATA%\VivArcDi\install.log`; an elevation prompt is a defect of FR-2 |
+| 4 | Apps and features, Uninstall VivArcDi, then open Vivaldi | Vivaldi opens without VivArcDi; the `vivarcdi` folder is gone and `window.html` equals the backup (AC-7) | Keep the VM, copy the log, file a defect; do not revert before the folder is inspected |
+| 5 | Revert to the snapshot. `winget install --manifest .\manifest` then `winget uninstall VivArcDi`; `$LASTEXITCODE` after each | `0` both times; Vivaldi patched, then restored (AC-1) | `winget validate .\manifest`; a hash mismatch means the manifest was written before the asset was final |
+| 6 | Revert. `choco install vivarcdi --source . -y` then `choco uninstall vivarcdi -y`; `$LASTEXITCODE` after each | `0` both times; Vivaldi patched, then restored (AC-2) | `choco install ... --debug`; check the `-Checksum` value in `chocolateyinstall.ps1` |
+| 7 | Revert. `Rename-Item "$env:LOCALAPPDATA\Vivaldi" Vivaldi-off`, run the EXE | Stops with "Vivaldi was not found" naming the two places it looked; `Get-ChildItem -Recurse` shows no new file (AC-4) | A silent exit or a partial change is a defect of FR-3 and NFR-1 |
+| 8 | Revert. `.\VivArcDi-<version>-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; $LASTEXITCODE` | No window; `0` (AC-5) | Run without `/VERYSILENT` to read the message; a window is a defect |
+| 9 | `Expand-Archive .\VivArcDi-<version>-win.zip zip`; `Compare-Object (Get-ChildItem -Recurse zip\dist -Name) (Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi" -Name)` | No output (AC-6) | The differences name the missing file; rebuild the ZIP from the same `dist/` |
+| 10 | `python -c "import installer.vivarcdi"` in the unzipped sources | Exit code 0 (AC-8 on the checklist) | The traceback names the Unix-only module; move it behind `Platform` |
 
 ## Risks
 
@@ -195,7 +200,8 @@ Each line is a pass or a fail and is copied into the pull request of the release
 - **The first Windows release has no package-manager install until moderation ends** (winget one to
   three days, chocolatey days). The release notes link the direct EXE and ZIP meanwhile.
 - **SmartScreen and antivirus false positives** on a PyInstaller-built EXE, with or without signing.
-  Mitigation: sign, submit the EXE to the vendors that flag it, keep the portable ZIP as a fallback.
+  The release is unsigned by decision (Q-1), so SmartScreen warns on every download. Mitigation: submit
+  the EXE to the vendors that flag it and keep the portable ZIP as a fallback.
 - **Vivaldi updates on Windows replace the versioned `Application\<version>` folder**, so the hook must
   run after each update; the update hook of the Windows platform is the part with the least
   precedent in the code base and needs its own live check once Windows has a lab.
@@ -208,5 +214,5 @@ Each line is a pass or a fail and is copied into the pull request of the release
 ## Docs and version
 
 The implementation updates the README (install section), `docs/compatibility.md` (Windows row, the
-signing note, "untested in the lab") and the spec index. The version is bumped by the implementation
+note that the installer is unsigned and the macOS build is not notarized, "tested by hand, not in the lab") and the spec index. The version is bumped by the implementation
 pull requests on `features/` branches, not by this docs pull request.
