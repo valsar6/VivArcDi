@@ -79,7 +79,7 @@ test('floating popup rule fixes the popup and clears its margin', () => {
   assert.ok(rule);
   assert.ok(rule.selector.startsWith(ROOT), rule.selector);
   assert.match(rule.body, /position: fixed/);
-  assert.match(rule.body, /margin-left: 0/);
+  assert.match(rule.body, /margin: 0/);
   for (const side of ['top', 'left', 'width']) {
     assert.match(rule.body, new RegExp(`(?:^|\\s)${side}: var\\(--vivarcdi-popup-${side}\\)`));
   }
@@ -237,6 +237,14 @@ test('floating popup rule does not depend on the anchor positioning of Vivaldi',
   assert.match(own.body, /(?:^|\s)position-anchor: none !important/);
   assert.match(own.body, /(?:^|\s)position-area: none !important/);
   assert.equal(/(?:width|height): (?!var)/.test(own.body), false);
+});
+
+test('floating popup rule drops the margin of Vivaldi', () => {
+  const floating = rules().filter(({ selector }) => selector.includes('data-vivarcdi-floating'));
+  floating.forEach(({ selector, body }) => assert.match(body, /(?:^|\s)margin: 0/, selector));
+  const own = floating.find(({ selector }) => selector === `${ROOT} > .SiteInfo.button-popup[data-vivarcdi-floating]`);
+  assert.ok(own);
+  assert.match(own.body, /(?:^|\s)margin: 0 !important/);
 });
 
 test('address edit popup info icon paints above the native box', () => {

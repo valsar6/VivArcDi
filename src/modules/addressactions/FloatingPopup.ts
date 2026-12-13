@@ -9,6 +9,7 @@ export const FLOATING_ATTRIBUTE = 'data-vivarcdi-floating';
 const PROPERTY_PREFIX = '--vivarcdi-popup-';
 const WIDTH_PROPERTY = '--popupWidth';
 const NAMES = ['top', 'left', 'width'] as const;
+const ENTER_END_EVENTS = ['transitionend', 'animationend'] as const;
 
 type PropertyName = (typeof NAMES)[number];
 
@@ -106,7 +107,16 @@ export class FloatingPopup {
     const observe = this.options.observeResize ?? observeWithResizeObserver;
     engaged.column.addEventListener('scroll', request, { passive: true });
     view?.addEventListener('resize', request);
+    const reread = (event: Event): void => {
+      if (event.target === engaged.popup) {
+        stopRereading();
+        this.#rereadAfterEnter(engaged);
+      }
+    };
+    const stopRereading = (): void => ENTER_END_EVENTS.forEach((type) => engaged.popup.removeEventListener(type, reread));
+    ENTER_END_EVENTS.forEach((type) => engaged.popup.addEventListener(type, reread));
     engaged.stops.push(
+      stopRereading,
       () => engaged.column.removeEventListener('scroll', request),
       () => view?.removeEventListener('resize', request),
       ...[engaged.popup, engaged.wrapper, engaged.column].map((target) => observe(target, request)),
@@ -140,11 +150,23 @@ export class FloatingPopup {
     }
     this.#resetScroll(engaged.column);
     if (this.#signatureOf(engaged.popup) !== engaged.signature) {
-      engaged.popup.removeAttribute(FLOATING_ATTRIBUTE);
-      this.#measure(engaged);
-      engaged.popup.setAttribute(FLOATING_ATTRIBUTE, '');
+      this.#remeasure(engaged);
     }
     this.#place(engaged);
+  }
+
+  #rereadAfterEnter(engaged: Engaged): void {
+    if (this.#engaged !== engaged || isLeaving(engaged.popup)) {
+      return;
+    }
+    this.#remeasure(engaged);
+    this.#place(engaged);
+  }
+
+  #remeasure(engaged: Engaged): void {
+    engaged.popup.removeAttribute(FLOATING_ATTRIBUTE);
+    this.#measure(engaged);
+    engaged.popup.setAttribute(FLOATING_ATTRIBUTE, '');
   }
 
   #place(engaged: Engaged): void {

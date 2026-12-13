@@ -310,6 +310,7 @@ export interface PopupPlace {
 export class FloatingNode extends FakeElement {
   public place: PopupPlace;
   public classList = { contains: (name: string): boolean => this.className.split(' ').includes(name) };
+  #events = new Map<string, Set<(event: Event) => void>>();
   #wrapper: FloatingWrapper;
   #calls: string[];
 
@@ -328,6 +329,22 @@ export class FloatingNode extends FakeElement {
 
   public get parentElement(): FakeElement | null {
     return this.parent;
+  }
+
+  public override addEventListener = (type: string, listener: (event: Event) => void): void => {
+    this.#events.set(type, (this.#events.get(type) ?? new Set()).add(listener));
+  };
+
+  public override removeEventListener = (type: string, listener: (event: Event) => void): void => {
+    this.#events.get(type)?.delete(listener);
+  };
+
+  public fire(type: string, target: unknown = this): void {
+    [...(this.#events.get(type) ?? [])].forEach((listener) => listener({ type, target } as unknown as Event));
+  }
+
+  public eventListeners(): number {
+    return [...this.#events.values()].reduce((total, set) => total + set.size, 0);
   }
 
   public getBoundingClientRect(): DOMRect {
@@ -547,7 +564,7 @@ export class FloatingScene {
   }
 
   public listeners(): number {
-    return this.column.scrollListeners() + this.view.count('resize') + this.resizes.active + this.attributes.active;
+    return this.column.scrollListeners() + this.view.count('resize') + this.resizes.active + this.attributes.active + this.popup.eventListeners();
   }
 }
 

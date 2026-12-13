@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.98.1"></a>
+## [0.98.1] - 2026-12-13
+
+### Fixed
+- Two tries to close the placement gap of the floating address popups on Vivaldi 8.4: the popup margin of
+  Vivaldi is dropped, and the bookmark popup is read again when its enter transition ends. Both are kept only
+  if the lab shows the gap gone and nothing else moved (spec 080, Q-25, issue #502).
+
 <a id="0.98.0"></a>
 ## [0.98.0] - 2026-12-13
 
