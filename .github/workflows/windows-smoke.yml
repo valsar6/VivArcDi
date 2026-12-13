@@ -1,0 +1,72 @@
+name: windows-smoke
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: npm ci
+      - run: npm run build
+      - run: pip install -r packaging/windows/requirements.txt
+      - run: choco install innosetup -y --no-progress
+      - name: Build the setup EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Get-ChildItem 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' | Select-Object -First 1
+          python packaging/windows/build_setup.py --out build/windows --iscc $iscc.FullName
+          $exe = Get-ChildItem build/windows/VivArcDi-*-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw 'check 1 FAILED: no setup EXE was built' }
+          "check 1 OK: built $($exe.Name)"
+      - name: Fake a per-user Vivaldi
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $resources = "$env:LOCALAPPDATA\Vivaldi\Application\8.4.3621.52\resources\vivaldi"
+          New-Item -ItemType Directory -Force $resources | Out-Null
+          Set-Content -Path "$resources\window.html" -Value '<html><body><div id="browser"></div></body></html>'
+          $profile = "$env:LOCALAPPDATA\Vivaldi\User Data\Default"
+          New-Item -ItemType Directory -Force $profile | Out-Null
+          Set-Content -Path "$profile\Preferences" -Value '{}'
+          "fake Vivaldi ready at $resources"
+      - name: Install silently and check the result
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Get-ChildItem build/windows/VivArcDi-*-setup.exe | Select-Object -First 1).FullName
+          $process = Start-Process -FilePath $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "check 2 FAILED: setup exit code $($process.ExitCode)" }
+          "check 2 OK: setup exit code 0"
+          $engine = "$env:LOCALAPPDATA\Programs\VivArcDi\vivarcdi-setup-engine.exe"
+          if (-not (Test-Path $engine)) { throw "check 3 FAILED: $engine is missing" }
+          "check 3 OK: engine installed in $env:LOCALAPPDATA\Programs\VivArcDi"
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name VivArcDi -ErrorAction SilentlyContinue).VivArcDi
+          if (-not $run) { throw 'check 4 FAILED: no VivArcDi value in the Run key' }
+          if ($run -notmatch 'vivarcdi-setup-engine\.exe' -or $run -notmatch 'reapply') { throw "check 4 FAILED: unexpected Run key value: $run" }
+          "check 4 OK: Run key value is $run"
+      - name: Uninstall silently and check the Run key is gone
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $uninstaller = "$env:LOCALAPPDATA\Programs\VivArcDi\unins000.exe"
+          if (-not (Test-Path $uninstaller)) { throw "check 5 FAILED: $uninstaller is missing" }
+          $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "check 5 FAILED: uninstaller exit code $($process.ExitCode)" }
+          "check 5 OK: uninstaller exit code 0"
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name VivArcDi -ErrorAction SilentlyContinue).VivArcDi
+          if ($run) { throw "check 6 FAILED: the Run key still holds $run" }
+          $payload = "$env:LOCALAPPDATA\Vivaldi\Application\8.4.3621.52\resources\vivaldi\vivarcdi"
+          if (Test-Path $payload) { throw "check 6 FAILED: $payload survived the uninstall" }
+          "check 6 OK: the Run key and the payload are gone"
