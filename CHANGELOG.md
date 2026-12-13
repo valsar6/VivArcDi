@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.96.2"></a>
+## [0.96.2] - 2026-12-12
+
+### Fixed
+- Vivaldi's native address popups are placed under their button and closed by Escape or an outside click on
+  Vivaldi 8.4: the floating rule no longer depends on its anchor positioning, and neither the Escape handler
+  nor the floating popup acts on a popup that is already leaving (spec 080, issue #502).
+
 <a id="0.96.1"></a>
 ## [0.96.1] - 2026-12-12
 

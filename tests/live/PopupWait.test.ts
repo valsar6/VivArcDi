@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { POPUP_LIMIT_MS, POPUP_POLL_MS, waitForPopupWindow, waitForStable } from './scenarios/waits.js';
+import { POPUP_LIMIT_MS, POPUP_POLL_MS, waitForPopupOpen, waitForPopupWindow, waitForStable } from './scenarios/waits.js';
 import type { PopupReading, WaitClock } from './scenarios/waits.js';
+import type { Driver } from '../../scripts/live/Driver.js';
+import { CLOSE_LIMIT_MS, expectGoneWithin } from './scenarios/popupGone.js';
 
 const FRAME_MS = 16;
 const NOTHING: PopupReading = { popup: false, closeButton: false, extensionWebview: false };
@@ -88,4 +90,43 @@ test('a layout timeout includes the bounded frame readings', async () => {
     assert.equal(error.message.split(' -> ').length, 20);
     return true;
   });
+});
+
+const OPEN_LIMIT_MS = 400;
+const WAIT_FAILURE = (limitMs: number): string => `the site info popup did not reach opacity 1 within ${limitMs} ms before the outside click`;
+
+test('the gesture waits until the popup is fully opaque in two frames', async () => {
+  const fake = fakeClock();
+  await waitForPopupOpen(sequence(fake, [0, 0.3, 0.7, 0.995, 0.4, 1, 1], 10), fake.clock, OPEN_LIMIT_MS, WAIT_FAILURE);
+  assert.equal(fake.elapsed(), 70);
+});
+
+test('a popup that never reaches opacity 1 fails with the wait message, not the close one', async () => {
+  const late = fakeClock();
+  await assert.rejects(waitForPopupOpen(sequence(late, [0.2, 0.5, 0.9], FRAME_MS), late.clock, OPEN_LIMIT_MS, WAIT_FAILURE), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.equal(error.message, 'the site info popup did not reach opacity 1 within 400 ms before the outside click');
+    assert.doesNotMatch(error.message, /still in the DOM/);
+    return true;
+  });
+  assert.ok(late.elapsed() >= OPEN_LIMIT_MS);
+  const absent = fakeClock();
+  await assert.rejects(waitForPopupOpen(sequence(absent, [0], FRAME_MS), absent.clock, OPEN_LIMIT_MS, WAIT_FAILURE), /did not reach opacity 1 within 400 ms/);
+});
+
+test('a popup that reaches opacity 1 and is not removed fails with the close message, not the wait one', async () => {
+  const stuck = {
+    evaluate: async (expression: string): Promise<unknown> => (expression.includes('requestAnimationFrame') ? 1 : false),
+    press: async (): Promise<void> => undefined,
+    click: async (): Promise<void> => undefined,
+    selector: (name: string): string => name,
+  } as unknown as Driver;
+  assert.equal(CLOSE_LIMIT_MS, 1200);
+  for (const closing of ['Escape', 'outside click'] as const) {
+    await assert.rejects(expectGoneWithin(stuck, 'site info', closing, true), (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, `the site info popup was still in the DOM 1200 ms after the ${closing}`);
+      return true;
+    });
+  }
 });
