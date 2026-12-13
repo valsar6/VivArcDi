@@ -65,7 +65,7 @@ later.
 | `find_installations` | Vivaldi path detection below |
 | `data_dir` | `%LOCALAPPDATA%\VivArcDi` |
 | `requires_root` | `False` |
-| `update_hook` | A per-user scheduled task or a Run key entry that reapplies the payload after a Vivaldi update; the choice is made in the implementation design |
+| `update_hook` | A per-user Run key value `VivArcDi` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` that runs `reapply` at every logon (decided on 2026-12-13); Task Scheduler is deferred to a separate task if a periodic check is ever needed |
 | `permission_advisor` | Explains that a Vivaldi in `%PROGRAMFILES%` is not writable without elevation |
 | `modifier` | `ctrl` |
 | `profile_roots` | `%LOCALAPPDATA%\Vivaldi\User Data` |
@@ -96,8 +96,12 @@ For the first release the installer looks only for a per-user Vivaldi (FR-3, AC-
 
 1. `%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, the default of the
    Vivaldi installer for the current user.
-2. `%PROGRAMFILES%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, looked for so that
-   the installer can say what it found.
+2. `%PROGRAMFILES%\Vivaldi\Application\<version>\resources\vivaldi\window.html`, read only so
+   that the installer can say what it found.
+
+System-wide Vivaldi installations under %PROGRAMFILES% are not written to: VivArcDi is per-user and
+never elevates. The "not found" message names the system-wide path when present and says administrator
+rights would be needed; VivArcDi does not elevate.
 
 A system-wide Vivaldi in `%PROGRAMFILES%` is writable only with administrator rights. Because the spec
 forbids elevation and puts system-wide installs out of scope, the installer finds it and stops with a
@@ -202,7 +206,11 @@ from step 1 with a new snapshot.
   the EXE to the vendors that flag it and keep the portable ZIP as a fallback.
 - **Vivaldi updates on Windows replace the versioned `Application\<version>` folder**, so the hook must
   run after each update; the update hook of the Windows platform is the part with the least
-  precedent in the code base and needs its own live check once Windows has a lab.
+  precedent in the code base and needs its own live check once Windows has a lab. The hook is a Run key
+  value under HKCU (decided on 2026-12-13): it runs at logon only, so a Vivaldi update applied during a
+  session is covered at the next logon; the implementation is minimal and removal is one value. The
+  tradeoffs are that antivirus may flag a Run key entry and that it shows in Task Manager > Startup.
+  Task Scheduler is deferred to a separate task if a periodic check is ever needed.
 - **Moderation delay of the chocolatey community repository** can leave `choco install vivarcdi` behind
   the GitHub release by days.
 - **Path and line-ending differences** in the installer's file handling (`\` separators, CRLF in

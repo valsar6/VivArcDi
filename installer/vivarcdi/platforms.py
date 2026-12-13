@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Mapping
 
 from .errors import UnsupportedPlatformError
 from .handoff import NoHandoff, ReapplyHandoff, TerminalHandoff
-from .hooks import AptHook, LaunchAgentHook, UpdateHook
+from .hooks import AptHook, LaunchAgentHook, RunKeyHook, UpdateHook
 from .installation import VivaldiInstallation
 from .permissions import MacOSAdvisor, PermissionAdvisor, SudoAdvisor, WindowsAdvisor
 from .running import pgrep_command
@@ -23,6 +24,10 @@ class Platform(ABC):
     @abstractmethod
     def find_installations(self) -> list[VivaldiInstallation]:
         """Return every Vivaldi build found on this machine."""
+
+    def missing_installation_message(self) -> str:
+        """What to tell the user when `find_installations` returns nothing."""
+        return f"No Vivaldi installation found on {self.name}"
 
     @property
     @abstractmethod
@@ -240,13 +245,32 @@ class WindowsPlatform(Platform):
     """Vivaldi on Windows, installed for the user under %LOCALAPPDATA%."""
 
     name = "Windows"
+    CHANNEL_FOLDERS = {"stable": "Vivaldi", "snapshot": "Vivaldi Snapshot"}
+    VERSION_FOLDER = re.compile(r"\d+\.\d+\.\d+\.\d+")
+    DOWNLOAD_URL = "https://vivaldi.com/download/"
 
     def __init__(self, environ: Mapping[str, str] | None = None, home: Path | None = None):
         self._environ = os.environ if environ is None else environ
         self._home = home or Path.home()
 
     def find_installations(self) -> list[VivaldiInstallation]:
-        return []
+        return self._installations_under(self._local_app_data)
+
+    def missing_installation_message(self) -> str:
+        system_wide = self._installations_under(self._program_files) if self._program_files else []
+        if system_wide:
+            return (
+                f"Vivaldi is installed system-wide in {system_wide[0].resources_dir.parents[2]}, "
+                "which needs administrator rights, and VivArcDi does not elevate. "
+                f"Install Vivaldi for the current user from {self.DOWNLOAD_URL} and run the installer again."
+            )
+        places = [self._local_app_data / "Vivaldi" / "Application"]
+        if self._program_files:
+            places.append(self._program_files / "Vivaldi" / "Application")
+        return (
+            f"Vivaldi was not found. Looked in {' and '.join(str(place) for place in places)}. "
+            f"Install Vivaldi from {self.DOWNLOAD_URL} and run the installer again."
+        )
 
     @property
     def data_dir(self) -> Path:
@@ -257,7 +281,7 @@ class WindowsPlatform(Platform):
         return False
 
     def update_hook(self) -> UpdateHook:
-        raise NotImplementedError("The Windows update hook arrives in T3 of spec 108")
+        return RunKeyHook()
 
     def permission_advisor(self) -> PermissionAdvisor:
         return WindowsAdvisor()
@@ -287,6 +311,24 @@ class WindowsPlatform(Platform):
     def _local_app_data(self) -> Path:
         configured = self._environ.get("LOCALAPPDATA")
         return Path(configured) if configured else self._home / "AppData" / "Local"
+
+    @property
+    def _program_files(self) -> Path | None:
+        configured = self._environ.get("PROGRAMFILES")
+        return Path(configured) if configured else None
+
+    def _installations_under(self, base: Path) -> list[VivaldiInstallation]:
+        installations = []
+        for channel, folder in self.CHANNEL_FOLDERS.items():
+            application = base / folder / "Application"
+            if not application.is_dir():
+                continue
+            versions = [path for path in application.iterdir() if self.VERSION_FOLDER.fullmatch(path.name)]
+            for version_dir in sorted(versions, key=lambda path: [int(part) for part in path.name.split(".")]):
+                resources = version_dir / "resources" / "vivaldi"
+                if (resources / "window.html").is_file():
+                    installations.append(VivaldiInstallation(channel, version_dir.name, resources))
+        return installations
 
 
 class PlatformFactory:

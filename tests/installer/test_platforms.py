@@ -1,3 +1,4 @@
+import io
 import os
 import sys
 import tempfile
@@ -5,11 +6,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import FakeRunner, make_debian_vivaldi, make_macos_vivaldi
+from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi
+from vivarcdi.cli import build_context
+from vivarcdi.commands import InstallCommand
 from vivarcdi.errors import UnsupportedPlatformError
-from vivarcdi.hooks import AptHook, LaunchAgentHook
+from vivarcdi.hooks import AptHook, LaunchAgentHook, RunKeyHook
 from vivarcdi.permissions import WindowsAdvisor
 from vivarcdi.platforms import DebianPlatform, MacOSPlatform, PlatformFactory, WindowsPlatform
+from vivarcdi.reporter import Reporter
 from vivarcdi.system import CommandResult
 
 
@@ -146,3 +150,67 @@ class WindowsPlatformTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def make_windows_vivaldi(base: Path, version: str = "8.1.3740.12", folder: str = "Vivaldi") -> Path:
+    resources = base / folder / "Application" / version / "resources" / "vivaldi"
+    resources.mkdir(parents=True)
+    (resources / "window.html").write_bytes(WINDOW_HTML.replace("\n", "\r\n").encode())
+    return resources
+
+
+class WindowsDetectionTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.local = self.root / "Users" / "tore" / "AppData" / "Local"
+        self.program_files = self.root / "Program Files"
+        self.environ = {"LOCALAPPDATA": str(self.local), "PROGRAMFILES": str(self.program_files)}
+        self.platform = WindowsPlatform(self.environ, self.root / "Users" / "tore")
+
+    def test_windows_finds_per_user_vivaldi(self):
+        stable = make_windows_vivaldi(self.local, "8.1.3740.12")
+        newer = make_windows_vivaldi(self.local, "8.1.3740.100")
+        snapshot = make_windows_vivaldi(self.local, "9.0.3800.1", "Vivaldi Snapshot")
+        (self.local / "Vivaldi" / "Application" / "vivaldi.exe").write_text("")
+        (self.local / "Vivaldi" / "Application" / "notes").mkdir()
+        found = self.platform.find_installations()
+        self.assertEqual(
+            [(item.channel, item.version, item.resources_dir) for item in found],
+            [("stable", "8.1.3740.12", stable), ("stable", "8.1.3740.100", newer), ("snapshot", "9.0.3800.1", snapshot)],
+        )
+
+    def test_windows_ignores_version_folders_without_window_html(self):
+        (self.local / "Vivaldi" / "Application" / "8.1.3740.12" / "resources" / "vivaldi").mkdir(parents=True)
+        self.assertEqual(self.platform.find_installations(), [])
+
+    def test_windows_stops_when_vivaldi_is_missing_and_changes_nothing(self):
+        context = build_context(self.platform, Reporter(out=io.StringIO(), err=io.StringIO()), repo_root=self.root)
+        before = sorted(self.root.rglob("*"))
+        output = io.StringIO()
+        context.reporter = Reporter(out=output, err=output)
+        self.assertEqual(InstallCommand().execute(context), 1)
+        message = output.getvalue()
+        self.assertIn("Vivaldi was not found", message)
+        self.assertIn(str(self.local / "Vivaldi" / "Application"), message)
+        self.assertIn(str(self.program_files / "Vivaldi" / "Application"), message)
+        self.assertIn("https://vivaldi.com/download/", message)
+        self.assertEqual(sorted(self.root.rglob("*")), before)
+
+    def test_windows_system_wide_vivaldi_is_reported_without_elevation(self):
+        make_windows_vivaldi(self.program_files)
+        self.assertEqual(self.platform.find_installations(), [])
+        message = self.platform.missing_installation_message()
+        self.assertIn(str(self.program_files / "Vivaldi" / "Application"), message)
+        self.assertIn("administrator", message)
+        self.assertNotIn("was not found", message)
+
+    def test_windows_without_program_files_names_only_the_per_user_place(self):
+        message = WindowsPlatform({"LOCALAPPDATA": str(self.local)}, self.root).missing_installation_message()
+        self.assertIn("Vivaldi was not found", message)
+        self.assertNotIn("Program Files", message)
+
+    def test_windows_update_hook_is_the_run_key(self):
+        self.assertIsInstance(self.platform.update_hook(), RunKeyHook)
+
+    def test_other_platforms_keep_their_missing_vivaldi_message(self):
+        self.assertEqual(DebianPlatform(self.root).missing_installation_message(), "No Vivaldi installation found on Debian")

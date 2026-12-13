@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import plistlib
 import shlex
+import subprocess
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 from .errors import HookRegistrationError
 from .system import CommandResult, CommandRunner, current_uid
@@ -164,3 +165,79 @@ class LaunchAgentHook(UpdateHook):
             self._launchctl("bootout", self._domain, str(self._path))
         elif self.is_loaded():
             self._launchctl("bootout", self._service_target())
+
+
+class RunKeyRegistry(Protocol):
+    """The per-user Run key of the Windows registry, one string value per name."""
+
+    def read(self, name: str) -> str | None:
+        """The value stored under `name`, or None when there is none."""
+
+    def write(self, name: str, data: str) -> None:
+        """Store `data` under `name`, replacing any previous value."""
+
+    def delete(self, name: str) -> None:
+        """Remove the value `name`. Does nothing when there is none."""
+
+
+class WindowsRunKeyRegistry:
+    """HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run, read through winreg."""
+
+    SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+    def read(self, name: str) -> str | None:
+        import winreg
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.SUBKEY) as key:
+                return str(winreg.QueryValueEx(key, name)[0])
+        except FileNotFoundError:
+            return None
+
+    def write(self, name: str, data: str) -> None:
+        import winreg
+
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, self.SUBKEY) as key:
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, data)
+
+    def delete(self, name: str) -> None:
+        import winreg
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.SUBKEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, name)
+        except FileNotFoundError:
+            pass
+
+
+class RunKeyHook(UpdateHook):
+    """A per-user Run key value: Windows runs `reapply` at every logon, which reapplies VivArcDi after an update."""
+
+    VALUE_NAME = "VivArcDi"
+
+    def __init__(self, registry: RunKeyRegistry | None = None):
+        self._registry = registry
+
+    def install(self, command: list[str]) -> None:
+        self._store.write(self.VALUE_NAME, subprocess.list2cmdline(command))
+
+    def remove(self) -> None:
+        self._store.delete(self.VALUE_NAME)
+
+    def is_installed(self) -> bool:
+        return self._store.read(self.VALUE_NAME) is not None
+
+    def describe(self) -> str:
+        return f"Run key value {self.VALUE_NAME} under HKCU\\{WindowsRunKeyRegistry.SUBKEY}"
+
+    def refresh(self, command: list[str]) -> bool:
+        if self._store.read(self.VALUE_NAME) == subprocess.list2cmdline(command):
+            return False
+        self.install(command)
+        return True
+
+    @property
+    def _store(self) -> RunKeyRegistry:
+        if self._registry is None:
+            self._registry = WindowsRunKeyRegistry()
+        return self._registry
