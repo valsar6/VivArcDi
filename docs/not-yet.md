@@ -30,7 +30,6 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | In progress | 096/AC-1, 096/AC-2 |
 | Reader Mode and Translate in the address pill | The first two icons of the address pill are Vivaldi's Reader Mode and Translate, and they stay in a narrow bar. | [104 Reader Mode and Translate first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
 | Fixed sidebar ends | The address field and the Favorites stay at the top of the sidebar and the bottom row stays at the bottom; only the folders and the tabs in between scroll. | [105 Fixed sidebar ends](../specs/105-fixed-sidebar-ends/spec.md) | Approved | 105/AC-1, 105/AC-2 |
-| Windows support | Arc runs on Windows; VivArcDi installs on Windows with winget or chocolatey, as a per-user EXE. | [108 Windows support](../specs/108-windows-support/spec.md) | Draft | 108/AC-1, 108/AC-3 |
 
 ## Not an Arc feature
 

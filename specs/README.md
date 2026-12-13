@@ -113,7 +113,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [104 Reader Mode and Translate first in the address pill](104-pill-page-actions/spec.md) | 3 | Draft |
 | [105 Fixed top and bottom of the sidebar](105-fixed-sidebar-ends/spec.md) | 3 | Approved |
 | [106 Live lab on demand in GitHub Actions](106-live-lab-on-demand/spec.md) | Tooling | Approved |
-| [108 Windows support](108-windows-support/spec.md) | 3 | Draft |
+| [108 Windows support](108-windows-support/spec.md) | Tooling | Draft |
 
 ## Layout
 

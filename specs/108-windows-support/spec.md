@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft |
-| Phase | 3 |
+| Phase | Tooling |
 | Owner | Tore |
 | Approved | – |
 | Builds on | [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md), [017 Package managers](../017-package-managers/spec.md) |
@@ -59,6 +59,8 @@ added and restores Vivaldi's `window.html`.
 - **FR-4.** The Windows installer SHALL support silent installation for package managers.
 - **FR-5.** VivArcDi SHALL be installable with `winget install VivArcDi` and `choco install vivarcdi`.
 - **FR-6.** A portable ZIP SHALL be provided for users who cannot run an installer.
+- **FR-7.** The installer SHALL run on Windows without importing Unix-only modules; platform-specific
+  code SHALL be isolated behind a platform abstraction.
 
 ### Non-functional
 
@@ -80,9 +82,10 @@ added and restores Vivaldi's `window.html`.
 | AC-5 | WHEN the installer runs with `/VERYSILENT`, THE installer SHALL show no window and SHALL exit with code 0 | manual |
 | AC-6 | THE portable ZIP SHALL contain the same payload as the installer | manual |
 | AC-7 | WHEN VivArcDi is uninstalled, THE uninstaller SHALL leave no VivArcDi file in the Vivaldi folder and SHALL restore the original `window.html` | manual |
+| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules` |
 
-The checks are `manual` until Q-3 is answered: the lab has no Windows job, so no `live` scenario can
-prove a criterion on Windows yet. A criterion whose result can be read by a script gets an `auto` or
+AC-1 to AC-7 are `manual` until Q-3 is answered: the lab has no Windows job, so no `live` scenario can
+prove them on Windows yet. AC-8 is `auto` and runs on a Windows runner of the CI test workflow. A criterion whose result can be read by a script gets an `auto` or
 `live` check as soon as Windows has a place to run it.
 
 ## Out of scope
@@ -94,14 +97,22 @@ prove a criterion on Windows yet. A criterion whose result can be read by a scri
 
 ## Open questions
 
-- [ ] **Q-1.** Code signing: Azure Trusted Signing, an OV certificate, or a first unsigned release with
-  a note in `docs/compatibility.md`? Recommendation: Azure Trusted Signing; see the options and costs
-  in the [design](design.md#code-signing).
+- [ ] **Q-1.** Code signing: Azure Trusted Signing (now Artifact Signing), an OV certificate, or a
+  first unsigned release with a note in `docs/compatibility.md`? Recommendation: unsigned first
+  release with the note, and an OV certificate from the second release. Microsoft's quickstart says
+  "Individual developers must be located in the United States or Canada", and organizations only in a
+  list of countries, so Trusted Signing is an option only if the maintainer qualifies; see the
+  [design](design.md#code-signing).
 - [ ] **Q-2.** Installer technology: a native Inno Setup installer, or a PyInstaller build of the
   Python package wrapped by the installer? Recommendation: Inno Setup around the PyInstaller build,
   which the macOS app already uses, so the installer logic stays in one Python code base.
-- [ ] **Q-3.** A Windows job in the live lab: now, or after the first EXE? Recommendation: after the
-  first EXE, in the same release cycle, and mark Windows as "untested in the lab" until then.
+- [ ] **Q-3.** How is the first Windows release tested?
+  (a) A Windows job in the lab before the first release.
+  (b) A first release with a documented manual test on a clean Windows VM (checklist: snapshot,
+  signature, winget, chocolatey, uninstall), and the Windows job after it.
+  Recommendation: (b) with the checklist in the [design](design.md#manual-test-on-a-clean-vm), because
+  the lab has no Windows runner yet and the first EXE is needed to give the job something to run.
+  The first release is then tested by hand and says so in `docs/compatibility.md`.
 - [ ] **Q-4.** Automation of `wingetcreate` and `choco push` in CI: now, or by hand for the first
   release? Recommendation: by hand for the first release, automated from the second.
 - [ ] **Q-5.** Windows on ARM: in scope or out? Recommendation: out for the first release; Vivaldi
@@ -111,6 +122,7 @@ prove a criterion on Windows yet. A criterion whose result can be read by a scri
 
 - [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md)
 - [017 Package managers](../017-package-managers/spec.md)
+- [Artifact Signing quickstart](https://learn.microsoft.com/azure/artifact-signing/quickstart)
 - [Inno Setup](https://jrsoftware.org/ishelp/)
 - [winget manifest schema](https://learn.microsoft.com/windows/package-manager/package/manifest)
 - [Chocolatey package creation](https://docs.chocolatey.org/en-us/create/create-packages/)
