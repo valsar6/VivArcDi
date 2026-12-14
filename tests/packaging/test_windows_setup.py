@@ -2,11 +2,13 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = REPO_ROOT / "packaging" / "windows"
 sys.path.insert(0, str(PACKAGING))
 
+import build_setup
 from build_setup import ENGINE_EXE, ISS_FILE, SetupBuildError, SetupCompiler, read_version
 
 VERSION = "9.8.7"
@@ -95,6 +97,20 @@ class SetupCompilerTest(unittest.TestCase):
 
     def test_setup_version_comes_from_package_json(self):
         self.assertRegex(read_version(REPO_ROOT), r"^\d+\.\d+\.\d+$")
+
+
+class BuildMainTest(unittest.TestCase):
+    def test_a_relative_out_folder_reaches_iscc_as_an_absolute_path(self):
+        with patch.object(build_setup, "EngineBuilder") as builder, patch.object(
+            build_setup, "SetupCompiler"
+        ) as compiler:
+            compiler.return_value.build.return_value = Path("setup.exe")
+            builder.return_value.build.return_value = Path("engine")
+            code = build_setup.main(["--out", "build/windows", "--iscc", "ISCC.exe"])
+        self.assertEqual(code, 0)
+        self.assertTrue(builder.call_args[0][0].is_absolute())
+        self.assertTrue(compiler.call_args.kwargs["iscc"].is_absolute())
+        self.assertTrue(compiler.return_value.build.call_args[0][2].is_absolute())
 
 
 if __name__ == "__main__":

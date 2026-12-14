@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.100.2"></a>
+## [0.100.2] - 2026-12-14
+
+### Fixed
+- `build_setup.py` resolves the output folder and the Inno Setup compiler to absolute paths, so
+  Inno Setup finds the engine folder instead of looking for it under `packaging/windows/` when the
+  output folder is given as a relative path (spec 108, T4).
+
 <a id="0.100.1"></a>
 ## [0.100.1] - 2026-12-13
 

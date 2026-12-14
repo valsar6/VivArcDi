@@ -161,13 +161,15 @@ def main(argv: list[str]) -> int:
         help=f"path to {ISCC_NAME}, default ${ISCC_VARIABLE} or PATH",
     )
     arguments = parser.parse_args(argv)
+    out_dir = arguments.out.resolve()
+    iscc = arguments.iscc or iscc_from_environment()
     version = read_version(REPO_ROOT)
-    builder = EngineBuilder(arguments.out, version)
-    compiler = SetupCompiler(iscc=arguments.iscc or iscc_from_environment())
+    builder = EngineBuilder(out_dir, version)
+    compiler = SetupCompiler(iscc=iscc.resolve() if iscc is not None else None)
     try:
         compiler.iscc_path()
         engine_folder = builder.build()
-        print(compiler.build(engine_folder, version, arguments.out))
+        print(compiler.build(engine_folder, version, out_dir))
     except SetupBuildError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
