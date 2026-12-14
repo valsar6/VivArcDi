@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { LiveHarness } from '../../scripts/watch/LiveHarness.js';
+import { LiveHarness, harnessCommand } from '../../scripts/watch/LiveHarness.js';
 
 const GRACE_MS = 300;
 const POLL_MS = 20;
@@ -38,6 +38,14 @@ const SAVES_THEN_HANGS = `
   fs.writeFileSync(dir + '/vivaldi.log', 'a log line');
   fs.writeFileSync(process.argv[2], 'ready');
   setInterval(() => {}, 1000);
+`;
+
+const WAITS_FOR_FLAG = `
+  const fs = require('node:fs');
+  fs.writeFileSync(process.argv[1], String(process.pid));
+  setInterval(() => {
+    if (fs.existsSync(process.argv[2])) process.exit(0);
+  }, 20);
 `;
 
 function harness(script: string, reportDir = join(folder, 'unused')): LiveHarness {
@@ -114,4 +122,51 @@ test('a signal to the watch stops the harness processes before the watch ends', 
   await until(() => !pids.some(alive));
 
   assert.equal(signal, 'SIGTERM');
+});
+
+test('starts npm.cmd on Windows and npm elsewhere', () => {
+  assert.equal(harnessCommand('npm', 'win32'), 'npm.cmd');
+  assert.equal(harnessCommand('npm', 'linux'), 'npm');
+  assert.equal(harnessCommand('npm', 'darwin'), 'npm');
+  assert.equal(harnessCommand('node', 'win32'), 'node');
+});
+
+test('stops the group with taskkill on Windows instead of a signal', TEST_TIMEOUT, async () => {
+  const pidFile = join(folder, 'windows-pid');
+  const flag = join(folder, 'windows-stop');
+  const calls: Array<{ command: string; args: string[] }> = [];
+  const command = { command: process.execPath, args: ['-e', WAITS_FOR_FLAG], cwd: folder, reportDir: join(folder, 'unused'), graceMs: GRACE_MS };
+  const limit = new AbortController();
+  const originalKill = process.kill.bind(process);
+  const groupSignals: number[] = [];
+  process.kill = (pid: number, signal?: string | number): true => {
+    if (pid < 0) {
+      groupSignals.push(pid);
+      return true;
+    }
+    if (signal === undefined) {
+      originalKill(pid);
+    } else {
+      originalKill(pid, signal);
+    }
+    return true;
+  };
+  try {
+    const windows = new LiveHarness(command, 'win32', async (name, args): Promise<void> => {
+      calls.push({ command: name, args });
+      writeFileSync(flag, 'stop');
+    });
+    const running = windows.run([pidFile, flag], limit.signal);
+    await until(() => existsSync(pidFile));
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    started.push(pid);
+
+    limit.abort();
+    await running;
+
+    assert.deepEqual(groupSignals, []);
+    assert.deepEqual(calls, [{ command: 'taskkill', args: ['/T', '/F', '/PID', String(pid)] }]);
+  } finally {
+    process.kill = originalKill;
+  }
 });
