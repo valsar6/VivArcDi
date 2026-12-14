@@ -206,7 +206,7 @@ A popup that follows its button out of the column stays in the window (Q-14).
 | 4 | `fixed` has no clamp (popup max-height 646 to 728, right edge) | the clamp above | `floating popup stays inside the viewport` |
 | 5 | Vivaldi removes the popup while open (hash change of the active tab) | the root watcher sees it, `release()`; `stop()` does the same | `floating popup leaves nothing behind when the popup goes or the module stops` |
 | 6 | Polling | none: scroll, resize, ResizeObserver and mutations, coalesced by `FrameTask`; no timer | `floating popup asks for no frame while nothing changes` |
-| 7 | A click on the web view may not close the popup | not handled and not promised; manual check AC-9, Q-13 | manual |
+| 7 | A click on the web view does not close the bookmark popup (the site-info one closes without VivArcDi seeing the press) | not handled and not promised; measured 3 of 3 on 8.3 and 8.4 (AC-9, Q-13, amendment of 2026-12-14) | none |
 | 8 | No popup, no wrapper, no container; private window | nothing happens; the module runs in private windows and the component stores nothing (Q-12) | `floating popup does nothing without a popup a wrapper or a column` |
 | 9 | `scrollLeft` of the column jumps after engage (native focus or `scrollIntoView` after our microtask; order unverified) | `align()` resets it and the offset is unaffected because it is taken from the wrapper | `floating popup measures the offset once with the column at scrollLeft zero` (second case) |
 | 10 | The bar expands or compresses in compact (width 42 to 361) | the ResizeObserver on the column and the wrapper requests a frame | `floating popup follows its wrapper when the column scrolls` (resize case) |
@@ -575,10 +575,10 @@ Scenarios:
 - **AC-11**: `site controls button is reachable in the narrow bar` (`site-controls-button-is-reachable-in-the-narrow-bar.live.ts`), in compact: `elementFromPoint` at the centre of the site-controls button returns the button, its rect lies inside the field rect, and the copy-link button has no box (`display: none`).
 - **AC-12**: `tab list scrolls in the compact bar` (`tab-list-scrolls-in-the-compact-bar.live.ts`) runs the bodies of `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact, with `scrollTop = 120` reading back 120 and `scrollHeight > clientHeight`.
 
-AC-9 is `manual`: see T9. It asks to hover the compact bar, click site controls and scroll the list in
-compact, and, new with Q-9, to click the web page with a popup open and say whether the popup closes
-(unverified, Q-13), to scroll the list with a popup open and see it follow, and to see that the scrollbar of
-the list does not appear or vanish when a popup opens.
+AC-9 is covered by the live checks named in [spec.md](spec.md#amendment-of-2026-12-14-the-manual-checks-become-automatic):
+`site info popup floats above the page`, `bookmark popup floats above the page`, `site controls button is
+reachable in the narrow bar` and `tab list scrolls in the compact bar`; a click on the web page with a popup
+open is measured, not required — the bookmark popup stays open, 3 of 3 on 8.3 and 8.4 (Q-13).
 
 ## Risks
 
@@ -590,8 +590,8 @@ the list does not appear or vanish when a popup opens.
   unverified (edge case 9).
 - **A first click on the bookmark button shows no popup** (spec, "Not verified"): the helper retries once;
   if it is a Vivaldi behavior independent of this spec the scenario message says so and Tore decides.
-- **A click on the web page may not close the popup** (Q-13): CDP showed it open; manual check AC-9, not
-  promised.
+- **A click on the web page does not close the bookmark popup** (Q-13): measured on both channels; the press
+  never reaches window.html, so the site-info popup that does close is Vivaldi's doing; not promised.
 - **Compact: compression after close**: with the popup open and the mouse outside, the bar stays expanded
   (361 px) for at least 1.5 s; the compression after close was not measured, T20 reads it.
 - **Our own style writes**: the attribute watcher on the popup sees the properties the component writes; the
@@ -726,8 +726,8 @@ Scenarios:
   checked here: [081](../081-popup-window/spec.md) AC-18 owns it (Q-19).
 
 The copy link is not clicked in AC-28: the spec asks only for the extension popup and the 096 panel, and
-`copy button puts the address in the clipboard` of 078 covers the action. AC-29 (manual) asks Tore to try
-all three.
+`copy button puts the address in the clipboard` of 078 covers the action. AC-29 is covered by AC-27 and
+AC-28 plus that check of 078 (amendment of 2026-12-14).
 
 Both scenarios fail on today's `main`: `readButtons` finds no box for the copy link and the extension
 shortcut, and the first click on the shortcut lands at 0,0 (the AC-18 message of 081 at `[bottom]`).
@@ -783,7 +783,7 @@ and out of scope.
 | AC-26 | auto: `address actions narrow rules apply only to a vertical bar` | `tests/styles/AddressActions.test.ts` |
 | AC-27 | live: `address buttons show in a top and bottom bar` | `tests/live/scenarios/address-buttons-show-in-a-top-and-bottom-bar.live.ts` |
 | AC-28 | live: `address buttons open their popup in a top and bottom bar` | `tests/live/scenarios/address-buttons-open-their-popup-in-a-top-and-bottom-bar.live.ts` |
-| AC-29 | manual | T28 |
+| AC-29 | live: `address buttons show in a top and bottom bar`, `address buttons open their popup in a top and bottom bar`; auto: `copy button puts the address in the clipboard` (078) | `address-buttons-show-in-a-top-and-bottom-bar.live.ts`, `address-buttons-open-their-popup-in-a-top-and-bottom-bar.live.ts` |
 | AC-11 | unchanged; `narrow address field shows only the site controls button inside the field`, `address actions narrow rules start from the narrow tab bar` and `site controls button is reachable in the narrow bar` stay green | as before |
 
 ### Risks
