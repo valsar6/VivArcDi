@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
@@ -10,6 +11,11 @@ export interface HarnessCommand {
   cwd: string;
   reportDir: string;
   graceMs?: number;
+}
+
+export interface HarnessStart {
+  command: string;
+  args: string[];
 }
 
 export type ProcessRunner = (command: string, args: string[]) => Promise<void>;
@@ -23,14 +29,25 @@ const runCommand: ProcessRunner = async (command, args) => {
 };
 
 /**
- * Resolves the command a harness must start on a platform.
+ * Resolves how a harness starts a command on a platform.
  *
  * @param command The command to start.
- * @param platform The platform to start it on, `process.platform` by default.
- * @returns `npm.cmd` when `npm` runs on Windows, else the command itself.
+ * @param args Arguments of the command.
+ * @param execPath Path of the Node executable that runs the harness; npm ships with it on Windows.
+ * @param platform The platform to start on, `process.platform` by default.
+ * @returns Node and the bundled npm CLI for `npm` on Windows, else the command and its arguments.
  */
-export function harnessCommand(command: string, platform: NodeJS.Platform = process.platform): string {
-  return platform === 'win32' && command === 'npm' ? 'npm.cmd' : command;
+export function harnessStart(
+  command: string,
+  args: string[],
+  execPath: string,
+  platform: NodeJS.Platform = process.platform,
+): HarnessStart {
+  if (platform === 'win32' && command === 'npm') {
+    const npmCli = join(dirname(execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    return { command: execPath, args: [npmCli, ...args] };
+  }
+  return { command, args };
 }
 
 export class LiveHarness {
@@ -65,11 +82,8 @@ export class LiveHarness {
     const { command, cwd, reportDir } = this.#command;
     await rm(reportDir, { recursive: true, force: true });
     signal.throwIfAborted();
-    const child = spawn(harnessCommand(command, this.#platform), [...this.#command.args, ...args], {
-      cwd,
-      stdio: 'inherit',
-      detached: true,
-    });
+    const start = harnessStart(command, [...this.#command.args, ...args], process.execPath, this.#platform);
+    const child = spawn(start.command, start.args, { cwd, stdio: 'inherit', detached: true });
     await this.#supervise(child, signal);
   }
 

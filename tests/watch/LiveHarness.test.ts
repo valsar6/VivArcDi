@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { LiveHarness, harnessCommand } from '../../scripts/watch/LiveHarness.js';
+import { LiveHarness, harnessStart } from '../../scripts/watch/LiveHarness.js';
 
 const GRACE_MS = 300;
 const POLL_MS = 20;
@@ -124,11 +124,20 @@ test('a signal to the watch stops the harness processes before the watch ends', 
   assert.equal(signal, 'SIGTERM');
 });
 
-test('starts npm.cmd on Windows and npm elsewhere', () => {
-  assert.equal(harnessCommand('npm', 'win32'), 'npm.cmd');
-  assert.equal(harnessCommand('npm', 'linux'), 'npm');
-  assert.equal(harnessCommand('npm', 'darwin'), 'npm');
-  assert.equal(harnessCommand('node', 'win32'), 'node');
+test('starts npm through its bundled CLI on Windows', () => {
+  const execPath = join('C:', 'Program Files', 'nodejs', 'node.exe');
+  const scenario = 'extension popup opens';
+  const start = harnessStart('npm', ['run', '-s', 'live', '--', '--only', scenario], execPath, 'win32');
+
+  assert.equal(start.command, execPath);
+  assert.equal(start.args[0], join(dirname(execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'));
+  assert.deepEqual(start.args.slice(1), ['run', '-s', 'live', '--', '--only', scenario]);
+});
+
+test('starts npm itself on POSIX', () => {
+  const start = harnessStart('npm', ['run', '-s', 'live', '--'], '/usr/local/bin/node', 'linux');
+
+  assert.deepEqual(start, { command: 'npm', args: ['run', '-s', 'live', '--'] });
 });
 
 test('stops the group with taskkill on Windows instead of a signal', TEST_TIMEOUT, async () => {
