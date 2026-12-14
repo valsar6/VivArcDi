@@ -7,12 +7,13 @@ on:
       commit: { type: string, required: true }
       plan: { type: string, required: true }
       depends: { type: string, required: true }
+      runner: { type: string, default: 'ubuntu-latest' }
 
 permissions: {}
 
 jobs:
   run:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions: { contents: read }
     steps:
@@ -31,17 +32,34 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: subject
       - name: Install xvfb and the libraries Vivaldi depends on, not Vivaldi
+        if: runner.os == 'Linux'
         env:
           DEPENDS: ${{ inputs.depends }}
         run: |
           sudo apt-get update
           sudo apt-get satisfy -y --no-install-recommends "xvfb, ${DEPENDS}"
+      - name: Install Vivaldi 8.3.4191.57 with Chocolatey, not Xvfb
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install vivaldi --version=8.3.4191.57 -y --no-progress
+      - name: Show where Vivaldi landed
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:ProgramFiles\Vivaldi\Application" -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:LOCALAPPDATA\Vivaldi\Application" -ErrorAction SilentlyContinue
       - name: Run the lab
         id: lab
+        shell: bash
         env:
           JOB: ${{ inputs.job }}
           LAB_PLAN: ${{ inputs.plan }}
-        run: xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s lab -- run --job "${JOB}" --subject subject --out runs
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            npm run -s lab -- run --job "${JOB}" --subject subject --out runs
+          else
+            xvfb-run -a -s "-screen 0 1920x1200x24" npm run -s lab -- run --job "${JOB}" --subject subject --out runs
+          fi
       # Ten fixed upload steps, one per run position: a step cannot loop over the names LabJob writes,
       # and repeat is at most 10.
       - name: Upload run 1
