@@ -87,7 +87,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   step 6); `test_chocolatey_script_passes_the_checksum_and_silent_arguments` is `auto`. Done when the
   test passes and the first version is pushed; `choco install vivarcdi` is claimed only after
   moderation approves it.
-- [ ] **T7. Portable ZIP.** Files: `packaging/windows/build_zip.py`, `packaging/windows/README.txt`,
+- [x] **T7. Portable ZIP.** Files: `packaging/windows/build_zip.py`, `packaging/windows/README.txt`,
   `tests/packaging/`. Build `VivArcDi-<version>-win.zip` with the same `dist/` payload, the `installer/`
   package and a `README.txt` with the steps to apply and undo by hand. Satisfies FR-6, AC-6. Check
   `auto` for the file list and `manual` on T9 step 9. Done when
