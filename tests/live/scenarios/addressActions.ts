@@ -7,6 +7,8 @@ export const GROUP = '[data-vivarcdi-address-actions]';
 export const COPY_BUTTON = '[data-vivarcdi-address-action="copyLink"]';
 export const SITE_BUTTON = '[data-vivarcdi-address-action="siteControls"]';
 export const TAB_BAR_FIELD = '.toolbar-tabbar-before [data-name="AddressField"]';
+const TOOLBAR_BEFORE = '.toolbar-tabbar-before';
+const ADDRESS_FIELD_NAME = '[data-name="AddressField"]';
 export const ADDRESS_URL = BLANK_PAGE;
 export const SITE_INFO_POPUP = '.SiteInfo.button-popup';
 
@@ -82,19 +84,65 @@ export async function countInField(driver: Driver, css: string): Promise<number>
   return driver.evaluate<number>(`document.querySelectorAll(${JSON.stringify(`${TAB_BAR_FIELD} ${css}`)}).length`);
 }
 
+interface ButtonsDom {
+  groups: number;
+  copyLinks: number;
+  siteControls: number;
+  toolbarBefore: number;
+  addressField: number;
+  browser: number;
+  activeElement: string;
+  inner: string;
+  outer: string;
+}
+
+function readButtonsDom(driver: Driver): Promise<ButtonsDom> {
+  const browser = JSON.stringify(driver.selector('browser'));
+  return driver.evaluate<ButtonsDom>(`(() => {
+    const count = (css) => document.querySelectorAll(css).length;
+    const active = document.activeElement;
+    return {
+      groups: count(${JSON.stringify(GROUP)}),
+      copyLinks: count(${JSON.stringify(COPY_BUTTON)}),
+      siteControls: count(${JSON.stringify(SITE_BUTTON)}),
+      toolbarBefore: count(${JSON.stringify(TOOLBAR_BEFORE)}),
+      addressField: count(${JSON.stringify(ADDRESS_FIELD_NAME)}),
+      browser: count(${browser}),
+      activeElement: active === null ? 'none' : active.tagName.toLowerCase() + (active.id ? '#' + active.id : '') + [...active.classList].map((name) => '.' + name).join(''),
+      inner: innerWidth + 'x' + innerHeight,
+      outer: outerWidth + 'x' + outerHeight,
+    };
+  })()`);
+}
+
+function describeButtonsDom(facts: ButtonsDom): string {
+  return [
+    `groups=${facts.groups}`,
+    `copyLinks=${facts.copyLinks}`,
+    `siteControls=${facts.siteControls}`,
+    `toolbarBefore=${facts.toolbarBefore}`,
+    `addressField=${facts.addressField}`,
+    `browser=${facts.browser}`,
+    `activeElement=${facts.activeElement}`,
+    `inner=${facts.inner}`,
+    `outer=${facts.outer}`,
+  ].join(', ');
+}
+
 /**
  * Waits for the copy-link and site-controls buttons in the address field of the tab bar.
  *
  * @param driver The lab driver.
  * @param what What the scenario was about to do, for the message.
- * @throws {Error} When the buttons are not drawn.
+ * @throws {Error} When the buttons are not drawn; the message carries the state of the DOM at the timeout.
  */
 export async function waitForButtons(driver: Driver, what: string): Promise<void> {
   const both = [COPY_BUTTON, SITE_BUTTON].map((css) => `document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} ${GROUP} ${css}`)})`).join(' && ');
   try {
     await driver.waitFor(both, BUTTONS_WAIT_MS);
   } catch {
-    throw new Error(`${what}: the address field of the tab bar has no copy-link and site-controls buttons`);
+    const facts = await readButtonsDom(driver).then(describeButtonsDom, () => 'unreadable');
+    throw new Error(`${what}: the address field of the tab bar has no copy-link and site-controls buttons; DOM at timeout: ${facts}`);
   }
 }
 

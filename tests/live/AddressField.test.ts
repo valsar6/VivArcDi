@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver } from '../../scripts/live/Driver.js';
-import { START_PAGE, addressFieldShows, revertAddressFields } from './scenarios/addressActions.js';
+import { START_PAGE, addressFieldShows, revertAddressFields, waitForButtons } from './scenarios/addressActions.js';
 
 const STALE = 'http://example.com/';
 
@@ -59,4 +59,35 @@ test('an address field that Escape does not revert fails the check', async () =>
   const field: Field = { url: START_PAGE, values: [STALE], shown: STALE, escapes: 0 };
 
   await assert.rejects(revertAddressFields(fakeDriver(field)), /the address field reads \["http:\/\/example.com\/"\] while the tab is at/);
+});
+
+test('the button wait names the state of the DOM at the timeout', async () => {
+  const dom = {
+    groups: 0, copyLinks: 0, siteControls: 0, toolbarBefore: 1, addressField: 1, browser: 0,
+    activeElement: 'body', inner: '1260x1004', outer: '1276x1012',
+  };
+  const driver = {
+    selector: (name: string): string => (name === 'browser' ? '#browser' : `.${name}`),
+    waitFor: async (): Promise<void> => {
+      throw new Error('timeout');
+    },
+    evaluate: async (): Promise<unknown> => dom,
+  } as unknown as Driver;
+
+  await assert.rejects(waitForButtons(driver, 'the site controls panel cannot be opened'), (error: Error) =>
+    error.message === 'the site controls panel cannot be opened: the address field of the tab bar has no copy-link and site-controls buttons; DOM at timeout: groups=0, copyLinks=0, siteControls=0, toolbarBefore=1, addressField=1, browser=0, activeElement=body, inner=1260x1004, outer=1276x1012');
+});
+
+test('the button wait says when the DOM state cannot be read', async () => {
+  const driver = {
+    selector: (name: string): string => `.${name}`,
+    waitFor: async (): Promise<void> => {
+      throw new Error('timeout');
+    },
+    evaluate: async (): Promise<unknown> => {
+      throw new Error('gone');
+    },
+  } as unknown as Driver;
+
+  await assert.rejects(waitForButtons(driver, 'the site info cannot be opened'), /DOM at timeout: unreadable$/);
 });
