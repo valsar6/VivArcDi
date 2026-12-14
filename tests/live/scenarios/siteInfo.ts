@@ -28,7 +28,13 @@ export async function openSiteInfo(driver: Driver): Promise<void> {
   await clickInfoIcon(driver);
 }
 
-async function clickInfoIcon(driver: Driver): Promise<void> {
+/**
+ * Clicks the info icon of the address panel and waits for the site info popup.
+ *
+ * @param driver The lab driver.
+ * @throws {Error} When the popup does not appear.
+ */
+export async function clickInfoIcon(driver: Driver): Promise<void> {
   await driver.click(INFO);
   const popup = quoteForJavaScriptSource(driver.selector('siteInfoPopup'));
   await driver.waitFor(`document.querySelector(${popup})`, POPUP_WAIT_MS);
