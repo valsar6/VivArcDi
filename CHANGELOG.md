@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.5"></a>
+## [0.109.5] - 2026-12-14
+
+### Fixed
+- The wait for the copy-link and site-controls buttons reports the state of the DOM and the window size when the buttons do not appear in the address field of the tab bar (spec 108).
+
 <a id="0.109.4"></a>
 ## [0.109.4] - 2026-12-14
 
