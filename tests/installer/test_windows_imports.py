@@ -9,9 +9,13 @@ from unittest import mock
 
 import support  # noqa: F401
 
-# The Windows lab job points this at the tested commit, so the check reads it without executing it.
-PACKAGE_DIR = Path(
-    os.environ.get("VIVARCDI_PACKAGE_DIR") or Path(__file__).resolve().parents[2] / "installer" / "vivarcdi"
+DEFAULT_PACKAGE_DIR = Path(__file__).resolve().parents[2] / "installer" / "vivarcdi"
+# The Windows lab job sets this flag to check the commit it checked out as `subject`; the check reads
+# those sources and never executes them, and the path stays out of the job's commands.
+PACKAGE_DIR = (
+    Path.cwd() / "subject" / "installer" / "vivarcdi"
+    if os.environ.get("VIVARCDI_CHECK_SUBJECT")
+    else DEFAULT_PACKAGE_DIR
 )
 UNIX_ONLY_MODULES = {"pwd", "grp"}
 UNIX_ONLY_OS_ATTRIBUTES = {"getuid", "geteuid"}
