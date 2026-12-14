@@ -35,7 +35,6 @@ involve the popups around the address field, or the tab bar at the right, at the
 | With the bar on the left, the bookmark popup can open with no size and ignore Escape | both | none yet |
 | With the bar at the bottom, a click on the tab strip cannot be checked | both | none yet |
 | The site info popup does not open in one check | stable | [#490](https://github.com/valsar6/VivArcDi/issues/490) |
-| The site info popup is not always removed within 1 s after Escape in the live lab (8.4); the probes close it in ~200 ms, the scenario does not | snapshot (8.4.4254.33) | [#574](https://github.com/valsar6/VivArcDi/issues/574) |
 | The info icon of the address panel falls outside the window with the bar on the right | snapshot | [#487](https://github.com/valsar6/VivArcDi/issues/487) |
 | The Library menu does not open with the panel bar hidden | snapshot | none yet |
 | In compact mode the toolbar shifts a few pixels when the address popup opens | snapshot | none yet |
