@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.108.0"></a>
+## [0.108.0] - 2026-12-14
+
+### Added
+- The live lab harness starts and stops on Windows: Node with npm's bundled CLI instead of the `npm.cmd` shim, `taskkill /T /F` instead of a POSIX process-group kill, and no signal re-raise (spec 108, T10c).
+
 <a id="0.107.0"></a>
 ## [0.107.0] - 2026-12-14
 
