@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.100.1"></a>
+## [0.100.1] - 2026-12-13
+
+### Fixed
+- The payload build uses forward slashes for the relative paths it reads, so `npm run build` works on
+  Windows, where a backslash in a page script name reached esbuild as part of its global name (spec 108).
+
 <a id="0.100.0"></a>
 ## [0.100.0] - 2026-12-13
 
