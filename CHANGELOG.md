@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.7"></a>
+## [0.109.7] - 2026-12-14
+
+### Fixed
+- The live lab waits for the active line of the payload before running the first check, so the root check no longer starts before the modules have mounted their parts (spec 108).
+
 <a id="0.109.6"></a>
 ## [0.109.6] - 2026-12-14
 

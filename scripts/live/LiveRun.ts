@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
+import { waitForActiveLine } from './checks/BootCheck.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
@@ -105,6 +106,7 @@ export class LiveRun {
     try {
       const opened = await this.#open();
       console = opened.session.console;
+      await waitForActiveLine(console);
       for (const check of this.#parts.checks(opened.catalog)) {
         await this.#runCheck(check, opened.session);
       }

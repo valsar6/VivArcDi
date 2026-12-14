@@ -9,6 +9,25 @@ const ACTIVE_LINE = /active on Vivaldi .*modules: ([^)]*)\)/;
 const WAIT_MS = 30_000;
 const POLL_MS = 250;
 
+/**
+ * Waits for the active line of the payload in the console of the lab window.
+ *
+ * @param console The console of the running lab Vivaldi.
+ * @param waitMs How long to wait for the active line.
+ * @returns The ids of the modules the active line lists, or null when the line does not appear in time.
+ */
+export async function waitForActiveLine(console: ConsoleLog, waitMs = WAIT_MS): Promise<string[] | null> {
+  const deadline = Date.now() + waitMs;
+  do {
+    const match = console.lines.map((line) => ACTIVE_LINE.exec(line.text)).find((found) => found !== null);
+    if (match) {
+      return (match[1] ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '' && id !== 'none');
+    }
+    await sleep(POLL_MS);
+  } while (Date.now() < deadline);
+  return null;
+}
+
 export class BootCheck implements Check {
   #enabled: string[];
   #waitMs: number;
@@ -30,7 +49,7 @@ export class BootCheck implements Check {
    * @returns One result named {@link BOOT_CHECK_NAME}.
    */
   public async run({ console }: Session): Promise<CheckResult[]> {
-    const started = await this.#startedModules(console);
+    const started = await waitForActiveLine(console, this.#waitMs);
     if (started === null) {
       return [this.#result('fail', 'the active line did not appear within 30 seconds')];
     }
@@ -40,18 +59,6 @@ export class BootCheck implements Check {
       ...console.errors.map((line) => line.text),
     ];
     return [problems.length === 0 ? this.#result('pass', `${started.length} modules started`) : this.#result('fail', problems.join('; '))];
-  }
-
-  async #startedModules(console: ConsoleLog): Promise<string[] | null> {
-    const deadline = Date.now() + this.#waitMs;
-    do {
-      const match = console.lines.map((line) => ACTIVE_LINE.exec(line.text)).find((found) => found !== null);
-      if (match) {
-        return (match[1] ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '' && id !== 'none');
-      }
-      await sleep(POLL_MS);
-    } while (Date.now() < deadline);
-    return null;
   }
 
   #result(outcome: CheckResult['outcome'], detail: string): CheckResult {
