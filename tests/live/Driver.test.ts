@@ -159,6 +159,16 @@ test('hover moves the mouse onto the centre of the element and presses nothing',
   assert.deepEqual(mouse, [['mouseMoved', 10, 20]]);
 });
 
+test('clickAt presses the point it is given', async () => {
+  const fake = fakeCdp();
+  const driver = new Driver(fake.cdp, {});
+
+  await driver.clickAt({ x: 12, y: 34 });
+
+  const mouse = fake.socket.sent.filter(({ method }) => method === 'Input.dispatchMouseEvent').map(({ params }) => [params['type'], params['x'], params['y']]);
+  assert.deepEqual(mouse, [['mouseMoved', 12, 34], ['mousePressed', 12, 34], ['mouseReleased', 12, 34]]);
+});
+
 interface ClickRead {
   box: string | null;
   point: { x: number; y: number } | null;

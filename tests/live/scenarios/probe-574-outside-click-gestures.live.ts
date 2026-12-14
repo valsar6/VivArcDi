@@ -1,4 +1,4 @@
-import type { Driver } from '../../../scripts/live/Driver.js';
+import type { Driver, Point } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { withAddressInTabBar } from './addressActions.js';
 import { ANY_POPUP, closePopup, inPlacement, openBookmark } from './addressPopups.js';
@@ -15,15 +15,17 @@ interface Case {
   gesture: Gesture;
 }
 
-interface Point {
+interface EmptyPoint extends Point {
   hit: string;
-  insidePopup: boolean;
 }
 
 const GESTURES: readonly Gesture[] = ['strip', 'page'];
 const KINDS: readonly Kind[] = ['site info', 'bookmark'];
 const GONE_POLL_MS = 5;
 const CLOSE_WAIT_MS = 1000;
+const SCAN_STEP = 8;
+const EDGE = 4;
+const INTERACTIVE = '.tab-wrapper, button, input, a, [role="button"]';
 
 const OPACITY_AFTER_FRAME = `new Promise((resolve) => requestAnimationFrame(() => {
   const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
@@ -44,20 +46,23 @@ function watchGone(css: string, limitMs: number): string {
   })`;
 }
 
-function pointAt(where: string, popup: string): string {
+function emptyPoint(stripCss: string, popupCss: string): string {
   return `(() => {
-    const target = document.querySelector(${JSON.stringify(where)});
-    const box = target?.getBoundingClientRect();
-    if (!target || !box) return { hit: 'missing', insidePopup: false };
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const hit = document.elementFromPoint(x, y);
-    const name = hit
-      ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className ? '.' + hit.className.split(' ').slice(0, 2).join('.') : '')
-      : 'none';
-    const p = document.querySelector(${JSON.stringify(popup)})?.getBoundingClientRect();
-    const insidePopup = p ? x >= p.left && x <= p.right && y >= p.top && y <= p.bottom : false;
-    return { hit: name, insidePopup };
+    const strip = document.querySelector(${JSON.stringify(stripCss)});
+    const popup = document.querySelector(${JSON.stringify(popupCss)})?.getBoundingClientRect();
+    if (!strip || !popup) return { x: -1, y: -1, hit: 'missing' };
+    const box = strip.getBoundingClientRect();
+    const clear = (x, y) => x < popup.left - ${EDGE} || x > popup.right + ${EDGE} || y < popup.top - ${EDGE} || y > popup.bottom + ${EDGE};
+    for (let y = box.top + ${EDGE}; y <= box.bottom - ${EDGE}; y += ${SCAN_STEP}) {
+      for (let x = box.left + ${EDGE}; x <= box.right - ${EDGE}; x += ${SCAN_STEP}) {
+        if (!clear(x, y)) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !strip.contains(hit) || hit.closest(${JSON.stringify(INTERACTIVE)})) continue;
+        const name = hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className ? '.' + hit.className.split(' ').slice(0, 2).join('.') : '');
+        return { x: Math.round(x), y: Math.round(y), hit: name };
+      }
+    }
+    return { x: -1, y: -1, hit: 'no clear point' };
   })()`;
 }
 
@@ -66,13 +71,17 @@ async function runCase(driver: Driver, item: Case): Promise<string> {
   await driver.waitFor(`document.querySelector(${JSON.stringify(ANY_POPUP)}) === null`, CLOSE_WAIT_MS).catch(() => undefined);
   await (item.kind === 'site info' ? openSiteInfo(driver) : openBookmark(driver));
   await waitForPopupOpen(() => driver.evaluate<number>(OPACITY_AFTER_FRAME), systemClock, WAIT_LIMIT_MS, (limitMs) => `the ${item.kind} popup did not reach opacity 1 within ${limitMs} ms`);
-  const where = driver.selector(item.gesture === 'strip' ? 'tabStrip' : 'webviewContainer');
-  const point = await driver.evaluate<Point>(pointAt(where, ANY_POPUP));
   const watching = driver.evaluate<number>(watchGone(ANY_POPUP, CLOSE_LIMIT_MS));
-  await clickOutside(driver, item.gesture);
+  const point = await driver.evaluate<EmptyPoint>(emptyPoint(driver.selector('tabStrip'), ANY_POPUP));
+  if (item.gesture === 'strip') {
+    if (point.x < 0) return `${item.kind} by strip: ${point.hit}`;
+    await driver.clickAt({ x: point.x, y: point.y });
+  } else {
+    await clickOutside(driver, 'page');
+  }
   const ms = await watching;
   const outcome = ms < 0 ? `still open after ${CLOSE_LIMIT_MS} ms` : `gone at ${ms} ms`;
-  return `${item.kind} by ${item.gesture}: hit ${point.hit}${point.insidePopup ? ' inside the popup' : ''}, ${outcome}`;
+  return `${item.kind} by ${item.gesture}: ${point.x}${item.gesture === 'strip' ? `,${point.y} on ${point.hit}` : ''}, ${outcome}`;
 }
 
 const scenario: Scenario = {
