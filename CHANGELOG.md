@@ -7,6 +7,15 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.105.1"></a>
+## [0.105.1] - 2026-12-14
+
+### Fixed
+- The live check of the native address popups closes them with a real click on a clear point of the
+  chrome instead of one over the page, finds the site-info popup with its own selector under `#browser`
+  and gives the address field a second focus when the panel does not open, so the Escape and
+  outside-click scenario passes on Vivaldi 8.3 and 8.4 (spec 080, issues #574 and #581).
+
 <a id="0.105.0"></a>
 ## [0.105.0] - 2026-12-14
 

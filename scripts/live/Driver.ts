@@ -211,7 +211,15 @@ export class Driver {
    * @throws {Error} When nothing matches or another element covers the centre.
    */
   public async click(css: string, text = ''): Promise<void> {
-    const point = await this.#settledCentre(css, text);
+    await this.clickAt(await this.#settledCentre(css, text));
+  }
+
+  /**
+   * Clicks a point of the window with the left mouse button, as a person would.
+   *
+   * @param point Where to click, in window.html coordinates.
+   */
+  public async clickAt(point: Point): Promise<void> {
     await this.#mouse('mouseMoved', point);
     await this.#mouse('mousePressed', point);
     await this.#mouse('mouseReleased', point);
@@ -323,8 +331,7 @@ export class Driver {
       throw new Error(`Nothing matches ${label}; the element at the centre of the window is ${read.hit ?? 'none'}`);
     }
     if (!read.inside) {
-      const where = `${Math.round(read.point.x)}, ${Math.round(read.point.y)}`;
-      throw new Error(`The centre of ${label} at ${where} is ${read.hit === null ? 'not over an element' : `covered by ${read.hit}`}`);
+      throw new Error(`The centre of ${label} at ${Math.round(read.point.x)}, ${Math.round(read.point.y)} is ${read.hit === null ? 'not over an element' : `covered by ${read.hit}`}`);
     }
     return read.point;
   }
