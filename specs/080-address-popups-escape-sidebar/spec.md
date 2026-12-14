@@ -632,6 +632,10 @@ AC-1 to AC-29 keep their ids, texts and checks.
   `performance.timeOrigin` after 8 s, run 49250060187), and `Page.reload` leaves the bare document, with no
   `#browser` and no VivArcDi (run 49251424722). The bookmark popup with `address-actions` switched off
   cannot be measured in the lab, so AC-34 no longer names it.
+- On 8.3.4191.57 the address panel does not open on the first focus right after the site-info popup is
+  closed with Escape — the field takes the focus, one `focusin`, and the panel stays absent; a second focus
+  after a blur opens it (2 of 2, probe `probe: 581 bottom immediate reopen`, run 49257467283). On 8.4 the
+  first focus opens it, and the bar was never reached on 8.3 before because the check failed at the left bar.
 
 ### What changes
 
@@ -639,6 +643,8 @@ AC-1 to AC-29 keep their ids, texts and checks.
   (a native popup closing without VivArcDi's floating-popup code) stays covered by the payload's unit tests.
 - The live condition closes a popup by a real click on a clear point of the chrome (the tab strip first),
   and finds each popup by its own selector of the catalog.
+- In the bottom bar, a focus that does not open the address panel is given back and tried once more, so the
+  setup step does not fail on 8.3.
 - FR-16 is unchanged: a click on the chrome is an outside click; a click over the page is the recorded
   measurement of Q-13 and not a requirement (amendment of 2026-12-14).
 

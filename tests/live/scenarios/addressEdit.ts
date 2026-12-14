@@ -19,6 +19,16 @@ const GRID = 5;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+const FOCUS_FIELD = `document.querySelector(${JSON.stringify(TAB_BAR_INPUT)})?.focus()`;
+const BLUR_FIELD = '(document.activeElement instanceof HTMLElement ? document.activeElement : null)?.blur()';
+const FOCUS_WAIT_MS = 1000;
+const REFOCUS_GAP_MS = 300;
+
+async function focusField(driver: Driver, waitMs: number): Promise<void> {
+  await driver.evaluate(FOCUS_FIELD);
+  await driver.waitFor(`document.querySelector(${JSON.stringify(PANEL)})`, waitMs);
+}
+
 export interface PanelPlace {
   panel: Rect;
   pill: Rect;
@@ -52,7 +62,9 @@ export async function openPanel(driver: Driver): Promise<Rect> {
 
 /**
  * Opens the panel by focusing the address field, for a placement where the field cannot be clicked (the bottom
- * bar): the activation is Vivaldi's own focus, the same path as its focus shortcut.
+ * bar): the activation is Vivaldi's own focus, the same path as its focus shortcut. On 8.3 the first focus
+ * right after a native popup closes does not open the panel, while the next one does, so a focus that does not
+ * open the panel is given back and tried once more.
  *
  * @param driver The lab driver.
  * @returns The resting rect of the pill.
@@ -60,11 +72,14 @@ export async function openPanel(driver: Driver): Promise<Rect> {
  */
 export async function openPanelByFocus(driver: Driver): Promise<Rect> {
   const pill = await rectOf(driver, TAB_BAR_FIELD);
-  await driver.evaluate(`document.querySelector(${JSON.stringify(TAB_BAR_INPUT)})?.focus()`);
   try {
-    await driver.waitForElement(PANEL);
+    await focusField(driver, FOCUS_WAIT_MS);
   } catch {
-    throw new Error(`the address edit panel did not open on the focused address field (${PANEL})`);
+    await driver.evaluate(BLUR_FIELD);
+    await pause(REFOCUS_GAP_MS);
+    await focusField(driver, OPEN_WAIT_MS).catch(() => {
+      throw new Error(`the address edit panel did not open on the focused address field (${PANEL})`);
+    });
   }
   await settlePanel(driver);
   return pill;
