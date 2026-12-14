@@ -13,6 +13,15 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ### Added
 - The reusable live lab job runs on a Windows runner: a `runner` input (default `ubuntu-latest`), Vivaldi 8.3.4191.57 installed with Chocolatey, no Xvfb, and the lab workflow can dispatch it with one scenario as the smoke of spec 108 T10a.
 
+<a id="0.105.1"></a>
+## [0.105.1] - 2026-12-14
+
+### Fixed
+- The live check of the native address popups closes them with a real click on a clear point of the
+  chrome instead of one over the page, finds the site-info popup with its own selector under `#browser`
+  and gives the address field a second focus when the panel does not open, so the Escape and
+  outside-click scenario passes on Vivaldi 8.3 and 8.4 (spec 080, issues #574 and #581).
+
 <a id="0.105.0"></a>
 ## [0.105.0] - 2026-12-14
 

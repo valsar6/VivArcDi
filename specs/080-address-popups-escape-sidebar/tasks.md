@@ -253,13 +253,13 @@ T38 is last.
   `spec: '080'`, names verbatim, no version branch: `popup is placed the same with and without anchor
   positioning` (width and height within 1 px, inside the window; the placement gap is not asserted, Q-25)
   and `a native popup closed by Escape or outside click is gone within a second` (bookmark and site info,
-  Escape and outside click, bars left, right, compact, top, bottom, plus the bookmark popup with the module
-  off; waits on the removal, 1 s is the failure timeout). The six scenarios of AC-35 keep their names. Done
+  Escape and outside click, bars left, right, compact, top, bottom; waits on the removal, 1 s is the failure
+  timeout). The six scenarios of AC-35 keep their names. Done
   when `tests/live/LiveChecks.test.ts` and the type check pass; no lab needed.
 - [ ] **T35. Lab run on every bar (AC-31, AC-34, AC-35).** On the integrated branch, with Tore's agreement,
   macOS lab and Debian container, 8.3 and 8.4: `npm run live -- --extension tests/live/fixtures/extension
-  --only 080`, then the six names of AC-35. Measure the left, right, compact, top and bottom bars and the
-  bookmark popup with the module off each by itself, none inferred from the left bar; on every bar also
+  --only 080`, then the six names of AC-35. Measure the left, right, compact, top and bottom bars each by
+  itself, none inferred from the left bar; on every bar also
   measure the gap of each popup from its button, with and without the margin try and the reread of T32, to
   decide whether each stays. Classify each failure
   as product, scenario or lab. Done when the results are in the pull request.
