@@ -1,4 +1,6 @@
+import { realpathSync } from 'node:fs';
 import { appendFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -42,6 +44,21 @@ function fetchUntil(signal: AbortSignal): Fetch {
   return (url) => fetch(url, { signal });
 }
 
+/**
+ * The Vivaldi folder `lab.py --vivaldi` reads on Windows, where the job already installed it.
+ *
+ * @param platform The process platform, `win32` on Windows.
+ * @param env The process environment, which may carry `LOCALAPPDATA`.
+ * @param home The home folder, read when `LOCALAPPDATA` is not set.
+ * @returns The folder to read instead of downloading a package, or `null` off Windows.
+ */
+export function labVivaldiRoot(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string): string | null {
+  if (platform !== 'win32') {
+    return null;
+  }
+  return env['LOCALAPPDATA'] ?? join(home, 'AppData', 'Local');
+}
+
 function planOf(): LabPlan {
   return JSON.parse(env['LAB_PLAN'] ?? '') as LabPlan;
 }
@@ -66,7 +83,10 @@ function jobParts(subject: string, out: string): LabJobParts {
   const report = join(subject, 'build', 'live');
   const harness = new LiveHarness({ command: 'npm', args: ['run', '-s', 'live', '--'], cwd: subject, reportDir: report });
   return {
-    fetchPackage: (entry, folder, signal) => new PackageFetcher(fetchUntil(signal), dpkgUnpacker(signal)).fetch(entry, folder),
+    fetchPackage: async (entry, folder, signal): Promise<string> => {
+      const root = labVivaldiRoot(process.platform, env, homedir());
+      return root ?? (await new PackageFetcher(fetchUntil(signal), dpkgUnpacker(signal)).fetch(entry, folder));
+    },
     runLive: (args, signal) => harness.run(args, signal),
     readReport: () => readReport(report),
     saveRun: (position, outcome) => saveRun(report, join(out, String(position)), outcome),
@@ -123,9 +143,16 @@ async function main(argv: string[]): Promise<number> {
   return handler === undefined ? usage() : handler(options);
 }
 
-try {
-  process.exitCode = await main(process.argv.slice(2));
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
+function isEntry(): boolean {
+  const entry = process.argv[1];
+  return entry !== undefined && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+}
+
+if (isEntry()) {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

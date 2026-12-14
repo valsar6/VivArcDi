@@ -24,7 +24,7 @@ if str(INSTALLER_DIR) not in sys.path:
 from vivarcdi.errors import VivArcDiError
 from vivarcdi.installation import VivaldiInstallation
 from vivarcdi.payload import PayloadDeployer
-from vivarcdi.platforms import Platform, PlatformFactory
+from vivarcdi.platforms import Platform, PlatformFactory, WindowsPlatform
 from vivarcdi.window_patch import WindowHtmlPatcher
 
 DEFAULT_LAB_ROOT = Path.home() / ".cache" / "vivarcdi" / "lab"
@@ -36,7 +36,10 @@ class LabError(VivArcDiError):
 
 @dataclass(frozen=True)
 class Layout:
-    """Where a Vivaldi build sits below a platform root, and its executable inside it."""
+    """Where a Vivaldi build sits below a platform root, and its executable inside it.
+
+    The root is `/` on macOS and Debian, and `%LOCALAPPDATA%` on Windows.
+    """
 
     folder: str
     executable: str
@@ -51,12 +54,19 @@ LAYOUTS = {
         "stable": Layout("opt/vivaldi", "vivaldi"),
         "snapshot": Layout("opt/vivaldi-snapshot", "vivaldi-snapshot"),
     },
+    "Windows": {
+        "stable": Layout("Vivaldi", "Application/vivaldi.exe"),
+        "snapshot": Layout("Vivaldi Snapshot", "Application/vivaldi.exe"),
+    },
 }
 
 
 def copy_tree(source: Path, target: Path) -> None:
-    """Copy a Vivaldi build, as an APFS clone on macOS and keeping modes and links elsewhere."""
+    """Copy a Vivaldi build: a tree copy on Windows, an APFS clone on macOS, modes and links elsewhere."""
     target.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        shutil.copytree(source, target, symlinks=True)
+        return
     clone = ["cp", "-cR"] if sys.platform == "darwin" else ["cp", "-a"]
     subprocess.run([*clone, str(source), str(target)], check=True)
 
@@ -155,9 +165,16 @@ def with_version(installation: VivaldiInstallation, version: str | None) -> Viva
     return installation if version is None else replace(installation, version=version)
 
 
+def platform_for(kind: type, root: Path) -> Platform:
+    """A platform of `kind` rooted at `root`, built with the constructor that platform takes."""
+    if issubclass(kind, WindowsPlatform):
+        return kind(environ={"LOCALAPPDATA": str(root)}, home=Path.home())
+    return kind(root=root)
+
+
 def platform_at(kind: type) -> Callable[[Path], Platform]:
     """Factory of platforms of the same kind rooted at another folder."""
-    return lambda root: kind(root=root)
+    return lambda root: platform_for(kind, root)
 
 
 def main(argv: list[str]) -> int:
@@ -186,7 +203,7 @@ def main(argv: list[str]) -> int:
             parser.error(f"deploy requires {', '.join(missing)}")
     try:
         kind = type(PlatformFactory().create())
-        builder = LabBuilder(kind(root=args.vivaldi), platform_at(kind), args.lab)
+        builder = LabBuilder(platform_for(kind, args.vivaldi), platform_at(kind), args.lab)
         if args.command == "deploy":
             result = builder.deploy(args.lab_dir, args.channel, args.version, args.dist, args.payload_version)
         else:
