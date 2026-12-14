@@ -9,7 +9,10 @@ from unittest import mock
 
 import support  # noqa: F401
 
-PACKAGE_DIR = Path(__file__).resolve().parents[2] / "installer" / "vivarcdi"
+# The Windows lab job points this at the tested commit, so the check reads it without executing it.
+PACKAGE_DIR = Path(
+    os.environ.get("VIVARCDI_PACKAGE_DIR") or Path(__file__).resolve().parents[2] / "installer" / "vivarcdi"
+)
 UNIX_ONLY_MODULES = {"pwd", "grp"}
 UNIX_ONLY_OS_ATTRIBUTES = {"getuid", "geteuid"}
 

@@ -33,8 +33,9 @@ jobs:
         working-directory: subject
       - name: Check that the installer imports on Windows
         if: runner.os == 'Windows'
-        working-directory: subject/tests/installer
-        run: python -m unittest test_windows_imports.InstallerImportsOnWindowsTest -v
+        env:
+          VIVARCDI_PACKAGE_DIR: subject/installer/vivarcdi
+        run: python -m unittest discover -s tests/installer -p "test_windows_imports.py" -k test_installer_imports_on_windows_without_unix_only_modules -v
       - name: Install xvfb and the libraries Vivaldi depends on, not Vivaldi
         if: runner.os == 'Linux'
         env:
