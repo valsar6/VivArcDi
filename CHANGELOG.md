@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.1"></a>
+## [0.109.1] - 2026-12-14
+
+### Fixed
+- The on-demand lab runs on `workflow_dispatch` again: the "Run the lab" step is unconditional, so a dispatched run (and the T10e gate) runs the lab instead of skipping it (spec 106).
+
 <a id="0.109.0"></a>
 ## [0.109.0] - 2026-12-14
 
