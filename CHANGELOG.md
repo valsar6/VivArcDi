@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.106.0"></a>
+## [0.106.0] - 2026-12-14
+
+### Added
+- The reusable live lab job runs on a Windows runner: a `runner` input (default `ubuntu-latest`), Vivaldi 8.3.4191.57 installed with Chocolatey, no Xvfb, and the lab workflow can dispatch it with one scenario as the smoke of spec 108 T10a.
+
 <a id="0.105.0"></a>
 ## [0.105.0] - 2026-12-14
 

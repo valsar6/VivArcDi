@@ -9,6 +9,7 @@ on:
       repeat: { description: 'Runs of the selection, 1 to 10', type: string, default: '1' }
       full: { description: Also run the full catalog once, type: boolean, default: false }
       compare: { description: Make the same runs on main, type: boolean, default: false }
+      runner: { description: 'Runner of the lab job', type: choice, options: [ubuntu-latest, windows-latest], default: ubuntu-latest }
   pull_request:
     types: [labeled, synchronize]
 
@@ -76,6 +77,7 @@ jobs:
       commit: ${{ matrix.commit }}
       plan: ${{ needs.setup.outputs.plan }}
       depends: ${{ needs.setup.outputs.depends }}
+      runner: ${{ inputs.runner || 'ubuntu-latest' }}
 
   lab-main-direct:
     needs: setup
@@ -90,6 +92,7 @@ jobs:
       commit: ${{ matrix.commit }}
       plan: ${{ needs.setup.outputs.plan }}
       depends: ${{ needs.setup.outputs.depends }}
+      runner: ${{ inputs.runner || 'ubuntu-latest' }}
 
   gate:
     needs: [setup, lab-ref]
@@ -131,6 +134,7 @@ jobs:
       commit: ${{ matrix.commit }}
       plan: ${{ needs.setup.outputs.plan }}
       depends: ${{ needs.setup.outputs.depends }}
+      runner: ${{ inputs.runner || 'ubuntu-latest' }}
 
   summary:
     needs: [setup, lab-ref, gate, lab-main-direct, lab-main-gated]

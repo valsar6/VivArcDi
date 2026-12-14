@@ -120,7 +120,9 @@ the gate that decides whether the rest is feasible.
   scenario, `extension popup opens`, as a smoke test. This task is the gate of T10: if the smoke test
   passes, the rest is feasible; if it fails, the cause is in the Windows infrastructure (Node,
   Vivaldi, the GUI session), not in the scenarios. Depends on T1 to T8. Check `live`. Done when the
-  smoke scenario is green on a pull request on `windows-latest`.
+  smoke scenario is green on a pull request on `windows-latest`. The pinned build is Vivaldi
+  8.3.4191.57, the stable the Debian lab runs, installed with `choco install vivaldi
+  --version=8.3.4191.57`; the job is wired and its first run is the gate.
 - [ ] **T10b. `lab.py` on Windows.** Files: `scripts/live/lab.py`. Add the Windows layout
   (`%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi`), replace `cp -a` and `cp -cR`
   with `shutil.copytree`, and align `LabBuilder(kind(root=...))` with `WindowsPlatform(environ,
