@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { SETTINGS_KEY } from './settingsPage.js';
 import { ANY_POPUP, FOCUS_POPUP, floatingMarks } from './addressPopups.js';
-import { clickOutside } from './popupWindows.js';
+import { clickOutsidePopup } from './outsideClick.js';
 import { systemClock, waitForPopupOpen } from './waits.js';
 
 export type Closing = 'Escape' | 'outside click';
@@ -54,7 +54,7 @@ export async function closeAndWatch(driver: Driver, what: string, closing: Closi
     await driver.evaluate(FOCUS_POPUP);
   }
   const requested = Date.now();
-  await (closing === 'Escape' ? driver.press('Escape') : clickOutside(driver, 'page'));
+  await (closing === 'Escape' ? driver.press('Escape') : clickOutsidePopup(driver, ANY_POPUP));
   const gone = await driver.evaluate<boolean>(REMOVAL(ANY_POPUP, CLOSE_LIMIT_MS - (Date.now() - requested)));
   return { gone, elapsedMs: Date.now() - requested };
 }
