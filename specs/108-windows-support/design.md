@@ -191,7 +191,7 @@ If signing is ever wanted, the options are:
 
 ## Manual test on a clean VM
 
-Q-3 option (b), task T9, tests the first release by hand, on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
+Q-3 option (b), task T10, in the Windows lab job: the ten steps become live scenarios on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
 PowerShell as a standard user, in the folder that holds the release files (`VivArcDi-<version>-setup.exe`,
 `VivArcDi-<version>-win.zip`, the rendered winget manifests and the Chocolatey package). Each step is a
 pass or a fail and is copied into the pull request of the release. A fail stops the release: fix, rebuild
@@ -217,11 +217,10 @@ check with the Windows job of T10.
 
 ## Risks
 
-- **No Windows job in the lab (Q-3).** With option (b) the first EXE is tested only by the manual VM
-  checklist, and "Windows supported" is not tested by CI: AC-1 to AC-7 are `manual` and the payload
-  has never been run on a Windows Vivaldi in the lab. Mitigation: mark Windows "tested by hand, not in
-  the lab" in `docs/compatibility.md` until a Windows job exists, and repeat the checklist before each
-  release until then. Until the Windows lab job (T10), a Windows regression is caught only by the manual checklist of T9; the first release ships after that checklist, not after a CI run.
+- **No Windows job in the lab yet (Q-3).** AC-1 to AC-7 are `manual` and the payload has never been
+  run on a Windows Vivaldi in the lab. T10 closes this before the first release: the ten steps of the
+  checklist above become `live` scenarios in the Windows lab job, nothing is checked by hand, and
+  `docs/compatibility.md` drops "tested by hand, not in the lab".
 - **The first Windows release has no package-manager install until moderation ends** (winget one to
   three days, chocolatey days). The release notes link the direct EXE and ZIP meanwhile.
 - **SmartScreen and antivirus false positives** on a PyInstaller-built EXE, with or without signing.
@@ -243,5 +242,6 @@ check with the Windows job of T10.
 ## Docs and version
 
 The implementation updates the README (install section), `docs/compatibility.md` (Windows row, the
-note that the installer is unsigned and the macOS build is not notarized, "tested by hand, not in the lab") and the spec index. The version is bumped by the implementation
+note that the installer is unsigned and the macOS build is not notarized, and "tested by hand, not
+in the lab" until the Windows lab job of T10) and the spec index. The version is bumped by the implementation
 pull requests on `features/` branches, not by this docs pull request.
