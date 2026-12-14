@@ -11,7 +11,7 @@ criteria it satisfies, what it depends on and when it is done. Branch `features/
 (minor version, read late from `main` before bumping), with one pull request per group of dependent
 tasks. The `Check` column of the table says whether the criterion is `auto`, `live` or `manual`;
 AC-1 to AC-7 describe the installed artifacts and the published packages, so they stay `manual` at
-release time, while AC-8 is `auto` and runs on the Windows job of T10.
+release time, while AC-8 is `auto` and runs in the Windows job of the tests workflow.
 
 Tasks T1 to T3 are Python on any platform and are tested on Linux and macOS with Windows fixtures
 (paths with `\`, CRLF in `window.html`). T4 to T8 build and publish the artifacts. T9 is absorbed into
@@ -148,7 +148,8 @@ split into T10a to T10e, and T10a is the gate that decides whether the rest is f
 - [x] **T10e. The full catalog on Windows.** Files: `.github/workflows/live-lab.yml`,
   `.github/workflows/live-lab-job.yml`, `tests/live/scenarios/`,
   `specs/108-windows-support/spec.md`, `docs/compatibility.md`. Run the whole `live` catalog on the
-  Windows job, and run AC-8 there as the import check (`InstallerImportsOnWindowsTest`). The 10 steps
+  Windows job; AC-8 runs as the import check in the Windows job of the tests workflow
+  (`InstallerImportsOnWindowsTest`). The 10 steps
   of the [design](design.md#the-windows-test-the-lab-job-and-the-release-checklist) stay the release
   checklist: they need the release artifacts and the published packages, so AC-1 to AC-7 stay
   `manual`, and steps 5 and 6 are manual package publication. `docs/compatibility.md` drops "not in

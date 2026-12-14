@@ -195,9 +195,10 @@ Q-3 option (b), task T10. Two halves, kept separate because the lab cannot publi
 
 The Windows lab job (`windows-latest`, free on a public repository) is dispatched with
 `runner=windows-latest` and `only` empty: it runs the whole `live` catalog against a lab copy of the
-Vivaldi 8.3.4191.57 that Chocolatey installs, and the `auto` check AC-8
-(`tests/installer/test_windows_imports.py`, class `InstallerImportsOnWindowsTest`). That is the payload
-half: the behavior every step below installs, on a Windows Vivaldi.
+Vivaldi 8.3.4191.57 that Chocolatey installs. That is the payload half: the behavior every step below
+installs, on a Windows Vivaldi. The `auto` check AC-8 (`tests/installer/test_windows_imports.py`,
+class `InstallerImportsOnWindowsTest`) runs in the Windows job of the tests workflow, so every pull
+request checks the import on Windows too.
 
 The ten steps are the release half: they need the release artifacts (the EXE, the ZIP, the rendered
 winget manifest, the Chocolatey package) and, for steps 2 and 3, packages that are already published.
@@ -211,7 +212,7 @@ new snapshot.
 The snapshot is taken after step 1 installs Vivaldi and records the hash of its `window.html`: every
 "The snapshot" below starts from a clean Windows with Vivaldi installed and no VivArcDi. AC-8 has no
 step here: the VM has no Python, and the ZIP no longer carries the installer sources; AC-8 is the
-`auto` check the Windows lab job runs.
+`auto` check of the tests workflow on Windows.
 
 | # | Do | Expected | If it fails |
 |---|---|---|---|

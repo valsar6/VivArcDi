@@ -11,7 +11,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ## [0.109.0] - 2026-12-14
 
 ### Added
-- Windows support, step 10: the Windows lab job and the full catalog. The job runs every live scenario on a Windows Vivaldi and the installer import check of AC-8, so Windows is covered by the lab like Linux and macOS (spec 108, T10e).
+- Windows support, step 10: the Windows lab job and the full catalog. The job runs every live scenario on a Windows Vivaldi, and the installer import check of AC-8 runs on a Windows test job, so Windows is covered by the lab like Linux and macOS (spec 108, T10e).
 
 <a id="0.108.1"></a>
 ## [0.108.1] - 2026-12-14
