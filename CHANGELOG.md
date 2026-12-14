@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.6"></a>
+## [0.109.6] - 2026-12-14
+
+### Fixed
+- The native popup close scenario reports the state of the DOM and the window size when the popup is still in the document after Escape or a click outside (spec 080).
+
 <a id="0.109.5"></a>
 ## [0.109.5] - 2026-12-14
 

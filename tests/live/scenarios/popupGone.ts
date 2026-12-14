@@ -17,6 +17,44 @@ export const CLOSE_LIMIT_MS = REMOVAL_LIMIT_MS + TIMING_MARGIN_MS;
 export const WAIT_LIMIT_MS = 400;
 
 const POLL_MS = 50;
+const ANY_POPUP = '.button-popup';
+
+interface PopupDom {
+  popup: boolean;
+  opacity: number | null;
+  popups: number;
+  activeElement: string;
+  inner: string;
+  outer: string;
+}
+
+function readPopupDom(driver: Driver, popupCss: string): Promise<PopupDom> {
+  const popup = JSON.stringify(popupCss);
+  const anyPopup = JSON.stringify(ANY_POPUP);
+  return driver.evaluate<PopupDom>(`(() => {
+    const node = document.querySelector(${popup});
+    const active = document.activeElement;
+    return {
+      popup: node !== null,
+      opacity: node === null ? null : Number(getComputedStyle(node).opacity),
+      popups: document.querySelectorAll(${anyPopup}).length,
+      activeElement: active === null ? 'none' : active.tagName.toLowerCase() + (active.id ? '#' + active.id : '') + [...active.classList].map((name) => '.' + name).join(''),
+      inner: innerWidth + 'x' + innerHeight,
+      outer: outerWidth + 'x' + outerHeight,
+    };
+  })()`);
+}
+
+function describePopupDom(facts: PopupDom): string {
+  return [
+    `popup=${facts.popup ? 'present' : 'missing'}`,
+    `opacity=${facts.opacity === null ? 'absent' : facts.opacity}`,
+    `popups=${facts.popups}`,
+    `activeElement=${facts.activeElement}`,
+    `inner=${facts.inner}`,
+    `outer=${facts.outer}`,
+  ].join(', ');
+}
 
 const opacityAfterFrame = (css: string): string => `new Promise((resolve) => requestAnimationFrame(() => {
   const popup = document.querySelector(${JSON.stringify(css)});
@@ -63,7 +101,8 @@ export async function closeAndWatch(driver: Driver, target: Target, closing: Clo
 export async function expectGoneWithin(driver: Driver, target: Target, closing: Closing): Promise<void> {
   const { gone } = await closeAndWatch(driver, target, closing);
   if (!gone) {
-    throw new Error(`the ${target.what} popup was still in the DOM ${CLOSE_LIMIT_MS} ms after the ${closing}`);
+    const facts = await readPopupDom(driver, target.popupCss).then(describePopupDom, () => 'unreadable');
+    throw new Error(`the ${target.what} popup was still in the DOM ${CLOSE_LIMIT_MS} ms after the ${closing}; DOM at timeout: ${facts}`);
   }
   const marks = await floatingMarks(driver);
   if (marks.attribute !== 0 || marks.properties !== 0) {
