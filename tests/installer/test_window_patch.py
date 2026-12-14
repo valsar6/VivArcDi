@@ -28,6 +28,15 @@ class WindowHtmlPatcherTest(unittest.TestCase):
     def test_revert_leaves_unpatched_html_alone(self):
         self.assertEqual(self.patcher.revert(WINDOW_HTML), WINDOW_HTML)
 
+    def test_revert_bytes_keeps_the_line_endings_of_a_windows_window_html(self):
+        original = WINDOW_HTML.replace("\n", "\r\n").encode()
+        patched = self.patcher.apply(WINDOW_HTML).replace("\n", "\r\n").encode()
+        self.assertEqual(self.patcher.revert_bytes(patched), original)
+
+    def test_revert_bytes_leaves_unpatched_html_alone(self):
+        original = WINDOW_HTML.replace("\n", "\r\n").encode()
+        self.assertEqual(self.patcher.revert_bytes(original), original)
+
     def test_apply_requires_a_body(self):
         with self.assertRaises(PatchError):
             self.patcher.apply("<html></html>")

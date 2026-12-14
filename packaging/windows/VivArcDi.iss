@@ -43,6 +43,9 @@ Filename: "{app}\{#MyAppExeName}"; Parameters: "install --quiet --setup-exit-cod
 Filename: "{app}\{#MyAppExeName}"; Parameters: "uninstall --quiet"; RunOnceId: "RemoveVivArcDi"; \
   Flags: runhidden waituntilterminated
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+
 [Code]
 var
   EngineExitCode: Integer;

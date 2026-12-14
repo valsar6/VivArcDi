@@ -92,7 +92,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   package and a `README.txt` with the steps to apply and undo by hand. Satisfies FR-6, AC-6. Check
   `auto` for the file list and `manual` on T9 step 9. Done when
   `test_portable_zip_holds_the_same_payload_as_dist` passes.
-- [ ] **T8. Uninstall leaves nothing.** Files: `installer/vivarcdi/` (uninstall path for Windows),
+- [x] **T8. Uninstall leaves nothing.** Files: `installer/vivarcdi/` (uninstall path for Windows),
   `packaging/windows/VivArcDi.iss`, `tests/installer/`. The uninstall deletes the `vivarcdi` folder in
   every `Application\<version>\resources\vivaldi\` and restores `window.html` from the backup in
   `%LOCALAPPDATA%\VivArcDi`; a failed patch restores `window.html` and reports the error. Satisfies

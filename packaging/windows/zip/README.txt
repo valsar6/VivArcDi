@@ -35,6 +35,7 @@ How to undo
 1. Close Vivaldi.
 2. Run uninstall.cmd from the extracted folder.
 3. VivArcDi is gone and Vivaldi keeps its original window.html.
+4. uninstall.cmd removes the folder this ZIP was extracted to.
 
 More
 ----

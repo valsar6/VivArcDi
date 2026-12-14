@@ -54,3 +54,10 @@ def make_macos_vivaldi(root: Path, version: str = "8.1.3740.12") -> Path:
     (resources / "window.html").write_text(WINDOW_HTML)
     (versions / "Current").symlink_to(version)
     return resources
+
+
+def make_windows_vivaldi(base: Path, version: str = "8.1.3740.12", folder: str = "Vivaldi") -> Path:
+    resources = base / folder / "Application" / version / "resources" / "vivaldi"
+    resources.mkdir(parents=True)
+    (resources / "window.html").write_bytes(WINDOW_HTML.replace("\n", "\r\n").encode())
+    return resources
