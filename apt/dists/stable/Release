@@ -2,10 +2,10 @@ Origin: VivArcDi
 Label: VivArcDi
 Suite: stable
 Codename: stable
-Date: Mon, 14 Dec 2026 12:27:41 GMT
+Date: Mon, 14 Dec 2026 14:50:48 GMT
 Architectures: all
 Components: main
 Description: VivArcDi apt repository
 SHA256:
- 50d0efabb4bbb5292b1b435fac9febe35114ebfff9d0b11505e479666de3778b             2178 main/binary-all/Packages
- 2f350ab393b401405b654e1804291752cc00864df20cd17a799a30b3904815c2              736 main/binary-all/Packages.gz
+ 27b6133cd385fefbfffc6f7d0c3066be4f1fa9e3e0c5de2f6e41d098d28136fd             2178 main/binary-all/Packages
+ 44ec235ecafa0417f38cb2629d8b54fb686dd780907bbbc51e3420b1f584880d              740 main/binary-all/Packages.gz
