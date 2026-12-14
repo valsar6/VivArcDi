@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { BLANK_PAGE, SECOND_BLANK_PAGE } from './fixturePages.js';
 import { AFTER, BEFORE, Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -7,8 +8,8 @@ const ADDRESS_BAR_VISIBLE = 'vivaldi.address_bar.visible';
 const NAVIGATION = ['Back', 'Forward', 'Reload'];
 const SPACER = 'FlexibleSpacer';
 const EDGE_TOLERANCE = 8;
-const FIRST_PAGE = 'file:///';
-const SECOND_PAGE = 'file:///usr/';
+const FIRST_PAGE = BLANK_PAGE;
+const SECOND_PAGE = SECOND_BLANK_PAGE;
 
 const USER_LIKE: ToolbarLists = {
   before: ['WorkspaceButton', 'TabButton', 'Extensions', 'FlexibleSpacer', 'AddressField', 'Spacer'],

@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { BLANK_PAGE } from './fixturePages.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 
@@ -6,7 +7,7 @@ export const GROUP = '[data-vivarcdi-address-actions]';
 export const COPY_BUTTON = '[data-vivarcdi-address-action="copyLink"]';
 export const SITE_BUTTON = '[data-vivarcdi-address-action="siteControls"]';
 export const TAB_BAR_FIELD = '.toolbar-tabbar-before [data-name="AddressField"]';
-export const ADDRESS_URL = 'file:///';
+export const ADDRESS_URL = BLANK_PAGE;
 export const SITE_INFO_POPUP = '.SiteInfo.button-popup';
 
 export const ADDRESS_IN_TAB_BAR: ToolbarLists = {
