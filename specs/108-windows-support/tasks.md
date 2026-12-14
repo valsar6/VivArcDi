@@ -79,7 +79,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   the second release. Satisfies FR-5, AC-1. Check `manual` (T9 step 5); the renderer has
   `test_winget_manifest_carries_the_exe_checksum`. Done when the test passes and the first submission
   is open; `winget install VivArcDi` is claimed only after that pull request is merged.
-- [ ] **T6. Chocolatey package.** Files: `packaging/windows/chocolatey/vivarcdi.nuspec`,
+- [x] **T6. Chocolatey package.** Files: `packaging/windows/chocolatey/vivarcdi.nuspec`,
   `tools/chocolateyinstall.ps1`, `tools/chocolateyuninstall.ps1`, `tests/packaging/`. Install with
   `Install-ChocolateyPackage`, the URL, `-Checksum` and `-ChecksumType sha256`, and the silent
   arguments; uninstall runs the Inno uninstaller silently. The first push is by hand with `choco pack`
