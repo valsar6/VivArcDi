@@ -84,12 +84,12 @@ added and restores Vivaldi's `window.html`.
 | AC-5 | WHEN the installer runs with `/VERYSILENT`, THE installer SHALL show no window and SHALL exit with code 0 | manual |
 | AC-6 | THE portable ZIP SHALL contain the same payload as the installer | manual |
 | AC-7 | WHEN VivArcDi is uninstalled, THE uninstaller SHALL leave no VivArcDi file in the Vivaldi folder and SHALL restore the original `window.html` | manual |
-| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules`, pending the Windows runner of Q-3(a); manual on the checklist of Q-3(b) until then |
+| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules`, run by the Windows lab job of T10 |
 
 AC-1 to AC-7 are `manual` until Q-3 is answered: the lab has no Windows job, so no `live` scenario can
-prove them on Windows yet. AC-8 is `auto`, pending the Windows runner of Q-3(a); manual on the
-checklist of Q-3(b) until then. A criterion whose result can be read by a script gets an `auto` or
-`live` check as soon as Windows has a place to run it.
+prove them on Windows yet. AC-8 is `auto`, run by the Windows lab job of T10, which also replaces the
+manual checklist. A criterion whose result can be read by a script gets an `auto` or `live` check as
+soon as Windows has a place to run it.
 
 ## Out of scope
 
