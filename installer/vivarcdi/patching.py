@@ -68,20 +68,26 @@ class InstallationPatcher:
         """
         self._ensure_writable(installation)
         html = installation.window_html.read_text()
-        self._backups.save(installation, self._patcher.revert(html))
+        original = self._patcher.revert_bytes(installation.window_html.read_bytes())
+        self._backups.save(installation, original)
         with self._explaining_permission_errors(installation):
             if not keep_payload:
                 self._deployer.deploy(installation)
             installation.window_html.write_text(self._patcher.apply(html))
 
     def revert(self, installation: VivaldiInstallation) -> None:
-        """Remove the patch and the payload, leaving Vivaldi as it was."""
+        """Remove the patch and the payload, putting the backed-up window.html back when there is one."""
         self._ensure_writable(installation)
-        html = installation.window_html.read_text()
         with self._explaining_permission_errors(installation):
-            if self._patcher.is_patched(html):
-                installation.window_html.write_text(self._patcher.revert(html))
+            if not self._backups.restore(installation):
+                self._unpatch(installation)
             self._deployer.remove(installation)
+
+    def _unpatch(self, installation: VivaldiInstallation) -> None:
+        html = installation.window_html.read_bytes()
+        reverted = self._patcher.revert_bytes(html)
+        if reverted != html:
+            installation.window_html.write_bytes(reverted)
 
     def backup_path(self, installation: VivaldiInstallation) -> Path:
         """Where the original window.html of an installation is kept."""
