@@ -13,8 +13,9 @@ tasks. The `Check` column of the table says whether the criterion is `auto`, `li
 lab has no Windows job yet (Q-3), so every criterion except AC-8 is `manual` until T10 exists.
 
 Tasks T1 to T3 are Python on any platform and are tested on Linux and macOS with Windows fixtures
-(paths with `\`, CRLF in `window.html`). T4 to T8 build and publish the artifacts. T9 is Tore's, on a
-clean Windows VM. T10 comes after the first release (Q-3).
+(paths with `\`, CRLF in `window.html`). T4 to T8 build and publish the artifacts. T9 is absorbed into
+T10: its checklist steps become `live` scenarios. T10 brings the lab to a Windows runner, in place of
+the manual checklist and before the first Windows release.
 
 | Task | Depends on | Checks |
 |---|---|---|
@@ -26,8 +27,8 @@ clean Windows VM. T10 comes after the first release (Q-3).
 | T6 | T4 | manual |
 | T7 | T4 | auto, manual |
 | T8 | T3, T4 | manual |
-| T9 | T1 to T8 | manual |
-| T10 | T9 and the first release | auto |
+| T9 | T1 to T8 | live, in T10 |
+| T10 | T1 to T8 | auto, live |
 
 - [x] **T1. Platform abstraction: nothing Unix-only at import.** Files: `installer/vivarcdi/platforms.py`,
   `permissions.py`, `hooks.py`, `takeover.py`, `running.py`, the macOS and Debian platforms, and
@@ -99,21 +100,21 @@ clean Windows VM. T10 comes after the first release (Q-3).
   NFR-1, AC-7. Check `auto` on fake folders (`test_uninstall_removes_the_payload_from_every_version_folder`,
   `test_uninstall_restores_window_html_from_the_backup`) and `manual` on T9 step 4. Done when both
   tests pass.
-- [x] **T9. Executable checklist and Windows docs.** Files: `specs/108-windows-support/design.md`,
-  `README.md`, `docs/compatibility.md`. The 10 steps of the
-  [design](design.md#manual-test-on-a-clean-vm) are executable: each names the command, the expected
-  result and what to do on failure. The README and `docs/compatibility.md` name Windows, say it is
-  tested by hand and not in the lab, that the Windows EXE is unsigned and that the macOS build is not
-  notarized (Q-1); the version is the next minor in `package.json`, `package-lock.json` and
-  `installer/vivarcdi/__init__.py`, and the index of `specs/README.md` keeps every row. Tore runs the
-  10 steps before the first release (Q-3(b)) and copies the result into the release pull request; a
-  failure stops the release and restarts from step 1 on a new snapshot. Satisfies AC-1 to AC-7
-  (`manual`); AC-8 becomes `auto` with T10. Depends on T1 to T8. Done when the checklist is executable
-  and the two pages are updated.
-- [ ] **T10. Windows job in the lab.** Files: `.github/workflows/tests.yml`, `tests/`. After the first
-  release (Q-3), add a standard `windows-latest` job (free on a public repository) that runs
-  `python -c 'import installer.vivarcdi'` and the installer tests, and later the `live` scenarios the
-  lab can run on Windows. Satisfies AC-8 as an `auto` check on Windows. Done when the job is green on a
-  pull request; then the `manual` marks of the criteria it covers move to `auto` or `live` in the spec,
-  and `docs/compatibility.md` drops "not in the lab". When the last task is merged the spec becomes
+- [ ] **T9. Manual checklist, absorbed into T10.** The 10 steps of the
+  [design](design.md#manual-test-on-a-clean-vm) stay the statement of what a Windows release must do,
+  and become the `live` scenarios the Windows lab job of T10 runs: nothing is checked by hand.
+  Absorbed into T10; the checklist steps become live scenarios. The executable checklist and the
+  Windows sections of the README and `docs/compatibility.md` were delivered in 0.105.0 (PR #590).
+  Satisfies AC-1 to AC-7 (`live` once T10 runs them). Depends on T1 to T8. Done when T10 runs the
+  scenarios green.
+- [ ] **T10. The lab on a Windows runner.** Files: `.github/workflows/live-lab.yml`,
+  `.github/workflows/live-lab-job.yml`, `scripts/lab/`, `scripts/live/`, `tests/live/`. Take the lab
+  to a `windows-latest` runner (free on a public repository): the same `live-lab.yml`, reusable
+  `live-lab-job.yml`, `scripts/lab/`, `scripts/live/` and `tests/live/`, with Node and Vivaldi
+  installed on Windows and no Xvfb. Absorbs T9: the 10 steps of the design checklist become `live`
+  scenarios. Satisfies AC-1 to AC-8. Before implementing, the cross-platform analysis decides what is
+  reusable and what is parametrised (paths, the `vivaldi.log` location, the Vivaldi install, the CDP
+  driver). Done when the job is green on a pull request, before the first Windows release; then the
+  `manual` marks of the criteria it covers move to `auto` or `live` in the spec, and
+  `docs/compatibility.md` drops "not in the lab". When the last task is merged the spec becomes
   `Implemented`.
