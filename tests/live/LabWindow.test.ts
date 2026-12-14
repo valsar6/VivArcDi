@@ -66,6 +66,10 @@ test('pin reports a window the screen keeps smaller than the size', async () => 
   assert.equal(await labWindow([small], 150).window.pin(), false);
 });
 
+test('inner reads the inner size of the window', async () => {
+  assert.deepEqual(await labWindow([TOO_LARGE]).window.inner(), { width: 1990, height: 1060 });
+});
+
 test('describe reads the window now, or says why it cannot', async () => {
   assert.match(await labWindow([SETTLED]).window.describe(), /^inner 1260x1004, outer 1260x1004/);
   const { cdp } = fakeCdp(() => ({ error: 'gone' }));

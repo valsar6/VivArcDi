@@ -51,7 +51,8 @@ export class LiveOptions {
    *
    * @param options The parsed options.
    * @param noSandbox Whether this launch runs without the sandbox, on top of the options.
-   * @param platform The platform to build the flags for; on macOS the Sparkle update check is switched off.
+   * @param platform The platform to build the flags for; on macOS the Sparkle update check is switched off,
+   *   on Windows the native occlusion calculation is switched off.
    * @returns The flags.
    */
   public static launchFlags(options: Options, noSandbox: boolean, platform: NodeJS.Platform = process.platform): string[] {
@@ -61,6 +62,9 @@ export class LiveOptions {
       '--disable-background-timer-throttling',
       '--lang=en-US',
     ];
+    if (platform === 'win32') {
+      flags.push('--disable-features=CalculateNativeWinOcclusion');
+    }
     if (noSandbox) {
       flags.push('--no-sandbox');
     }

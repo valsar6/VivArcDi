@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
+import { FailureShot } from './FailureShot.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
 import { pressKey } from './KeyPress.js';
 import type { Modifier } from './KeyPress.js';
@@ -56,6 +57,10 @@ export class Driver {
   #selectors: Readonly<Record<string, string>>;
   #tabs: TabTargets;
   #note: (text: string) => void;
+  /**
+   * The screenshot taken at the first failure of the current check, before any cleanup.
+   */
+  public readonly failureShot = new FailureShot();
 
   /**
    * The API scenarios use to act on window.html; it hides the protocol.
@@ -66,10 +71,7 @@ export class Driver {
    * @param note Adds a line under the report table, for what a scenario saw that does not fail the run.
    */
   constructor(
-    cdp: CdpConnection,
-    selectors: Record<string, string>,
-    tabs: TabTargets = NO_TABS,
-    note: (text: string) => void = () => undefined,
+    cdp: CdpConnection, selectors: Record<string, string>, tabs: TabTargets = NO_TABS, note: (text: string) => void = () => undefined,
   ) {
     this.#cdp = cdp;
     this.#selectors = selectors;
@@ -105,7 +107,7 @@ export class Driver {
    * @throws {Error} When the expression throws.
    */
   public async evaluate<T>(expression: string): Promise<T> {
-    return Driver.#evaluateOn<T>(this.#cdp, expression);
+    return this.failureShot.onFailure(Driver.#evaluateOn<T>(this.#cdp, expression), () => this.screenshot());
   }
 
   /**
@@ -171,7 +173,7 @@ export class Driver {
     const deadline = Date.now() + waitMs;
     while (!(await this.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
       if (Date.now() > deadline) {
-        throw new Error(`Timed out waiting for ${expression}`);
+        throw await this.failureShot.timeout(`Timed out waiting for ${expression}`, () => this.screenshot());
       }
       await sleep(POLL_MS);
     }

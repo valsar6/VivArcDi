@@ -78,6 +78,51 @@ test('waitFor evaluates again until the expression is truthy', async () => {
   assert.equal(socket.sent.filter(({ method }) => method === 'Runtime.evaluate').length, 2);
 });
 
+test('waitFor takes a screenshot when it times out, once, and keeps the first', async () => {
+  let shots = 0;
+  const { cdp } = fakeCdp((method) => {
+    if (method === 'Runtime.evaluate') {
+      return { result: { value: false } };
+    }
+    if (method === 'Page.captureScreenshot') {
+      shots += 1;
+      return { data: Buffer.from(`shot ${shots}`).toString('base64') };
+    }
+    return {};
+  });
+  const driver = new Driver(cdp, {});
+
+  await assert.rejects(driver.waitFor('false', 40), /Timed out waiting for false/);
+  assert.equal(shots, 1);
+  assert.equal(driver.failureShot.take()?.toString(), 'shot 1');
+  assert.equal(driver.failureShot.take(), null);
+
+  await assert.rejects(driver.waitFor('false', 40), /Timed out waiting for false/);
+  await assert.rejects(driver.waitFor('false', 40), /Timed out waiting for false/);
+  assert.equal(shots, 2);
+  assert.equal(driver.failureShot.take()?.toString(), 'shot 2');
+  assert.equal(driver.failureShot.take(), null);
+});
+
+test('evaluate takes a screenshot when it fails, before the caller cleans up', async () => {
+  let shots = 0;
+  const { cdp } = fakeCdp((method) => {
+    if (method === 'Runtime.evaluate') {
+      return { exceptionDetails: { exception: { description: 'Error: the layout did not settle' } } };
+    }
+    if (method === 'Page.captureScreenshot') {
+      shots += 1;
+      return { data: Buffer.from(`shot ${shots}`).toString('base64') };
+    }
+    return {};
+  });
+  const driver = new Driver(cdp, {});
+
+  await assert.rejects(driver.evaluate('boom'), /the layout did not settle/);
+  assert.equal(shots, 1);
+  assert.equal(driver.failureShot.take()?.toString(), 'shot 1');
+});
+
 test('waitFor sends an expression that awaits a promise before it is tested', async () => {
   const sent: string[] = [];
   const { cdp } = fakeCdp((method, params) => {

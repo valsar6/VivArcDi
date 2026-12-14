@@ -7,7 +7,7 @@ import { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { CrashReports, type CrashWait } from './CrashReports.js';
 import { Driver } from './Driver.js';
-import { isNoElementFailure, type LabWindowControl } from './LabWindow.js';
+import { isNoElementFailure, LAB_WINDOW_SIZE, type LabWindowControl } from './LabWindow.js';
 import type { LabBuild } from './LabVivaldi.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import type { CheckResult, Report, RunFacts } from './Report.js';
@@ -165,8 +165,12 @@ export class LiveRun {
     const window = parts.labWindow(driver);
     this.#window = window;
     const pinned = await window.pin();
+    if (!pinned) {
+      const inner = await window.inner();
+      throw new Error(`the lab window is too small: expected at least ${LAB_WINDOW_SIZE.width}x${LAB_WINDOW_SIZE.height}, got ${inner.width}x${inner.height}`);
+    }
     const reading = await window.describe();
-    parts.report.addNote(`Window at the start of the run${pinned ? '' : ' (smaller than the pinned size: the screen is too small)'}: ${reading}`);
+    parts.report.addNote(`Window at the start of the run: ${reading}`);
     await parts.pinExtensions(driver);
     return { session: { driver, console }, catalog };
   }
@@ -192,6 +196,7 @@ export class LiveRun {
 
   async #runCheck(check: Check, session: Session): Promise<void> {
     const started = Date.now();
+    session.driver.failureShot.take();
     const results = await check.run(session);
     const durationMs = Date.now() - started;
     results.forEach((result) => (result.durationMs = durationMs));
@@ -204,7 +209,7 @@ export class LiveRun {
     if (first === undefined) {
       return;
     }
-    const png = await session.driver.screenshot().catch(() => null);
+    const png = session.driver.failureShot.take() ?? (await session.driver.screenshot().catch(() => null));
     if (png !== null) {
       await this.#parts.report.saveScreenshot(first.name, png, failed);
     }

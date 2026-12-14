@@ -14,6 +14,7 @@ export interface WindowGeometry {
 
 export interface LabWindowControl {
   pin(): Promise<boolean>;
+  inner(): Promise<WindowSize>;
   describe(): Promise<string>;
 }
 
@@ -99,6 +100,13 @@ export class LabWindow implements LabWindowControl {
       geometry = await this.#read();
     }
     return true;
+  }
+
+  /**
+   * @returns The inner size of the window now.
+   */
+  public async inner(): Promise<WindowSize> {
+    return (await this.#read()).inner;
   }
 
   /**

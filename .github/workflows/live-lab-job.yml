@@ -48,6 +48,85 @@ jobs:
         run: |
           Get-ChildItem "$env:ProgramFiles\Vivaldi\Application" -ErrorAction SilentlyContinue
           Get-ChildItem "$env:LOCALAPPDATA\Vivaldi\Application" -ErrorAction SilentlyContinue
+      - name: Put the display at 1300x1060 or more before the lab
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+
+          public static class LabDisplay {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+            public struct DEVMODE {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion;
+              public short dmDriverVersion;
+              public short dmSize;
+              public short dmDriverExtra;
+              public int dmFields;
+              public int dmPositionX;
+              public int dmPositionY;
+              public int dmDisplayOrientation;
+              public int dmDisplayFixedOutput;
+              public short dmColor;
+              public short dmDuplex;
+              public short dmYResolution;
+              public short dmTTOption;
+              public short dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels;
+              public int dmBitsPerPel;
+              public int dmPelsWidth;
+              public int dmPelsHeight;
+              public int dmDisplayFlags;
+              public int dmDisplayFrequency;
+              public int dmICMMethod;
+              public int dmICMIntent;
+              public int dmMediaType;
+              public int dmDitherType;
+              public int dmReserved1;
+              public int dmReserved2;
+              public int dmPanningWidth;
+              public int dmPanningHeight;
+            }
+
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
+
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern int ChangeDisplaySettings(ref DEVMODE devMode, int flags);
+
+            public static string Apply(int width, int height) {
+              DEVMODE mode = new DEVMODE();
+              mode.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+              DEVMODE chosen = mode;
+              bool found = false;
+              for (int index = 0; EnumDisplaySettings(null, index, ref mode); index++) {
+                if (mode.dmBitsPerPel != 32 || mode.dmPelsWidth < width || mode.dmPelsHeight < height) continue;
+                if (!found || mode.dmPelsWidth * mode.dmPelsHeight < chosen.dmPelsWidth * chosen.dmPelsHeight) {
+                  chosen = mode;
+                  found = true;
+                }
+              }
+              if (!found) throw new Exception("no display mode is at least " + width + "x" + height);
+              chosen.dmFields = 0x40000 | 0x80000 | 0x100000;
+              int result = ChangeDisplaySettings(ref chosen, 0);
+              if (result != 0) throw new Exception("ChangeDisplaySettings returned " + result);
+              return chosen.dmPelsWidth + "x" + chosen.dmPelsHeight;
+            }
+          }
+          "@
+          $wantedWidth = 1300
+          $wantedHeight = 1060
+          $size = [LabDisplay]::Apply($wantedWidth, $wantedHeight)
+          Write-Host "Display mode set to $size"
+          Add-Type -AssemblyName System.Windows.Forms
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen
+          Write-Host "Primary display now $($screen.Bounds.Width)x$($screen.Bounds.Height), work area $($screen.WorkingArea.Width)x$($screen.WorkingArea.Height)"
+          if ($screen.WorkingArea.Width -lt 1280 -or $screen.WorkingArea.Height -lt 1024) {
+            throw "The work area is $($screen.WorkingArea.Width)x$($screen.WorkingArea.Height), smaller than 1280x1024"
+          }
       - name: Run the lab
         id: lab
         shell: bash
