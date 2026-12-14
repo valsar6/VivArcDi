@@ -1,0 +1,12 @@
+VivArcDi Chocolatey package verification
+
+The package installs the Inno Setup EXE attached to the VivArcDi GitHub release:
+  __URL__
+
+SHA-256 of that EXE:
+  __CHECKSUM__
+
+To verify the downloaded EXE, run this in PowerShell and compare the printed hash with the SHA-256 above:
+  Get-FileHash .\VivArcDi-<version>-setup.exe -Algorithm SHA256
+
+The installer is the unsigned Inno Setup EXE of the GitHub release.

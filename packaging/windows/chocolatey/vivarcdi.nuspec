@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>vivarcdi</id>
+    <version>__VERSION__</version>
+    <title>VivArcDi</title>
+    <authors>valsar6</authors>
+    <projectUrl>https://github.com/valsar6/VivArcDi</projectUrl>
+    <license type="expression">MIT</license>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Make Vivaldi behave like Arc.</description>
+    <tags>vivaldi browser arc mod</tags>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
