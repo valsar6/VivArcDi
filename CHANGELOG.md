@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.101.0"></a>
+## [0.101.0] - 2026-12-14
+
+### Added
+- Windows support, step 5: the winget manifest renderer (spec 108, T5).
+
 <a id="0.100.2"></a>
 ## [0.100.2] - 2026-12-14
 
