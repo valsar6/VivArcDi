@@ -15,7 +15,8 @@ lab has no Windows job yet (Q-3), so every criterion except AC-8 is `manual` unt
 Tasks T1 to T3 are Python on any platform and are tested on Linux and macOS with Windows fixtures
 (paths with `\`, CRLF in `window.html`). T4 to T8 build and publish the artifacts. T9 is absorbed into
 T10: its checklist steps become `live` scenarios. T10 brings the lab to a Windows runner, in place of
-the manual checklist and before the first Windows release.
+the manual checklist and before the first Windows release; it is split into T10a to T10e, and T10a is
+the gate that decides whether the rest is feasible.
 
 | Task | Depends on | Checks |
 |---|---|---|
@@ -28,7 +29,11 @@ the manual checklist and before the first Windows release.
 | T7 | T4 | auto, manual |
 | T8 | T3, T4 | manual |
 | T9 | T1 to T8 | live, in T10 |
-| T10 | T1 to T8 | auto, live |
+| T10a | T1 to T8 | live |
+| T10b | T10a | auto, live |
+| T10c | T10a | auto, live |
+| T10d | T10a, T10b | auto, live |
+| T10e | T10a to T10d | auto, live |
 
 - [x] **T1. Platform abstraction: nothing Unix-only at import.** Files: `installer/vivarcdi/platforms.py`,
   `permissions.py`, `hooks.py`, `takeover.py`, `running.py`, the macOS and Debian platforms, and
@@ -105,16 +110,39 @@ the manual checklist and before the first Windows release.
   and become the `live` scenarios the Windows lab job of T10 runs: nothing is checked by hand.
   Absorbed into T10; the checklist steps become live scenarios. The executable checklist and the
   Windows sections of the README and `docs/compatibility.md` were delivered in 0.105.0 (PR #590).
-  Satisfies AC-1 to AC-7 (`live` once T10 runs them). Depends on T1 to T8. Done when T10 runs the
+  Satisfies AC-1 to AC-7 (`live` once T10e runs them). Depends on T1 to T8. Done when T10e runs the
   scenarios green.
-- [ ] **T10. The lab on a Windows runner.** Files: `.github/workflows/live-lab.yml`,
-  `.github/workflows/live-lab-job.yml`, `scripts/lab/`, `scripts/live/`, `tests/live/`. Take the lab
-  to a `windows-latest` runner (free on a public repository): the same `live-lab.yml`, reusable
-  `live-lab-job.yml`, `scripts/lab/`, `scripts/live/` and `tests/live/`, with Node and Vivaldi
-  installed on Windows and no Xvfb. Absorbs T9: the 10 steps of the design checklist become `live`
-  scenarios. Satisfies AC-1 to AC-8. Before implementing, the cross-platform analysis decides what is
-  reusable and what is parametrised (paths, the `vivaldi.log` location, the Vivaldi install, the CDP
-  driver). Done when the job is green on a pull request, before the first Windows release; then the
-  `manual` marks of the criteria it covers move to `auto` or `live` in the spec, and
-  `docs/compatibility.md` drops "not in the lab". When the last task is merged the spec becomes
-  `Implemented`.
+- [ ] **T10a. A Windows job, one scenario.** Files: `.github/workflows/live-lab-job.yml`,
+  `.github/workflows/live-lab.yml`. Add a `windows-latest` job (free on a public repository) that
+  installs Node from `.nvmrc` and a Vivaldi build pinned to one exact version with Chocolatey
+  (`choco install vivaldi --version=<x.y.z>`), with no Xvfb; only the reusable `live-lab-job.yml`
+  changes, and the plan, gate, summary and comment jobs stay on Ubuntu. The job runs a single
+  scenario, `extension popup opens`, as a smoke test. This task is the gate of T10: if the smoke test
+  passes, the rest is feasible; if it fails, the cause is in the Windows infrastructure (Node,
+  Vivaldi, the GUI session), not in the scenarios. Depends on T1 to T8. Check `live`. Done when the
+  smoke scenario is green on a pull request on `windows-latest`.
+- [ ] **T10b. `lab.py` on Windows.** Files: `scripts/live/lab.py`. Add the Windows layout
+  (`%LOCALAPPDATA%\Vivaldi\Application\<version>\resources\vivaldi`), replace `cp -a` and `cp -cR`
+  with `shutil.copytree`, and align `LabBuilder(kind(root=...))` with `WindowsPlatform(environ,
+  home)`, which takes no `root`. Depends on T10a. Check `auto` for the layout and `live` on the job.
+  Done when `lab.py` prepares the lab copy on `windows-latest` and the T10a smoke scenario still
+  passes.
+- [ ] **T10c. Process control on Windows.** Files: `scripts/watch/LiveHarness.ts`,
+  `scripts/lab/cli.ts`. Start `npm.cmd` (or `npm` through the shell) on Windows, and replace
+  `process.kill(-pid, signal)` with the Windows equivalent (`taskkill /T /F`). Depends on T10a.
+  Check `auto` for the command built per platform and `live` on the job. Done when the harness starts
+  and stops Vivaldi on `windows-latest` and the T10a smoke scenario still passes.
+- [ ] **T10d. Profile, crash and launcher paths.** Files: `scripts/live/ProfileDirectory.ts`,
+  `scripts/live/CrashReports.ts`, `scripts/live/LabVivaldi.ts`. Add the Windows profile roots
+  (`%LOCALAPPDATA%\Vivaldi\User Data` and `Vivaldi Snapshot`), use `Crashpad` as the crash folder on
+  Windows, and launch the lab helper with `python` instead of the hardcoded `python3`. Depends on
+  T10a and T10b. Check `auto` for the path functions with Windows fixtures and `live` on the job.
+  Done when a scenario runs on `windows-latest` on a throwaway profile and finds its crash folder.
+- [ ] **T10e. The full catalog on Windows.** Files: `.github/workflows/live-lab.yml`,
+  `.github/workflows/live-lab-job.yml`, `tests/live/scenarios/`,
+  `specs/108-windows-support/spec.md`, `docs/compatibility.md`. Run the whole `live` catalog on the
+  Windows job; the 10 steps of the [design](design.md#manual-test-on-a-clean-vm) become `live`
+  scenarios, and AC-8 becomes the job's import check. The `manual` marks of AC-1 to AC-7 move to
+  `live` in the spec, and `docs/compatibility.md` drops "not in the lab". Absorbs T9. Depends on
+  T10a to T10d. Check `auto`, `live`. Done when the job is green on a pull request, before the
+  first Windows release; then the spec becomes `Implemented`.
