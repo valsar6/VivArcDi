@@ -127,7 +127,7 @@ test('a popup that reaches opacity 1 and is not removed fails with the close mes
   } as unknown as Driver;
   assert.equal(CLOSE_LIMIT_MS, 1200);
   for (const closing of ['Escape', 'outside click'] as const) {
-    await assert.rejects(expectGoneWithin(stuck, { what: 'site info', popupCss: '.site-info-popup', withModule: true }, closing), (error: unknown) => {
+    await assert.rejects(expectGoneWithin(stuck, { what: 'site info', popupCss: '.site-info-popup' }, closing), (error: unknown) => {
       assert.ok(error instanceof Error);
       assert.equal(error.message, `the site info popup was still in the DOM 1200 ms after the ${closing}`);
       return true;
