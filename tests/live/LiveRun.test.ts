@@ -18,7 +18,7 @@ import { consoleEvent, FakeChild, fakeCdp, fakePage, tempDir } from './fakes.js'
 import type { FakeSocket, Responder } from './fakes.js';
 
 const PNG = Buffer.from('fake png');
-const ACTIVE = '0.59.0 active on Vivaldi 8.3';
+const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
 const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
 const DOM = '<html><body><div id="browser"></div></body></html>';
@@ -90,6 +90,32 @@ function fakeWait(sleeps: number[] = [], limitMs?: number): NonNullable<LiveRunP
 }
 
 const check = (results: CheckResult[]): Check => ({ run: async () => results });
+
+test('the checks wait for the active line of the payload', async () => {
+  const order: string[] = [];
+  const checking: Check = {
+    run: async () => {
+      order.push('check');
+      return [];
+    },
+  };
+  const holder: { made?: Harness } = {};
+  const made = harness([checking], {}, (method) => {
+    if (method !== 'Runtime.enable') {
+      return undefined;
+    }
+    setTimeout(() => {
+      order.push('active');
+      (holder.made as Harness).socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE));
+    }, 0);
+    return {};
+  });
+  holder.made = made;
+
+  await made.run.run();
+
+  assert.deepEqual(order, ['active', 'check']);
+});
 
 test('harness cleans up after a failed run', async () => {
   const failing: Check = {
