@@ -27,6 +27,16 @@ test('has no extension without the option', () => {
   assert.deepEqual(LiveOptions.launchFlags(options, false, 'linux'), LAB_FLAGS);
 });
 
+test('switches the native occlusion calculation off on Windows only', () => {
+  const options = LiveOptions.parse([]);
+  const occlusion = '--disable-features=CalculateNativeWinOcclusion';
+
+  assert.deepEqual(LiveOptions.launchFlags(options, false, 'win32'), [...LAB_FLAGS, occlusion]);
+  assert.equal(LiveOptions.launchFlags(options, true, 'win32').includes(occlusion), true);
+  assert.equal(LiveOptions.launchFlags(options, false, 'linux').includes(occlusion), false);
+  assert.equal(LiveOptions.launchFlags(options, false, 'darwin').includes(occlusion), false);
+});
+
 test('joins the extension directories in one --load-extension flag', () => {
   const first = tempDir();
   const second = tempDir();

@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.2"></a>
+## [0.109.2] - 2026-12-14
+
+### Fixed
+- The Windows lab fails instead of continuing when the window cannot take the pinned size, sets a display large enough for it, and turns Vivaldi's native occlusion calculation off so the interface keeps animating and answering; a failed driver call saves its screenshot before the scenario cleans up (spec 108).
+
 <a id="0.109.1"></a>
 ## [0.109.1] - 2026-12-14
 

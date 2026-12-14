@@ -15,7 +15,7 @@ import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import type { ExitListener } from '../../scripts/live/VivaldiProcess.js';
 import type { Check } from '../../scripts/live/Session.js';
 import { consoleEvent, FakeChild, fakeCdp, fakePage, tempDir } from './fakes.js';
-import type { FakeSocket } from './fakes.js';
+import type { FakeSocket, Responder } from './fakes.js';
 
 const PNG = Buffer.from('fake png');
 const ACTIVE = '0.59.0 active on Vivaldi 8.3';
@@ -32,11 +32,19 @@ interface Harness {
   exit: ExitListener;
 }
 
-function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harness {
+function harness(
+  checks: Check[],
+  overrides: Partial<LiveRunParts> = {},
+  respond?: (method: string, params: Record<string, unknown>) => ReturnType<Responder> | undefined,
+): Harness {
   const dir = tempDir();
   const events: string[] = [];
   const exitListeners: ExitListener[] = [];
-  const { cdp, socket } = fakeCdp((method) => {
+  const { cdp, socket } = fakeCdp((method, params) => {
+    const custom = respond?.(method, params);
+    if (custom !== undefined) {
+      return custom;
+    }
     if (method === 'Runtime.enable') {
       queueMicrotask(() => socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
     }
@@ -56,7 +64,7 @@ function harness(checks: Check[], overrides: Partial<LiveRunParts> = {}): Harnes
       stop: async () => void events.push('vivaldi stopped'),
     }),
     attach: async () => cdp,
-    labWindow: () => ({ pin: async () => true, describe: async () => WINDOW_WORDS }),
+    labWindow: () => ({ pin: async () => true, inner: async () => ({ width: 1260, height: 1004 }), describe: async () => WINDOW_WORDS }),
     pinExtensions: async () => undefined,
     catalog: async () => ({ version: '8.1', selectors: { browser: '#browser' } }),
     checks: () => checks,
@@ -123,6 +131,36 @@ test('harness saves a screenshot and fails on a failed check', async () => {
   assert.deepEqual(readFileSync(shot), PNG);
   const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
   assert.equal(report.results[0]?.screenshot, shot);
+});
+
+test('harness saves the screenshot taken when a wait times out, before the check cleans up', async () => {
+  let shot = 'at the timeout';
+  const timedOut: Check = {
+    run: async ({ driver }) => {
+      try {
+        await driver.waitFor('false', 60);
+      } catch (error) {
+        await driver.evaluate('cleanup');
+        shot = 'after the cleanup';
+        return [{ name: 'popup opens', outcome: 'fail', detail: error instanceof Error ? error.message : '' }];
+      }
+      return [{ name: 'popup opens', outcome: 'pass', detail: '' }];
+    },
+  };
+  const { run, dir, socket } = harness([timedOut], {}, (method, params) => {
+    if (method === 'Runtime.evaluate') {
+      const expression = String(params['expression']);
+      return { result: { value: expression.startsWith('(async () => Boolean(await') ? false : DOM } };
+    }
+    if (method === 'Page.captureScreenshot') {
+      return { data: Buffer.from(shot).toString('base64') };
+    }
+    return undefined;
+  });
+
+  assert.equal(await run.run(), 1);
+  assert.equal(readFileSync(join(dir, 'screenshots', 'popup-opens.png'), 'utf8'), 'at the timeout');
+  assert.equal(socket.methods().filter((name) => name === 'Page.captureScreenshot').length, 1);
 });
 
 test('passes with no screenshot when every check passes or is not checked', async () => {
@@ -431,6 +469,7 @@ test('harness pins the window before the checks and stops when it cannot', async
       pin: async (): Promise<boolean> => {
         throw new Error('The window did not shrink to 1260x1004');
       },
+      inner: async (): Promise<{ width: number; height: number }> => ({ width: 1260, height: 1004 }),
       describe: async (): Promise<string> => WINDOW_WORDS,
     }),
   });
@@ -438,4 +477,19 @@ test('harness pins the window before the checks and stops when it cannot', async
   assert.equal(await run.run(), 1);
   assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /did not shrink to 1260x1004/);
   assert.doesNotMatch(readFileSync(join(dir, 'report.md'), 'utf8'), /selector browser/);
+});
+
+test('harness fails when the lab window is smaller than the pinned size', async () => {
+  const { run, dir } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], {
+    labWindow: () => ({
+      pin: async (): Promise<boolean> => false,
+      inner: async (): Promise<{ width: number; height: number }> => ({ width: 1028, height: 780 }),
+      describe: async (): Promise<string> => 'inner 1028x780, outer 1044x788, #browser missing',
+    }),
+  });
+
+  assert.equal(await run.run(), 1);
+  const report = readFileSync(join(dir, 'report.md'), 'utf8');
+  assert.match(report, /the lab window is too small: expected at least 1260x1004, got 1028x780/);
+  assert.doesNotMatch(report, /selector browser/);
 });
