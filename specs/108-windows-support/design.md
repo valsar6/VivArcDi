@@ -197,7 +197,7 @@ from step 1 with a new snapshot.
 | 6 | Revert. `choco install vivarcdi --source . -y` then `choco uninstall vivarcdi -y`; `$LASTEXITCODE` after each | `0` both times; Vivaldi patched, then restored (AC-2) | `choco install ... --debug`; check the `-Checksum` value in `chocolateyinstall.ps1` |
 | 7 | Revert. `Rename-Item "$env:LOCALAPPDATA\Vivaldi" Vivaldi-off`, run the EXE | Stops with "Vivaldi was not found" naming the two places it looked; `Get-ChildItem -Recurse` shows no new file (AC-4) | A silent exit or a partial change is a defect of FR-3 and NFR-1 |
 | 8 | Revert. `.\VivArcDi-<version>-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; $LASTEXITCODE` | No window; `0` (AC-5) | Run without `/VERYSILENT` to read the message; a window is a defect |
-| 9 | `Expand-Archive .\VivArcDi-<version>-win.zip zip`; `Compare-Object (Get-ChildItem -Recurse zip\dist -Name) (Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi" -Name)` | No output (AC-6) | The differences name the missing file; rebuild the ZIP from the same `dist/` |
+| 9 | `Expand-Archive .\VivArcDi-<version>-win.zip zip`; `Compare-Object (Get-ChildItem -Recurse zip\VivArcDi\payload -Name) (Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi" -Name)` | No output (AC-6) | The differences name the missing file; rebuild the ZIP from the same `dist/` |
 | 10 | `python -c "import installer.vivarcdi"` in the unzipped sources | Exit code 0 (AC-8 on the checklist) | The traceback names the Unix-only module; move it behind `Platform` |
 
 ## Risks
