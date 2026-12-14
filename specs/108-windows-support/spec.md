@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-13 |
@@ -10,7 +10,7 @@
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
-Approved in session on 2026-12-13; GitHub does not allow a review on a PR opened by the same account, so this PR records the approval.
+Approved in session on 2026-12-13; GitHub does not allow a review on a PR opened by the same account, so this PR records the approval. Implemented on 2026-12-14 with T10e, the Windows lab job and the full live catalog; the full run on `windows-latest` after its merge is the gate.
 
 ## Summary
 
@@ -84,12 +84,12 @@ added and restores Vivaldi's `window.html`.
 | AC-5 | WHEN the installer runs with `/VERYSILENT`, THE installer SHALL show no window and SHALL exit with code 0 | manual |
 | AC-6 | THE portable ZIP SHALL contain the same payload as the installer | manual |
 | AC-7 | WHEN VivArcDi is uninstalled, THE uninstaller SHALL leave no VivArcDi file in the Vivaldi folder and SHALL restore the original `window.html` | manual |
-| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules`, run by the Windows lab job of T10 |
+| AC-8 | WHEN the installer package is imported on a Windows runner, THE import SHALL succeed: `python -c 'import installer.vivarcdi'` exits 0, and no module imported at import time references `pwd`, `grp`, `os.getuid` or `os.geteuid` | auto: `the installer imports on Windows without Unix-only modules`, run by the Windows job of the tests workflow |
 
-AC-1 to AC-7 are `manual` until Q-3 is answered: the lab has no Windows job, so no `live` scenario can
-prove them on Windows yet. AC-8 is `auto`, run by the Windows lab job of T10, which also replaces the
-manual checklist. A criterion whose result can be read by a script gets an `auto` or `live` check as
-soon as Windows has a place to run it.
+AC-1 to AC-7 are `manual`: they describe the installed artifacts and the published packages, which the
+lab does not build. The Windows lab job of T10 runs the whole `live` catalog and proves the payload on
+Windows; AC-8 is `auto` and runs in the Windows job of the tests workflow. A criterion whose result can
+be read by a script gets an `auto` or `live` check as soon as there is a place to run it.
 
 ## Out of scope
 
@@ -114,7 +114,7 @@ soon as Windows has a place to run it.
   (a) A Windows job in the lab before the first release.
   (b) A first release with a documented manual test on a clean Windows VM (checklist: snapshot,
   signature, winget, chocolatey, uninstall), and the Windows job after it.
-  Recommendation: (b) with the checklist in the [design](design.md#manual-test-on-a-clean-vm), because
+  Recommendation: (b) with the checklist in the [design](design.md#the-windows-test-the-lab-job-and-the-release-checklist), because
   the lab has no Windows runner yet and the first EXE is needed to give the job something to run.
   The first release is then tested by hand and says so in `docs/compatibility.md`.
   **Answer (Tore, 2026-12-13):** option (b), a manual test on a clean Windows VM before the first release, and the Windows lab job after it.

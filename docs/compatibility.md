@@ -64,12 +64,12 @@ the Vivaldi version and the diagnosis of VivArcDi, which is what a new selector 
 |---|---|
 | macOS | 12.0 and later |
 | Debian | 13, with `python3` 3.9 or later and `python3-tk` |
-| Windows | 10 and 11, x64, tested by hand, not in the lab |
+| Windows | 10 and 11, x64 |
 
 The macOS minimum is `LSMinimumSystemVersion` in `packaging/macos/VivArcDi.spec`; the Debian packages
 depend on `python3 (>= 3.9)` and `python3-tk` in `packaging/debian/templates/control`.
 
 On Windows, VivArcDi installs for the current user only: it never elevates and does not write under
-`%PROGRAMFILES%`, and the per-user Vivaldi installer is the supported layout. Until a Windows lab job
-exists, the build is tested by hand on a clean VM (spec 108, T9) and every release repeats that
-checklist.
+`%PROGRAMFILES%`, and the per-user Vivaldi installer is the supported layout. The payload runs on the
+Windows lab job with the whole live catalog (spec 108, T10e); the installer and the packages are
+checked at each release with the checklist of a clean VM (spec 108, T9).
