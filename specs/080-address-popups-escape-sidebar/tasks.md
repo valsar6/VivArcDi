@@ -143,16 +143,11 @@ that T3 and T4 can run in parallel. T10 and T11 (Q-7, amendment of 2026-11-29) a
   `npm run release -- check --base origin/main --branch fix/site-info-popup` and the same for
   `fix/address-popups`; `docs/architecture.md` only if it lists the classes of the address actions module (then add `FloatingPopup`); Status of the spec to
   `Implemented` and the README row when T9 is green.
-- [ ] **T9. Manual check.** Italian checklist for AC-9 under
-  `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: con la barra a sinistra, poi a destra, poi
-  nella Breaking wave compatta, aprire con il campo indirizzo nella barra delle schede il popup delle
-  informazioni del sito (pulsante dei controlli) e il popup dei segnalibri (nella Breaking wave compatta solo quello delle informazioni del sito: il
-  pulsante dei segnalibri li' e' nascosto); verificare che si aprano sotto
-  il pulsante, sopra la pagina, piu larghi della barra se serve, che la barra e le schede non si muovano e
-  che la lista non scorra e che la barra di scorrimento della lista non compaia ne sparisca quando il popup si apre o si chiude; con la lista scorsa un po', aprire il popup, scorrere la lista e vedere che il popup segue il suo pulsante; chiuderli con Escape e vedere che la lista torni dov'era; con un popup aperto cliccare sulla pagina web e annotare se il popup si chiude oppure no (non e' verificato: lo scopo e' saperlo); nella Breaking wave compatta aprire il popup, allontanare il mouse dalla barra e annotare se la barra resta larga e quando si stringe dopo la chiusura;
-  con molte schede aprire un popup e guardare che la lista non sbordi in modo brutto sotto la finestra;
-  nella Breaking wave compatta passare il mouse sulla barra, cliccare il pulsante dei controlli del sito (deve aprire il popup, e il pulsante copia link non c'e') e scorrere la lista delle schede con molte schede; controllare che con la barra in alto o in basso e con il campo nella barra principale nulla cambi. When
-  Tore reports it green, the spec becomes `Implemented`.
+- [ ] **T9. Replaced by the live checks (amendment of 2026-12-14).** No manual checklist: AC-9 is covered by
+  `site info popup floats above the page`, `bookmark popup floats above the page`, `site controls button is
+  reachable in the narrow bar` and `tab list scrolls in the compact bar`, and the click on the web page with a
+  popup open is the measurement of Q-13 (the bookmark popup stays open, 3 of 3 on 8.3 and 8.4). The spec
+  becomes `Implemented` when Tore approves this amendment.
 
 ## Amendment of 2026-12-11: the narrow rule is for vertical bars (issue #468)
 
@@ -197,20 +192,10 @@ same base commit: T24 touches only `src/styles/` and `tests/styles/AddressAction
   `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump
   (0.93.2 at the time of the design, so 0.93.3);
   `npm run release -- check --base origin/main --branch fix/address-buttons-horizontal-bar`.
-- [ ] **T28. Manual check (AC-29).** Italian checklist for Tore, macOS and Debian, under
-  `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: con il campo indirizzo nella barra delle
-  schede (prima delle schede, poi dopo le schede) e un'estensione fissata nel pannello dei controlli del
-  sito, mettere la barra delle schede in alto, poi in basso; verificare che nel campo indirizzo si vedano
-  tre pulsanti (copia link, scorciatoia dell'estensione, controlli del sito), tutti dentro il campo;
-  cliccare copia link e incollare l'indirizzo altrove, cliccare la scorciatoia e vedere aprirsi il popup
-  dell'estensione, cliccare i controlli del sito e vedere aprirsi il pannello; con la finestra stretta
-  annotare se i pulsanti restano dentro il campo; con la barra in alto e la finestra alla larghezza minima
-  (500 px) il campo di Vivaldi non si restringe e passa oltre il bordo della finestra, così i pulsanti oltre
-  il bordo non si raggiungono: è un limite del layout di Vivaldi, già presente oggi ([Measured
-  (T23)](design.md#measured-t23)), da annotare e non da segnalare come errore; rimettere la barra a sinistra, a destra e nella Breaking
-  wave compatta e vedere che nella barra stretta resti solo il pulsante dei controlli del sito; con il
-  campo nella barra principale nulla cambia. When Tore reports it green on both systems, the amendment is
-  implemented.
+- [ ] **T28. Replaced by the live checks (amendment of 2026-12-14).** No manual checklist: AC-29 is covered by
+  `address buttons show in a top and bottom bar` and `address buttons open their popup in a top and bottom
+  bar`, with the copy action of `copy button puts the address in the clipboard` of 078. The 500 px limit of
+  the top bar stays a known limit of Vivaldi's layout (Measured T23), recorded and not a check.
 
 ## Amendment of 2026-12-11: popups on Vivaldi 8.4 (issue #502)
 
@@ -289,11 +274,7 @@ T38 is last.
   rows to implemented. Patch bump in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`,
   read from `origin/main` right before the bump (0.94.1 at the time of this task list, so 0.94.2);
   `npm run release -- check --base origin/main --branch fix/popups-vivaldi-8-4`.
-- [ ] **T38. Manual check.** Italian checklist for Tore, under
-  `~/Desktop/sonde-vivarci/080-address-popups-escape-sidebar/`: su Vivaldi 8.4 aprire il popup dei segnalibri
-  e quello delle informazioni del sito, con la barra a sinistra, a destra, compatta, in alto e in basso;
-  verificare che si aprano sotto il loro pulsante, dentro la finestra, della stessa larghezza di 8.3; chiuderli
-  con Escape e con un clic fuori e vedere che spariscano entro un secondo con la loro animazione di uscita;
-  con il modulo spento chiudere il popup dei segnalibri con Escape; annotare la distanza di circa 12 px dal
-  pulsante rispetto a 8.3 (e' una differenza nota, non un errore); ripetere su 8.3. When Tore reports it
-  green, the amendment is implemented.
+- [ ] **T38. Replaced by the live checks (amendment of 2026-12-14).** No manual checklist: the closing is
+  AC-34 on the left, right, compact, top and bottom bars, the placement is AC-31 (the ~12 px difference is
+  recorded there as a known difference), and the module-off case is dropped by the amendment of 2026-12-14 (in #592).
+  When Tore approves this amendment, the 8.4 amendment is implemented.

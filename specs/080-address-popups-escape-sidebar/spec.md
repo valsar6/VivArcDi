@@ -12,6 +12,7 @@
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): Vivaldi 8.4 places the popups with anchor positioning and animates their exit, so the popups are misplaced and stay open (FR-15 to FR-18, AC-30 to AC-35 added, Q-20 to Q-24 open). See [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-11, gaps of the design of #502: AC-31 keeps its 1 px for width and height and accepts the placement gap as a known difference; AC-34 widened to the compact and top bars and the bookmark popup with the module off; AC-36 added (the 070 coupling check of `extensionPopup`); Q-25 answered in the amendment below. Approved by Tore, 2026-12-11; not yet implemented. |
+| Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581) and Q-13: the manual criteria become automatic. AC-9 and AC-29 are no longer `manual`; they name the live checks that cover them, and a click on the web page with a popup open is a recorded measurement, not a requirement (the bookmark popup stays open, 3 of 3 on 8.3 and 8.4). T9, T28 and T38 ask for no manual checklist. See [the amendment](#amendment-of-2026-12-14-the-manual-checks-become-automatic). Pending Tore's approval. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -185,7 +186,7 @@ popup open nothing changes: the tab list keeps its scrolling. In a horizontal ba
 | AC-6 | WHEN the bookmark button is clicked with the sidebar on the left or on the right, THE popup SHALL be fully visible beyond the sidebar (the 5 by 5 grid of AC-4 all hits the popup) and the rects of the sidebar and of `.tab-strip` SHALL equal those before, with a list long enough to scroll. | live: `bookmark popup floats above the page` (n/a in compact mode, see Q-5) |
 | AC-7 | WHILE no popup is open, THE tab list SHALL scroll with a long list of tabs, on the left, on the right and in compact. | live: `tab list still scrolls with no popup` |
 | AC-8 | WHEN a popup opens and WHEN it closes, THE `scrollTop` of the tab list and the scrollbar width of `#tabs-container` SHALL be those before it opened (a regression check: opening a popup never moves the scroll), on the left, on the right and in compact. Amended by [096](../096-site-controls-panel/spec.md): the site-info popup is opened through the info icon of 082. | live: `tab list keeps its scroll after a popup closes` |
-| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. In compact, hovering the bar and clicking the site-controls button SHALL open the popup, and the tab list SHALL scroll. WITH a popup open, a click on the web page SHALL close it as Vivaldi does today; this is not promised (see Q-9, unverified) and the checklist records what Tore sees. Amended by [096](../096-site-controls-panel/spec.md) FR-1: in compact the site-controls button opens the 096 panel; the site-info popup is checked through the info icon of 082. | manual |
+| AC-9 | THE popups SHALL float above the page with the sidebar on the left, on the right and in the compact Breaking wave; in compact mode only the site-info popup is checked. In compact, hovering the bar and clicking the site-controls button SHALL open the popup, and the tab list SHALL scroll. WITH a popup open, a click on the web page is measured, not required: the site-info popup closes and the bookmark popup stays open (Q-13). Amended by [096](../096-site-controls-panel/spec.md) FR-1: in compact the site-controls button opens the 096 panel; the site-info popup is checked through the info icon of 082. Amendment of 2026-12-14: no manual checklist; the checks below cover it. | live: `site info popup floats above the page` (left, right and compact); live: `bookmark popup floats above the page`; live: `site controls button is reachable in the narrow bar` (compact hover and click); live: `tab list scrolls in the compact bar` (the scrollbar does not appear or vanish: `tab list keeps its scroll after a popup closes`); the page click is measured in the amendment of 2026-12-14 |
 | AC-10 | `Removed by Q-9`: there is no release, so no scroll keeper is built or planned. | none |
 | AC-11 | WHILE the tab bar is narrow, THE address field SHALL show only the site-controls button, inside the field box and reachable by a real click, and SHALL NOT show the copy-link button or the extension-shortcut button. Amended by [096](../096-site-controls-panel/spec.md) FR-1 and FR-11: the real click opens the 096 panel, and every extension button is that of a pinned extension; the scenario pins the fixture extension when the lab has it. Amendment of 2026-12-11, pending: the narrow bar is a left or right one (AC-26). | auto: `narrow address field shows only the site controls button inside the field`; auto: `address actions narrow rules start from the narrow tab bar`; live: `site controls button is reachable in the narrow bar` (in compact: `elementFromPoint` at its centre is the button, its rect lies inside the field rect, neither the copy-link nor the extension-shortcut button has a box) |
 | AC-12 | WHILE the bar has `tabs-hover-expand`, THE tab list SHALL scroll, with a popup open or not, through one rule that does not mention the popup. | auto: `column scroll beats the hover expand clip with no popup open`; auto: `column scroll hover rule does not mention the popup`; live: `tab list scrolls in the compact bar` (runs `tab list still scrolls with no popup` and `tab list keeps its scroll after a popup closes` in compact too) |
@@ -386,7 +387,7 @@ with the extension shortcut (AC-18 does not run at the top).
 | AC-26 | THE narrow rules of the address field (the field, the group, the copy link, the extension shortcut) SHALL apply only to a narrow bar on the left or on the right. | auto: `address actions narrow rules apply only to a vertical bar` |
 | AC-27 | WHILE the tab bar is at the top and at the bottom, with the fixture extension pinned, THE copy-link, extension-shortcut and site-controls buttons SHALL each have a box inside the field rect, and `elementFromPoint` at the centre of each SHALL be that button. | live: `address buttons show in a top and bottom bar` |
 | AC-28 | WHEN the extension shortcut and the site-controls button are clicked with the bar at the top and at the bottom, THE extension popup and the 096 panel SHALL open. | live: `address buttons open their popup in a top and bottom bar` |
-| AC-29 | WHEN Tore sets the bar at the top and at the bottom on his own machine, THE three buttons SHALL be visible in the address field and each SHALL do its action on a click. | manual |
+| AC-29 | WHEN the bar is at the top and at the bottom, THE three buttons SHALL be visible in the address field, each inside the field and reached by a click at its centre, and each SHALL do its action on a click. Amendment of 2026-12-14: no manual checklist; the checks below and the known 500 px limit of Vivaldi's layout (T23) cover it. | live: `address buttons show in a top and bottom bar`; live: `address buttons open their popup in a top and bottom bar` (extension popup and 096 panel); auto: `copy button puts the address in the clipboard` ([078](../078-url-pill-actions/spec.md); the same button and handler at any bar position) |
 
 AC-11 and its checks stay as they are: they run in the compact bar, which is on the left.
 
@@ -584,6 +585,34 @@ AC-1 to AC-29 keep their ids, texts and checks.
   says so in one line. Measured (run 49097810163, 8.4.4254.33): a click at 30, 60 and 90 ms does not close
   the popup, a click at 120 ms closes it 185 ms later.
 
+## Amendment of 2026-12-14: the manual checks become automatic
+
+### Measured
+
+- A click on the web page with a popup open, on both channels: the press never reaches window.html (the
+  page webview takes it); the site-info popup still closes, so Vivaldi closes it, and the bookmark popup
+  stays open for the whole 1200 ms of the check — 3 of 3 on 8.3.4191.57 and 8.4.4254.33 (probe
+  `probe: 574 outside click gestures`, run 49246407210 stable and 49245970304 snapshot). This answers Q-13.
+- AC-9's clauses already have live checks: `site info popup floats above the page`, `bookmark popup floats
+  above the page`, `site controls button is reachable in the narrow bar` and `tab list scrolls in the compact
+  bar`. AC-29's have live checks too: `address buttons show in a top and bottom bar` (each button has a box,
+  lies inside the field and is what a click at its centre reaches) and `address buttons open their popup in
+  a top and bottom bar` (the extension popup and the 096 panel); the copy action is `copy button puts the
+  address in the clipboard` of 078, the same button and handler at any bar position.
+- AC-34, extended by the amendment of 2026-12-14 (in [#592](https://github.com/valsar6/VivArcDi/pull/592)),
+  checks the site-info and bookmark popups on the left, right, compact, top and bottom bars, each closed by
+  Escape and by a real click on a clear point of the chrome.
+
+### What changes
+
+- AC-9 and AC-29 are no longer `manual`: they name the live checks above, and a click on the web page is a
+  recorded measurement, not a requirement.
+- T9, T28 and T38 ask for no manual checklist: the checks above run in the lab. Tore's approval of this
+  amendment replaces the manual runs those tasks describe.
+- The 500 px limit of the top bar stays a known limit of Vivaldi's layout (Measured T23), recorded and not a
+  check.
+- Q-13 is answered by the measurement and stays "not promised".
+
 ## Design options
 
 - **A (superseded by Q-9 in its step 2), styles in two steps.** (1) Replace the `opacity: 0` collapse of `.SiteInfoButton`
@@ -661,9 +690,10 @@ containing block, and the coordinates need the script of Q-9. It is now the chos
 - [x] **Q-12.** Private windows: the module runs there (`privateWindows = 'allowed'`) and the component stores
   nothing. Recommendation: it runs there too (FR-11 means "do nothing" only when popup, wrapper or column is
   missing); the lab does not exercise a private window.
-- [x] **Q-13.** A click on the web page may not close the popup (CDP showed it staying open; unknown if real).
-  Recommendation: do not fix it here; the manual check AC-9 records what Tore sees, and if the native popup
-  closed on that click before this spec, a follow-up task is opened.
+- [x] **Q-13.** A click on the web page does not close the bookmark popup: measured 3 of 3 on 8.3.4191.57 and
+  8.4.4254.33 (probe `probe: 574 outside click gestures`, runs 49246407210 stable and 49245970304 snapshot);
+  the site-info popup closes even though the click never reaches window.html, so that closing is Vivaldi's,
+  not VivArcDi's. Not promised, no follow-up until someone asks for it (amendment of 2026-12-14).
 - [x] **Q-14.** When the list scrolls the button out of the column, the popup follows it and the clamp keeps it
   in the window (FR-10) rather than hiding it. Recommendation: clamp, never hide or close: Vivaldi does not
   close it on scroll either.
