@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.3"></a>
+## [0.109.3] - 2026-12-14
+
+### Fixed
+- The address edit info icon scenario waits for the address field to be ready and reports the state of the DOM when the site info popup does not open (spec 082).
+
 <a id="0.109.2"></a>
 ## [0.109.2] - 2026-12-14
 
