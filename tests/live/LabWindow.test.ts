@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Driver } from '../../scripts/live/Driver.js';
 import { isNoElementFailure, LAB_WINDOW_SIZE, LabWindow } from '../../scripts/live/LabWindow.js';
-import type { WindowGeometry } from '../../scripts/live/LabWindow.js';
+import type { WindowGeometry, WindowSize } from '../../scripts/live/LabWindow.js';
 import { fakeCdp } from './fakes.js';
 
 const SIZE = { width: 1260, height: 1004 };
@@ -68,6 +68,61 @@ test('pin reports a window the screen keeps smaller than the size', async () => 
 
 test('inner reads the inner size of the window', async () => {
   assert.deepEqual(await labWindow([TOO_LARGE]).window.inner(), { width: 1990, height: 1060 });
+});
+
+function framedWindow(innerFor: (outer: WindowSize) => WindowSize, waitMs = 150): { window: LabWindow; updates: Array<Record<string, unknown>> } {
+  const updates: Array<Record<string, unknown>> = [];
+  let outer: WindowSize = { width: 1000, height: 800 };
+  const { cdp } = fakeCdp((method, params) => {
+    const expression = String(params['expression']);
+    if (method !== 'Runtime.evaluate') {
+      return {};
+    }
+    if (expression.includes('chrome.windows.update')) {
+      const start = expression.indexOf('win.id, ') + 'win.id, '.length;
+      const change = JSON.parse(expression.slice(start, expression.indexOf(', () =>', start))) as Record<string, unknown>;
+      updates.push(change);
+      if (typeof change['width'] === 'number' && typeof change['height'] === 'number') {
+        outer = { width: change['width'], height: change['height'] };
+      }
+      return { result: { value: true } };
+    }
+    const inner = innerFor(outer);
+    return { result: { value: { inner, outer, browser: [0, 0, inner.width, inner.height] } as WindowGeometry } };
+  });
+  return { window: new LabWindow(new Driver(cdp, { browser: '#browser' }), SIZE, waitMs), updates };
+}
+
+test('pin does not compensate when the window has no frame', async () => {
+  const { window, updates } = framedWindow((outer) => outer);
+
+  assert.equal(await window.pin(), true);
+  assert.deepEqual(updates, [{ state: 'normal' }, { state: 'normal', width: 1260, height: 1004 }]);
+});
+
+test('pin asks for the frame more when the window has a 16x8 frame', async () => {
+  const { window, updates } = framedWindow(({ width, height }) => ({ width: width - 16, height: height - 8 }));
+
+  assert.equal(await window.pin(), true);
+  assert.deepEqual(updates, [
+    { state: 'normal' },
+    { state: 'normal', width: 1260, height: 1004 },
+    { state: 'normal', width: 1276, height: 1012 },
+  ]);
+});
+
+test('pin measures a 12x6 frame at runtime', async () => {
+  const { window, updates } = framedWindow(({ width, height }) => ({ width: width - 12, height: height - 6 }));
+
+  assert.equal(await window.pin(), true);
+  assert.deepEqual(updates[2], { state: 'normal', width: 1272, height: 1010 });
+});
+
+test('pin returns false when two sizes do not reach the target', async () => {
+  const { window, updates } = framedWindow(() => ({ width: 1244, height: 996 }));
+
+  assert.equal(await window.pin(), false);
+  assert.equal(updates.length, 3);
 });
 
 test('describe reads the window now, or says why it cannot', async () => {
