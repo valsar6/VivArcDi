@@ -189,18 +189,29 @@ If signing is ever wanted, the options are:
 | EV certificate | About 300 to 600 USD per year (to verify with the vendor) | Immediate SmartScreen trust, at the price of a hardware token and an organization identity check. |
 | Apple Developer notarization (macOS) | 99 USD per year | Removes the Gatekeeper warning; spec 086 already removes the quarantine attribute for Homebrew. |
 
-## Manual test on a clean VM
+## The Windows test: the lab job and the release checklist
 
-Q-3 option (b), task T10, in the Windows lab job: the ten steps become live scenarios on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
-PowerShell as a standard user, in the folder that holds the release files (`VivArcDi-<version>-setup.exe`,
-`VivArcDi-<version>-win.zip`, the rendered winget manifests and the Chocolatey package). Each step is a
-pass or a fail and is copied into the pull request of the release. A fail stops the release: fix, rebuild
-and restart from step 1 with a new snapshot.
+Q-3 option (b), task T10. Two halves, kept separate because the lab cannot publish packages.
+
+The Windows lab job (`windows-latest`, free on a public repository) is dispatched with
+`runner=windows-latest` and `only` empty: it runs the whole `live` catalog against a lab copy of the
+Vivaldi 8.3.4191.57 that Chocolatey installs, and the `auto` check AC-8
+(`tests/installer/test_windows_imports.py`, class `InstallerImportsOnWindowsTest`). That is the payload
+half: the behavior every step below installs, on a Windows Vivaldi.
+
+The ten steps are the release half: they need the release artifacts (the EXE, the ZIP, the rendered
+winget manifest, the Chocolatey package) and, for steps 2 and 3, packages that are already published.
+Steps 5 and 6 are manual package publication by nature. So the steps stay the checklist of each Windows
+release, run on a clean Windows virtual machine. Commands run in PowerShell as a standard user, in the
+folder that holds the release files (`VivArcDi-<version>-setup.exe`, `VivArcDi-<version>-win.zip`, the
+rendered winget manifests and the Chocolatey package). Each step is a pass or a fail and is copied into
+the pull request of the release. A fail stops the release: fix, rebuild and restart from step 1 with a
+new snapshot.
 
 The snapshot is taken after step 1 installs Vivaldi and records the hash of its `window.html`: every
-"The snapshot" below starts from a clean Windows with Vivaldi installed and no VivArcDi. AC-8 has no step
-here: the VM has no Python, and the ZIP no longer carries the installer sources; AC-8 becomes an `auto`
-check with the Windows job of T10.
+"The snapshot" below starts from a clean Windows with Vivaldi installed and no VivArcDi. AC-8 has no
+step here: the VM has no Python, and the ZIP no longer carries the installer sources; AC-8 is the
+`auto` check the Windows lab job runs.
 
 | # | Do | Expected | If it fails |
 |---|---|---|---|
@@ -217,10 +228,11 @@ check with the Windows job of T10.
 
 ## Risks
 
-- **No Windows job in the lab yet (Q-3).** AC-1 to AC-7 are `manual` and the payload has never been
-  run on a Windows Vivaldi in the lab. T10 closes this before the first release: the ten steps of the
-  checklist above become `live` scenarios in the Windows lab job, nothing is checked by hand, and
-  `docs/compatibility.md` drops "tested by hand, not in the lab".
+- **The packaging steps are outside the lab (Q-3).** The Windows lab job proves the payload on a
+  Windows Vivaldi and runs AC-8; the installer and package steps above need the release artifacts and
+  the published packages, so they stay `manual` at release time and steps 5 and 6 are manual package
+  publication. `docs/compatibility.md` drops "tested by hand, not in the lab" when the Windows lab job
+  lands (T10e), and the checklist stays the release procedure.
 - **The first Windows release has no package-manager install until moderation ends** (winget one to
   three days, chocolatey days). The release notes link the direct EXE and ZIP meanwhile.
 - **SmartScreen and antivirus false positives** on a PyInstaller-built EXE, with or without signing.
@@ -228,7 +240,8 @@ check with the Windows job of T10.
   the EXE to the vendors that flag it and keep the portable ZIP as a fallback.
 - **Vivaldi updates on Windows replace the versioned `Application\<version>` folder**, so the hook must
   run after each update; the update hook of the Windows platform is the part with the least
-  precedent in the code base and needs its own live check once Windows has a lab. The hook is a Run key
+  precedent in the code base and has no live check yet: its `auto` tests and the install steps of the
+  release checklist cover it. The hook is a Run key
   value under HKCU (decided on 2026-12-13): it runs at logon only, so a Vivaldi update applied during a
   session is covered at the next logon; the implementation is minimal and removal is one value. The
   tradeoffs are that antivirus may flag a Run key entry and that it shows in Task Manager > Startup.
@@ -242,6 +255,6 @@ check with the Windows job of T10.
 ## Docs and version
 
 The implementation updates the README (install section), `docs/compatibility.md` (Windows row, the
-note that the installer is unsigned and the macOS build is not notarized, and "tested by hand, not
-in the lab" until the Windows lab job of T10) and the spec index. The version is bumped by the implementation
+note that the installer is unsigned and the macOS build is not notarized; T10e removes "tested by hand,
+not in the lab") and the spec index. The version is bumped by the implementation
 pull requests on `features/` branches, not by this docs pull request.
