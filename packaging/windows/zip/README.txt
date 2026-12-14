@@ -15,7 +15,6 @@ What is in this ZIP
 
   engine\       the VivArcDi engine, an unsigned executable with its runtime files
   payload\      the files VivArcDi adds to Vivaldi, the same payload as the other platforms
-  installer\    the Python sources the engine runs
   install.cmd   applies VivArcDi to Vivaldi
   uninstall.cmd removes VivArcDi and restores Vivaldi's window.html
 

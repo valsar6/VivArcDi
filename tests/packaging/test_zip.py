@@ -42,27 +42,17 @@ def make_fake_engine(root: Path) -> Path:
     return engine
 
 
-def make_fake_installer(root: Path) -> Path:
-    installer = root / "installer"
-    (installer / "vivarcdi" / "__pycache__").mkdir(parents=True)
-    (installer / "__main__.py").write_text("")
-    (installer / "vivarcdi" / "cli.py").write_text("")
-    (installer / "vivarcdi" / "__pycache__" / "cli.cpython-313.pyc").write_bytes(b"x")
-    return installer
-
-
 class ZipCase(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, True)
         self.dist = make_fake_dist(self.root)
         self.engine = make_fake_engine(self.root)
-        self.installer = make_fake_installer(self.root)
         self.out = (self.root / "out").resolve()
         self.archive = PortableZip(self.tree_builder(), VERSION).build(self.out)
 
     def tree_builder(self) -> ZipTreeBuilder:
-        return ZipTreeBuilder(self.engine, self.dist, self.installer)
+        return ZipTreeBuilder(self.engine, self.dist)
 
     def names(self) -> list[str]:
         with zipfile.ZipFile(self.archive) as archive:
@@ -90,10 +80,10 @@ class ArchiveContentsTest(ZipCase):
         from_dist = sorted(path.relative_to(self.dist).as_posix() for path in self.dist.rglob("*") if path.is_file())
         self.assertEqual(self.payload(), from_dist)
 
-    def test_archive_holds_engine_payload_installer_and_instructions(self):
+    def test_archive_holds_engine_payload_and_instructions(self):
         names = self.names()
         with self.subTest("folders"):
-            for prefix in (f"{ZIP_ROOT}/engine/", f"{ZIP_ROOT}/payload/", f"{ZIP_ROOT}/installer/"):
+            for prefix in (f"{ZIP_ROOT}/engine/", f"{ZIP_ROOT}/payload/"):
                 self.assertTrue(any(name.startswith(prefix) for name in names), prefix)
         with self.subTest("instructions"):
             for name in (README, INSTALL_SCRIPT, UNINSTALL_SCRIPT):
@@ -102,6 +92,8 @@ class ArchiveContentsTest(ZipCase):
             self.assertIn(f"{ZIP_ROOT}/engine/{ENGINE_EXE}", names)
         with self.subTest("no bytecode caches"):
             self.assertFalse(any("__pycache__" in name for name in names))
+        with self.subTest("no installer sources"):
+            self.assertFalse(any(name.startswith(f"{ZIP_ROOT}/installer/") for name in names))
 
 
 class ReadmeTest(ZipCase):
@@ -152,7 +144,7 @@ class ChecksumTest(ZipCase):
 
 class MissingPayloadTest(ZipCase):
     def test_missing_payload_is_refused(self):
-        builder = ZipTreeBuilder(self.engine, self.root / "missing", self.installer)
+        builder = ZipTreeBuilder(self.engine, self.root / "missing")
         with self.assertRaisesRegex(ZipBuildError, "npm run build"):
             builder.build(self.root / "again")
 

@@ -158,8 +158,10 @@ Linux platforms do.
 
 ## Portable ZIP
 
-`VivArcDi-<version>-win.zip` holds the same `dist/` payload as the setup (FR-6, AC-6), the
-`installer/` package, and a `README.txt` with the steps to apply and to undo by hand. A test compares
+`VivArcDi-<version>-win.zip` holds the same `dist/` payload as the setup (FR-6, AC-6), the frozen
+engine, the `install.cmd` and `uninstall.cmd` wrappers around it, and a `README.txt` with the steps to
+apply and to undo by hand. The installer sources are not copied: the engine carries them frozen, and a
+second copy in the archive could drift from the one that runs. A test compares
 the file list of the payload in the ZIP against `dist/`, as the macOS and Debian builds do for theirs.
 The ZIP also carries `install.cmd` and `uninstall.cmd`, which call the engine's `install` and
 `uninstall`; their templates and `README.txt` live in `packaging/windows/zip/`.

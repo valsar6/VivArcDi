@@ -18,11 +18,9 @@ from build_setup import EngineBuilder, SetupBuildError, read_version
 from render_manifest import sha256_of
 
 DIST_DIR = REPO_ROOT / "dist"
-INSTALLER_DIR = REPO_ROOT / "installer"
 ZIP_ROOT = "VivArcDi"
 ENGINE_FOLDER = "engine"
 PAYLOAD_FOLDER = "payload"
-INSTALLER_FOLDER = "installer"
 TEMPLATE_FILES = ("README.txt", "install.cmd", "uninstall.cmd")
 IGNORED = shutil.ignore_patterns("__pycache__", "*.pyc")
 
@@ -32,18 +30,16 @@ class ZipBuildError(Exception):
 
 
 class ZipTreeBuilder:
-    """Assembles the folder the portable ZIP carries: engine, payload, installer and instructions."""
+    """Assembles the folder the portable ZIP carries: engine, payload and instructions."""
 
     def __init__(
         self,
         engine_folder: Path,
         dist_dir: Path = DIST_DIR,
-        installer_dir: Path = INSTALLER_DIR,
         templates_dir: Path = ZIP_FOLDER,
     ):
         self._engine_folder = engine_folder
         self._dist_dir = dist_dir
-        self._installer_dir = installer_dir
         self._templates_dir = templates_dir
 
     def build(self, tree: Path) -> Path:
@@ -53,7 +49,6 @@ class ZipTreeBuilder:
         root = tree / ZIP_ROOT
         shutil.copytree(self._engine_folder, root / ENGINE_FOLDER)
         shutil.copytree(self._dist_dir, root / PAYLOAD_FOLDER, ignore=IGNORED)
-        shutil.copytree(self._installer_dir, root / INSTALLER_FOLDER, ignore=IGNORED)
         for name in TEMPLATE_FILES:
             shutil.copyfile(self._templates_dir / name, root / name)
         return tree
