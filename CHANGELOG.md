@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.108.1"></a>
+## [0.108.1] - 2026-12-14
+
+### Fixed
+- The live scenarios load their pages from the `blank.html` and `blank-2.html` fixtures instead of `file:///` and `/etc` paths, so the address checks also pass on Windows, where those addresses do not resolve (spec 108).
+
 <a id="0.108.0"></a>
 ## [0.108.0] - 2026-12-14
 

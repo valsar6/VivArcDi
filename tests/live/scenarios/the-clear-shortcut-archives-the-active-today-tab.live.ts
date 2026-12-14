@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { BLANK_PAGE, SECOND_BLANK_PAGE } from './fixturePages.js';
 
 const CLEAR = '[data-vivarcdi-clear]';
 const PINNED_TILE = '[data-vivarcdi-tile-source="pinned"] [data-vivarcdi-tile]';
@@ -9,8 +10,8 @@ async function openTabs(driver: Driver): Promise<{ ids: number[]; before: number
   const ids = await driver.evaluate<number[]>(`(async () => {
     const pinned = await chrome.tabs.create({ url: 'about:blank#pinned' });
     await chrome.tabs.update(pinned.id, { pinned: true });
-    const one = await chrome.tabs.create({ url: 'file:///etc/hosts' });
-    const two = await chrome.tabs.create({ url: 'file:///etc/shells' });
+    const one = await chrome.tabs.create({ url: ${JSON.stringify(BLANK_PAGE)} });
+    const two = await chrome.tabs.create({ url: ${JSON.stringify(SECOND_BLANK_PAGE)} });
     await chrome.tabs.update(two.id, { active: true });
     for (let attempt = 0; attempt < 50; attempt += 1) {
       const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
