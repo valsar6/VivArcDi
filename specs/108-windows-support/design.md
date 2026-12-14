@@ -161,6 +161,8 @@ Linux platforms do.
 `VivArcDi-<version>-win.zip` holds the same `dist/` payload as the setup (FR-6, AC-6), the
 `installer/` package, and a `README.txt` with the steps to apply and to undo by hand. A test compares
 the file list of the payload in the ZIP against `dist/`, as the macOS and Debian builds do for theirs.
+The ZIP also carries `install.cmd` and `uninstall.cmd`, which call the engine's `install` and
+`uninstall`; their templates and `README.txt` live in `packaging/windows/zip/`.
 
 ## Code signing
 
