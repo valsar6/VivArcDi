@@ -88,8 +88,9 @@ function: the parameter defaults to `None` and is resolved to `os.getuid` when t
 the macOS and Linux platforms only. `running.py` uses `pgrep -x`; on Windows the check is `tasklist`
 (or `Get-Process`), passed to `ProcessGuard` by `WindowsPlatform` behind `Platform`.
 
-AC-8 is an automated test, pending the Windows runner of Q-3(a) and run by hand on the checklist of
-Q-3(b) (T9) until then, with two parts: a run of `python -c 'import installer.vivarcdi'` on a
+AC-8 is an automated test, pending the Windows runner of Q-3(a) (T10); the manual checklist has no
+step for it, because a clean Windows VM has no Python and the ZIP no longer carries the installer
+sources. It has two parts: a run of `python -c 'import installer.vivarcdi'` on a
 `windows-latest` runner of the test workflow (a CI change for the implementation, not for this
 pull request), and a test on every platform that parses the modules the package imports at import time
 and fails when one references `pwd`, `grp`, `os.getuid` or `os.geteuid` outside a function body.
@@ -191,22 +192,28 @@ If signing is ever wanted, the options are:
 ## Manual test on a clean VM
 
 Q-3 option (b), task T9, tests the first release by hand, on a clean Windows virtual machine. The Windows runner is the standard `windows-latest` on a public repository: no cost. Commands run in
-PowerShell as a standard user, in the folder that holds the release files. Each step is a pass or a fail
-and is copied into the pull request of the release. A fail stops the release: fix, rebuild and restart
-from step 1 with a new snapshot.
+PowerShell as a standard user, in the folder that holds the release files (`VivArcDi-<version>-setup.exe`,
+`VivArcDi-<version>-win.zip`, the rendered winget manifests and the Chocolatey package). Each step is a
+pass or a fail and is copied into the pull request of the release. A fail stops the release: fix, rebuild
+and restart from step 1 with a new snapshot.
+
+The snapshot is taken after step 1 installs Vivaldi and records the hash of its `window.html`: every
+"The snapshot" below starts from a clean Windows with Vivaldi installed and no VivArcDi. AC-8 has no step
+here: the VM has no Python, and the ZIP no longer carries the installer sources; AC-8 becomes an `auto`
+check with the Windows job of T10.
 
 | # | Do | Expected | If it fails |
 |---|---|---|---|
-| 1 | Snapshot the clean VM. Install Vivaldi stable for the current user, open it once, close it. `Test-Path "$env:LOCALAPPDATA\Vivaldi\Application"` | `True` | Reinstall Vivaldi for the current user, not for all users |
-| 2 | Open the EXE's Properties, Digital Signatures tab; run it from the browser download | Unsigned release: no signature tab, SmartScreen shows "Windows protected your PC" and "More info, Run anyway" works (Q-1) | If SmartScreen blocks with no "Run anyway", record it in the release notes and `compatibility.md` |
-| 3 | `.\VivArcDi-<version>-setup.exe` as a standard user, then open Vivaldi | No elevation prompt (AC-3); Vivaldi opens with VivArcDi; `Test-Path "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi"` is `True` | Run the EXE again from a console to read its output; an elevation prompt is a defect of FR-2 |
-| 4 | Apps and features, Uninstall VivArcDi, then open Vivaldi | Vivaldi opens without VivArcDi; the `vivarcdi` folder is gone and `window.html` equals the backup (AC-7) | Keep the VM, copy the log, file a defect; do not revert before the folder is inspected |
-| 5 | Revert to the snapshot. `winget install --manifest .\manifest` then `winget uninstall VivArcDi`; `$LASTEXITCODE` after each | `0` both times; Vivaldi patched, then restored (AC-1) | `winget validate .\manifest`; a hash mismatch means the manifest was written before the asset was final |
-| 6 | Revert. `choco install vivarcdi --source . -y` then `choco uninstall vivarcdi -y`; `$LASTEXITCODE` after each | `0` both times; Vivaldi patched, then restored (AC-2) | `choco install ... --debug`; check the `-Checksum` value in `chocolateyinstall.ps1` |
-| 7 | Revert. `Rename-Item "$env:LOCALAPPDATA\Vivaldi" Vivaldi-off`, run the EXE | Stops with "Vivaldi was not found" naming the two places it looked; `Get-ChildItem -Recurse` shows no new file (AC-4) | A silent exit or a partial change is a defect of FR-3 and NFR-1 |
-| 8 | Revert. `.\VivArcDi-<version>-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; $LASTEXITCODE` | No window; `0` (AC-5) | Run without `/VERYSILENT` to read the message; a window is a defect |
-| 9 | `Expand-Archive .\VivArcDi-<version>-win.zip zip`; `Compare-Object (Get-ChildItem -Recurse zip\VivArcDi\payload -Name) (Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi" -Name)` | No output (AC-6) | The differences name the missing file; rebuild the ZIP from the same `dist/` |
-| 10 | `python -c "import installer.vivarcdi"` in the unzipped sources | Exit code 0 (AC-8 on the checklist) | The traceback names the Unix-only module; move it behind `Platform` |
+| 1 | Windows 10/11 x64, no Vivaldi, no Python, no Node. Install Vivaldi stable for the current user, open it once, close it. `Test-Path "$env:LOCALAPPDATA\Vivaldi\Application"`; `(Get-FileHash "$env:LOCALAPPDATA\Vivaldi\Application\<version>\resources\vivaldi\window.html" -Algorithm SHA256).Hash`; record the hash and take the VM snapshot | `True`; a 64-character hash | Reinstall Vivaldi for the current user, not for all users |
+| 2 | `winget install valsar6.VivArcDi` (after the manifest is merged in `microsoft/winget-pkgs`); `$LASTEXITCODE`; `Test-Path "$env:LOCALAPPDATA\Programs\VivArcDi\vivarcdi-setup-engine.exe"`; `(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").VivArcDi` | `0`; `True`; the value ends with `vivarcdi-setup-engine.exe reapply --quiet --background` (AC-1); no elevation prompt (AC-3) | `winget --version`; `winget source list`; read the logs in `%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir\` |
+| 3 | Revert to the snapshot. Install Chocolatey itself (the command on `chocolatey.org/install`). `choco install vivarcdi -y`; `$LASTEXITCODE`, then the two checks of step 2 | `0`; as step 2 (AC-2) | `choco install vivarcdi -y --verbose`; check the moderation status on `community.chocolatey.org` |
+| 4 | After step 2: `winget uninstall valsar6.VivArcDi`. After step 3: `choco uninstall vivarcdi -y`. Then: `Get-ChildItem "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi"`; `(Get-FileHash "$env:LOCALAPPDATA\Vivaldi\Application\<version>\resources\vivaldi\window.html" -Algorithm SHA256).Hash`; `(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").VivArcDi`; `Test-Path "$env:LOCALAPPDATA\Programs\VivArcDi"` | Nothing; the step 1 hash, byte for byte, line endings included (AC-7); no value; `False`, Inno Setup removes `{app}` after `[UninstallRun]`. For the ZIP (step 9): `.\uninstall.cmd`, exit `0`, then `Test-Path <extracted folder>` is `False`, including after the copied script has run from `%TEMP%` | Inspect `...\resources\vivaldi\vivarcdi`, the Run key, `Get-ChildItem "$env:LOCALAPPDATA\Programs\VivArcDi" -Recurse`; keep the VM and file a defect |
+| 5 | On the release machine, with Python: `python packaging/windows/winget/render_manifest.py --exe VivArcDi-<version>-setup.exe --version <version> --out manifests`; copy `manifests` to the VM. On the VM: `winget install Microsoft.WingetCreate`; `wingetcreate validate .\manifests` | The three manifests validate; `InstallerSha256` in upper case is accepted; `ManifestVersion 1.6.0` passes, or the renderer and the manifests drop to `1.4.0` and validate | `wingetcreate validate --help`; compare against the schema in `microsoft/winget-pkgs`; a hash mismatch means the manifest was rendered before the asset was final |
+| 6 | `choco pack`; `choco push vivarcdi.<version>.nupkg --source https://push.chocolatey.org/`; wait for moderation; then `choco install vivarcdi -y` on the VM | The push is accepted, moderation approves, and the install runs as step 3 (AC-2) | Read `VERIFICATION.txt` and the moderator comments on `community.chocolatey.org`; fix and push a new version |
+| 7 | Revert to the snapshot. `Rename-Item "$env:LOCALAPPDATA\Vivaldi" Vivaldi-off`; `.\VivArcDi-<version>-setup.exe`; `$LASTEXITCODE`; `Get-ChildItem -Recurse "$env:LOCALAPPDATA\Programs"`; then `Rename-Item "$env:LOCALAPPDATA\Vivaldi-off" Vivaldi` | Stops with "Vivaldi was not found", the two places it looked and the download link; non-zero exit; nothing new under `%LOCALAPPDATA%\Programs` or `%PROGRAMFILES%` (AC-4) | The message is `missing_installation_message()` in `installer/vivarcdi/commands.py`; a silent exit or a partial change is a defect of FR-3 and NFR-1 |
+| 8 | Revert to the snapshot. Download the EXE in the browser: Properties have no Digital Signatures tab, and the first run shows "Windows protected your PC" with "More info, Run anyway" working (Q-1). Then `.\VivArcDi-<version>-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; $LASTEXITCODE` | No signature; SmartScreen as above; no window; `0` (AC-5) | Read `%TEMP%\Setup Log*.txt` and `GetCustomSetupExitCode` in `VivArcDi.iss`; run without `/VERYSILENT` to read the message; if SmartScreen offers no "Run anyway", record it in the release notes and `compatibility.md` |
+| 9 | Revert to the snapshot. `Expand-Archive .\VivArcDi-<version>-win.zip zip`; `.\zip\VivArcDi\install.cmd`; `$LASTEXITCODE`; `Compare-Object (Get-ChildItem -Recurse zip\VivArcDi\payload -Name) (Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\*\resources\vivaldi\vivarcdi" -Name)`; check the Run key as step 2 | `0`; no output; the value as step 2; no elevation (AC-6) | Read the `install.cmd` output and `engine\vivarcdi-setup-engine.exe install` exit code; the differences name the missing file, rebuild the ZIP from the same `dist/` |
+| 10 | On two VMs, one installed with the setup EXE (step 8) and one with the ZIP (step 9): `Get-ChildItem -Recurse "$env:LOCALAPPDATA\Vivaldi\Application\<version>\resources\vivaldi\vivarcdi" -File \| ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" } \| Sort-Object` | The two outputs are identical (AC-6) | `packaging/windows/build_zip.py` must freeze the same `packaging/windows/VivArcDi.spec` as T4; rebuild both from the same `dist/` |
 
 ## Risks
 

@@ -28,7 +28,7 @@ None of the failures below has been traced to Favorites, pinned tabs, Peek, Litt
 installation. Several are not yet classified: they may be faults of VivArcDi or of the test lab. Most
 involve the popups around the address field, or the tab bar at the right, at the bottom or at the top.
 
-| Problem seen by the live checks | Channel | Issue |
+| Problem | Channel | Issue |
 |---|---|---|
 | The extension shortcut of the address field is hidden with the bar at the top or bottom | both | [#468](https://github.com/valsar6/VivArcDi/issues/468) |
 | An extension popup does not open on a second click | both | [#480](https://github.com/valsar6/VivArcDi/issues/480) |
@@ -39,6 +39,11 @@ involve the popups around the address field, or the tab bar at the right, at the
 | The info icon of the address panel falls outside the window with the bar on the right | snapshot | [#487](https://github.com/valsar6/VivArcDi/issues/487) |
 | The Library menu does not open with the panel bar hidden | snapshot | none yet |
 | In compact mode the toolbar shifts a few pixels when the address popup opens | snapshot | none yet |
+| The Windows installer is unsigned: SmartScreen warns on first run | Windows (stable) | [#575](https://github.com/valsar6/VivArcDi/pull/575) |
+| The macOS build is not notarized: Gatekeeper warns on first run | macOS (stable) | [#575](https://github.com/valsar6/VivArcDi/pull/575) |
+
+The last two rows are properties of the builds, not failures of the live checks: spec 108 decided to
+ship them unsigned (Q-1).
 
 Two more checks fail because of how they are written, not because of VivArcDi:
 [#488](https://github.com/valsar6/VivArcDi/issues/488) and
@@ -60,6 +65,12 @@ the Vivaldi version and the diagnosis of VivArcDi, which is what a new selector 
 |---|---|
 | macOS | 12.0 and later |
 | Debian | 13, with `python3` 3.9 or later and `python3-tk` |
+| Windows | 10 and 11, x64, tested by hand, not in the lab |
 
 The macOS minimum is `LSMinimumSystemVersion` in `packaging/macos/VivArcDi.spec`; the Debian packages
 depend on `python3 (>= 3.9)` and `python3-tk` in `packaging/debian/templates/control`.
+
+On Windows, VivArcDi installs for the current user only: it never elevates and does not write under
+`%PROGRAMFILES%`, and the per-user Vivaldi installer is the supported layout. Until a Windows lab job
+exists, the build is tested by hand on a clean VM (spec 108, T9) and every release repeats that
+checklist.
