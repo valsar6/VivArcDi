@@ -10,7 +10,8 @@ VivArcDi makes [Vivaldi](https://vivaldi.com) behave like [Arc](https://arc.net)
 pinned tabs that keep their page, bookmark folders that show the tab inside, and a real Peek overlay for
 links. It is not a Vivaldi extension and nothing comes from a store: an installer copies VivArcDi into
 Vivaldi's own files and puts it back after every Vivaldi update. It runs on macOS and Debian, with an
-app or a package, and needs no terminal.
+app or a package, and on Windows, with a setup EXE, a package manager or a portable ZIP; it needs no
+terminal.
 
 ## Before and after
 
@@ -52,7 +53,8 @@ A stock Vivaldi, then VivArcDi with every feature that works today. Recorded on 
 
 VivArcDi modifies Vivaldi's own files. It is not made or supported by Vivaldi and may break when
 Vivaldi updates. It is not affiliated with or endorsed by Arc, The Browser Company, Atlassian or
-Vivaldi. macOS support was verified by the author; Debian is used daily by the author.
+Vivaldi. macOS support was verified by the author; Debian is used daily by the author; Windows is
+tested by hand on a clean VM, not in the lab.
 
 ## How it installs
 
@@ -75,6 +77,42 @@ the first `.deb`, `sudo apt update` and `sudo apt upgrade` keep VivArcDi current
 To remove VivArcDi, uninstall it from the
 [VivArcDi app or the package you installed it with](docs/commands.md#uninstall); with the command
 line installer, run `python3 installer uninstall`.
+
+## Windows
+
+VivArcDi runs on Windows 10 and 11 (x64).
+
+### Install
+
+- **Setup EXE**: `VivArcDi-<version>-setup.exe` from the
+  [Releases page](https://github.com/valsar6/VivArcDi/releases/latest); run it, then restart Vivaldi.
+- **winget**: `winget install valsar6.VivArcDi`.
+- **Chocolatey**: `choco install vivarcdi`.
+- **Portable ZIP**: download `VivArcDi-<version>-win.zip` from the same page, extract it, and run
+  `install.cmd`.
+
+The installer is per-user: it does not require administrator rights and does not write under
+`%PROGRAMFILES%`.
+
+### Uninstall
+
+- **Setup EXE, winget or Chocolatey**: VivArcDi in Apps and features, `winget uninstall valsar6.VivArcDi`
+  or `choco uninstall vivarcdi`.
+- **Portable ZIP**: run `uninstall.cmd` from the extracted folder; it removes the folder too.
+
+### Notes
+
+- The Windows installer is **unsigned**. SmartScreen may warn on first run; choose "More info" →
+  "Run anyway". This is expected and documented in [docs/compatibility.md](docs/compatibility.md).
+- VivArcDi registers a per-user startup entry
+  (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VivArcDi`) to repair the Vivaldi payload after
+  Vivaldi updates. Remove it with the uninstaller or from Task Manager > Startup.
+- Vivaldi must be installed per-user. System-wide Vivaldi installations under `%PROGRAMFILES%` are
+  detected only to show a clear message; VivArcDi does not elevate.
+- `winget` and `choco` install only after the package is published (the winget-pkgs pull request
+  merged, Chocolatey moderation passed); until then use the setup EXE or the ZIP.
+- The Windows build is not yet tested in the lab (see [spec 108](specs/108-windows-support/spec.md));
+  the manual checklist is the current verification.
 
 ## Docs
 

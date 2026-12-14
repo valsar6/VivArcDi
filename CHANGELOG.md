@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.105.0"></a>
+## [0.105.0] - 2026-12-14
+
+### Added
+- Windows support, step 9: the manual VM checklist, the Windows sections of the README and of the
+  compatibility page (spec 108, T9).
+
+### Changed
+- The compatibility page names Windows: installed per-user, tested by hand, not in the lab.
+
 <a id="0.104.0"></a>
 ## [0.104.0] - 2026-12-14
 

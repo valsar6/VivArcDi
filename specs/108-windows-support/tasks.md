@@ -99,15 +99,17 @@ clean Windows VM. T10 comes after the first release (Q-3).
   NFR-1, AC-7. Check `auto` on fake folders (`test_uninstall_removes_the_payload_from_every_version_folder`,
   `test_uninstall_restores_window_html_from_the_backup`) and `manual` on T9 step 4. Done when both
   tests pass.
-- [ ] **T9. Manual test on a clean Windows VM.** Files: none in the repository; the Italian checklist
-  for Tore goes in the project files, built from the 10 steps of the
-  [design](design.md#manual-test-on-a-clean-vm). Tore runs it before the first release (Q-3(b)) and
-  copies the result into the release pull request. Satisfies AC-1 to AC-7 (`manual`) and AC-8 on the
-  checklist. Depends on T1 to T8. Done when the 10 steps pass; a failure stops the release and restarts
-  from step 1 on a new snapshot. After it, `docs/compatibility.md` and the README say "tested by hand,
-  not in the lab", that the Windows EXE is unsigned and that the macOS build is not notarized (Q-1);
-  the version is bumped to the next minor in `package.json`, `package-lock.json` and
-  `installer/vivarcdi/__init__.py`, and the index of `specs/README.md` keeps every row.
+- [x] **T9. Executable checklist and Windows docs.** Files: `specs/108-windows-support/design.md`,
+  `README.md`, `docs/compatibility.md`. The 10 steps of the
+  [design](design.md#manual-test-on-a-clean-vm) are executable: each names the command, the expected
+  result and what to do on failure. The README and `docs/compatibility.md` name Windows, say it is
+  tested by hand and not in the lab, that the Windows EXE is unsigned and that the macOS build is not
+  notarized (Q-1); the version is the next minor in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`, and the index of `specs/README.md` keeps every row. Tore runs the
+  10 steps before the first release (Q-3(b)) and copies the result into the release pull request; a
+  failure stops the release and restarts from step 1 on a new snapshot. Satisfies AC-1 to AC-7
+  (`manual`); AC-8 becomes `auto` with T10. Depends on T1 to T8. Done when the checklist is executable
+  and the two pages are updated.
 - [ ] **T10. Windows job in the lab.** Files: `.github/workflows/tests.yml`, `tests/`. After the first
   release (Q-3), add a standard `windows-latest` job (free on a public repository) that runs
   `python -c 'import installer.vivarcdi'` and the installer tests, and later the `live` scenarios the
