@@ -106,6 +106,9 @@ class ReadmeTest(ZipCase):
         self.assertNotIn("winget", readme.lower())
         self.assertNotIn("choco", readme.lower())
 
+    def test_readme_says_uninstall_removes_the_unzipped_folder(self):
+        self.assertIn("removes the folder", self.read(README))
+
 
 class ScriptsTest(ZipCase):
     def test_install_and_uninstall_scripts_call_the_engine(self):
@@ -122,6 +125,11 @@ class ScriptsTest(ZipCase):
         with self.subTest("no installer logic duplicated"):
             for script in (install, uninstall):
                 self.assertNotIn("python", script.lower())
+
+    def test_uninstall_script_removes_the_folder_it_runs_from(self):
+        uninstall = self.read(UNINSTALL_SCRIPT)
+        self.assertIn("rmdir /s /q", uninstall)
+        self.assertIn("--vivarcdi-self-delete", uninstall)
 
 
 class ChecksumTest(ZipCase):

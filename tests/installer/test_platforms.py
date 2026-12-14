@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi
+from support import FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_windows_vivaldi
 from vivarcdi.cli import build_context
 from vivarcdi.commands import InstallCommand
 from vivarcdi.errors import UnsupportedPlatformError
@@ -150,13 +150,6 @@ class WindowsPlatformTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def make_windows_vivaldi(base: Path, version: str = "8.1.3740.12", folder: str = "Vivaldi") -> Path:
-    resources = base / folder / "Application" / version / "resources" / "vivaldi"
-    resources.mkdir(parents=True)
-    (resources / "window.html").write_bytes(WINDOW_HTML.replace("\n", "\r\n").encode())
-    return resources
 
 
 class WindowsDetectionTest(unittest.TestCase):

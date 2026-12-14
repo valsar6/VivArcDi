@@ -166,6 +166,12 @@ the file list of the payload in the ZIP against `dist/`, as the macOS and Debian
 The ZIP also carries `install.cmd` and `uninstall.cmd`, which call the engine's `install` and
 `uninstall`; their templates and `README.txt` live in `packaging/windows/zip/`.
 
+## Uninstall and the install folder
+
+The engine never removes the folder it runs from. Inno Setup deletes `{app}`, its own folder, after
+`[UninstallRun]`, so the setup needs nothing more. The portable ZIP has no uninstaller, so
+`uninstall.cmd` copies itself to `%TEMP%` and removes its own folder once the engine exits 0.
+
 ## Code signing
 
 Decided in Q-1: the first Windows release is unsigned and the macOS build is not notarized, so there is

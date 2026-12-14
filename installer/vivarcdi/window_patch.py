@@ -15,8 +15,14 @@ class WindowHtmlPatcher:
 
     def __init__(self, script_src: str = "vivarcdi/loader.js"):
         self._script_src = script_src
+        marker_start = re.escape(self.START_MARKER)
+        marker_end = re.escape(self.END_MARKER)
         self._block_pattern = re.compile(
-            r"\n?[ \t]*" + re.escape(self.START_MARKER) + r".*?" + re.escape(self.END_MARKER),
+            r"\n?[ \t]*" + marker_start + r".*?" + marker_end,
+            re.DOTALL,
+        )
+        self._block_pattern_bytes = re.compile(
+            rb"\r?\n?[ \t]*" + re.escape(self.START_MARKER.encode()) + rb".*?" + re.escape(self.END_MARKER.encode()),
             re.DOTALL,
         )
 
@@ -38,6 +44,10 @@ class WindowHtmlPatcher:
     def revert(self, html: str) -> str:
         """Return the html without the VivArcDi block."""
         return self._block_pattern.sub("", html)
+
+    def revert_bytes(self, html: bytes) -> bytes:
+        """Return the raw html without the VivArcDi block, keeping its line endings."""
+        return self._block_pattern_bytes.sub(b"", html)
 
     def _block(self) -> str:
         script = f'<script type="module" src="{self._script_src}"></script>'

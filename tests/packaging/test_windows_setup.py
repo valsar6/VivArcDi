@@ -63,6 +63,11 @@ class SetupScriptTest(unittest.TestCase):
         self.assertIn("runhidden", section(script, "Run"))
         self.assertIn(ENGINE_EXE, script)
 
+    def test_setup_script_removes_the_install_folder_at_uninstall(self):
+        delete = section(setup_script(), "UninstallDelete")
+        self.assertIn("filesandordirs", delete)
+        self.assertIn(r"{app}", delete)
+
 
 class PyInstallerSpecTest(unittest.TestCase):
     def test_pyinstaller_spec_freezes_the_engine_with_the_payload(self):
