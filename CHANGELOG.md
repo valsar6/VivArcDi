@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.4"></a>
+## [0.109.4] - 2026-12-14
+
+### Fixed
+- The live lab measures the frame of the browser window and asks for that much more, so the page area gets the pinned size on Windows too (spec 108).
+
 <a id="0.109.3"></a>
 ## [0.109.3] - 2026-12-14
 

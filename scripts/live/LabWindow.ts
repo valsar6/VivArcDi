@@ -31,6 +31,13 @@ export const WINDOW_PIN_WAIT_MS = 15_000;
 const POLL_MS = 100;
 const NO_ELEMENT = /not over an element/;
 
+function frameDelta(geometry: WindowGeometry): WindowSize {
+  return {
+    width: Math.max(0, geometry.outer.width - geometry.inner.width),
+    height: Math.max(0, geometry.outer.height - geometry.inner.height),
+  };
+}
+
 /**
  * @param detail The detail of a check result.
  * @returns Whether the driver reported a click point that no element covers.
@@ -78,8 +85,9 @@ export class LabWindow implements LabWindowControl {
   }
 
   /**
-   * Sets the window to the pinned size in normal state and waits until window.html measures it. A
-   * screen smaller than the size keeps the window smaller, which is reported by the return value.
+   * Sets the window to the pinned size in normal state and waits until window.html measures it. When the
+   * window has a frame, a second update asks for the frame more so that the page area still has the size.
+   * A screen smaller than the size keeps the window smaller, which is reported by the return value.
    *
    * @returns Whether window.html measures exactly the pinned size.
    * @throws {Error} When window.html stays larger than the size in some direction; the message gives the last reading.
@@ -87,6 +95,15 @@ export class LabWindow implements LabWindowControl {
   public async pin(): Promise<boolean> {
     await this.#update({ state: 'normal' });
     await this.#update({ state: 'normal', ...this.#size });
+    const frame = frameDelta(await this.#read());
+    if (frame.width > 0 || frame.height > 0) {
+      const outer = { width: this.#size.width + frame.width, height: this.#size.height + frame.height };
+      await this.#update({ state: 'normal', ...outer });
+    }
+    return this.#waitForSize();
+  }
+
+  async #waitForSize(): Promise<boolean> {
     const deadline = Date.now() + this.#waitMs;
     let geometry = await this.#read();
     while (!LabWindow.matches(geometry, this.#size)) {
