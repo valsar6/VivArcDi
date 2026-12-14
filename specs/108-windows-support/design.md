@@ -130,6 +130,8 @@ Linux platforms do.
   switches from the installer type.
 - `PackageIdentifier` is `valsar6.VivArcDi`; the command in the spec, `winget install VivArcDi`, works
   through the package name.
+- The three manifest files are rendered by `packaging/windows/winget/render_manifest.py` from the
+  version, the release URL and the SHA-256 of the EXE; the first submission stays manual (Q-4).
 - Publication: `wingetcreate new` (first release) or `wingetcreate update --urls <url> --version <v>
   --submit` opens a pull request to `microsoft/winget-pkgs`. That repository validates the manifest
   automatically (download, hash, install in a sandbox, SmartScreen check) and then a moderator

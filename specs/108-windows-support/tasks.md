@@ -72,7 +72,7 @@ clean Windows VM. T10 comes after the first release (Q-3).
   FR-2, FR-4, NFR-1, NFR-2, AC-3, AC-5. Check `manual` (T9 steps 3 and 8); the build script has an
   `auto` test that the `.iss` has `PrivilegesRequired=lowest`: `test_setup_script_requires_no_elevation`.
   Done when the EXE builds on a Windows machine or VM and the test passes.
-- [ ] **T5. winget manifest.** Files: `packaging/windows/winget/` (renderer, template),
+- [x] **T5. winget manifest.** Files: `packaging/windows/winget/` (renderer, template),
   `tests/packaging/`. Render the manifest with `PackageIdentifier` `valsar6.VivArcDi`, `InstallerType:
   inno`, `Scope: user`, the release URL and `InstallerSha256` of the final EXE. The first submission is
   by hand: `wingetcreate new`, then a pull request to `microsoft/winget-pkgs` (Q-4); automated from
