@@ -54,6 +54,7 @@ jobs:
           Get-ChildItem "$env:ProgramFiles\Vivaldi\Application" -ErrorAction SilentlyContinue
           Get-ChildItem "$env:LOCALAPPDATA\Vivaldi\Application" -ErrorAction SilentlyContinue
       - name: Run the lab
+        if: github.event_name == 'pull_request'
         id: lab
         shell: bash
         env:
