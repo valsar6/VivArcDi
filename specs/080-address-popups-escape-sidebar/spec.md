@@ -12,6 +12,7 @@
 | Amendment | 2026-12-11, issue [#468](https://github.com/valsar6/VivArcDi/issues/468): the narrow-bar rules of FR-7 apply to a vertical bar only, so a bar at the top or at the bottom shows every address button (FR-7 changed, FR-13 and FR-14, AC-26 to AC-29 added, Q-16 to Q-19 open). See [the amendment](#amendment-of-2026-12-11-the-narrow-rule-is-for-vertical-bars-issue-468). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-11, issue [#502](https://github.com/valsar6/VivArcDi/issues/502): Vivaldi 8.4 places the popups with anchor positioning and animates their exit, so the popups are misplaced and stay open (FR-15 to FR-18, AC-30 to AC-35 added, Q-20 to Q-24 open). See [the amendment](#amendment-of-2026-12-11-popups-on-vivaldi-84-issue-502). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-11, gaps of the design of #502: AC-31 keeps its 1 px for width and height and accepts the placement gap as a known difference; AC-34 widened to the compact and top bars and the bookmark popup with the module off; AC-36 added (the 070 coupling check of `extensionPopup`); Q-25 answered in the amendment below. Approved by Tore, 2026-12-11; not yet implemented. |
+| Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -501,7 +502,7 @@ the right-bar offset of 576 px; which of the two hypotheses of point 2 holds, or
 | AC-31 | WHEN the popup carries an anchor on 8.4 or none on 8.3, THE site-info popup SHALL have its rect where AC-24 puts it: its width and height are those it has on 8.3 for the same content (within 1 px: 330 x 312.78 on both versions, measured in T29), and no point of the popup lies outside the window. The bookmark popup is inside the window, but its height is a known difference of Vivaldi, not covered by the 1 px: 575.5 px on 8.4.4254.33 (snapshot) against 565.47 px on 8.3.4191.57 (stable), +10.03 px. The placement gap is not covered either: see Q-25. | live: `popup is placed the same with and without anchor positioning` |
 | AC-32 | WHEN a popup is leaving (its class list has an exit class), THE component SHALL NOT measure it again nor write its attribute or properties. | auto: `floating popup ignores a popup that is leaving` |
 | AC-33 | WHEN Escape is pressed and the popup is leaving, THE module SHALL NOT press the native button. | auto: `native popup escape does not press the button while the popup is leaving` |
-| AC-34 | WHEN a bookmark popup and a site-info popup are each closed by Escape and by a click outside, in the left, the right, the compact, the top and the bottom bar, and the bookmark popup also with the `address-actions` module switched off, THE popup SHALL be gone from the DOM within 1 s and, with the module on, the page SHALL have no `data-vivarcdi-floating` attribute and no `--vivarcdi-popup-*` property. Each bar is measured; none is inferred from another. | live: `a native popup closed by Escape or outside click is gone within a second` |
+| AC-34 | WHEN a bookmark popup and a site-info popup are each closed by Escape and by a click outside, in the left, the right, the compact, the top and the bottom bar, THE popup SHALL be gone from the DOM within 1 s and the page SHALL have no `data-vivarcdi-floating` attribute and no `--vivarcdi-popup-*` property. Each bar is measured; none is inferred from another. | live: `a native popup closed by Escape or outside click is gone within a second` |
 | AC-35 | THE six checks of the Measured section, whose names stay as they are, SHALL pass on 8.3 and on 8.4. | live: `popup follows its button while the list scrolls`; live: `popup window is placed for the right, compact and bottom bars`; live: `site settings window opens under its button and clear of the tab strip`; live: `site settings window is visible with a narrow bar`; live: `nothing is left over after a popup closes`; live: `bookmark popup floats above the page` |
 | AC-36 | THE coupling check of [070](../070-vivaldi-coupling-guards/spec.md) SHALL cover `extensionPopup` against the catalog of every Vivaldi version in `index.json` (8.1 and 8.4), no longer as "not checked". | auto: `selector check checks extensionPopup against every version catalog` |
 
@@ -583,6 +584,34 @@ AC-1 to AC-29 keep their ids, texts and checks.
   during the first ~120 ms of the opening animation may be ignored; 150 ms is the accepted bound. FR-16
   says so in one line. Measured (run 49097810163, 8.4.4254.33): a click at 30, 60 and 90 ms does not close
   the popup, a click at 120 ms closes it 185 ms later.
+
+## Amendment of 2026-12-14: the module-off case and the outside click
+
+### Measured
+
+- A click of the lab over the page area never reaches window.html: the page webview takes it. Vivaldi closes
+  the site-info popup on it, not the bookmark popup, which stays open for the whole 1200 ms of the check
+  (3 of 3, both channels: 8.3.4191.57 and 8.4.4254.33).
+- A real click on a clear point of the tab strip closes both popups on both channels: 21–23 ms on
+  8.3.4191.57 and 186–207 ms on 8.4.4254.33, 3 of 3 each (probe `probe: 574 outside click gestures`, run
+  49246407210 on stable and 49245970304 on snapshot).
+- With the bar at the top, Vivaldi re-parents the site-info popup under `#browser`; a generic
+  `.button-popup` inside the address field does not see it, and the check timed out waiting for opacity 1
+  (run 49247099324). The selector of the catalog (`siteInfoPopup`, which names
+  `#browser > .SiteInfo.button-popup`) does.
+- The lab cannot restart window.html: `location.reload()` leaves the same document (the same
+  `performance.timeOrigin` after 8 s, run 49250060187), and `Page.reload` leaves the bare document, with no
+  `#browser` and no VivArcDi (run 49251424722). The bookmark popup with `address-actions` switched off
+  cannot be measured in the lab, so AC-34 no longer names it.
+
+### What changes
+
+- AC-34 drops the bookmark popup with the `address-actions` module switched off. The baseline it compared
+  (a native popup closing without VivArcDi's floating-popup code) stays covered by the payload's unit tests.
+- The live condition closes a popup by a real click on a clear point of the chrome (the tab strip first),
+  and finds each popup by its own selector of the catalog.
+- FR-16 is unchanged: a click on the chrome is an outside click; a click over the page remains the manual
+  AC-9 question (Q-13).
 
 ## Design options
 

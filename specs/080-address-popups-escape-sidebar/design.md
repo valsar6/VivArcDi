@@ -943,7 +943,7 @@ floating rules and the `!important` of the site popup rule (and `margin: 0 !impo
 | AC | Scenario (name verbatim) | Notes |
 |---|---|---|
 | AC-31 | `popup is placed the same with and without anchor positioning` | rect, width and height of the site info popup against the AC-24 position (within 1 px); the bookmark popup inside the window, its height not asserted (known difference) |
-| AC-34 | `a native popup closed by Escape or outside click is gone within a second` | bookmark and site info popup, Escape and outside click; waits on the removal (observer or 50 ms poll), 1 s is the failure timeout from the request, never a sleep (Q-21); the check allows 1200 ms, the 1 s of the spec plus 200 ms of margin for the 50 ms poll and the lab, because the exit animation of Vivaldi is not measured |
+| AC-34 | `a native popup closed by Escape or outside click is gone within a second` | bookmark and site info popup, Escape and a real click on a clear point of the chrome, each popup found by its own selector of the catalog; waits on the removal (observer or 50 ms poll), 1 s is the failure timeout from the request, never a sleep (Q-21); the check allows 1200 ms, the 1 s of the spec plus 200 ms of margin for the 50 ms poll and the lab, because the exit animation of Vivaldi is not measured |
 | AC-35 | the six existing scenarios under their names: `popup follows its button while the list scrolls`, `popup window is placed for the right, compact and bottom bars`, `site settings window opens under its button and clear of the tab strip`, `site settings window is visible with a narrow bar`, `nothing is left over after a popup closes`, `bookmark popup floats above the page` | not renamed; green on 8.3 and 8.4 |
 
 #### Test matrix for the implementation (nothing is run for this design)
@@ -952,7 +952,7 @@ floating rules and the `!important` of the site popup rule (and `margin: 0 !impo
 |---|---|
 | Bar | left, right, compact, top, bottom; each measured, none inferred from the left (the analysis reached only the left) |
 | Popup | bookmark, site info, each by Escape and by outside click |
-| Module | bookmark popup with the module switched off (the baseline the analysis did not reach) |
+| Popup selector | in the top bar Vivaldi re-parents the site-info popup under `#browser`; each popup is found by the selector of the catalog (`siteInfoPopup`, `bookmarkPopup`) |
 | 8.3.4191.57 | the press still happens and the popup still closes within the existing bound |
 | 8.4.4254.33 | the popup is gone within 1 s of the close request (FR-16) |
 | 081 and 082 scenarios | run on both channels; the version-specific selector tests of `tests/live/SelectorCheck.test.ts` stay as they are |
@@ -966,14 +966,15 @@ floating rules and the `!important` of the site popup rule (and `margin: 0 !impo
 | Press rule | FR-16, FR-17 | AC-33, AC-34 |
 | `FloatingPopup` guard | FR-17 | AC-32 |
 | Same scenarios on both channels | FR-18 | AC-35 |
-| Compact and top bars; bookmark popup with the module off; extension popup coupling check | FR-16, FR-18 | none: see "Gaps of the spec" |
+| Compact and top bars; extension popup coupling check | FR-16, FR-18 | none: see "Gaps of the spec" |
 | `docs/compatibility.md` row | FR-18 | none: documentation, Q-24 |
 
 ### Gaps of the spec (reported, not decided here)
 
 1. **AC-34 names the left, right and bottom bars.** Tore asked for the compact and the top bar too, and for
-   the bookmark popup with the module switched off. They have no AC. The design lists them in the matrix; the
-   spec needs AC-34 widened (or a new AC) before the implementation counts them as required.
+   the bookmark popup with the module switched off. The amendment of 2026-12-11 widened AC-34 to the compact
+   and top bars; the amendment of 2026-12-14 removed the module-off case, which the lab cannot measure
+   (`location.reload` leaves the same document and `Page.reload` the bare one, without `#browser`).
 2. **The 070 coupling check of `extensionPopup`** has no AC, and the spec's out of scope excludes "an 8.4
    selector file (070): no selector changes". The lab shows 8.4 gives the extension popup a different
    markup than `#browser > div.extension-popup` (`div.button-popup` with a `chrome-extension://` webview).
