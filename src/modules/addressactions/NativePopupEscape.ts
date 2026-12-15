@@ -5,11 +5,16 @@ import { isLeaving } from './PopupLeaving.js';
 
 const ESCAPE = 'Escape';
 
+export interface PopupCloser {
+  close(): void;
+}
+
 export interface NativePopupEscapeOptions {
   document: Document;
   popup: string;
   button: string;
   timers?: Timers;
+  owned?: (popup: HTMLElement) => PopupCloser | null;
 }
 
 export class NativePopupEscape {
@@ -17,19 +22,24 @@ export class NativePopupEscape {
   #popup: string;
   #button: string;
   #timers: Timers;
+  #owned: (popup: HTMLElement) => PopupCloser | null;
+  #closer: PopupCloser | null = null;
   #handle: unknown = null;
 
   /**
    * Closes a native popup with Escape when Vivaldi leaves it open: after the key has been handled, a
-   * press on the same native button that opened it closes the popup again.
+   * press on the same native button that opened it closes the popup again. A popup that a popup window owns is
+   * closed through the close() of that window instead, so the native button is pressed once.
    *
-   * @param options The document, the selector of the popup, the selector of its native button and the timers.
+   * @param options The document, the selector of the popup, the selector of its native button, the timers and
+   * the lookup of the popup window that owns the popup, read when the key arrives.
    */
-  constructor({ document, popup, button, timers = systemTimers }: NativePopupEscapeOptions) {
+  constructor({ document, popup, button, timers = systemTimers, owned = (): null => null }: NativePopupEscapeOptions) {
     this.#document = document;
     this.#popup = popup;
     this.#button = button;
     this.#timers = timers;
+    this.#owned = owned;
   }
 
   /**
@@ -49,8 +59,10 @@ export class NativePopupEscape {
 
   readonly #onKeydown = (event: Event): void => {
     if ((event as KeyboardEvent).key !== ESCAPE) return;
-    if (!this.#isOpen() || this.#handle !== null) return;
+    const popup = this.#document.querySelector<HTMLElement>(this.#popup);
+    if (popup === null || this.#handle !== null) return;
     event.preventDefault();
+    this.#closer = this.#owned(popup);
     this.#handle = this.#timers.set(() => {
       this.#handle = null;
       this.#press();
@@ -59,13 +71,15 @@ export class NativePopupEscape {
 
   #press(): void {
     const popup = this.#document.querySelector<HTMLElement>(this.#popup);
+    const closer = this.#closer;
+    this.#closer = null;
     if (popup === null || isLeaving(popup)) return;
+    if (closer !== null) {
+      closer.close();
+      return;
+    }
     const button = this.#document.querySelector<HTMLElement>(this.#button);
     if (button !== null) nativeClick(button);
-  }
-
-  #isOpen(): boolean {
-    return this.#document.querySelector(this.#popup) !== null;
   }
 
   #cancel(): void {
@@ -73,5 +87,6 @@ export class NativePopupEscape {
       this.#timers.clear(this.#handle);
       this.#handle = null;
     }
+    this.#closer = null;
   }
 }

@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.13"></a>
+## [0.109.13] - 2026-12-15
+
+### Fixed
+- Escape on the site info popup opened from the address field button presses the native button once: the popup window closes it, so the popup no longer closes and reopens when the window blur and the key arrive together (spec 080, AC-43 to AC-45).
+
 <a id="0.109.12"></a>
 ## [0.109.12] - 2026-12-15
 

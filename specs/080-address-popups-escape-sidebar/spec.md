@@ -15,6 +15,7 @@
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581) and Q-13: the manual criteria become automatic. AC-9 and AC-29 are no longer `manual`; they name the live checks that cover them, and a click on the web page with a popup open is a recorded measurement, not a requirement (the bookmark popup stays open, 3 of 3 on 8.3 and 8.4). T9, T28 and T38 ask for no manual checklist. See [the amendment](#amendment-of-2026-12-14-the-manual-checks-become-automatic). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click), implemented in [#592](https://github.com/valsar6/VivArcDi/pull/592). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
+| Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -647,6 +648,106 @@ AC-1 to AC-29 keep their ids, texts and checks.
   setup step does not fail on 8.3.
 - FR-16 is unchanged: a click on the chrome is an outside click; a click over the page is the recorded
   measurement of Q-13 and not a requirement (amendment of 2026-12-14).
+
+## Amendment of 2026-12-15: one press of the native button per closing
+
+### Measured
+
+Full runs of the live lab on Windows (T10e of [108](../108-windows-support/spec.md)), Vivaldi 8.3.4191.57, with a
+probe in the scenario `a native popup closed by Escape or outside click is gone within a second` that
+records, in ms from its start, the keydown at the window and at the document, the window blur, and every
+untrusted pointer or click event with the call frames of its first `pointerdown`:
+
+- Run 49613716552 (branch `fix/108-escape-timeline`, 69baf194), `[left]`, the site-info popup. Escape reaches
+  the window and the document (`defaultPrevented=true` at the document), then two untrusted press sequences
+  on the native site-info button, at +10 ms and +11 to +21 ms after the key. The popup is never removed
+  (`node=original`, no exit class) and `button-popup-appear-done` is set only 260 ms after the key.
+- Run 49624677112 (5ba5bd9d), same scenario, same result, with the frames. The window blur comes at +3 ms,
+  before the keydown at +4 ms. The first press sequence, at +15 ms, comes from
+  `nativeClick < #press < SiteSettingsPopupWindow.dismiss < PopupWindow.#guard < SiteSettingsPopupWindow.close`.
+  The second, at +16 ms, comes from `nativeClick < #press < NativePopupEscape`. Escape is seen at the window
+  in capture, at the document in capture and at the window in bubble.
+- The earlier full runs show the same failure with only the focus fields: run 49587570439 (0.109.9), focus
+  inside the popup after the focus call, in the page webview 100 ms after Escape, popup present at opacity 1.
+- Full runs with the scenario, 8.3.4191.57: 49317070642 and 49328068944 (0.109.1) pass; 49351350896 (0.109.4),
+  49395297866 (0.109.5), 49501537729 (0.109.7), 49587570439 (0.109.9) and the two runs above fail, always at
+  the first Escape, on the left bar. The same scenario on its own passed in 21 of 21 runs (10 on the branch
+  with the probe and 10 on `main` in run 49596333922, and run 49529119078). The 0.109.1 passes ran before
+  the lab commits `a9f7ada7` and `54a2b6d6` (pinned window, no throttling); no file of the scenario or of
+  `src/modules/addressactions` changed between 0.109.1 and 0.109.4.
+- In a run that passes, the trace shows the keydown at the window in capture only, no bubble, no untrusted
+  press, and the popup removed 3 to 9 ms later: Vivaldi handles Escape. This is read from the pass and the
+  fail side by side, not measured in one run.
+
+Not measured: whether the second press exists on 8.4 or on macOS; why the popup opens slowly in the full run
+only (the lab commits above are a correlation); Escape with no blur in the lab (the check has no step that
+withholds the blur).
+
+### The mechanism
+
+`PopupPageFocus` (`src/shared/popups/PopupPageFocus.ts`) starts a task at 0 ms after each window blur; when
+the focus is a page webview that the window does not own it calls the window's `close()`.
+`SiteSettingsPopupWindow` (`popups/SiteSettingsPopupWindow.ts`) closes by pressing the native button
+(`dismiss`). `NativePopupEscape` (`NativePopupEscape.ts`) also starts a task at 0 ms at the keydown, and
+presses the same button when the popup is in the DOM and not leaving. Two tasks, two presses of a button that
+opens and closes: the first closes, the second opens again, and the DOM never changes. When the window has
+closed before the task of `NativePopupEscape` runs, it has already removed its mark `data-vivarcdi-popup`,
+so a test of ownership made at press time does not see it.
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| Escape on a site-info popup owned by a popup window, with a blur | two presses, the popup stays | one press (FR-19) |
+| Escape on the same popup, with no blur | one press by `NativePopupEscape` | one press, through the window's `close()` (FR-19) |
+| Escape on a popup no window owns (bookmark popup, site info opened by the native button) | one press | unchanged (FR-20) |
+| Escape while the popup is leaving | no press (FR-17) | unchanged |
+
+### Requirements
+
+- **FR-19.** WHEN Escape is pressed while a popup window owns the native popup (the popup carries
+  `data-vivarcdi-popup`), THE closing SHALL be asked once, through that window's `close()`, and
+  `NativePopupEscape` SHALL NOT press the native button itself. Ownership is read when the key arrives, not
+  when the deferred task runs, so a window that has closed in between does not hand the press back to
+  `NativePopupEscape`.
+- **FR-20.** WHEN no popup window owns the native popup, `NativePopupEscape` SHALL press the native button
+  once, as FR-16 and FR-17 say. The link between the two stays inside the `address-actions` module; no module
+  imports another.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-43 | WHEN a popup window owns the site-info popup, the window loses the focus to a page webview and Escape is pressed in the same turn, THE native button SHALL receive one press sequence (one `click`). | auto: `escape after a blur on a window-owned site info popup presses the native button once` |
+| AC-44 | WHEN a popup window owns the site-info popup and Escape is pressed with no blur, THE native button SHALL receive one press sequence, sent by the window's close. | auto: `escape on a window-owned site info popup presses the native button once` |
+| AC-45 | WHEN no popup window owns the popup, Escape SHALL press the native button once. | auto: `escape on a popup no window owns presses the native button once` |
+| AC-46 | THE check of AC-34 SHALL also pass in the full run of the Windows lab, where the site-info popup is still in its opening animation when Escape is pressed. It is the same scenario as AC-34. | live: `a native popup closed by Escape or outside click is gone within a second` |
+
+AC-1 to AC-42 keep their ids, texts and checks.
+
+### Out of scope
+
+- Waiting in the scenario for `button-popup-appear-done` before Escape: it would hide the defect, since a
+  user can press Escape at the same moment.
+- Why the popup opens slowly in the full run of the Windows lab (the lab commits `a9f7ada7` and `54a2b6d6`).
+- The two other failures of run 49624677112, `library opens a panel with the panel bar hidden` (already red in
+  run 49395297866) and `the reserved height follows a window resize` (in no earlier run): not this spec.
+- Hiding or shortening Vivaldi's opening animation.
+
+### Open questions
+
+- [x] **Q-27.** How does `NativePopupEscape` reach the window that owns the popup? **Recommendation:** an
+  injected function `owned(popup): { close(): void } | null`, given by `AddressActions` to each
+  `NativePopupEscape` from the set that builds the windows (`AddressActionSet`); it is the smallest link and
+  needs no new type. Alternatives: pass the registry `PopupWindows` with a `current()` accessor (it holds
+  only the claimed window, and `NativePopupEscape` would know the window classes); or test only the
+  attribute `data-vivarcdi-popup` and skip the press (rejected: with no blur nobody closes the popup, and
+  Escape would do nothing).
+  Answer (Tore, 2026-12-15): an injected function `owned(popup)` given by `AddressActions`.
+- [x] **Q-28.** When is ownership read? **Recommendation:** at the keydown, kept for the deferred task
+  (FR-19). Reading it at press time fails on the measured order: the window closes at +15 ms and the task of
+  `NativePopupEscape` runs at +16 ms, when the window is no longer open and the mark is gone.
+  Answer (Tore, 2026-12-15): ownership is read at the keydown and kept for the deferred task.
 
 ## Design options
 

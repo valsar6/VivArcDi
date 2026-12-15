@@ -11,6 +11,7 @@ import { AddressState } from './AddressState.js';
 import { FloatingPopup } from './FloatingPopup.js';
 import { NativePageButtons } from './NativePageButtons.js';
 import { NativePopupEscape } from './NativePopupEscape.js';
+import type { PopupCloser } from './NativePopupEscape.js';
 import { WindowIdentity } from './WindowIdentity.js';
 
 export class AddressActions extends Module<AddressActionsOptions> {
@@ -105,6 +106,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
         document,
         popup: selectors.get('siteInfoPopup'),
         button: selectors.get('siteInfoButton'),
+        owned: (popup): PopupCloser | null => this.#set?.windowOwning(popup) ?? null,
       }),
       new NativePopupEscape({
         document,

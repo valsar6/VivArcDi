@@ -10,10 +10,12 @@ import { TranslatedTabs } from './panel/TranslatePageAction.js';
 import { ADDRESS_EDIT_INFO_ATTRIBUTE } from './popups/AddressEditInfoButton.js';
 import { AddressEditPopupWindow } from './popups/AddressEditPopupWindow.js';
 import { AddressEditTrigger } from './popups/AddressEditTrigger.js';
+import { POPUP_ATTRIBUTE } from './popups/PopupWindow.js';
 import type { PopupWindowDependencies } from './popups/PopupWindow.js';
 import { PopupWindows } from './popups/PopupWindows.js';
 import type { SiteControlsPopupWindow } from './popups/SiteControlsPopupWindow.js';
 import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
+import type { PopupCloser } from './NativePopupEscape.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
 import { SiteControlsWindowBuilder } from './SiteControlsWindowBuilder.js';
 import type { WindowIdentity } from './WindowIdentity.js';
@@ -136,6 +138,18 @@ export class AddressActionSet {
     if (this.#siteControls !== null && this.#find() === null) {
       this.#context.logger.warn(SITE_INFO_MISSING);
     }
+  }
+
+  /**
+   * Gives the popup window that owns a native popup, if any.
+   *
+   * @param popup The native popup node.
+   * @returns The site settings window when it holds this popup open, otherwise null.
+   */
+  public windowOwning(popup: HTMLElement): PopupCloser | null {
+    const window = this.#siteWindow;
+    if (window === null || !window.isOpen()) return null;
+    return popup.getAttribute(POPUP_ATTRIBUTE) === 'site' ? window : null;
   }
 
   #buildSiteWindow(): SiteSettingsPopupWindow {
