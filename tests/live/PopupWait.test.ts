@@ -179,3 +179,34 @@ test('the escape trace script is valid page code and a failure to start does not
   const broken = { evaluate: async (): Promise<unknown> => { throw new Error('gone'); } } as unknown as Driver;
   await startEscapeTrace(broken, '.site-info-popup');
 });
+
+test('a popup that closes on Escape reports its timeline as a note and one that throws still stops the trace', async () => {
+  const notes: string[] = [];
+  const calls: string[] = [];
+  const closing = {
+    evaluate: async (expression: string): Promise<unknown> => {
+      if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) { calls.push('stop'); return 'node=absent; 0ms original popup removed'; }
+      if (expression.includes('insidePopup')) return { activeElement: 'webview#1', insidePopup: false };
+      if (expression.includes('floating')) return { attribute: 0, properties: 0 };
+      return true;
+    },
+    press: async (): Promise<void> => undefined,
+    note: (text: string): void => void notes.push(text),
+    selector: (name: string): string => name,
+  } as unknown as Driver;
+  await expectGoneWithin(closing, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape').catch(() => undefined);
+  assert.deepEqual(notes, ['Escape trace, site info popup: node=absent; 0ms original popup removed']);
+  const throwing = {
+    evaluate: async (expression: string): Promise<unknown> => {
+      if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) { calls.push('stop'); return 'node=original; no events'; }
+      return true;
+    },
+    press: async (): Promise<void> => { throw new Error('press failed'); },
+    note: (): void => undefined,
+    selector: (name: string): string => name,
+  } as unknown as Driver;
+  await assert.rejects(expectGoneWithin(throwing, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /press failed/);
+  assert.equal(calls.length, 2);
+});

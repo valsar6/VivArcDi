@@ -11,7 +11,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ## [0.109.10] - 2026-12-15
 
 ### Fixed
-- The native popup close scenario records a timeline of the page from the Escape to the timeout and reports it when the popup stays: the identity of the popup node, its removal, addition and exit classes, the Escape keydown with its defaultPrevented, and the untrusted pointer and click events, so the report tells never closed, click missing and closed then reopened apart (spec 080).
+- The native popup close scenario records a timeline of the page from the Escape to the timeout and reports it in the failure message, or as a report note when the popup closes: the identity of the popup node, its removal, addition and exit classes, the Escape keydown with its defaultPrevented, and the untrusted pointer and click events, so the report tells never closed, click missing and closed then reopened apart (spec 080).
 
 <a id="0.109.9"></a>
 ## [0.109.9] - 2026-12-15

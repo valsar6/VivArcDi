@@ -114,7 +114,7 @@ const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve
  * Waits until the open popup is fully opaque, closes it by one gesture and waits for its removal from the
  * document. Vivaldi ignores a click outside during the first ~120 ms of the opening. On the Escape path it
  * also reads the focus right after giving the popup the focus and 100 ms after the key, and records a timeline
- * of the page (see escapeTrace) that it reports when the popup stays.
+ * of the page (see escapeTrace) that it reports in the failure message, or as a report note when the popup closes.
  *
  * @param driver The lab driver.
  * @param target The popup and its selector.
@@ -139,6 +139,18 @@ async function closeByEscape(driver: Driver, target: Target): Promise<CloseWatch
   await driver.evaluate(FOCUS_POPUP);
   const focusAfterFocusPopup = await focusText(driver, target.popupCss);
   await startEscapeTrace(driver, target.popupCss);
+  let watch: CloseWatch;
+  let trace: string;
+  try {
+    watch = await pressEscapeAndWatch(driver, target, focusAfterFocusPopup);
+  } finally {
+    trace = await stopEscapeTrace(driver);
+  }
+  if (watch.gone) driver.note(`Escape trace, ${target.what} popup: ${trace}`);
+  return { ...watch, trace };
+}
+
+async function pressEscapeAndWatch(driver: Driver, target: Target, focusAfterFocusPopup: string): Promise<CloseWatch> {
   const requested = Date.now();
   await driver.press('Escape');
   const removal = driver.evaluate<boolean>(REMOVAL(target.popupCss, CLOSE_LIMIT_MS - (Date.now() - requested)));
@@ -146,8 +158,7 @@ async function closeByEscape(driver: Driver, target: Target): Promise<CloseWatch
   await pause(ESCAPE_FOCUS_DELAY_MS);
   const focusAfterEscape = await focusText(driver, target.popupCss);
   const gone = await removal;
-  const trace = await stopEscapeTrace(driver);
-  return { gone, elapsedMs: Date.now() - requested, focusAfterFocusPopup, focusAfterEscape, ...(gone ? {} : { trace }) };
+  return { gone, elapsedMs: Date.now() - requested, focusAfterFocusPopup, focusAfterEscape };
 }
 
 /**
