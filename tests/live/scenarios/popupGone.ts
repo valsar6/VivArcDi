@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { FOCUS_POPUP, floatingMarks } from './addressPopups.js';
+import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 import { clickOutsidePopup } from './outsideClick.js';
 import { systemClock, waitForPopupOpen } from './waits.js';
 
@@ -21,6 +22,7 @@ export interface CloseWatch {
   elapsedMs: number;
   focusAfterFocusPopup?: string;
   focusAfterEscape?: string;
+  trace?: string;
 }
 
 const POLL_MS = 50;
@@ -111,7 +113,8 @@ const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve
 /**
  * Waits until the open popup is fully opaque, closes it by one gesture and waits for its removal from the
  * document. Vivaldi ignores a click outside during the first ~120 ms of the opening. On the Escape path it
- * also reads the focus right after giving the popup the focus and 100 ms after the key.
+ * also reads the focus right after giving the popup the focus and 100 ms after the key, and records a timeline
+ * of the page (see escapeTrace) that it reports when the popup stays.
  *
  * @param driver The lab driver.
  * @param target The popup and its selector.
@@ -122,27 +125,29 @@ const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve
  */
 export async function closeAndWatch(driver: Driver, target: Target, closing: Closing): Promise<CloseWatch> {
   await waitForPopupOpen(() => driver.evaluate<number>(opacityAfterFrame(target.popupCss)), systemClock, WAIT_LIMIT_MS, (limitMs) => `the ${target.what} popup did not reach opacity 1 within ${limitMs} ms before the ${closing}`);
-  let focusAfterFocusPopup: string | undefined;
-  if (closing === 'Escape') {
-    await driver.evaluate(FOCUS_POPUP);
-    focusAfterFocusPopup = await focusText(driver, target.popupCss);
-  }
+  return closing === 'Escape' ? closeByEscape(driver, target) : closeByClick(driver, target);
+}
+
+async function closeByClick(driver: Driver, target: Target): Promise<CloseWatch> {
   const requested = Date.now();
-  await (closing === 'Escape' ? driver.press('Escape') : clickOutsidePopup(driver, target.popupCss));
+  await clickOutsidePopup(driver, target.popupCss);
+  const gone = await driver.evaluate<boolean>(REMOVAL(target.popupCss, CLOSE_LIMIT_MS - (Date.now() - requested)));
+  return { gone, elapsedMs: Date.now() - requested };
+}
+
+async function closeByEscape(driver: Driver, target: Target): Promise<CloseWatch> {
+  await driver.evaluate(FOCUS_POPUP);
+  const focusAfterFocusPopup = await focusText(driver, target.popupCss);
+  await startEscapeTrace(driver, target.popupCss);
+  const requested = Date.now();
+  await driver.press('Escape');
   const removal = driver.evaluate<boolean>(REMOVAL(target.popupCss, CLOSE_LIMIT_MS - (Date.now() - requested)));
   removal.catch(() => undefined);
-  let focusAfterEscape: string | undefined;
-  if (closing === 'Escape') {
-    await pause(ESCAPE_FOCUS_DELAY_MS);
-    focusAfterEscape = await focusText(driver, target.popupCss);
-  }
+  await pause(ESCAPE_FOCUS_DELAY_MS);
+  const focusAfterEscape = await focusText(driver, target.popupCss);
   const gone = await removal;
-  return {
-    gone,
-    elapsedMs: Date.now() - requested,
-    ...(focusAfterFocusPopup === undefined ? {} : { focusAfterFocusPopup }),
-    ...(focusAfterEscape === undefined ? {} : { focusAfterEscape }),
-  };
+  const trace = await stopEscapeTrace(driver);
+  return { gone, elapsedMs: Date.now() - requested, focusAfterFocusPopup, focusAfterEscape, ...(gone ? {} : { trace }) };
 }
 
 /**
@@ -155,7 +160,7 @@ export async function expectGoneWithin(driver: Driver, target: Target, closing: 
   const watch = await closeAndWatch(driver, target, closing);
   if (!watch.gone) {
     const facts = await readPopupDom(driver, target.popupCss).then(describePopupDom, () => UNREADABLE);
-    const focus = watch.focusAfterFocusPopup === undefined ? '' : `, focusAfterFocusPopup=${watch.focusAfterFocusPopup}, focusAfterEscape=${watch.focusAfterEscape ?? UNREADABLE}`;
+    const focus = watch.focusAfterFocusPopup === undefined ? '' : `, focusAfterFocusPopup=${watch.focusAfterFocusPopup}, focusAfterEscape=${watch.focusAfterEscape ?? UNREADABLE}, trace=[${watch.trace ?? UNREADABLE}]`;
     throw new Error(`the ${target.what} popup was still in the DOM ${CLOSE_LIMIT_MS} ms after the ${closing}; DOM at timeout: ${facts}${focus}`);
   }
   const marks = await floatingMarks(driver);
