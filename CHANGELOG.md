@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.12"></a>
+## [0.109.12] - 2026-12-15
+
+### Fixed
+- The native popup close scenario records a timeline of the page from the Escape to the timeout and reports it in the failure message, or as a report note when the popup closes: the identity of the popup node, its removal, addition and exit classes, the Escape keydown at the window in capture, at the document in capture and at the window in bubble with its defaultPrevented, the window blur, and the untrusted pointer and click events with the call frames of each press, so the report tells never closed, click missing and closed then reopened apart (spec 080).
+
 <a id="0.109.11"></a>
 ## [0.109.11] - 2026-12-15
 
