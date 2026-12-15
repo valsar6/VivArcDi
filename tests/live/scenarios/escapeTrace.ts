@@ -19,11 +19,14 @@ const START = (popupCss: string): string => `(() => {
   const onKeyCapture = (event) => note('keydown ' + event.key + ' trusted=' + event.isTrusted + ' at window capture');
   const onKeyBubble = (event) => note('keydown ' + event.key + ' defaultPrevented=' + event.defaultPrevented + ' at window bubble');
   const onKeyDocument = (event) => note('keydown ' + event.key + ' defaultPrevented=' + event.defaultPrevented + ' at document capture');
-  const onSynthetic = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' on ' + describe(event.target)); };
+  const frames = () => String(new Error().stack).split('\\n').slice(1).map((line) => (line.match(/at (?:async )?(\\S+)/) || [])[1]).filter(Boolean).slice(0, 8).join('<');
+  const onSynthetic = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' on ' + describe(event.target) + (event.type === 'pointerdown' ? ' from ' + frames() : '')); };
+  const onBlur = () => note('window blur, activeElement=' + describe(document.activeElement));
   const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
   window.addEventListener('keydown', onKeyCapture, true);
   window.addEventListener('keydown', onKeyBubble, false);
   document.addEventListener('keydown', onKeyDocument, true);
+  window.addEventListener('blur', onBlur, false);
   types.forEach((type) => window.addEventListener(type, onSynthetic, true));
   const observer = new MutationObserver((records) => {
     for (const record of records) {
@@ -50,6 +53,7 @@ const START = (popupCss: string): string => `(() => {
       window.removeEventListener('keydown', onKeyCapture, true);
       window.removeEventListener('keydown', onKeyBubble, false);
       document.removeEventListener('keydown', onKeyDocument, true);
+      window.removeEventListener('blur', onBlur, false);
       types.forEach((type) => window.removeEventListener(type, onSynthetic, true));
       const current = document.querySelector(css);
       const identity = current === null ? 'absent' : current.hasAttribute(mark) ? 'original' : 'new';
