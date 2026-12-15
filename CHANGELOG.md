@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.9"></a>
+## [0.109.9] - 2026-12-15
+
+### Fixed
+- Vivaldi snapshot 8.4.4254.33 keeps the address panel stable and hides the compact workspace label (issue #609).
+
 <a id="0.109.8"></a>
 ## [0.109.8] - 2026-12-15
 
