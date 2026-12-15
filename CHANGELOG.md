@@ -12,11 +12,13 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Fixed
 - The native popup close scenario records a timeline of the page from the Escape to the timeout and reports it in the failure message, or as a report note when the popup closes: the identity of the popup node, its removal, addition and exit classes, the Escape keydown at the window in capture, at the document in capture and at the window in bubble with its defaultPrevented, the window blur, and the untrusted pointer and click events with the call frames of each press, so the report tells never closed, click missing and closed then reopened apart (spec 080).
+- Vivaldi snapshot 8.4.4254.33 keeps the address panel stable and hides the compact workspace label (issue #609).
 
 <a id="0.109.9"></a>
 ## [0.109.9] - 2026-12-15
 
 ### Fixed
+- Vivaldi snapshot 8.4.4254.33 keeps the address panel stable and hides the compact workspace label (issue #609).
 - The native popup close scenario reports the focused element right after the focus call and 100 ms after Escape when the popup is still in the document, so the report tells whether the focus reached the popup (spec 080).
 
 <a id="0.109.8"></a>
