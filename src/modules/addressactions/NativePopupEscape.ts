@@ -28,7 +28,8 @@ export class NativePopupEscape {
 
   /**
    * Closes a native popup with Escape when Vivaldi leaves it open: after the key has been handled, a
-   * press on the same native button that opened it closes the popup again.
+   * press on the same native button that opened it closes the popup again. A popup that a popup window owns is
+   * closed through the close() of that window instead, so the native button is pressed once.
    *
    * @param options The document, the selector of the popup, the selector of its native button, the timers and
    * the lookup of the popup window that owns the popup, read when the key arrives.
