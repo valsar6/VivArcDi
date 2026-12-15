@@ -283,15 +283,15 @@ T38 is last.
 
 Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR-20, AC-43 to AC-46).
 
-- [ ] **T39. Tests first (AC-43, AC-44, AC-45).** In `tests/modules/addressactions/NativePopupEscape.test.ts`,
+- [x] **T39. Tests first (AC-43, AC-44, AC-45).** In `tests/modules/addressactions/NativePopupEscape.test.ts`,
   the three cases of [design.md](design.md#tests-1) with the exact names of the criteria, written against the
   `owned` option; see AC-43 and AC-44 fail on the code of `main`. Done when they fail for that reason and the
   other cases of the file pass.
-- [ ] **T40. `NativePopupEscape` asks the owner (FR-19, FR-20).** Needs T39. `owned` option, read at the
+- [x] **T40. `NativePopupEscape` asks the owner (FR-19, FR-20).** Needs T39. `owned` option, read at the
   keydown, `close()` in the task, `windowOwning` in `AddressActionSet.ts`, the wiring in `AddressActions.ts`
   for the site-info popup only. Done when the three cases and the rest of `tests/modules/addressactions/`
   pass, with `npm run typecheck` and `npm run lint`.
-- [ ] **T41. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (the Escape on a
+- [x] **T41. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (the Escape on a
   site-info popup presses the native button once); tick T39 and T40; patch bump in `package.json`,
   `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
   `npm run release -- check --base origin/main --branch fix/080-one-press-per-close`. Done when `make check`
