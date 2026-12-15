@@ -105,7 +105,7 @@ test('selector check checks extensionPopup against every version catalog', async
   const entry = states['extensionPopup'];
   const { versions } = read<{ versions: string[] }>('src/selectors/index.json');
 
-  assert.ok(versions.includes('8.1') && versions.includes('8.4'));
+  assert.ok(versions.includes('8.1') && versions.includes('8.3') && versions.includes('8.4'));
   assert.equal(typeof entry, 'string');
   const name = typeof entry === 'string' ? entry : '';
   for (const version of versions) {

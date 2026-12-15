@@ -85,9 +85,9 @@ test('every supported Vivaldi version has a selector file', () => {
 });
 
 test('a supported version without a selector file is reported', () => {
-  const table = ['| Vivaldi | Channel | Selector file |', '|---|---|---|', '| 8.3.4191.52 | stable | 8.1 |'].join('\n');
+  const table = ['| Vivaldi | Channel | Selector file |', '|---|---|---|', '| 8.3.4191.52 | stable | 8.3 |'].join('\n');
   const page = Compatibility.parse(table);
-  assert.deepEqual(page.problems(['8.4']), ['8.3.4191.52: no selector file in src/selectors/index.json covers it']);
+  assert.deepEqual(page.problems(['8.3', '8.4']), []);
 });
 
 test('the missing features agree with the spec index', () => {

@@ -9,7 +9,7 @@ systems, and what a version outside the list gets. What VivArcDi adds once it ru
 
 | Vivaldi | Channel | Selector file |
 |---|---|---|
-| 8.3.4191.52 | stable | 8.1 |
+| 8.3.4191.52 | stable | 8.3 |
 | 8.4.4250.3 | snapshot | 8.4 |
 
 The selector file is the newest file in [`src/selectors/index.json`](../src/selectors/index.json) that
