@@ -18,6 +18,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Fixed
 - Vivaldi snapshot 8.4.4254.33 keeps the address panel stable and hides the compact workspace label (issue #609).
+- The native popup close scenario reports the focused element right after the focus call and 100 ms after Escape when the popup is still in the document, so the report tells whether the focus reached the popup (spec 080).
 
 <a id="0.109.8"></a>
 ## [0.109.8] - 2026-12-15
