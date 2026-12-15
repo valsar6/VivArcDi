@@ -95,7 +95,8 @@ class AddressActions extends Module {
       new NativePopupEscape({
         document,
         popup: selectors.get("siteInfoPopup"),
-        button: selectors.get("siteInfoButton")
+        button: selectors.get("siteInfoButton"),
+        owned: (popup) => this.#set?.windowOwning(popup) ?? null
       }),
       new NativePopupEscape({
         document,

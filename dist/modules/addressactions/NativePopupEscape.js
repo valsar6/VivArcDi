@@ -7,18 +7,23 @@ class NativePopupEscape {
   #popup;
   #button;
   #timers;
+  #owned;
+  #closer = null;
   #handle = null;
   /**
    * Closes a native popup with Escape when Vivaldi leaves it open: after the key has been handled, a
-   * press on the same native button that opened it closes the popup again.
+   * press on the same native button that opened it closes the popup again. A popup that a popup window owns is
+   * closed through the close() of that window instead, so the native button is pressed once.
    *
-   * @param options The document, the selector of the popup, the selector of its native button and the timers.
+   * @param options The document, the selector of the popup, the selector of its native button, the timers and
+   * the lookup of the popup window that owns the popup, read when the key arrives.
    */
-  constructor({ document, popup, button, timers = systemTimers }) {
+  constructor({ document, popup, button, timers = systemTimers, owned = () => null }) {
     this.#document = document;
     this.#popup = popup;
     this.#button = button;
     this.#timers = timers;
+    this.#owned = owned;
   }
   /**
    * Starts listening for Escape while a popup is open.
@@ -35,8 +40,10 @@ class NativePopupEscape {
   }
   #onKeydown = (event) => {
     if (event.key !== ESCAPE) return;
-    if (!this.#isOpen() || this.#handle !== null) return;
+    const popup = this.#document.querySelector(this.#popup);
+    if (popup === null || this.#handle !== null) return;
     event.preventDefault();
+    this.#closer = this.#owned(popup);
     this.#handle = this.#timers.set(() => {
       this.#handle = null;
       this.#press();
@@ -44,18 +51,22 @@ class NativePopupEscape {
   };
   #press() {
     const popup = this.#document.querySelector(this.#popup);
+    const closer = this.#closer;
+    this.#closer = null;
     if (popup === null || isLeaving(popup)) return;
+    if (closer !== null) {
+      closer.close();
+      return;
+    }
     const button = this.#document.querySelector(this.#button);
     if (button !== null) nativeClick(button);
-  }
-  #isOpen() {
-    return this.#document.querySelector(this.#popup) !== null;
   }
   #cancel() {
     if (this.#handle !== null) {
       this.#timers.clear(this.#handle);
       this.#handle = null;
     }
+    this.#closer = null;
   }
 }
 export {
