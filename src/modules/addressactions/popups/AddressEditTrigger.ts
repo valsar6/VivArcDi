@@ -42,6 +42,7 @@ export class AddressEditTrigger {
     }
     this.#started = true;
     this.dependencies.document.addEventListener('pointerdown', this.#onPress, true);
+    this.dependencies.document.addEventListener('click', this.#onPress, true);
     this.dependencies.document.addEventListener('focusin', this.#onFocus);
   }
 
@@ -54,6 +55,7 @@ export class AddressEditTrigger {
     }
     this.#started = false;
     this.dependencies.document.removeEventListener('pointerdown', this.#onPress, true);
+    this.dependencies.document.removeEventListener('click', this.#onPress, true);
     this.dependencies.document.removeEventListener('focusin', this.#onFocus);
     this.#clearMark();
   }

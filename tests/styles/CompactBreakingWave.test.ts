@@ -60,6 +60,17 @@ test('without the breaking wave attribute the bottom bar is unchanged', () => {
   }
 });
 
+test('compact workspace label is hidden with important specificity', () => {
+  const rules = [...compiled().matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
+  const label = rules.find(({ selector, body }) =>
+    selector.includes('.tabbar-workspace-button') &&
+    selector.includes('.button-title') &&
+    /display:\s*none\s*!important/.test(body),
+  );
+  assert.ok(label, 'the compact workspace label beats native Vivaldi styles');
+});
+
 test('compact breaking wave uses tokens', () => {
   const source = style(STYLESHEET);
   for (const [name, value] of TOKENS) {

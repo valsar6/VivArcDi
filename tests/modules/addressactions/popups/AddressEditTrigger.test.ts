@@ -97,6 +97,12 @@ function focus(document: FakeDocument, target: unknown): void {
   [...(document.listeners.get('focusin') ?? [])].forEach((listener) => listener({ target } as unknown as Event));
 }
 
+function click(document: FakeDocument, target: unknown, trusted = true): void {
+  [...(document.listeners.get('click') ?? [])].forEach((listener) =>
+    listener({ target, isTrusted: trusted } as unknown as Event),
+  );
+}
+
 test('address edit popup opens over the pill without moving the layout', () => {
   const scene = setup();
   scene.trigger.start();
@@ -170,6 +176,18 @@ test('address edit trigger opens on a focusin with no recent ignored press', () 
   scene.timers.fire();
   focus(scene.document, scene.input);
   assert.deepEqual(scene.opened, [fieldElement]);
+});
+
+test('address edit trigger opens on the click fallback', () => {
+  const scene = setup();
+  scene.trigger.start();
+  const fieldElement = scene.field as unknown as HTMLElement;
+
+  click(scene.document, scene.input);
+  assert.deepEqual(scene.opened, [fieldElement]);
+
+  scene.trigger.stop();
+  assert.equal(scene.document.listeners.get('click')?.size ?? 0, 0);
 });
 
 test('address edit trigger clears the ignored mark and its timer', () => {
