@@ -14,7 +14,7 @@ const PENDING_AMENDMENT = /^\| Amendment \|.*(Pending Tore's approval|not yet im
 const SETTINGS_SPEC = '075';
 const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
-const TEMPORARY_PROBES = ['the appear phase of the site info popup and a close press'];
+const TEMPORARY_PROBES = ['the appear phase of the site info popup and a close press', 'the page focus during the appear phase of the site info popup'];
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
 
 interface LiveCheck {

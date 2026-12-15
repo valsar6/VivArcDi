@@ -15,12 +15,12 @@ const CLOSE_WITHIN_MS = 1200;
 const WAIT_MS = 3000;
 const RECORD_KEY = '__vivarcdiAppearProbe';
 
-const classesOf = (css: string): string => `(() => {
+export const classesOf = (css: string): string => `(() => {
   const node = document.querySelector(${JSON.stringify(css)});
   return node === null ? 'absent' : [...node.classList].filter((name) => /appear|exit/.test(name)).join(' ') || 'none';
 })()`;
 
-const waitForClass = (css: string, name: string): string => `new Promise((resolve) => {
+export const waitForClass = (css: string, name: string): string => `new Promise((resolve) => {
   const limit = performance.now() + ${WAIT_MS};
   const check = () => {
     const node = document.querySelector(${JSON.stringify(css)});
@@ -57,7 +57,7 @@ async function fire(driver: Driver, gesture: Gesture, buttonCss: string): Promis
   await driver.clickAt(await driver.centre(buttonCss));
 }
 
-async function reset(driver: Driver, popupCss: string): Promise<void> {
+export async function reset(driver: Driver, popupCss: string): Promise<void> {
   const open = await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(popupCss)}) !== null`);
   if (!open) return;
   await driver.evaluate<number>(opacityAfterFrame(popupCss)).catch(() => 0);
