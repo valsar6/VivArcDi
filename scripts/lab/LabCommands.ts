@@ -35,10 +35,18 @@ function planSummary(plan: LabPlan): string {
 }
 
 async function outcomesIn(runs: string): Promise<RunOutcome[]> {
-  const folders = await readdir(runs, { withFileTypes: true }).catch(() => []);
-  const texts = await Promise.all(
-    folders.filter((entry) => entry.isDirectory()).map((entry) => readFile(join(runs, entry.name, 'outcome.json'), 'utf8').catch(() => null)),
-  );
+  async function outcomeFiles(folder: string): Promise<string[]> {
+    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+    const paths = await Promise.all(entries.map(async (entry) => {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) {
+        return outcomeFiles(path);
+      }
+      return entry.isFile() && entry.name === 'outcome.json' ? [path] : [];
+    }));
+    return paths.flat();
+  }
+  const texts = await Promise.all((await outcomeFiles(runs)).map((path) => readFile(path, 'utf8')));
   return texts.filter((text) => text !== null).map((text) => JSON.parse(text) as RunOutcome);
 }
 
