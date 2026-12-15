@@ -72,7 +72,7 @@ $slot-size: $compact-bar-button-size;
 
     #{$workspace-label},
     .button-toolbar-menu-indicator {
-      display: none;
+      display: none !important;
     }
   }
 }

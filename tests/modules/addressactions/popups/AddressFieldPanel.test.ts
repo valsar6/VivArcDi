@@ -73,7 +73,7 @@ function built({
     }),
     resting: {
       field: { left: 47, top: 134, width: restingWidth, height: 30 },
-      toolbar: { left: 47, top: 54 },
+      toolbar: { left: 47, top: 54, width: 237 },
       toolbarHeight: 116,
     },
     side: () => side,
@@ -150,6 +150,9 @@ test('address edit popup freezes the toolbar height and restores it', () => {
   panel.place();
   assert.equal(toolbar.properties.get('min-height'), '116px');
   assert.equal(toolbar.priorities.get('min-height'), 'important');
+  assert.equal(toolbar.properties.get('width'), '237px');
+  assert.equal(toolbar.properties.get('min-width'), '237px');
+  assert.equal(toolbar.properties.get('max-width'), '237px');
   toolbar.style.setProperty('min-height', '90px', 'important');
   watch.change();
   assert.equal(frames.pending, 1);
