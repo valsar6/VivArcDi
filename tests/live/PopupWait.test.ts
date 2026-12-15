@@ -4,6 +4,8 @@ import { POPUP_LIMIT_MS, POPUP_POLL_MS, waitForPopupOpen, waitForPopupWindow, wa
 import type { PopupReading, WaitClock } from './scenarios/waits.js';
 import type { Driver } from '../../scripts/live/Driver.js';
 import { CLOSE_LIMIT_MS, expectGoneWithin } from './scenarios/popupGone.js';
+import { startEscapeTrace } from './scenarios/escapeTrace.js';
+import { Script } from 'node:vm';
 
 const FRAME_MS = 16;
 const NOTHING: PopupReading = { popup: false, closeButton: false, extensionWebview: false };
@@ -123,6 +125,7 @@ test('a popup that reaches opacity 1 and is not removed fails with the close mes
   const stuck = {
     evaluate: async (expression: string): Promise<unknown> => {
       if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) return 'node=original; 0ms keydown Escape trusted=true at window capture | 1ms keydown Escape defaultPrevented=true at window bubble | 2ms untrusted click on button.SiteInfoButton';
       if (expression.includes('insidePopup')) return focusStates[Math.min(focusReads++, focusStates.length - 1)];
       if (expression.includes('innerWidth')) {
         return { popup: true, opacity: 0.97, popups: 1, activeElement: 'body', inner: '1260x1004', outer: '1276x1012' };
@@ -136,7 +139,7 @@ test('a popup that reaches opacity 1 and is not removed fails with the close mes
   } as unknown as Driver;
   assert.equal(CLOSE_LIMIT_MS, 1200);
   const expected = {
-    Escape: 'the site info popup was still in the DOM 1200 ms after the Escape; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012, focusAfterFocusPopup=button.ToolbarButton-Button inside=true, focusAfterEscape=webview#717344923 inside=false',
+    Escape: 'the site info popup was still in the DOM 1200 ms after the Escape; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012, focusAfterFocusPopup=button.ToolbarButton-Button inside=true, focusAfterEscape=webview#717344923 inside=false, trace=[node=original; 0ms keydown Escape trusted=true at window capture | 1ms keydown Escape defaultPrevented=true at window bubble | 2ms untrusted click on button.SiteInfoButton]',
     'outside click': 'the site info popup was still in the DOM 1200 ms after the outside click; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012',
   };
   for (const closing of ['Escape', 'outside click'] as const) {
@@ -153,6 +156,7 @@ test('the close failure says when the DOM state cannot be read', async () => {
   const unreadable = {
     evaluate: async (expression: string): Promise<unknown> => {
       if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) throw new Error('gone');
       if (expression.includes('insidePopup')) throw new Error('gone');
       if (expression.includes('innerWidth')) throw new Error('gone');
       return expression.includes('elementFromPoint') ? { x: 1, y: 1, hit: 'div#browser' } : false;
@@ -163,5 +167,46 @@ test('the close failure says when the DOM state cannot be read', async () => {
     selector: (name: string): string => name,
   } as unknown as Driver;
 
-  await assert.rejects(expectGoneWithin(unreadable, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /DOM at timeout: unreadable, focusAfterFocusPopup=unreadable, focusAfterEscape=unreadable$/);
+  await assert.rejects(expectGoneWithin(unreadable, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /DOM at timeout: unreadable, focusAfterFocusPopup=unreadable, focusAfterEscape=unreadable, trace=\[unreadable\]$/);
+});
+
+test('the escape trace script is valid page code and a failure to start does not reach the scenario', async () => {
+  const seen: string[] = [];
+  const driver = { evaluate: async (expression: string): Promise<unknown> => { seen.push(expression); return true; } } as unknown as Driver;
+  await startEscapeTrace(driver, '.site-info-popup');
+  assert.equal(seen.length, 1);
+  assert.doesNotThrow(() => new Script(seen[0] as string));
+  const broken = { evaluate: async (): Promise<unknown> => { throw new Error('gone'); } } as unknown as Driver;
+  await startEscapeTrace(broken, '.site-info-popup');
+});
+
+test('a popup that closes on Escape reports its timeline as a note and one that throws still stops the trace', async () => {
+  const notes: string[] = [];
+  const calls: string[] = [];
+  const closing = {
+    evaluate: async (expression: string): Promise<unknown> => {
+      if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) { calls.push('stop'); return 'node=absent; 0ms original popup removed'; }
+      if (expression.includes('insidePopup')) return { activeElement: 'webview#1', insidePopup: false };
+      if (expression.includes('floating')) return { attribute: 0, properties: 0 };
+      return true;
+    },
+    press: async (): Promise<void> => undefined,
+    note: (text: string): void => void notes.push(text),
+    selector: (name: string): string => name,
+  } as unknown as Driver;
+  await expectGoneWithin(closing, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape').catch(() => undefined);
+  assert.deepEqual(notes, ['Escape trace, site info popup: node=absent; 0ms original popup removed']);
+  const throwing = {
+    evaluate: async (expression: string): Promise<unknown> => {
+      if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('.stop()')) { calls.push('stop'); return 'node=original; no events'; }
+      return true;
+    },
+    press: async (): Promise<void> => { throw new Error('press failed'); },
+    note: (): void => undefined,
+    selector: (name: string): string => name,
+  } as unknown as Driver;
+  await assert.rejects(expectGoneWithin(throwing, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /press failed/);
+  assert.equal(calls.length, 2);
 });
