@@ -18,10 +18,12 @@ const START = (popupCss: string): string => `(() => {
   if (original !== null) original.setAttribute(mark, '1');
   const onKeyCapture = (event) => note('keydown ' + event.key + ' trusted=' + event.isTrusted + ' at window capture');
   const onKeyBubble = (event) => note('keydown ' + event.key + ' defaultPrevented=' + event.defaultPrevented + ' at window bubble');
+  const onKeyDocument = (event) => note('keydown ' + event.key + ' defaultPrevented=' + event.defaultPrevented + ' at document capture');
   const onSynthetic = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' on ' + describe(event.target)); };
   const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
   window.addEventListener('keydown', onKeyCapture, true);
   window.addEventListener('keydown', onKeyBubble, false);
+  document.addEventListener('keydown', onKeyDocument, true);
   types.forEach((type) => window.addEventListener(type, onSynthetic, true));
   const observer = new MutationObserver((records) => {
     for (const record of records) {
@@ -47,6 +49,7 @@ const START = (popupCss: string): string => `(() => {
       observer.disconnect();
       window.removeEventListener('keydown', onKeyCapture, true);
       window.removeEventListener('keydown', onKeyBubble, false);
+      document.removeEventListener('keydown', onKeyDocument, true);
       types.forEach((type) => window.removeEventListener(type, onSynthetic, true));
       const current = document.querySelector(css);
       const identity = current === null ? 'absent' : current.hasAttribute(mark) ? 'original' : 'new';
