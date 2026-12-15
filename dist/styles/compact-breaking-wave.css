@@ -58,7 +58,7 @@ body[data-vivarcdi-wave=breaking-wave][data-vivarcdi-wave-compact] #browser #tab
 }
 body[data-vivarcdi-wave=breaking-wave][data-vivarcdi-wave-compact] #browser #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-title,
 body[data-vivarcdi-wave=breaking-wave][data-vivarcdi-wave-compact] #browser #tabs-container .toolbar-tabbar-after .tabbar-workspace-button .button-toolbar-menu-indicator {
-  display: none;
+  display: none !important;
 }
 
 body[data-vivarcdi-wave=breaking-wave][data-vivarcdi-wave-compact] #browser #tabs-container :is([data-vivarcdi-archive-footer], [data-vivarcdi-library-footer]) {

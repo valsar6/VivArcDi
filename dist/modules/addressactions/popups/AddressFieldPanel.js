@@ -37,6 +37,9 @@ class AddressFieldPanel {
     this.#correct(placed);
     this.#writeInput();
     this.#write(this.#elements.toolbar, "min-height", `${this.#dependencies.resting.toolbarHeight}px`, true);
+    this.#write(this.#elements.toolbar, "width", `${this.#dependencies.resting.toolbar.width}px`, true);
+    this.#write(this.#elements.toolbar, "min-width", `${this.#dependencies.resting.toolbar.width}px`, true);
+    this.#write(this.#elements.toolbar, "max-width", `${this.#dependencies.resting.toolbar.width}px`, true);
   }
   release() {
     this.#unwatch?.();

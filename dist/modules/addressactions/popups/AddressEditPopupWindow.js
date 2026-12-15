@@ -85,7 +85,7 @@ class AddressEditPopupWindow extends PopupWindow {
     const toolbar = this.#parts.toolbar(anchor)?.getBoundingClientRect() ?? null;
     return {
       field: { left: field.left, top: field.top, width: field.width, height: field.height },
-      toolbar: toolbar === null ? { left: field.left, top: field.top } : { left: toolbar.left, top: toolbar.top },
+      toolbar: toolbar === null ? { left: field.left, top: field.top, width: field.width } : { left: toolbar.left, top: toolbar.top, width: toolbar.width },
       toolbarHeight: toolbar?.height ?? 0
     };
   }
