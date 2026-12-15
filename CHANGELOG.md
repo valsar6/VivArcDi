@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.11"></a>
+## [0.109.11] - 2026-12-15
+
+### Fixed
+- The lab summary finds the `outcome.json` files of downloaded artifacts in nested folders (issue #598).
+
 <a id="0.109.10"></a>
 ## [0.109.10] - 2026-12-15
 

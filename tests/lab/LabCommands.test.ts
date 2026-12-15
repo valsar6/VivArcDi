@@ -151,3 +151,22 @@ test('summary reads every outcome file of the runs folder', async () => {
   assert.ok(text.includes('| vivaldi starts | 0/1 | 1/1 | broken |'));
   assert.deepEqual(io.summaries, [text]);
 });
+
+test('summary reads outcomes inside downloaded artifact folders', async () => {
+  const current = plan();
+  const runs = join(folder, 'nested-summary');
+  const ref = join(runs, 'lab-ref-full-1');
+  const main = join(runs, 'lab-main-full-1');
+  mkdirSync(ref, { recursive: true });
+  mkdirSync(main, { recursive: true });
+  writeFileSync(join(ref, 'outcome.json'), JSON.stringify(outcomeOf(current, 0, 'fail')));
+  writeFileSync(join(main, 'outcome.json'), JSON.stringify(outcomeOf(current, 1, 'pass')));
+  const out = join(folder, 'nested-summary-out', 'lab-summary.md');
+  const { io, commands } = setUp();
+
+  assert.equal(await commands.summary(current, { runs, out, mainNeeded: true, runUrl: 'https://run' }), 0);
+
+  const text = readFileSync(out, 'utf8');
+  assert.ok(text.includes('| vivaldi starts | 0/1 | 1/1 | broken |'));
+  assert.deepEqual(io.summaries, [text]);
+});
