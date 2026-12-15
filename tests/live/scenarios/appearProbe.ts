@@ -3,6 +3,7 @@ import { FOCUS_POPUP } from './addressPopups.js';
 import { clickOutsidePopup } from './outsideClick.js';
 import { REMOVAL, opacityAfterFrame } from './popupGone.js';
 import { startAppearTiming, stopAppearTiming } from './appearTiming.js';
+import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 
 export type Gesture = 'trusted click on the native button' | 'trusted Escape';
 export type Moment = 'during appear' | 'after appear-done';
@@ -38,6 +39,11 @@ const RECORD = (css: string): string => `(() => {
   const types = ['keydown', 'pointerdown'];
   types.forEach((type) => window.addEventListener(type, note, true));
   window.${RECORD_KEY} = () => { types.forEach((type) => window.removeEventListener(type, note, true)); delete window.${RECORD_KEY}; return seen.join('; ') || 'none'; };
+})()`;
+
+const ACTIVE = `(() => {
+  const active = document.activeElement;
+  return active === null ? 'none' : active.tagName.toLowerCase() + (active.id ? '#' + active.id : '') + [...active.classList].slice(0, 3).map((name) => '.' + name).join('');
 })()`;
 
 const STOP_RECORD = `window.${RECORD_KEY} === undefined ? 'unreadable' : window.${RECORD_KEY}()`;
@@ -85,6 +91,9 @@ export async function probeCell(driver: Driver, cell: Cell): Promise<void> {
   }
   await driver.evaluate(RECORD(popupCss));
   const before = await driver.evaluate<string>(classesOf(popupCss));
+  const traced = gesture === 'trusted Escape';
+  if (traced) await startEscapeTrace(driver, popupCss);
+  const active = await driver.evaluate<string>(ACTIVE).catch(() => 'unreadable');
   let failure = '';
   const start = Date.now();
   try {
@@ -93,8 +102,9 @@ export async function probeCell(driver: Driver, cell: Cell): Promise<void> {
     failure = ` firing failed: ${error instanceof Error ? error.message : String(error)};`;
   }
   const gone = await driver.evaluate<boolean>(REMOVAL(popupCss, CLOSE_WITHIN_MS - (Date.now() - start))).catch(() => false);
+  const trace = traced ? await stopEscapeTrace(driver) : '';
   const arrived = await driver.evaluate<string>(STOP_RECORD).catch(() => 'unreadable');
   const timing = await stopAppearTiming(driver);
-  driver.note(`appear probe, ${label}, ${gesture}, ${moment}: closed=${gone ? 'yes' : 'no'}; classes before firing=[${before}]; at the event=[${arrived}];${failure} timing=[${timing}]`);
+  driver.note(`appear probe, ${label}, ${gesture}, ${moment}: closed=${gone ? 'yes' : 'no'}; classes before firing=[${before}]; at the event=[${arrived}];${failure} timing=[${timing}]; activeElement before the event=${active}${traced ? `; trace=[${trace}]` : ''}`);
   await reset(driver, popupCss);
 }

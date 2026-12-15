@@ -6,7 +6,7 @@ import type { Placement } from './addressPopups.js';
 import { GESTURES, MOMENTS, probeCell } from './appearProbe.js';
 import { openSiteInfo } from './siteInfo.js';
 
-const BARS: Placement[] = ['left', 'right', 'compact', 'top', 'bottom'];
+const BARS: Placement[] = ['bottom', 'top', 'compact', 'right', 'left'];
 
 const scenario: Scenario = {
   name: 'the appear phase of the site info popup and a close press',
