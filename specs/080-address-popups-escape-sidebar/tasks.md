@@ -278,3 +278,25 @@ T38 is last.
   AC-34 on the left, right, compact, top and bottom bars, the placement is AC-31 (the ~12 px difference is
   recorded there as a known difference), and the module-off case is dropped by the amendment of 2026-12-14 (in #592).
   When Tore approves this amendment, the 8.4 amendment is implemented.
+
+## Amendment of 2026-12-15: one press of the native button per closing
+
+Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR-20, AC-43 to AC-46).
+
+- [ ] **T39. Tests first (AC-43, AC-44, AC-45).** In `tests/modules/addressactions/NativePopupEscape.test.ts`,
+  the three cases of [design.md](design.md#tests-1) with the exact names of the criteria, written against the
+  `owned` option; see AC-43 and AC-44 fail on the code of `main`. Done when they fail for that reason and the
+  other cases of the file pass.
+- [ ] **T40. `NativePopupEscape` asks the owner (FR-19, FR-20).** Needs T39. `owned` option, read at the
+  keydown, `close()` in the task, `windowOwning` in `AddressActionSet.ts`, the wiring in `AddressActions.ts`
+  for the site-info popup only. Done when the three cases and the rest of `tests/modules/addressactions/`
+  pass, with `npm run typecheck` and `npm run lint`.
+- [ ] **T41. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (the Escape on a
+  site-info popup presses the native button once); tick T39 and T40; patch bump in `package.json`,
+  `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
+  `npm run release -- check --base origin/main --branch fix/080-one-press-per-close`. Done when `make check`
+  passes.
+- [ ] **T42. Full Windows lab run (AC-46).** With Tore's agreement, on the branch, `live-lab.yml` with
+  `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape or outside click is
+  gone within a second` passes in the full run. Done when the result is in the pull request; the scenario's
+  trace of draft #615 is not part of this branch.

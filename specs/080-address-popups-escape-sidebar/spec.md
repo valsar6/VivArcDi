@@ -15,7 +15,7 @@
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581) and Q-13: the manual criteria become automatic. AC-9 and AC-29 are no longer `manual`; they name the live checks that cover them, and a click on the web page with a popup open is a recorded measurement, not a requirement (the bookmark popup stays open, 3 of 3 on 8.3 and 8.4). T9, T28 and T38 ask for no manual checklist. See [the amendment](#amendment-of-2026-12-14-the-manual-checks-become-automatic). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click), implemented in [#592](https://github.com/valsar6/VivArcDi/pull/592). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
-| Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Draft, not yet approved by Tore; not implemented. |
+| Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -736,16 +736,18 @@ AC-1 to AC-42 keep their ids, texts and checks.
 
 ### Open questions
 
-- [ ] **Q-27.** How does `NativePopupEscape` reach the window that owns the popup? **Recommendation:** an
+- [x] **Q-27.** How does `NativePopupEscape` reach the window that owns the popup? **Recommendation:** an
   injected function `owned(popup): { close(): void } | null`, given by `AddressActions` to each
   `NativePopupEscape` from the set that builds the windows (`AddressActionSet`); it is the smallest link and
   needs no new type. Alternatives: pass the registry `PopupWindows` with a `current()` accessor (it holds
   only the claimed window, and `NativePopupEscape` would know the window classes); or test only the
   attribute `data-vivarcdi-popup` and skip the press (rejected: with no blur nobody closes the popup, and
   Escape would do nothing).
-- [ ] **Q-28.** When is ownership read? **Recommendation:** at the keydown, kept for the deferred task
+  Answer (Tore, 2026-12-15): an injected function `owned(popup)` given by `AddressActions`.
+- [x] **Q-28.** When is ownership read? **Recommendation:** at the keydown, kept for the deferred task
   (FR-19). Reading it at press time fails on the measured order: the window closes at +15 ms and the task of
   `NativePopupEscape` runs at +16 ms, when the window is no longer open and the mark is gone.
+  Answer (Tore, 2026-12-15): ownership is read at the keydown and kept for the deferred task.
 
 ## Design options
 

@@ -1005,3 +1005,67 @@ Compact toolbar shifts 6 px (address edit, site settings); known, tracked in [#5
   amendment.
 - **Right bar offset of 576 px** (Q-23): measured again after FR-15, as the spec says; not designed here.
 - **8.3 unaffected**: no unknown property is used by 8.3, and the press rule is a no-op there.
+
+## Amendment of 2026-12-15: one press of the native button per closing
+
+### Approach
+
+`NativePopupEscape` stops being the only closer of a popup that a popup window owns. It gets one option, an
+injected function `owned(popup): PopupCloser | null` (Q-27), where `PopupCloser` is `{ close(): void }`. It
+reads it once, at the keydown (Q-28), keeps the result for the deferred task, and in the task:
+
+1. the popup is missing or leaving: nothing, as today (FR-17, AC-33);
+2. a closer was read at the keydown: `closer.close()` and no press by `NativePopupEscape` (FR-19);
+3. no closer: `nativeClick(button)` as today (FR-20).
+
+`PopupWindow.close()` already does nothing when the window is not open or is closing (`PopupWindow.ts`,
+`close()`), so a window that the page-focus closer has closed at +15 ms makes the task at +16 ms a no-op and
+the native button is pressed once, by the window. With no blur the task is the only closer and the window
+presses once through `dismiss`.
+
+### The link (FR-20, Q-27)
+
+- `src/modules/addressactions/NativePopupEscape.ts`: `NativePopupEscapeOptions` gets
+  `owned?: (popup: HTMLElement) => PopupCloser | null`, default `() => null`. `PopupCloser` is exported from
+  the same file (a small interface, not an import of the window classes).
+- `src/modules/addressactions/AddressActionSet.ts`: a method `windowOwning(popup: HTMLElement): PopupCloser |
+  null` that returns the site-settings window when `popup` carries `data-vivarcdi-popup="site"` (the
+  constant `POPUP_ATTRIBUTE` of `popups/PopupWindow.ts` and the kind of `SiteSettingsPopupWindow`) and `null`
+  otherwise.
+- `src/modules/addressactions/AddressActions.ts`: the `NativePopupEscape` of the site-info popup gets
+  `owned: (popup) => this.#set?.windowOwning(popup) ?? null`; the one of the bookmark popup gets none. The
+  set is read when the key arrives, so a rebuilt set is followed.
+- No new import between modules: everything stays in `src/modules/addressactions/`.
+
+### Tests
+
+New cases in `tests/modules/addressactions/NativePopupEscape.test.ts`, with the fakes of the file and a fake
+owner whose `close()` presses the same fake button once and then reports itself closed:
+
+- `escape after a blur on a window-owned site info popup presses the native button once` (AC-43): Escape, then
+  the owner is closed by its own path (the page-focus closer), then the task fires: one press sequence. The
+  fake owner reports `null` once closed, so a read at press time would press again: the case checks Q-28.
+- `escape on a window-owned site info popup presses the native button once` (AC-44): Escape, the task fires:
+  one press sequence, sent by the owner's `close()`.
+- `escape on a popup no window owns presses the native button once` (AC-45): `owned` returns `null`: one
+  press sequence by `NativePopupEscape`.
+
+The existing cases of the file stay as they are; `native popup escape does not press the button while the
+popup is leaving` (AC-33) also covers a leaving popup that has an owner.
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-19 | `NativePopupEscape.#onKeydown` reads `owned`, `#press` calls `close()` | AC-43, AC-44 |
+| FR-20 | `owned` returns `null` for the bookmark popup and for a popup without the attribute | AC-45 |
+| AC-46 | no code: the scenario of AC-34 in the full Windows lab | live: the existing name |
+
+### Risks
+
+- **The owner is closed and the popup stays**: not a case of this design: `close()` presses the native button
+  once and Vivaldi closes the popup, as on every other close by the window.
+- **The window is open but not yet engaged** (the native popup is not found yet): `NativePopupEscape` does not
+  see a popup in the DOM either (`#isOpen`), so it does nothing, as today.
+- **Other closers of the window** (its close button, another window claiming the place) already go through
+  `close()` and its guard; they are not changed.
