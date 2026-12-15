@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.8"></a>
+## [0.109.8] - 2026-12-15
+
+### Fixed
+- Vivaldi 8.3 uses the current extension-popup markup while older 8.3 builds still use the legacy markup (issue #608).
+
 <a id="0.109.7"></a>
 ## [0.109.7] - 2026-12-14
 

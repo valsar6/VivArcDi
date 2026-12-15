@@ -14,6 +14,8 @@ const POPUP_OF_84 = Markup.parse(
   `<div id="browser">${SITE_INFO_POPUP}<div class="button-popup button-popup-pos-below button-popup-detachable button-popup-sized-to-content">${EXTENSION_WEBVIEW}</div></div>`,
 );
 const EXTENSION_POPUP_OF_84 = 'div.button-popup.button-popup-pos-below.button-popup-detachable.button-popup-sized-to-content';
+const EXTENSION_POPUP_SELECTOR_OF_83 = '#browser > div.extension-popup';
+const EXTENSION_POPUP_SELECTOR_OF_83_LATER = '#browser > div.button-popup:has(> webview[src^="chrome-extension://"])';
 
 test('bestMatch picks the exact major.minor', () => {
   assert.equal(SelectorCatalog.bestMatch(['8.0', '8.1', '8.2'], '8.1.3740.12'), '8.1');
@@ -79,18 +81,28 @@ test('defines on Vivaldi 8.3 every selector of the 8.1 catalog', async () => {
   assert.equal(catalog.standsInFor(version), !index.versions.includes('8.3'));
 });
 
-test('the 8.1 catalog finds the extension popup of Vivaldi 8.3', async () => {
+test('the 8.3 catalog finds both extension popup DOMs of Vivaldi 8.3', async () => {
   const catalog = await SelectorCatalog.load(new DiskLoader('src'), '8.3.4191.57');
-  assert.equal(catalog.version, '8.1');
-  assert.deepEqual(POPUP_OF_83.matches(catalog.get('extensionPopup')), ['div.extension-popup.top']);
+  assert.equal(catalog.version, '8.3');
+  const [older, newer] = catalog.get('extensionPopup').split(', ');
+  assert.equal(older, EXTENSION_POPUP_SELECTOR_OF_83);
+  assert.equal(newer, EXTENSION_POPUP_SELECTOR_OF_83_LATER);
+  assert.deepEqual(POPUP_OF_83.matches(older ?? ''), ['div.extension-popup.top']);
+  assert.deepEqual(POPUP_OF_84.matches(newer ?? ''), [EXTENSION_POPUP_OF_84]);
+});
+
+test('the 8.3 catalog keeps the older 8.3 extension popup', async () => {
+  const catalog = await SelectorCatalog.load(new DiskLoader('src'), '8.3.4191.52');
+  assert.equal(catalog.version, '8.3');
+  assert.deepEqual(POPUP_OF_83.matches(catalog.get('extensionPopup').split(', ')[0] ?? ''), ['div.extension-popup.top']);
 });
 
 test('the 8.4 catalog finds the extension popup of Vivaldi 8.4', async () => {
   const catalog = await SelectorCatalog.load(new DiskLoader('src'), '8.4.4254.33');
   assert.equal(catalog.version, '8.4');
   assert.deepEqual(POPUP_OF_84.matches(catalog.get('extensionPopup')), [EXTENSION_POPUP_OF_84]);
-  const older = await SelectorCatalog.load(new DiskLoader('src'), '8.3.4191.57');
-  assert.deepEqual(POPUP_OF_84.matches(older.get('extensionPopup')), []);
+  const stable = await SelectorCatalog.load(new DiskLoader('src'), '8.3.4191.57');
+  assert.deepEqual(POPUP_OF_84.matches(stable.get('extensionPopup').split(', ')[1] ?? ''), [EXTENSION_POPUP_OF_84]);
 });
 
 test('the 8.4 catalog defines every selector of the 8.1 catalog', async () => {
