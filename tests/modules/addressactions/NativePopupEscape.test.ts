@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { nativeClick } from '../../../src/modules/addressactions/NativeClick.js';
 import { NativePopupEscape } from '../../../src/modules/addressactions/NativePopupEscape.js';
+import type { PopupCloser } from '../../../src/modules/addressactions/NativePopupEscape.js';
 import { FakeClipboard, ManualTimers } from '../copyurl/fakes.js';
 import { AddressElement, PointerFakes, SEQUENCE } from './fakes.js';
 import { ModuleDocument } from './moduleFakes.js';
@@ -18,7 +20,7 @@ interface Scene {
   escape: NativePopupEscape;
 }
 
-function scene(): Scene {
+function scene(owned?: () => PopupCloser | null): Scene {
   const popup = new AddressElement('div');
   const button = new AddressElement('button');
   const document = new ModuleDocument({ [POPUP]: popup, [BUTTON]: button }, new FakeClipboard());
@@ -28,6 +30,7 @@ function scene(): Scene {
     popup: POPUP,
     button: BUTTON,
     timers,
+    ...(owned === undefined ? {} : { owned }),
   });
   escape.start();
   return { document, popup, button, timers, escape };
@@ -88,4 +91,59 @@ test('native popup escape stops listening and drops a close still waiting', () =
   document.key('Escape');
   assert.equal(timers.pending.size, 0);
   assert.deepEqual(button.received, []);
+});
+
+class FakeOwner implements PopupCloser {
+  public open = true;
+  public closes = 0;
+
+  constructor(private readonly button: AddressElement) {}
+
+  public close(): void {
+    this.closes += 1;
+    if (!this.open) return;
+    this.open = false;
+    nativeClick(this.button as unknown as HTMLElement);
+  }
+}
+
+function ownedScene(): Scene & { owner: FakeOwner } {
+  const holder: { owner?: FakeOwner } = {};
+  const made = scene(() => (holder.owner?.open ? holder.owner : null));
+  const owner = new FakeOwner(made.button);
+  holder.owner = owner;
+  return { ...made, owner };
+}
+
+test('escape after a blur on a window-owned site info popup presses the native button once', () => {
+  pointers.install();
+  const { document, button, timers, escape, owner } = ownedScene();
+  document.key('Escape');
+  owner.close();
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
+test('escape on a window-owned site info popup presses the native button once', () => {
+  pointers.install();
+  const { document, button, timers, escape, owner } = ownedScene();
+  document.key('Escape');
+  assert.deepEqual(button.received, []);
+  timers.fire();
+  assert.equal(owner.closes, 1);
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
+test('escape on a popup no window owns presses the native button once', () => {
+  pointers.install();
+  const { document, button, timers, escape } = scene(() => null);
+  document.key('Escape');
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
 });
