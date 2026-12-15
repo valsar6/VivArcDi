@@ -115,9 +115,15 @@ test('a popup that never reaches opacity 1 fails with the wait message, not the 
 });
 
 test('a popup that reaches opacity 1 and is not removed fails with the close message, not the wait one', async () => {
+  const focusStates = [
+    { activeElement: 'button.ToolbarButton-Button', insidePopup: true },
+    { activeElement: 'webview#717344923', insidePopup: false },
+  ];
+  let focusReads = 0;
   const stuck = {
     evaluate: async (expression: string): Promise<unknown> => {
       if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('insidePopup')) return focusStates[Math.min(focusReads++, focusStates.length - 1)];
       if (expression.includes('innerWidth')) {
         return { popup: true, opacity: 0.97, popups: 1, activeElement: 'body', inner: '1260x1004', outer: '1276x1012' };
       }
@@ -129,19 +135,25 @@ test('a popup that reaches opacity 1 and is not removed fails with the close mes
     selector: (name: string): string => name,
   } as unknown as Driver;
   assert.equal(CLOSE_LIMIT_MS, 1200);
+  const expected = {
+    Escape: 'the site info popup was still in the DOM 1200 ms after the Escape; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012, focusAfterFocusPopup=button.ToolbarButton-Button inside=true, focusAfterEscape=webview#717344923 inside=false',
+    'outside click': 'the site info popup was still in the DOM 1200 ms after the outside click; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012',
+  };
   for (const closing of ['Escape', 'outside click'] as const) {
     await assert.rejects(expectGoneWithin(stuck, { what: 'site info', popupCss: '.site-info-popup' }, closing), (error: unknown) => {
       assert.ok(error instanceof Error);
-      assert.equal(error.message, `the site info popup was still in the DOM 1200 ms after the ${closing}; DOM at timeout: popup=present, opacity=0.97, popups=1, activeElement=body, inner=1260x1004, outer=1276x1012`);
+      assert.equal(error.message, expected[closing]);
       return true;
     });
   }
+  assert.equal(focusReads, 2);
 });
 
 test('the close failure says when the DOM state cannot be read', async () => {
   const unreadable = {
     evaluate: async (expression: string): Promise<unknown> => {
       if (expression.includes('requestAnimationFrame')) return 1;
+      if (expression.includes('insidePopup')) throw new Error('gone');
       if (expression.includes('innerWidth')) throw new Error('gone');
       return expression.includes('elementFromPoint') ? { x: 1, y: 1, hit: 'div#browser' } : false;
     },
@@ -151,5 +163,5 @@ test('the close failure says when the DOM state cannot be read', async () => {
     selector: (name: string): string => name,
   } as unknown as Driver;
 
-  await assert.rejects(expectGoneWithin(unreadable, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /DOM at timeout: unreadable$/);
+  await assert.rejects(expectGoneWithin(unreadable, { what: 'site info', popupCss: '.site-info-popup' }, 'Escape'), /DOM at timeout: unreadable, focusAfterFocusPopup=unreadable, focusAfterEscape=unreadable$/);
 });
