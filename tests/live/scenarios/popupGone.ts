@@ -95,12 +95,12 @@ function describePopupDom(facts: PopupDom): string {
   ].join(', ');
 }
 
-const opacityAfterFrame = (css: string): string => `new Promise((resolve) => requestAnimationFrame(() => {
+export const opacityAfterFrame = (css: string): string => `new Promise((resolve) => requestAnimationFrame(() => {
   const popup = document.querySelector(${JSON.stringify(css)});
   resolve(popup === null ? 0 : Number(getComputedStyle(popup).opacity));
 }))`;
 
-const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve) => {
+export const REMOVAL = (css: string, withinMs: number): string => `new Promise((resolve) => {
   const gone = () => document.querySelector(${JSON.stringify(css)}) === null;
   if (gone()) { resolve(true); return; }
   const finish = (value) => { observer.disconnect(); clearInterval(timer); clearTimeout(limit); resolve(value); };

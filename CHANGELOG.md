@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-15
+
+### Fixed
+- The lab measures the appear phase of the site info popup (added to opaque, opaque to appear-done) in the Escape scenario and, in a temporary probe scenario, whether a trusted click on the native button or a trusted Escape closes the popup during the appear phase and after it (scenario side only, payload untouched).
+
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
 
