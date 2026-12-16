@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-16
+
+### Changed
+- The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear (issue #621).
+
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
 
