@@ -106,3 +106,25 @@ export async function startInfoPressProbe(driver: Driver, buttonCss: string, fie
 export function stopInfoPressProbe(driver: Driver): Promise<string> {
   return driver.evaluate<string>(STOP).then((text) => text, () => 'unreadable');
 }
+
+const SHOWN_CHARS = 200;
+
+/**
+ * Reads what Vivaldi may look at before it opens the site info popup: the status, address and title of the
+ * active tab, and the markup of the native button. A failure to read is reported as text.
+ *
+ * @param driver The lab driver.
+ * @param buttonCss The selector of the native button.
+ * @returns One line of facts.
+ */
+export function readPressContext(driver: Driver, buttonCss: string): Promise<string> {
+  const button = quoteForJavaScriptSource(buttonCss);
+  return driver
+    .evaluate<string>(`new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+      const native = document.querySelector(${button});
+      resolve('tab status=' + tab?.status + ' url=' + (tab?.url || tab?.pendingUrl || '') + ' title=' + tab?.title +
+        ' discarded=' + tab?.discarded + '; button=' + (native === null ? 'missing' : native.outerHTML.slice(0, ${SHOWN_CHARS})) +
+        '; documentHasFocus=' + document.hasFocus());
+    }))`)
+    .then((text) => text, () => 'unreadable');
+}
