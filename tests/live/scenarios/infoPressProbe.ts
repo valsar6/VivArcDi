@@ -2,7 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const GLOBAL = '__vivarcdiInfoPressProbe';
-const MAX_EVENTS = 40;
+const MAX_EVENTS = 60;
 
 const START = (button: string, field: string): string => `(() => {
   const buttonCss = ${quoteForJavaScriptSource(button)};
@@ -30,7 +30,21 @@ const START = (button: string, field: string): string => `(() => {
   window.addEventListener('focusout', onFocusOut, true);
   window.addEventListener('focusin', onFocusIn, true);
   window.addEventListener('blur', onBlur, false);
-  const watched = new WeakSet();
+  const frames = () => String(new Error().stack).split('\\n').slice(2).map((line) => (line.match(/at (?:async )?(\\S+)/) || [])[1]).filter(Boolean).slice(0, 6).join('<');
+  const originalFocus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (...args) {
+    note('focus() on ' + describe(this) + ' from ' + frames());
+    return originalFocus.apply(this, args);
+  };
+  const onTrusted = (event) => { if (event.isTrusted) note('trusted ' + event.type + ' on ' + describe(event.target)); };
+  const trustedTypes = ['pointerdown', 'mousedown', 'mouseup', 'click'];
+  trustedTypes.forEach((type) => window.addEventListener(type, onTrusted, true));
+  const onClickBubble = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' reached document bubble, defaultPrevented=' + event.defaultPrevented); };
+  document.addEventListener('click', onClickBubble, false);
+  document.addEventListener('mousedown', onClickBubble, false);
+  const onButton = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' at the native button, eventPhase=' + event.eventPhase); };
+  const nativeButton = document.querySelector(buttonCss);
+  ['pointerdown', 'mousedown', 'click'].forEach((type) => nativeButton?.addEventListener(type, onButton, false));
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === 'attributes') {
@@ -48,7 +62,7 @@ const START = (button: string, field: string): string => `(() => {
       }
     }
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-pressed', 'style'] });
+  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-pressed'] });
   window.${GLOBAL} = {
     stop: () => {
       observer.disconnect();
@@ -56,6 +70,11 @@ const START = (button: string, field: string): string => `(() => {
       window.removeEventListener('focusout', onFocusOut, true);
       window.removeEventListener('focusin', onFocusIn, true);
       window.removeEventListener('blur', onBlur, false);
+      HTMLElement.prototype.focus = originalFocus;
+      trustedTypes.forEach((type) => window.removeEventListener(type, onTrusted, true));
+      document.removeEventListener('click', onClickBubble, false);
+      document.removeEventListener('mousedown', onClickBubble, false);
+      ['pointerdown', 'mousedown', 'click'].forEach((type) => nativeButton?.removeEventListener(type, onButton, false));
       note('end ' + stateOf());
       delete window.${GLOBAL};
       return events.join(' | ');
