@@ -202,3 +202,23 @@ design); the wrapper it replaces is T13.
   `npm run release -- check --base origin/main --branch fix/info-icon-press`.
 - [ ] **T16. Lab.** `npm run live` with Tore's agreement: AC-25 and the 16 scenarios of 081 and 096 that failed on
   #478, on the left, right, compact and bottom bars. Tore clicks the icon himself (AC-22 covers the panel).
+
+## Amendment of 2026-12-16: the page focus during the opening (AC-28)
+
+Branch `fix/082-info-icon-trace` (patch version 0.109.15).
+
+- [x] **T17. Test and fix.** Reached `main` with #625 (080 AC-50); merged here. `tests/modules/addressactions/popups/PopupWindow.test.ts` (written first, seen to fail)
+  and `PopupWindow.#onPage`: the page focus closes the window only once the native popup is engaged.
+- [x] **T18. Version and changelog.** 0.109.15 in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`; entry in `CHANGELOG.md`.
+- [x] **T20. Live check of AC-28.** The scenario that closes the popup when the page takes the focus once it is open,
+  with `tests/live/scenarios/pageFocus.ts`. A scenario that forced the focus while the popup opened was tried and
+  dropped: Vivaldi's own popup then hands the focus back to the page after it is engaged, which closes the window by
+  design, so the race of the opening is covered by the unit test only.
+- [x] **T21. Second press (AC-29).** `SiteSettingsPopupWindow` presses the native button again after 300 ms when no
+  native popup appeared and the window is still open; three unit tests in `SiteSettingsPopupWindow.test.ts`. The
+  scenarios that follow the page focus give the focus back to the interface (`releasePage`) and check that the
+  popup stays closed.
+- [x] **T19. Lab.** Full catalog green on `f70f8293` (run 49831630194: 157 pass, 18 not checked, 0 fail; the three scenarios of the pair repeated 3 times). Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
+  that open the site info.
+

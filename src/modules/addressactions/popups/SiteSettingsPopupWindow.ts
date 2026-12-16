@@ -1,3 +1,4 @@
+import { systemTimers } from '../../../core/support/Timers.js';
 import { FLOATING_ATTRIBUTE } from '../FloatingPopup.js';
 import { nativeClick } from '../NativeClick.js';
 import { DEFAULT_GAP, DEFAULT_MARGIN, PopupPlacement } from './PopupPlacement.js';
@@ -9,6 +10,8 @@ const PROPERTY_PREFIX = '--vivarcdi-popup-';
 const WIDTH_PROPERTY = '--popupWidth';
 const NAMES = ['top', 'left', 'width', 'max-height'] as const;
 const MIN_ROOM = 120;
+const PRESS_AGAIN_MS = 300;
+const NO_POPUP = 'the site info button is gone: the popup cannot open';
 
 export interface SiteSettingsParts {
   /** Finds the native site info button that listens to the pointer. */
@@ -93,6 +96,7 @@ class SitePopupPlacer implements Placer {
 export class SiteSettingsPopupWindow extends PopupWindow {
   #parts: SiteSettingsParts;
   #openBefore: ReadonlySet<HTMLElement> = new Set();
+  #again: unknown = null;
 
   /**
    * The site info popup of Vivaldi, left in place and pinned under the button that opened it.
@@ -111,7 +115,9 @@ export class SiteSettingsPopupWindow extends PopupWindow {
 
   protected override reveal(): void {
     this.#openBefore = new Set(this.#parts.popups());
-    this.#press('the site info button is gone: the popup cannot open');
+    this.#press(NO_POPUP);
+    const timers = this.dependencies.timers ?? systemTimers;
+    this.#again = timers.set(() => this.#pressAgain(), PRESS_AGAIN_MS);
   }
 
   protected override find(): HTMLElement | null {
@@ -120,6 +126,10 @@ export class SiteSettingsPopupWindow extends PopupWindow {
 
   protected override releaseContent(): void {
     this.#openBefore = new Set();
+    if (this.#again !== null) {
+      (this.dependencies.timers ?? systemTimers).clear(this.#again);
+      this.#again = null;
+    }
   }
 
   protected override createPlacer(node: HTMLElement, anchor: HTMLElement): Placer {
@@ -129,6 +139,18 @@ export class SiteSettingsPopupWindow extends PopupWindow {
 
   protected override dismiss(): void {
     this.#press('the site info button is gone: the popup cannot be asked to close');
+  }
+
+  #pressAgain(): void {
+    this.#again = null;
+    if (!this.isOpen() || this.find() !== null) {
+      return;
+    }
+    try {
+      this.#press(NO_POPUP);
+    } catch (error) {
+      this.dependencies.logger.error('the site info popup could not be asked again', error);
+    }
   }
 
   #press(missing: string): void {

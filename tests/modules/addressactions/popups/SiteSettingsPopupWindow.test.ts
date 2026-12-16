@@ -4,6 +4,7 @@ import { FLOATING_ATTRIBUTE } from '../../../../src/modules/addressactions/Float
 import { SiteSettingsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteSettingsPopupWindow.js';
 import { POPUP_ATTRIBUTE, POPUP_FLIP_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
 import { AddressElement, PointerFakes, SEQUENCE } from '../fakes.js';
+import { ManualTimers } from '../../copyurl/fakes.js';
 import { PopupScene } from './fakes.js';
 
 const pointers = new PointerFakes();
@@ -29,7 +30,11 @@ function rect(left: number, top: number, width: number, height: number): Box['re
   return { left, top, right: left + width, bottom: top + height, width, height };
 }
 
-function built(popupHeight = 300, openBefore: Box[] = []): { scene: PopupScene; window: SiteSettingsPopupWindow; button: Box; popup: Box; anchor: Box } {
+function built(
+  popupHeight = 300,
+  openBefore: Box[] = [],
+  lost: { clicks: number; timers?: ManualTimers } = { clicks: 0 },
+): { scene: PopupScene; window: SiteSettingsPopupWindow; button: Box; popup: Box; anchor: Box } {
   const scene = new PopupScene();
   const button = new Box('button');
   const popup = new Box('div');
@@ -39,14 +44,18 @@ function built(popupHeight = 300, openBefore: Box[] = []): { scene: PopupScene; 
   anchor.rect = rect(100, 40, 24, 24);
   Object.assign(scene.document, { documentElement: { clientWidth: 1000, clientHeight: 800 } });
   const shown = { present: false };
-  const window = new SiteSettingsPopupWindow(scene.dependencies(), {
+  const window = new SiteSettingsPopupWindow({ ...scene.dependencies(), ...(lost.timers === undefined ? {} : { timers: lost.timers }) }, {
     button: (): HTMLElement => button as unknown as HTMLElement,
     popups: (): HTMLElement[] => [...openBefore, ...(shown.present ? [popup] : [])] as unknown as HTMLElement[],
   });
   Object.assign(button, {
     dispatchEvent: (event: Event): boolean => {
       button.received.push(event.type);
-      shown.present = event.type === 'click' ? !shown.present : shown.present;
+      if (event.type === 'click' && lost.clicks > 0) {
+        lost.clicks -= 1;
+      } else if (event.type === 'click') {
+        shown.present = !shown.present;
+      }
       return true;
     },
   });
@@ -143,5 +152,45 @@ test('site popup window leaves a popup that was open before it', () => {
   assert.deepEqual([...old.attributes.keys()], []);
   assert.deepEqual([...old.properties.keys()], []);
   alone.window.close();
+  pointers.restore();
+});
+
+test('site settings window presses the native button again when Vivaldi lost the first press', () => {
+  pointers.install();
+  const timers = new ManualTimers();
+  const { scene, window, button, popup, anchor } = built(300, [], { clicks: 1, timers });
+  window.open(anchor as unknown as HTMLElement);
+  scene.roots.change();
+  assert.equal(popup.hasAttribute(POPUP_ATTRIBUTE), false);
+  assert.deepEqual([...timers.pending.values()].map((timer) => timer.delayMs), [300]);
+  timers.fire();
+  scene.roots.change();
+  assert.equal(button.received.length, SEQUENCE.length * 2);
+  assert.equal(popup.getAttribute(POPUP_ATTRIBUTE), 'site');
+  window.close();
+  pointers.restore();
+});
+
+test('site settings window does not press again once the native popup appeared', () => {
+  pointers.install();
+  const timers = new ManualTimers();
+  const { scene, window, button, popup, anchor } = built(300, [], { clicks: 0, timers });
+  window.open(anchor as unknown as HTMLElement);
+  scene.roots.change();
+  assert.equal(popup.getAttribute(POPUP_ATTRIBUTE), 'site');
+  timers.fire();
+  assert.equal(button.received.length, SEQUENCE.length);
+  window.close();
+  pointers.restore();
+});
+
+test('site settings window stops waiting for the native popup when it closes', () => {
+  pointers.install();
+  const timers = new ManualTimers();
+  const { window, button, anchor } = built(300, [], { clicks: 1, timers });
+  window.open(anchor as unknown as HTMLElement);
+  window.close();
+  assert.equal(timers.pending.size, 0);
+  assert.equal(button.received.length, SEQUENCE.length * 2);
   pointers.restore();
 });

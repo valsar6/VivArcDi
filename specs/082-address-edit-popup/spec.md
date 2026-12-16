@@ -11,6 +11,7 @@
 | Amendment | 2026-12-08, issue [#478](https://github.com/valsar6/VivArcDi/issues/478): a real press on the info icon of the panel never reaches it, because Vivaldi's right `.toolbar-insideinput` paints above it; AC-25 added (see the amendment below). Approved by Tore, 2026-12-08 |
 | Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Approved by Tore, 2026-12-11; not yet implemented |
 | Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Approved by Tore, 2026-12-11; not yet implemented |
+| Amendment | 2026-12-16, issue [#621](https://github.com/valsar6/VivArcDi/issues/621): a blur that gives the focus to the page while the native site popup is still opening no longer closes the popup window; AC-28 added, then AC-29: the site popup window presses the native button again once when Vivaldi lost the first press (see the amendment below). AC-28 approved by Tore, 2026-12-16, in chat; AC-29 pending his review of the pull request |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -246,6 +247,8 @@ the amendment.
 | AC-25 | WHEN a real press lands on the centre of the info icon of the panel, THE element under that point SHALL be the icon or a descendant of it, and the press SHALL open the site settings popup window of 081. | live: `address edit popup info icon takes the press` |
 | AC-26 | WHILE the panel is open over a field to which Vivaldi's narrow-bar rule adds `transform: translateX(-100%)` and `right: -100%`, THE drawn rect of the field SHALL equal the placement, and on close the `style` of the field SHALL be as found. | auto: `address edit popup places the field over vivaldi's narrow right bar shift` |
 | AC-27 | WITH the sidebar on the right and the bar at 340, 356 and 360 px, WHEN the pill is clicked, THE right edge of the panel SHALL be within 4 px of the pill's resting right edge (or clamped inside the window), and the panel and its info icon SHALL be inside the window. | live: `address edit popup stays over the pill in a narrow right bar` |
+| AC-28 | WHILE the popup window of 081 is open and the native popup has not appeared yet, WHEN the window blurs and the page takes the focus, THE popup window SHALL stay open and SHALL NOT press the native button again; once the native popup is engaged the same blur SHALL close it. | auto: `a page focus before the native popup appears does not close the window` (the check of 080 AC-50, which ships the same guard); live: `address edit popup closes the site info popup when the page takes the focus once it is open` |
+| AC-29 | WHEN the site popup window has pressed the native button and, 300 ms later, it is still open and no native popup has appeared, THE window SHALL press the native button once more; WHEN the native popup has appeared or the window has closed, it SHALL NOT press again. | auto: `site settings window presses the native button again when Vivaldi lost the first press`, `site settings window does not press again once the native popup appeared`, `site settings window stops waiting for the native popup when it closes`; live: `address edit popup info icon takes the press` |
 
 ## Out of scope
 
@@ -559,6 +562,36 @@ slots of a pinned group and of the favorites tiles.
 - [x] **Q-18.** Are all slots compared, or only the first and the last of the list? **Recommendation:** all
   `.tab-position` slots of `.tab-strip`, as a list of rects; 40 rects per placement cost little.
   Answer (Tore, 2026-12-11): all slots are compared.
+
+## Amendment of 2026-12-16: the page focus during the opening (issue #621)
+
+Approved by Tore on 2026-12-16, in chat. The guard of AC-28 reached `main` first with pull request #625 (issue #622, spec 080 AC-50); this amendment keeps its criterion and adds AC-29. Found by the nightly snapshot lab: `address edit popup info icon takes the
+press` fails in the full catalog and passes alone. The timeline recorded by the diagnostic scenario (PR #624, run
+49781981442) shows, in one failing run: the native press at 24 to 27 ms, a window blur with a `webview` active at
+44 ms, and a second native press from `SiteSettingsPopupWindow.dismiss` at 45 ms; the native popup never appeared.
+
+### What changes
+
+| | Before | Amended |
+|---|---|---|
+| Page focus while opening | `PopupPageFocus` closed the window on any blur that left a `webview` active, also before the native popup was found; `dismiss` pressed the native button again and closed the popup that was opening | The blur is ignored until the native popup is engaged (AC-28); after that it closes the window as before |
+| Lost press | When the address panel closes to hand over to the site window, Vivaldi can lose the native press: the focus goes to the `webview` 17 ms after the click and the native popup never mounts, with no later retry | The site window presses the native button once more when no native popup appeared within 300 ms (AC-29) |
+| Criteria | AC-1 to AC-27 | AC-28 and AC-29 added; AC-25 unchanged |
+
+### The lost press
+
+Found by bisecting the full catalog (runs 49812163027 to 49813911882): the check fails after the scenarios 17 and 18
+of the order (`closes the site info popup when the page takes the focus once it is open`, then `follows a resized
+browser window`), 3 runs out of 3, and also in the full catalog without the first of them. The trace of a failing
+press: focus out of the input at 16 ms, the native click at 19 to 24 ms, then at 41 ms a window blur with a `webview`
+active, reached by Vivaldi and not through `HTMLElement.focus`; the native popup does not mount in the seconds that
+follow. A passing press mounts the popup at 27 ms. With the second press of AC-29 (probe run 49827910970) the check
+passes in the full catalog and in 3 of 3 runs of the pair.
+
+### Not measured
+
+Why Vivaldi loses the first press only after those scenarios is not measured; the second press recovers it. The caller of `close` in the failing run is inferred (the trace cuts its stack): `PopupPageFocus` is the only
+caller that fits. The frequency in the full catalog is one sample.
 
 ## References
 
