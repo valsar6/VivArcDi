@@ -4,7 +4,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { openPanel } from './addressEdit.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
-import { focusPage } from './pageFocus.js';
+import { focusPage, releasePage } from './pageFocus.js';
 import { afterOpen, leftovers } from './popupWindows.js';
 import { clickInfoIcon } from './siteInfo.js';
 
@@ -18,6 +18,14 @@ async function checkPlacement(driver: Driver): Promise<void> {
   await clickInfoIcon(driver);
   await afterOpen(driver);
   await focusPage(driver);
+  try {
+    await expectClosed(driver);
+  } finally {
+    await releasePage(driver);
+  }
+}
+
+async function expectClosed(driver: Driver): Promise<void> {
   const popup = quoteForJavaScriptSource(driver.selector('siteInfoPopup'));
   await driver.waitFor(`document.querySelector(${popup}) === null`, GONE_WAIT_MS);
   const left = await leftovers(driver);

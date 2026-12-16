@@ -28,3 +28,18 @@ export async function focusPage(driver: Driver): Promise<void> {
     return view !== undefined && document.activeElement === view;
   })()`);
 }
+
+/**
+ * Takes the focus back from the page webview, so the next scenario starts from the browser interface.
+ *
+ * @param driver The lab driver.
+ */
+export async function releasePage(driver: Driver): Promise<void> {
+  await driver.evaluate(`(() => {
+    const view = ${visibleWebview(driver)};
+    view?.blur();
+    if (document.activeElement === view) {
+      document.body.focus();
+    }
+  })()`);
+}
