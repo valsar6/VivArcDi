@@ -304,7 +304,7 @@ Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR
 ## Amendment of 2026-12-16: a closing asked during the opening animation waits for its end
 
 Branch `fix/080-closing-waits-for-appear`, one commit per task, patch bump (FR-21, FR-22, AC-47 to AC-49,
-AC-46 rewritten as AC-48). Needs Tore's answers to Q-29 to Q-31.
+AC-46 rewritten as AC-48). Q-29 to Q-31 answered by Tore on 2026-12-16 (limit 750 ms).
 
 - [ ] **T43. Tests first (AC-47, AC-49).** The three cases of [design.md](design.md) with the exact names of
   the criteria, with fake timers and a fake popup; see them fail on the code of `main`. Done when they fail

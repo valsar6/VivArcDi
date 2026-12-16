@@ -1082,7 +1082,7 @@ The window, not the callers, holds the press (FR-21): every closer already goes 
 2. If it is not, `close()` is as today: the guard, `dismiss()`, the flag `#closing`.
 3. If it is, `close()` records one held closing (a second one only reuses it) and the gate calls `close()`
    again when the class `button-popup-appear-done` is set, through a `MutationObserver` on the popup's class
-   attribute, with a timer at the limit (Q-29, 500 ms from the time the window found the popup) that does the
+   attribute, with a timer at the limit (Q-29, 750 ms from the time the window found the popup) that does the
    same.
 4. When the callback runs, `close()` re-reads the state: popup gone or exit class (FR-17), or window already
    closed by another path: nothing and release the gate (FR-22 a, b). Otherwise `dismiss()` once.
@@ -1130,4 +1130,4 @@ earlier amendment moves to T46 below).
 - **A closing held while the user opens another popup**: the window closes the other one first, as `open()`
   does today; the held closing is released with the window.
 - **The limit is shorter than the animation on a slow machine**: the press is sent at the limit and may meet
-  the ignored phase again; the limit is a constant that Q-29 fixes from the measurements, not a guess.
+  the ignored phase again; the limit is one constant of 750 ms (Q-29), 2.5 times the longest appearing measured (304 ms), shared by every closer.

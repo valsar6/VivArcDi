@@ -16,7 +16,7 @@
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click), implemented in [#592](https://github.com/valsar6/VivArcDi/pull/592). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
-| Amendment | 2026-12-16, runs 49650509428, 49664854574 and 49669050148 of the Windows lab: a closing the payload asks while the native popup is still in its opening animation does not close it (FR-21 and FR-22, AC-47 to AC-49 added, AC-46 rewritten, Q-29 to Q-31 open). See [the amendment](#amendment-of-2026-12-16-a-closing-asked-during-the-opening-animation-waits-for-its-end). Written at Tore's order of 2026-12-16 (Q-29 to Q-31 open); not approved yet, not implemented. |
+| Amendment | 2026-12-16, runs 49650509428, 49664854574 and 49669050148 of the Windows lab: a closing the payload asks while the native popup is still in its opening animation does not close it (FR-21 and FR-22, AC-47 to AC-49 added, AC-46 rewritten, Q-29 to Q-31 open). See [the amendment](#amendment-of-2026-12-16-a-closing-asked-during-the-opening-animation-waits-for-its-end). Approved by Tore, 2026-12-16 (Q-29 to Q-31 answered, by voice through the lead); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -799,7 +799,7 @@ Whether a trusted press that arrives later than +5 ms closes the same popup: the
   `button-popup-appear-done`. A second closing asked while one is held SHALL NOT add a second press.
 - **FR-22.** A held closing SHALL NOT press (a) when the popup has left the DOM or has the exit classes
   (Vivaldi closed it itself, FR-17), (b) when the window is closed in the meantime by another path, and
-  SHALL press anyway once the limit of Q-29 has passed since the popup was found, even if
+  SHALL press anyway once the limit of Q-29 (750 ms) has passed since the popup was found, even if
   `button-popup-appear-done` is not set. The press goes through the same `dismiss` as today.
 - A closing asked on a popup that is not appearing, and the opening of a popup, are not changed.
 
@@ -823,19 +823,22 @@ AC-1 to AC-45 keep their ids, texts and checks.
 
 ### Open questions
 
-- [ ] **Q-29.** The safety limit. **Recommendation:** 500 ms after the window finds the native popup: the
-  appearing lasts 271 to 304 ms in the measurements (a margin of about 200 ms), and a limit this short does
-  not leave a popup open that the user wanted closed. Alternatives: 1000 ms (the window of AC-34, too long to
-  feel closed), 400 ms (about 100 ms of margin).
-- [ ] **Q-30.** Does the outside click wait too? **Recommendation:** yes, the same `close()` path
-  (`PopupWindow.#onPress` calls `close()`); the measurement of `popupGone.ts` of an outside click ignored in
-  the first ~120 ms is probably the same behavior, not separated here. Alternative: only the page focus and
-  Escape wait; the click is left as today.
-- [ ] **Q-31.** How does the window know that the popup is appearing? **Recommendation:** by the class
-  `button-popup-appear-done` and the absence of the exit classes, read through the selector catalog or a
-  constant of the payload, as FR-17 reads the exit classes today; no reliance on other Vivaldi classes.
-  Alternative: a fixed delay from the time the popup is found (no read of classes, but it hangs on the
-  measured 271 to 304 ms).
+- [x] **Q-29.** The safety limit. **Recommendation:** 500 ms after the window finds the native popup: the
+  appearing lasts 271 to 304 ms in the measurements (a margin of about 200 ms). Alternatives: 1000 ms (the
+  window of AC-34), 400 ms.
+  Answer (Tore, 2026-12-16, by voice): 750 ms after the window finds the popup (Tore allowed 750 to 1000 ms
+  for margin). It is 2.5 times the longest appearing measured (304 ms), and a press at the limit still falls
+  inside the 1200 ms of the scenario. One constant, shared by every closer.
+- [x] **Q-30.** Does the outside click wait too? **Recommendation:** yes, the same `close()` path
+  (`PopupWindow.#onPress` calls `close()`); the "~120 ms" outside click ignored of `popupGone.ts` is probably the
+  same behavior, not separated here.
+  Answer (Tore, 2026-12-16, by voice): yes, the outside click waits too, through the same `close()` and the
+  same limit.
+- [x] **Q-31.** How does the window know that the popup is appearing? **Recommendation:** by the class
+  `button-popup-appear-done` and the absence of the exit classes, as FR-17 reads the exit classes today; no
+  reliance on other Vivaldi classes. Alternative: a fixed delay from the time the popup is found.
+  Answer (Tore, 2026-12-16, by voice): read `button-popup-appear-done` and the absence of the exit classes,
+  with no fixed delay.
 
 ## Design options
 
