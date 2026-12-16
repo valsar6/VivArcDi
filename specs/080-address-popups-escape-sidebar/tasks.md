@@ -308,5 +308,7 @@ Branch `fix/622-info-icon-trace`, patch bump (FR-21, AC-47).
 - [x] **T43. Test first and the guard (AC-47).** The case in `tests/modules/addressactions/popups/PopupWindow.test.ts`
   fails on `main` (the window closes at the blur); `PopupWindow.#closeOnPageFocus` makes it pass. Done when the
   tests of `tests/modules/addressactions` and `tests/shared` pass, with `npm run typecheck` and `npm run lint`.
-- [ ] **T44. Lab (AC-25 of 082).** With Tore's agreement, `live-lab.yml` on the branch with `full=true`: the
-  scenario `address edit popup info icon takes the press` passes in the full run.
+- [x] **T44. Lab (AC-25 of 082): not met, closed by Tore, 2026-12-16.** Runs 49790199285 to 49801298530 with
+  `full=true`: the second press is gone, but the scenario `address edit popup info icon takes the press` still
+  fails in the full run (Vivaldi gets the press and mounts no popup; the cause is not measured). Issue #622
+  stays open; the guard ships alone.

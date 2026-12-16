@@ -11,8 +11,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ## [0.109.14] - 2026-12-16
 
 ### Fixed
-- A popup window no longer closes when the page takes the focus before Vivaldi's popup has appeared, so the info icon of the address panel opens the site info popup in a full run instead of pressing the native button a second time (issue #622).
-- The info icon scenario of spec 082 records a timeline of the page from the click on the icon, and reports it in the failure message or as a report note when the popup opens: the window blur with the active element, the untrusted presses with their call frames, and the removal, addition and classes of the site info popup, and the state of the native button and of the address panel around the press, so issue #622 can be told apart as popup never opened, closed by a second press, or closed after the focus moved to the page.
+- A popup window no longer closes when the page takes the focus before Vivaldi's native popup has appeared, so the closing no longer presses the native button a second time and shuts the popup that is still opening (issue #622, in part: the info icon check still fails in the full run of the lab).
 
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
