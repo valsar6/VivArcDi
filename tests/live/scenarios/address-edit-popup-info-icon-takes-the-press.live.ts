@@ -5,7 +5,6 @@ import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressAct
 import { INFO, openPanel } from './addressEdit.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
 import { afterOpen, closeWindow } from './popupWindows.js';
-import { startInfoIconTrace, stopInfoIconTrace } from './infoIconTrace.js';
 import { clickInfoIcon } from './siteInfo.js';
 
 const SHOWN_CHARS = 160;
@@ -72,19 +71,13 @@ async function checkPress(driver: Driver): Promise<void> {
   if (problem !== '') {
     throw new Error(problem);
   }
-  await startInfoIconTrace(driver, {
-    popupCss: driver.selector('siteInfoPopup'),
-    fieldCss: ADDRESS_FIELD,
-    iconCss: INFO,
-  });
   try {
     await clickInfoIcon(driver);
   } catch (error) {
     const facts = await readDom(driver).then(describeDom, () => 'unreadable');
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}; DOM at timeout: ${facts}; trace: ${await stopInfoIconTrace(driver)}`, { cause: error });
+    throw new Error(`${message}; DOM at timeout: ${facts}`, { cause: error });
   }
-  driver.note(`info icon trace: ${await stopInfoIconTrace(driver)}`);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
 }
