@@ -1,6 +1,6 @@
 {
   "name": "vivarcdi",
-  "version": "0.109.14",
+  "version": "0.109.15",
   "private": true,
   "description": "Make Vivaldi behave like Arc",
   "type": "module",
