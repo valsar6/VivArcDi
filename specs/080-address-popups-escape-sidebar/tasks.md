@@ -296,7 +296,28 @@ Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR
   `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
   `npm run release -- check --base origin/main --branch fix/080-one-press-per-close`. Done when `make check`
   passes.
-- [ ] **T42. Full Windows lab run (AC-46).** With Tore's agreement, on the branch, `live-lab.yml` with
+- [ ] **T42. Full Windows lab run (AC-46).** Replaced by T46 (amendment of 2026-12-16); the one-press fix alone does not pass it. With Tore's agreement, on the branch, `live-lab.yml` with
   `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape or outside click is
   gone within a second` passes in the full run. Done when the result is in the pull request; the scenario's
   trace of draft #615 is not part of this branch.
+
+## Amendment of 2026-12-16: a closing asked during the opening animation waits for its end
+
+Branch `fix/080-closing-waits-for-appear`, one commit per task, patch bump (FR-21, FR-22, AC-47 to AC-49,
+AC-46 rewritten as AC-48). Q-29 to Q-31 answered by Tore on 2026-12-16 (limit 750 ms).
+
+- [ ] **T43. Tests first (AC-47, AC-49).** The three cases of [design.md](design.md) with the exact names of
+  the criteria, with fake timers and a fake popup; see them fail on the code of `main`. Done when they fail
+  for that reason and the other cases of the file pass.
+- [ ] **T44. `AppearGate` and the held closing (FR-21, FR-22).** Needs T43. The class, its use in
+  `PopupWindow.close()` and its release. Done when the three cases and the rest of
+  `tests/modules/addressactions/` pass, with `npm run typecheck` and `npm run lint`.
+- [ ] **T45. Docs, changelog and version (lead).** A `CHANGELOG.md` entry under Fixed (a closing asked while
+  the native popup appears is sent when the appearing ends); tick T43 and T44; patch bump in `package.json`,
+  `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
+  `npm run release -- check --base origin/main --branch fix/080-closing-waits-for-appear`. Done when
+  `make check` passes.
+- [ ] **T46. Full Windows lab run (AC-48).** Replaces T42. With Tore's agreement, on the branch,
+  `live-lab.yml` with `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape
+  or outside click is gone within a second` passes in the full run. Done when the result is in the pull
+  request.
