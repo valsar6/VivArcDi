@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-16
+
+### Fixed
+- A closing of the site info or extension popup that the window asks while Vivaldi's opening animation still plays (page focus, click outside, Escape, close button) is held and sent once, when the animation ends or after 750 ms, and not at all if the popup has left by then: until now the press was ignored during the animation and the popup stayed open.
+
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
 
