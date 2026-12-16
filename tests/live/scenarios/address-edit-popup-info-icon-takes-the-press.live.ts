@@ -4,6 +4,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { INFO, openPanel } from './addressEdit.js';
 import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
+import { startInfoPressProbe, stopInfoPressProbe } from './infoPressProbe.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
 import { afterOpen, closeWindow } from './popupWindows.js';
 import { clickInfoIcon } from './siteInfo.js';
@@ -73,15 +74,17 @@ async function checkPress(driver: Driver): Promise<void> {
     throw new Error(problem);
   }
   await startEscapeTrace(driver, driver.selector('siteInfoPopup'));
+  await startInfoPressProbe(driver, driver.selector('siteInfoButton'), ADDRESS_FIELD);
   try {
     await clickInfoIcon(driver);
   } catch (error) {
     const facts = await readDom(driver).then(describeDom, () => 'unreadable');
     const trace = await stopEscapeTrace(driver);
+    const probe = await stopInfoPressProbe(driver);
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}; DOM at timeout: ${facts}; trace=[${trace}]`, { cause: error });
+    throw new Error(`${message}; DOM at timeout: ${facts}; trace=[${trace}]; probe=[${probe}]`, { cause: error });
   }
-  driver.note(`Info icon press trace: ${await stopEscapeTrace(driver)}`);
+  driver.note(`Info icon press trace: ${await stopEscapeTrace(driver)}; probe: ${await stopInfoPressProbe(driver)}`);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
 }
