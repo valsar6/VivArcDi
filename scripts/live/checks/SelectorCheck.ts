@@ -78,6 +78,10 @@ export class SelectorCheck implements Check {
       return names.map((name) => this.#result(name, 'not checked', this.#reason(name, state)));
     }
     try {
+      const unavailable = (await strategy.unavailable?.(driver)) ?? null;
+      if (unavailable !== null) {
+        return names.map((name) => this.#result(name, 'not checked', unavailable));
+      }
       await strategy.enter(driver);
     } catch (error) {
       return names.map((name) => this.#result(name, 'fail', `could not enter ${state}: ${String(error)}`));

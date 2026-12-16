@@ -1,7 +1,9 @@
 import type { Driver } from '../Driver.js';
+import { extensionPopupState } from './ExtensionPopupState.js';
 import { quoteForJavaScriptSource } from '../JavaScriptSource.js';
 
 export interface SelectorState {
+  unavailable?(driver: Driver): Promise<string | null>;
   enter(driver: Driver): Promise<void>;
   leave(driver: Driver): Promise<void>;
 }
@@ -145,4 +147,5 @@ export const SELECTOR_STATES: Record<string, SelectorState> = {
     },
     leave: closeWorkspacePopup,
   },
+  'extension-popup': extensionPopupState,
 };
