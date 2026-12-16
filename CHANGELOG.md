@@ -15,6 +15,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Changed
 - The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear.
+- Two live checks and a unit test cover the page taking the focus while the site info popup opens and once it is open.
 
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
