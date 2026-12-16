@@ -1070,16 +1070,78 @@ popup is leaving` (AC-33) also covers a leaving popup that has an owner.
 - **Other closers of the window** (its close button, another window claiming the place) already go through
   `close()` and its guard; they are not changed.
 
+## Amendment of 2026-12-16: a closing asked during the opening animation waits for its end
+
+### Approach
+
+The window, not the callers, holds the press (FR-21): every closer already goes through
+`PopupWindow.close()`, so the one place that changes is `close()` and its dismiss.
+
+1. `close()` asks a small collaborator, `AppearGate`, whether the native popup is appearing (it has no
+   `button-popup-appear-done` and no exit class).
+2. If it is not, `close()` is as today: the guard, `dismiss()`, the flag `#closing`.
+3. If it is, `close()` records one held closing (a second one only reuses it) and the gate calls `close()`
+   again when the class `button-popup-appear-done` is set, through a `MutationObserver` on the popup's class
+   attribute, with a timer at the limit (Q-29, 750 ms from the time the window found the popup) that does the
+   same.
+4. When the callback runs, `close()` re-reads the state: popup gone or exit class (FR-17), or window already
+   closed by another path: nothing and release the gate (FR-22 a, b). Otherwise `dismiss()` once.
+
+`AppearGate` is a class of its own (single responsibility, injected timer and observer factory for tests, in
+the style of `FrameTask`); the window only calls `gate.whenSettled(callback)` and `gate.cancel()`; the gate is
+cancelled when the window releases everything.
+
+### Files
+
+- `src/modules/addressactions/popups/AppearGate.ts` (new), exposed to `PopupWindow.ts` only.
+- `src/modules/addressactions/popups/PopupWindow.ts`: `close()` and the release of the window.
+- The class names: `button-popup-appear-done` and the exit classes are read where FR-17 reads them
+  (Q-31); no new Vivaldi class beyond `button-popup-appear-done`, noted in the compatibility of 8.3 and 8.4.
+
+### Tests
+
+New cases in the tests of the popup windows (`tests/modules/addressactions/popups/`), with fake timers and a
+fake popup whose classes the test sets:
+
+- `a closing asked while the popup appears presses the native button once at the end of the appearing`
+  (AC-47): two `close()` calls with the appear classes, no press; the class `button-popup-appear-done` is
+  set: one press sequence.
+- `a held closing does not press a popup that has left` (AC-49): the popup is removed (and, in a second
+  case, takes an exit class) before the end: no press.
+- `a held closing presses at the limit when the appearing does not end` (AC-49): the timers advance to the
+  limit: one press sequence.
+
+AC-48 is the live scenario of AC-34, unchanged by name; it needs the full run of the Windows lab (T42 of the
+earlier amendment moves to T46 below).
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-21 | `PopupWindow.close()` and `AppearGate` | AC-47, AC-48 |
+| FR-22 | the re-read in `close()` and the limit of `AppearGate` | AC-49 |
+
+### Risks
+
+- **The measured causes are not separated** (a synthetic press ignored, or cancelled by Vivaldi's own close at
+  the blur): the held closing is right for both, but if Vivaldi closes the popup itself at the blur, the
+  press at the end of the appearing finds no popup and does nothing (FR-22 a); a case the tests do not
+  simulate and AC-48 would show.
+- **A closing held while the user opens another popup**: the window closes the other one first, as `open()`
+  does today; the held closing is released with the window.
+- **The limit is shorter than the animation on a slow machine**: the press is sent at the limit and may meet
+  the ignored phase again; the limit is one constant of 750 ms (Q-29), 2.5 times the longest appearing measured (304 ms), shared by every closer.
+
 ## Amendment of 2026-12-16: a page focus before the native popup appears (issue #622)
 
 `PopupWindow.#begin` gives `PopupPageFocus` a callback that goes through `#closeOnPageFocus`, which returns while
-`#engaged` is `null` (the native popup has not been found) and calls `close()` otherwise (FR-21, Q-29).
+`#engaged` is `null` (the native popup has not been found) and calls `close()` otherwise (FR-23, Q-32).
 `PopupPageFocus` and `src/shared` do not change. Once the popup is found and engaged, a focus to the page closes
 the window as before, and an outside press still closes it through `#onPress`.
 
 ### Tests
 
-- `a page focus before the native popup appears does not close the window` (AC-47): blur to a page webview with
+- `a page focus before the native popup appears does not close the window` (AC-50): blur to a page webview with
   no popup in the DOM: the window is open and `dismissed` is 0; after the popup is shown, the same blur closes
   it with one `dismiss`.
 
@@ -1087,7 +1149,7 @@ the window as before, and an outside press still closes it through `#onPress`.
 
 | Requirement or criterion | Where | Check |
 |---|---|---|
-| FR-21 | `PopupWindow.#closeOnPageFocus` | AC-47 |
+| FR-23 | `PopupWindow.#closeOnPageFocus` | AC-50 |
 | AC-25 of 082 | no code: the scenario in the full run | live: the existing name |
 
 ### Risks
