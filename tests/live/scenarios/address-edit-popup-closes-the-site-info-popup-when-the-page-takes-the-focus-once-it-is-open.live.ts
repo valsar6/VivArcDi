@@ -9,6 +9,9 @@ import { afterOpen, leftovers } from './popupWindows.js';
 import { clickInfoIcon } from './siteInfo.js';
 
 const GONE_WAIT_MS = 1200;
+const STAY_GONE_MS = 400;
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function checkPlacement(driver: Driver): Promise<void> {
   await waitForButtons(driver, 'the site info cannot be opened');
@@ -28,6 +31,11 @@ async function checkPlacement(driver: Driver): Promise<void> {
 async function expectClosed(driver: Driver): Promise<void> {
   const popup = quoteForJavaScriptSource(driver.selector('siteInfoPopup'));
   await driver.waitFor(`document.querySelector(${popup}) === null`, GONE_WAIT_MS);
+  await pause(STAY_GONE_MS);
+  const back = await driver.evaluate<boolean>(`document.querySelector(${popup}) !== null`);
+  if (back) {
+    throw new Error('the site info popup came back after the page took the focus');
+  }
   const left = await leftovers(driver);
   if (left.length > 0) {
     throw new Error(`the page took the focus and the popup window left ${left.join(', ')}`);
