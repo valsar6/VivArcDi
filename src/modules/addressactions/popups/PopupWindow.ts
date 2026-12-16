@@ -146,9 +146,7 @@ export abstract class PopupWindow {
   }
 
   #closeOnPageFocus(): void {
-    const stillOpening = this.#engaged === null;
-    if (stillOpening) return;
-    this.close();
+    if (this.#engaged !== null) this.close();
   }
 
   #expire(): void {
