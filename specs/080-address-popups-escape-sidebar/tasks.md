@@ -296,7 +296,7 @@ Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR
   `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
   `npm run release -- check --base origin/main --branch fix/080-one-press-per-close`. Done when `make check`
   passes.
-- [ ] **T42. Full Windows lab run (AC-46).** Replaced by T46 (amendment of 2026-12-16); the one-press fix alone does not pass it. With Tore's agreement, on the branch, `live-lab.yml` with
+- [x] **T42. Full Windows lab run (AC-46).** Replaced by T46, closed (replaced by T46; amendment of 2026-12-16); the one-press fix alone does not pass it. With Tore's agreement, on the branch, `live-lab.yml` with
   `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape or outside click is
   gone within a second` passes in the full run. Done when the result is in the pull request; the scenario's
   trace of draft #615 is not part of this branch.
@@ -317,10 +317,11 @@ AC-46 rewritten as AC-48). Q-29 to Q-31 answered by Tore on 2026-12-16 (limit 75
   `package-lock.json` and `installer/vivarcdi/__init__.py`, read from `origin/main` right before the bump;
   `npm run release -- check --base origin/main --branch fix/080-closing-waits-for-appear`. Done when
   `make check` passes.
-- [ ] **T46. Full Windows lab run (AC-48).** Replaces T42. With Tore's agreement, on the branch,
+- [x] **T46. Full Windows lab run (AC-48).** Replaces T42. With Tore's agreement, on the branch,
   `live-lab.yml` with `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape
   or outside click is gone within a second` passes in the full run. Done when the result is in the pull
-  request.
+  request. Done: the scenario passes in five full runs, 49791880893, 49798608382, 49801576977, 49812255686
+  and 49828085952.
 
 ## Amendment of 2026-12-16: a page focus before the native popup appears
 
