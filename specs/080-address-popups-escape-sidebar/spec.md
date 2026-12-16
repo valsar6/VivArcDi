@@ -16,6 +16,8 @@
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click), implemented in [#592](https://github.com/valsar6/VivArcDi/pull/592). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
+| Amendment | 2026-12-16, runs 49650509428, 49664854574 and 49669050148 of the Windows lab: a closing the payload asks while the native popup is still in its opening animation does not close it (FR-21 and FR-22, AC-47 to AC-49 added, AC-46 rewritten, Q-29 to Q-31 open). See [the amendment](#amendment-of-2026-12-16-a-closing-asked-during-the-opening-animation-waits-for-its-end). Approved by Tore, 2026-12-16 (Q-29 to Q-31 answered, by voice through the lead); not yet implemented. |
+| Amendment | 2026-12-16, issue [#622](https://github.com/valsar6/VivArcDi/issues/622): the window blur that follows the press on the native button closes the window before the native popup has appeared, and the closing presses the button a second time (FR-23, AC-50 added, Q-32 answered). See [the amendment](#amendment-of-2026-12-16-a-page-focus-before-the-native-popup-appears-issue-622). Approved by Tore, 2026-12-16 (Q-32: the guard in `PopupWindow`); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -721,7 +723,7 @@ so a test of ownership made at press time does not see it.
 | AC-43 | WHEN a popup window owns the site-info popup, the window loses the focus to a page webview and Escape is pressed in the same turn, THE native button SHALL receive one press sequence (one `click`). | auto: `escape after a blur on a window-owned site info popup presses the native button once` |
 | AC-44 | WHEN a popup window owns the site-info popup and Escape is pressed with no blur, THE native button SHALL receive one press sequence, sent by the window's close. | auto: `escape on a window-owned site info popup presses the native button once` |
 | AC-45 | WHEN no popup window owns the popup, Escape SHALL press the native button once. | auto: `escape on a popup no window owns presses the native button once` |
-| AC-46 | THE check of AC-34 SHALL also pass in the full run of the Windows lab, where the site-info popup is still in its opening animation when Escape is pressed. It is the same scenario as AC-34. | live: `a native popup closed by Escape or outside click is gone within a second` |
+| AC-46 | Rewritten by the amendment of 2026-12-16: see AC-48 and the live check there. The one-press fix of this amendment is necessary and not sufficient. | see AC-48 |
 
 AC-1 to AC-42 keep their ids, texts and checks.
 
@@ -748,6 +750,143 @@ AC-1 to AC-42 keep their ids, texts and checks.
   (FR-19). Reading it at press time fails on the measured order: the window closes at +15 ms and the task of
   `NativePopupEscape` runs at +16 ms, when the window is no longer open and the mark is gone.
   Answer (Tore, 2026-12-15): ownership is read at the keydown and kept for the deferred task.
+
+## Amendment of 2026-12-16: a closing asked during the opening animation waits for its end
+
+### Measured
+
+Windows lab, Vivaldi 8.3.4191.57, windows-latest, with the one-press fix of the amendment above (`main`,
+0.109.13):
+
+- Run 49650509428 (full, fix at 3c8398be): AC-46 fails although a single press now occurs. The press comes
+  from `SiteSettingsPopupWindow.close` (via `PopupPageFocus`), the window blur reaches the page webview at
+  +5 ms, and the popup stays: no exit class, no removal. So the double press was not the whole cause.
+- Run 49664854574 (isolated, probe on `fix/108-appear-measure`, 60271c7b, placements in the order bottom, top,
+  compact, right, left, repeat 5): a trusted click on the native button and a trusted Escape close the popup
+  in 20 of 20 cells, 5 of 5 each, during the opening animation and after it. The class `button-popup-appear-done`
+  comes 271 to 301 ms after the popup is added; opacity is at 0.99 or more from the first frame.
+- Run 49669050148 (isolated, commit c460a2a5, repeat 5): the site-info popup is opened by the payload's
+  button, then the focus is given to the page webview with no key. During the opening animation the popup stays
+  in 25 of 25 cells (5 placements, 5 repeats): window blur at +3 ms, one untrusted press sequence at +5 to
+  +10 ms with the frames `nativeClick < #press < SiteSettingsPopupWindow.dismiss < PopupWindow.#guard <
+  SiteSettingsPopupWindow.close`, no exit class, no removal, `button-popup-appear-done` at +290 to +304 ms.
+  After `button-popup-appear-done` the same focus change closes the popup in 25 of 25 cells, the press
+  sequence followed by the removal 2 ms later.
+- The cells that open the popup with a click on the native button were not measured: in all of them the click
+  was refused because the payload's address field covers the button. This is a flaw of the probe, not a
+  result.
+
+Not separated by these runs: whether Vivaldi ignores a synthetic press while the popup appears, or closes the
+popup itself on the blur and the press of the payload cancels it (the trace records only synthetic events).
+Whether a trusted press that arrives later than +5 ms closes the same popup: the trusted probes of run
+49664854574 arrive through several debugger calls, so "synthetic" and "early" are not told apart. Whether
+`webview.focus()` from the window equals the page taking the focus by itself.
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| The payload closes a native popup (page focus, outside click, Escape) while it is still appearing | one press; the popup stays open | the press is held and sent once, when the appearing ends (FR-21) |
+| The popup leaves or disappears before the appearing ends | no press | unchanged: no press (FR-22) |
+| The appearing does not end within the limit | not applicable | the press is sent at the limit (FR-22) |
+| A closing asked after the appearing, or on a popup that is not appearing | one press | unchanged |
+
+### Requirements
+
+- **FR-21.** WHEN the payload asks to close a native popup of this spec through the window that owns it
+  (`PopupWindow.close()`: the page-focus closer, the outside click, the closer of `NativePopupEscape`, the
+  close button) while the popup is appearing, that is, it has no `button-popup-appear-done` and none of the
+  exit classes, THE window SHALL hold the closing and press the native button once, when the popup gets
+  `button-popup-appear-done`. A second closing asked while one is held SHALL NOT add a second press.
+- **FR-22.** A held closing SHALL NOT press (a) when the popup has left the DOM or has the exit classes
+  (Vivaldi closed it itself, FR-17), (b) when the window is closed in the meantime by another path, and
+  SHALL press anyway once the limit of Q-29 (750 ms) has passed since the popup was found, even if
+  `button-popup-appear-done` is not set. The press goes through the same `dismiss` as today.
+- A closing asked on a popup that is not appearing, and the opening of a popup, are not changed.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-47 | WHEN a closing is asked while the popup has the appear classes and no `button-popup-appear-done`, THE native button SHALL receive no press until the popup gets `button-popup-appear-done`, and then one press sequence. Two closings asked in that interval SHALL give one sequence. | auto: `a closing asked while the popup appears presses the native button once at the end of the appearing` |
+| AC-48 | WHEN the focus moves to a page webview, or Escape is pressed, while the site-info popup appears, THE popup SHALL be gone within a second of the end of the appearing, at the five bar placements. This replaces AC-46: it is the check of AC-34, in the full run of the Windows lab. | live: `a native popup closed by Escape or outside click is gone within a second` |
+| AC-49 | WHEN the popup leaves the DOM or takes an exit class while the closing is held, THE native button SHALL receive no press; WHEN `button-popup-appear-done` never comes, THE native button SHALL receive one press at the limit of Q-29. | auto: `a held closing does not press a popup that has left` ; auto: `a held closing presses at the limit when the appearing does not end` |
+
+AC-1 to AC-45 keep their ids, texts and checks.
+
+### Out of scope
+
+- Hiding or shortening Vivaldi's opening animation (as in the amendment above).
+- The cells of the probe that open the popup with the native button (the covered button): a flaw of the probe.
+- Whether Vivaldi ignores a synthetic press or cancels it (not separated); the held closing is correct in both
+  cases.
+- Bookmark popup: it has no popup window and no `PopupWindow.close()`; its Escape stays as FR-20 says.
+
+### Open questions
+
+- [x] **Q-29.** The safety limit. **Recommendation:** 500 ms after the window finds the native popup: the
+  appearing lasts 271 to 304 ms in the measurements (a margin of about 200 ms). Alternatives: 1000 ms (the
+  window of AC-34), 400 ms.
+  Answer (Tore, 2026-12-16, by voice): 750 ms after the window finds the popup (Tore allowed 750 to 1000 ms
+  for margin). It is 2.5 times the longest appearing measured (304 ms), and a press at the limit still falls
+  inside the 1200 ms of the scenario. One constant, shared by every closer.
+- [x] **Q-30.** Does the outside click wait too? **Recommendation:** yes, the same `close()` path
+  (`PopupWindow.#onPress` calls `close()`); the "~120 ms" outside click ignored of `popupGone.ts` is probably the
+  same behavior, not separated here.
+  Answer (Tore, 2026-12-16, by voice): yes, the outside click waits too, through the same `close()` and the
+  same limit.
+- [x] **Q-31.** How does the window know that the popup is appearing? **Recommendation:** by the class
+  `button-popup-appear-done` and the absence of the exit classes, as FR-17 reads the exit classes today; no
+  reliance on other Vivaldi classes. Alternative: a fixed delay from the time the popup is found.
+  Answer (Tore, 2026-12-16, by voice): read `button-popup-appear-done` and the absence of the exit classes,
+  with no fixed delay.
+
+## Amendment of 2026-12-16: a page focus before the native popup appears (issue #622)
+
+### Measured
+
+Run 49782642459 of `live-lab.yml` (Linux, 8.3.4191.57, branch `fix/622-info-icon-trace`, d3bf0207), scenario
+`address edit popup info icon takes the press` (AC-25 of [082](../082-address-edit-popup/spec.md)), with the
+trace of `escapeTrace.ts` started before the click:
+
+- Full run, `[left]`: the press on the native site-info button at +16 ms comes from `SiteSettingsPopupWindow.reveal`
+  (`node=absent`, no popup yet). The window blurs at +38 ms with `activeElement=webview`. At +39 ms a second press
+  sequence comes from `SiteSettingsPopupWindow.dismiss < SiteSettingsPopupWindow.close`. The popup never
+  appears (`popups=0`, `siteInfoPopup=missing`).
+- The same scenario run on its own, 3 of 3: the popup is added at +30 to +52 ms and there is no blur.
+
+Not measured: why the blur comes only in the full run (the page webview holds the focus there).
+
+### The mechanism
+
+`PopupPageFocus` calls the window's `close()` on a blur to a page webview that the window does not own. While the
+native popup has not appeared, `PopupWindow` has nothing engaged, and `close()` presses the native button through
+`dismiss`: the button toggles, so the second press closes the popup that the first one was opening.
+
+### Requirements
+
+- **FR-23.** WHILE a popup window is open and its native popup has not appeared, a focus that moves to a page
+  webview SHALL NOT close the window and SHALL NOT press the native button. From the moment the popup appears,
+  the rule of FR-16 applies as before.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-50 | WHEN a popup window is open, the native popup has not appeared and the window loses the focus to a page webview, THE window SHALL stay open and the native button SHALL receive no press sequence beyond the one that opened it. | auto: `a page focus before the native popup appears does not close the window` |
+
+The live check of AC-25 covers the same case in the full run. AC-1 to AC-49 keep their ids, texts and checks.
+
+### Out of scope
+
+- Why the focus is on the page webview in the full run.
+- The give-up timer of a native popup that never appears (`missingNotice`): unchanged.
+
+### Open questions
+
+- [x] **Q-32.** Where does the guard sit? **Recommendation:** in `PopupWindow`, in the callback given to
+  `PopupPageFocus`: it returns when nothing is engaged (`#engaged === null`). `PopupPageFocus` stays shared and
+  unchanged. Alternative: a `ready` argument of `PopupPageFocus` (touches `src/shared`, used by other popups).
 
 ## Design options
 

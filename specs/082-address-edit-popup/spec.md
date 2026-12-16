@@ -247,7 +247,7 @@ the amendment.
 | AC-25 | WHEN a real press lands on the centre of the info icon of the panel, THE element under that point SHALL be the icon or a descendant of it, and the press SHALL open the site settings popup window of 081. | live: `address edit popup info icon takes the press` |
 | AC-26 | WHILE the panel is open over a field to which Vivaldi's narrow-bar rule adds `transform: translateX(-100%)` and `right: -100%`, THE drawn rect of the field SHALL equal the placement, and on close the `style` of the field SHALL be as found. | auto: `address edit popup places the field over vivaldi's narrow right bar shift` |
 | AC-27 | WITH the sidebar on the right and the bar at 340, 356 and 360 px, WHEN the pill is clicked, THE right edge of the panel SHALL be within 4 px of the pill's resting right edge (or clamped inside the window), and the panel and its info icon SHALL be inside the window. | live: `address edit popup stays over the pill in a narrow right bar` |
-| AC-28 | WHILE the popup window of 081 is open and the native popup has not appeared yet, WHEN the window blurs and the page takes the focus, THE popup window SHALL stay open and SHALL NOT press the native button again; once the native popup is engaged the same blur SHALL close it. | auto: `popup window ignores the page taking the focus before the native popup appears`; live: `address edit popup closes the site info popup when the page takes the focus once it is open` |
+| AC-28 | WHILE the popup window of 081 is open and the native popup has not appeared yet, WHEN the window blurs and the page takes the focus, THE popup window SHALL stay open and SHALL NOT press the native button again; once the native popup is engaged the same blur SHALL close it. | auto: `a page focus before the native popup appears does not close the window` (the check of 080 AC-50, which ships the same guard); live: `address edit popup closes the site info popup when the page takes the focus once it is open` |
 | AC-29 | WHEN the site popup window has pressed the native button and, 300 ms later, it is still open and no native popup has appeared, THE window SHALL press the native button once more; WHEN the native popup has appeared or the window has closed, it SHALL NOT press again. | auto: `site settings window presses the native button again when Vivaldi lost the first press`, `site settings window does not press again once the native popup appeared`, `site settings window stops waiting for the native popup when it closes`; live: `address edit popup info icon takes the press` |
 
 ## Out of scope
@@ -565,7 +565,7 @@ slots of a pinned group and of the favorites tiles.
 
 ## Amendment of 2026-12-16: the page focus during the opening (issue #621)
 
-Approved by Tore on 2026-12-16, in chat. Found by the nightly snapshot lab: `address edit popup info icon takes the
+Approved by Tore on 2026-12-16, in chat. The guard of AC-28 reached `main` first with pull request #625 (issue #622, spec 080 AC-50); this amendment keeps its criterion and adds AC-29. Found by the nightly snapshot lab: `address edit popup info icon takes the
 press` fails in the full catalog and passes alone. The timeline recorded by the diagnostic scenario (PR #624, run
 49781981442) shows, in one failing run: the native press at 24 to 27 ms, a window blur with a `webview` active at
 44 ms, and a second native press from `SiteSettingsPopupWindow.dismiss` at 45 ms; the native popup never appeared.

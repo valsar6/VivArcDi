@@ -7,16 +7,21 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
-<a id="0.109.14"></a>
-## [0.109.14] - 2026-12-16
+<a id="0.109.15"></a>
+## [0.109.15] - 2026-12-16
 
 ### Fixed
-- The info icon of the address panel opens the site info popup when the page takes the focus while the native popup is still opening: the popup window no longer closes on that blur and no longer presses the native button a second time, which closed the popup before it appeared (issue #621, spec 082, AC-25 and AC-28).
 - The site info popup opens when Vivaldi loses the first native press after the address panel closes to hand over to it: the site popup window presses the native button once more when no popup appeared within 300 ms (issue #621, spec 082, AC-29).
 
 ### Changed
 - The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear.
-- A unit test and a live check cover the page taking the focus while the site info popup opens and once it is open.
+- A unit test and a live check cover the page taking the focus once the site info popup is open.
+
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-16
+
+### Fixed
+- A popup window no longer closes when the page takes the focus before Vivaldi's native popup has appeared, so the closing no longer presses the native button a second time and shuts the popup that is still opening (issue #622, in part: the info icon check still fails in the full run of the lab).
 
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15

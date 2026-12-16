@@ -205,11 +205,11 @@ design); the wrapper it replaces is T13.
 
 ## Amendment of 2026-12-16: the page focus during the opening (AC-28)
 
-Branch `fix/082-info-icon-trace` (patch version 0.109.14).
+Branch `fix/082-info-icon-trace` (patch version 0.109.15).
 
-- [x] **T17. Test and fix.** `tests/modules/addressactions/popups/PopupWindow.test.ts` (written first, seen to fail)
+- [x] **T17. Test and fix.** Reached `main` with #625 (080 AC-50); merged here. `tests/modules/addressactions/popups/PopupWindow.test.ts` (written first, seen to fail)
   and `PopupWindow.#onPage`: the page focus closes the window only once the native popup is engaged.
-- [x] **T18. Version and changelog.** 0.109.14 in `package.json`, `package-lock.json` and
+- [x] **T18. Version and changelog.** 0.109.15 in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py`; entry in `CHANGELOG.md`.
 - [x] **T20. Live check of AC-28.** The scenario that closes the popup when the page takes the focus once it is open,
   with `tests/live/scenarios/pageFocus.ts`. A scenario that forced the focus while the popup opened was tried and

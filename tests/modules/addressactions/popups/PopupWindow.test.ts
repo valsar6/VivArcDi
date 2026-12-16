@@ -257,7 +257,7 @@ test('popup window closes when the page takes the focus', () => {
   }
 });
 
-test('popup window ignores the page taking the focus before the native popup appears', () => {
+test('a page focus before the native popup appears does not close the window', () => {
   for (const kind of ['site', 'extension'] as const) {
     const scene = new PopupScene();
     const timers = new ManualTimers();
@@ -268,8 +268,8 @@ test('popup window ignores the page taking the focus before the native popup app
     timers.fire();
     assert.equal(window.isOpen(), true);
     assert.equal(window.dismissed, 0);
-    const node = scene.show();
-    assert.ok(node);
+    scene.show();
+    focus(scene, new PopupElement('WEBVIEW'));
     scene.document.defaultView.fire('blur');
     timers.fire();
     assert.equal(window.isOpen(), false);
