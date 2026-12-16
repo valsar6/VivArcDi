@@ -3,6 +3,7 @@ import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { INFO, openPanel } from './addressEdit.js';
+import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
 import { afterOpen, closeWindow } from './popupWindows.js';
 import { clickInfoIcon } from './siteInfo.js';
@@ -71,13 +72,16 @@ async function checkPress(driver: Driver): Promise<void> {
   if (problem !== '') {
     throw new Error(problem);
   }
+  await startEscapeTrace(driver, driver.selector('siteInfoPopup'));
   try {
     await clickInfoIcon(driver);
   } catch (error) {
     const facts = await readDom(driver).then(describeDom, () => 'unreadable');
+    const trace = await stopEscapeTrace(driver);
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}; DOM at timeout: ${facts}`, { cause: error });
+    throw new Error(`${message}; DOM at timeout: ${facts}; trace=[${trace}]`, { cause: error });
   }
+  driver.note(`Info icon press trace: ${await stopEscapeTrace(driver)}`);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
 }

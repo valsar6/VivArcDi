@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-16
+
+### Fixed
+- The info icon scenario of spec 082 records a timeline of the page from the click on the icon, and reports it in the failure message or as a report note when the popup opens: the window blur with the active element, the untrusted presses with their call frames, and the removal, addition and classes of the site info popup, so issue #622 can be told apart as popup never opened, closed by a second press, or closed after the focus moved to the page.
+
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
 
