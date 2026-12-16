@@ -29,9 +29,23 @@ export class PopupClosing {
   public close(): void {
     if (!this.window.isOpen() || this.#closing) return;
     const popup = this.window.popup();
-    if (popup === null || !this.gate.request(popup, () => this.window.guard(() => this.#send(popup)))) {
+    if (popup === null) {
+      this.gate.wait(() => this.window.release());
+    } else if (!this.#hold(popup)) {
       this.now();
     }
+  }
+
+  /**
+   * Called when the window has found its native popup: a closing asked before is held while the popup
+   * appears and sent once at the end, or sent at once when the popup has already appeared.
+   *
+   * @param popup The native popup that was found.
+   */
+  public found(popup: HTMLElement): void {
+    if (!this.gate.holding) return;
+    this.gate.cancel();
+    if (!this.#hold(popup)) this.#send(popup);
   }
 
   /**
@@ -44,6 +58,10 @@ export class PopupClosing {
     this.window.guard(() => this.window.dismiss());
     this.#closing = false;
     this.window.release();
+  }
+
+  #hold(popup: HTMLElement): boolean {
+    return this.gate.request(popup, () => this.window.guard(() => this.#send(popup)));
   }
 
   #send(popup: HTMLElement): void {

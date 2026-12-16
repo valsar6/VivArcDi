@@ -222,8 +222,9 @@ export class PopupScene {
     return new FakeWindow(this.dependencies(), this, kind);
   }
 
-  public show(): PopupElement {
+  public show(classes: readonly string[] = []): PopupElement {
     this.shown = new PopupElement();
+    classes.forEach((name) => this.shown?.classList.add(name));
     new PopupElement().append(this.shown);
     this.roots.change();
     return this.shown;

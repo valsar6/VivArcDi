@@ -102,20 +102,13 @@ function unfound(): Appearing {
   return { scene, window, node: new PopupElement(), timers, clock };
 }
 
-function appears(scene: PopupScene): PopupElement {
-  const node = scene.show();
-  node.classList.add('button-popup-appear');
-  node.classList.add('button-popup-appear-active');
-  return node;
-}
-
 test('a closing asked before the popup is found presses once after it appears', () => {
   const { scene, window } = unfound();
   window.close();
   window.close();
   assert.equal(window.dismissed, 0);
   assert.equal(window.isOpen(), true);
-  const node = appears(scene);
+  const node = scene.show(['button-popup-appear', 'button-popup-appear-active']);
   assert.equal(window.dismissed, 0);
   finish(scene, node);
   assert.equal(window.dismissed, 1);
@@ -135,10 +128,7 @@ test('a closing asked before the popup is found does not press when the popup ne
 test('a closing asked before the popup is found presses at once when the popup has already appeared', () => {
   const { scene, window } = unfound();
   window.close();
-  const node = scene.show();
-  node.classList.add('button-popup-appear');
-  node.classList.add('button-popup-appear-done');
-  scene.roots.change();
+  scene.show(['button-popup-appear', 'button-popup-appear-done']);
   assert.equal(window.dismissed, 1);
   assert.equal(window.isOpen(), false);
 });

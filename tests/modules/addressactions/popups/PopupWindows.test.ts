@@ -7,6 +7,7 @@ test('the mediator closes the open window when another claims', () => {
   const first = scene.window();
   const second = scene.window('extension');
   first.open(scene.anchorHandle());
+  scene.show();
   second.open(scene.anchorHandle());
   assert.equal(first.isOpen(), false);
   assert.equal(first.dismissed, 1);
