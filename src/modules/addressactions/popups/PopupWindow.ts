@@ -124,7 +124,6 @@ export abstract class PopupWindow {
   #begin(anchor: HTMLElement): void {
     const { windows, document, root, watch = watchSubtree() } = this.dependencies;
     windows.claim(this);
-    this.#gate.opened();
     this.#anchor = anchor;
     this.#closeButton = this.closeControl
       ? new PopupCloseButton(document, root, () => this.close(), POPUP_STATE_ATTRIBUTE)
@@ -148,7 +147,7 @@ export abstract class PopupWindow {
 
   #expire(): void {
     const text = this.missingNotice;
-    this.#closing.now();
+    this.close();
     if (text !== null) this.dependencies.notices?.show(text, 'neutral');
   }
 
@@ -169,12 +168,12 @@ export abstract class PopupWindow {
     const placer = this.createPlacer(node, anchor);
     const engaged: Engaged = { node, placer, stops: [] };
     this.#engaged = engaged;
+    this.#gate.found();
     node.setAttribute(POPUP_ATTRIBUTE, this.kind);
     node.setAttribute(POPUP_STATE_ATTRIBUTE, 'entering');
     this.#placeAndMark(engaged);
     followPlacement(engaged, anchor, () => this.#frame.request(), this.dependencies);
     this.#settle.request();
-    this.#closing.found(node);
   }
 
   #replace(): void {

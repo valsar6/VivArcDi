@@ -8,7 +8,7 @@ export const APPEAR_LIMIT_MS = 750;
 export class AppearGate {
   #stop: (() => void) | null = null;
   #handle: unknown = null;
-  #openedAt = 0;
+  #foundAt = 0;
 
   /**
    * Holds one closing while a native popup is still appearing, and hands it back once, when the appearing
@@ -25,31 +25,17 @@ export class AppearGate {
   ) {}
 
   /**
-   * Notes the moment the window asked for the native popup, from which the limit runs.
+   * Notes the moment the window found the native popup, from which the limit runs.
    */
-  public opened(): void {
-    this.#openedAt = this.now();
-  }
-
-  /**
-   * Holds a closing asked before the native popup is found, until the limit; a window that finds the popup
-   * in the meantime calls `request` again after cancelling.
-   *
-   * @param release What to do once, when the limit has passed and no popup came.
-   */
-  public wait(release: () => void): void {
-    if (this.holding) return;
-    this.#handle = this.timers.set(() => {
-      this.cancel();
-      release();
-    }, this.#left());
+  public found(): void {
+    this.#foundAt = this.now();
   }
 
   /**
    * @returns Whether a closing is held.
    */
   public get holding(): boolean {
-    return this.#handle !== null;
+    return this.#stop !== null;
   }
 
   /**
@@ -70,7 +56,7 @@ export class AppearGate {
     this.#stop = this.watch(popup, () => {
       if (!isAppearing(popup)) finish();
     });
-    this.#handle = this.timers.set(finish, this.#left());
+    this.#handle = this.timers.set(finish, Math.max(0, APPEAR_LIMIT_MS - (this.now() - this.#foundAt)));
     return true;
   }
 
@@ -84,9 +70,5 @@ export class AppearGate {
       this.timers.clear(this.#handle);
       this.#handle = null;
     }
-  }
-
-  #left(): number {
-    return Math.max(0, APPEAR_LIMIT_MS - (this.now() - this.#openedAt));
   }
 }
