@@ -219,6 +219,6 @@ Branch `fix/082-info-icon-trace` (patch version 0.109.15).
   native popup appeared and the window is still open; three unit tests in `SiteSettingsPopupWindow.test.ts`. The
   scenarios that follow the page focus give the focus back to the interface (`releasePage`) and check that the
   popup stays closed.
-- [ ] **T19. Lab.** Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
+- [x] **T19. Lab.** Full catalog green on `f70f8293` (run 49831630194: 157 pass, 18 not checked, 0 fail; the three scenarios of the pair repeated 3 times). Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
   that open the site info.
 
