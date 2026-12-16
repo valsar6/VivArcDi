@@ -12,6 +12,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Fixed
 - The info icon of the address panel opens the site info popup when the page takes the focus while the native popup is still opening: the popup window no longer closes on that blur and no longer presses the native button a second time, which closed the popup before it appeared (issue #621, spec 082, AC-25 and AC-28).
+- The site info popup opens when Vivaldi loses the first native press after the address panel closes to hand over to it: the site popup window presses the native button once more when no popup appeared within 300 ms (issue #621, spec 082, AC-29).
 
 ### Changed
 - The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear.

@@ -215,6 +215,10 @@ Branch `fix/082-info-icon-trace` (patch version 0.109.14).
   with `tests/live/scenarios/pageFocus.ts`. A scenario that forced the focus while the popup opened was tried and
   dropped: Vivaldi's own popup then hands the focus back to the page after it is engaged, which closes the window by
   design, so the race of the opening is covered by the unit test only.
+- [x] **T21. Second press (AC-29).** `SiteSettingsPopupWindow` presses the native button again after 300 ms when no
+  native popup appeared and the window is still open; three unit tests in `SiteSettingsPopupWindow.test.ts`. The
+  scenarios that follow the page focus give the focus back to the interface (`releasePage`) and check that the
+  popup stays closed.
 - [ ] **T19. Lab.** Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
   that open the site info.
 
