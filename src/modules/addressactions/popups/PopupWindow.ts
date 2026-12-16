@@ -124,7 +124,7 @@ export abstract class PopupWindow {
     const pageFocus = new PopupPageFocus(
       document,
       (element) => this.#owns(element),
-      () => this.#guard(() => this.close()),
+      () => this.#onPage(),
       this.dependencies.timers,
     );
     document.addEventListener('pointerdown', this.#onPress, true);
@@ -136,6 +136,12 @@ export abstract class PopupWindow {
     if (this.missingNotice !== null) this.#giveUp.start();
     this.reveal(anchor);
     this.#sync();
+  }
+
+  #onPage(): void {
+    if (this.#engaged !== null) {
+      this.#guard(() => this.close());
+    }
   }
 
   #expire(): void {

@@ -10,8 +10,11 @@ Versions before 0.88.0 are not listed here; their notes are in the
 <a id="0.109.14"></a>
 ## [0.109.14] - 2026-12-16
 
+### Fixed
+- The info icon of the address panel opens the site info popup when the page takes the focus while the native popup is still opening: the popup window no longer closes on that blur and no longer presses the native button a second time, which closed the popup before it appeared (issue #621, spec 082, AC-25 and AC-28).
+
 ### Changed
-- The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear (issue #621).
+- The live check `address edit popup info icon takes the press` records a timeline of the page (blur, untrusted presses with their callers, popup classes) and reports it when the site info popup does not appear.
 
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15

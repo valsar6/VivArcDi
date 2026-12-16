@@ -202,3 +202,15 @@ design); the wrapper it replaces is T13.
   `npm run release -- check --base origin/main --branch fix/info-icon-press`.
 - [ ] **T16. Lab.** `npm run live` with Tore's agreement: AC-25 and the 16 scenarios of 081 and 096 that failed on
   #478, on the left, right, compact and bottom bars. Tore clicks the icon himself (AC-22 covers the panel).
+
+## Amendment of 2026-12-16: the page focus during the opening (AC-28)
+
+Branch `fix/082-info-icon-trace` (patch version 0.109.14).
+
+- [x] **T17. Test and fix.** `tests/modules/addressactions/popups/PopupWindow.test.ts` (written first, seen to fail)
+  and `PopupWindow.#onPage`: the page focus closes the window only once the native popup is engaged.
+- [x] **T18. Version and changelog.** 0.109.14 in `package.json`, `package-lock.json` and
+  `installer/vivarcdi/__init__.py`; entry in `CHANGELOG.md`.
+- [ ] **T19. Lab.** Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
+  that open the site info.
+
