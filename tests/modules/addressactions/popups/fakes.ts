@@ -19,6 +19,12 @@ export class PopupElement extends FakeElement {
   }
 
   public rect = { top: 100, right: 300, bottom: 200, left: 100 };
+  public classList = {
+    contains: (name: string): boolean => this.className.split(' ').includes(name),
+    add: (name: string): void => {
+      this.className = [...this.className.split(' ').filter(Boolean), name].join(' ');
+    },
+  };
 
   public getBoundingClientRect(): { top: number; right: number; bottom: number; left: number } {
     return this.rect;

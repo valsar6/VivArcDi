@@ -1087,6 +1087,8 @@ The window, not the callers, holds the press (FR-21): every closer already goes 
 4. When the callback runs, `close()` re-reads the state: popup gone or exit class (FR-17), or window already
    closed by another path: nothing and release the gate (FR-22 a, b). Otherwise `dismiss()` once.
 
+"Appearing" is read as: the popup has `button-popup-appear`, has no `button-popup-appear-done` and has no exit class. A popup with no appear class (another Vivaldi version, or a popup that does not animate) is not held, so its closing is sent at once.
+
 `AppearGate` is a class of its own (single responsibility, injected timer and observer factory for tests, in
 the style of `FrameTask`); the window only calls `gate.whenSettled(callback)` and `gate.cancel()`; the gate is
 cancelled when the window releases everything.
