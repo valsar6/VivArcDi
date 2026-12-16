@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
+import { activeUrl, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { INFO, openPanel } from './addressEdit.js';
 import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
@@ -70,8 +70,9 @@ async function pressInfoIcon(driver: Driver): Promise<void> {
   } catch (error) {
     const facts = await readDom(driver).then(describeDom, () => 'unreadable');
     const trace = await stopEscapeTrace(driver);
+    const url = await activeUrl(driver).catch(() => 'unreadable');
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}; DOM at timeout: ${facts}; trace=[${trace}]`, { cause: error });
+    throw new Error(`${message}; DOM at timeout: ${facts}; active tab=${url}; trace=[${trace}]`, { cause: error });
   }
   driver.note(`Info icon trace: ${await stopEscapeTrace(driver)}`);
 }
