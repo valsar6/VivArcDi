@@ -31,6 +31,7 @@ export interface PopupWindowDependencies {
   observeResize?: (target: Element, run: () => void) => () => void;
   timing?: FrameTiming;
   timers?: Timers;
+  now?: () => number;
   notices?: Pick<NoticeBoard, 'show'>;
 }
 

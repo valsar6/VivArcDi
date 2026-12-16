@@ -1,5 +1,7 @@
 import { watchSubtree } from '../../../core/dom/KeptElement.js';
 import { FrameTask } from '../../../core/support/FrameTask.js';
+import { AppearGate } from './AppearGate.js';
+import { PopupClosing } from './PopupClosing.js';
 import { PopupAnchorPress } from './PopupAnchorPress.js';
 import { markPlacement, POPUP_FLIP_ATTRIBUTE, POPUP_SIDE_ATTRIBUTE, POPUP_TALL_ATTRIBUTE } from './PopupMarks.js';
 import { PopupCloseButton } from './PopupCloseButton.js';
@@ -25,10 +27,11 @@ export abstract class PopupWindow {
   #anchor: HTMLElement | null = null;
   #engaged: Engaged | null = null;
   #stops: Array<() => void> = [];
-  #closing = false;
+  #closing: PopupClosing;
   #closeButton: PopupCloseButton | null = null;
   #giveUp: PopupGiveUp;
   #anchorPress: PopupAnchorPress;
+  #gate: AppearGate;
 
   /**
    * A popup that Vivaldi shows, placed under its button. Subclasses say how to reveal, find, place and dismiss
@@ -41,6 +44,14 @@ export abstract class PopupWindow {
     this.#settle = new FrameTask(() => this.#settleOpen(), dependencies.timing);
     this.#giveUp = new PopupGiveUp(() => this.#expire(), dependencies.timers);
     this.#anchorPress = new PopupAnchorPress(dependencies.document, dependencies.timers);
+    this.#gate = new AppearGate(dependencies.watchAttributes ?? watchSubtree(['class']), dependencies.timers, dependencies.now);
+    this.#closing = new PopupClosing(this.#gate, {
+      isOpen: (): boolean => this.isOpen(),
+      popup: (): HTMLElement | null => this.#engaged?.node ?? null,
+      dismiss: (): void => this.dismiss(),
+      release: (): void => this.#release(),
+      guard: (run): void => this.#guard(run),
+    });
   }
 
   /**
@@ -76,24 +87,20 @@ export abstract class PopupWindow {
   }
 
   /**
-   * Asks Vivaldi to close its popup and releases everything the window added.
+   * Asks Vivaldi to close its popup and releases everything the window added. While the native popup is still
+   * appearing the closing is held and sent once, when the appearing ends or the limit has passed, unless the
+   * popup has left by then.
    */
   public close(): void {
-    if (!this.isOpen() || this.#closing) {
-      return;
-    }
-    this.#closing = true;
-    this.#guard(() => this.dismiss());
-    this.#closing = false;
-    this.#release();
+    this.#closing.close();
   }
 
   /**
-   * Closes the window and forgets it, at the stop of the module.
+   * Closes the window and forgets it, at the stop of the module, without waiting for the popup to appear.
    */
   public stop(): void {
     this.#anchorPress.consume();
-    this.close();
+    this.#closing.now();
   }
 
   protected abstract get kind(): PopupKind;
@@ -161,6 +168,7 @@ export abstract class PopupWindow {
     const placer = this.createPlacer(node, anchor);
     const engaged: Engaged = { node, placer, stops: [] };
     this.#engaged = engaged;
+    this.#gate.found();
     node.setAttribute(POPUP_ATTRIBUTE, this.kind);
     node.setAttribute(POPUP_STATE_ATTRIBUTE, 'entering');
     this.#placeAndMark(engaged);
@@ -219,6 +227,7 @@ export abstract class PopupWindow {
     this.#frame.cancel();
     this.#settle.cancel();
     this.#giveUp.cancel();
+    this.#gate.cancel();
     this.#closeButton?.remove();
     this.#closeButton = null;
     this.#stops.splice(0).forEach((stop) => stop());
