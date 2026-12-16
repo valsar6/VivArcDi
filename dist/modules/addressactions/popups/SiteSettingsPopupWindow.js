@@ -1,3 +1,4 @@
+import { systemTimers } from "../../../core/support/Timers.js";
 import { FLOATING_ATTRIBUTE } from "../FloatingPopup.js";
 import { nativeClick } from "../NativeClick.js";
 import { DEFAULT_GAP, DEFAULT_MARGIN, PopupPlacement } from "./PopupPlacement.js";
@@ -6,6 +7,8 @@ const PROPERTY_PREFIX = "--vivarcdi-popup-";
 const WIDTH_PROPERTY = "--popupWidth";
 const NAMES = ["top", "left", "width", "max-height"];
 const MIN_ROOM = 120;
+const PRESS_AGAIN_MS = 300;
+const NO_POPUP = "the site info button is gone: the popup cannot open";
 class SitePopupPlacer {
   #node;
   #anchor;
@@ -74,6 +77,7 @@ class SitePopupPlacer {
 class SiteSettingsPopupWindow extends PopupWindow {
   #parts;
   #openBefore = /* @__PURE__ */ new Set();
+  #again = null;
   /**
    * The site info popup of Vivaldi, left in place and pinned under the button that opened it.
    *
@@ -89,13 +93,19 @@ class SiteSettingsPopupWindow extends PopupWindow {
   }
   reveal() {
     this.#openBefore = new Set(this.#parts.popups());
-    this.#press("the site info button is gone: the popup cannot open");
+    this.#press(NO_POPUP);
+    const timers = this.dependencies.timers ?? systemTimers;
+    this.#again = timers.set(() => this.#pressAgain(), PRESS_AGAIN_MS);
   }
   find() {
     return this.#parts.popups().find((popup) => !this.#openBefore.has(popup)) ?? null;
   }
   releaseContent() {
     this.#openBefore = /* @__PURE__ */ new Set();
+    if (this.#again !== null) {
+      (this.dependencies.timers ?? systemTimers).clear(this.#again);
+      this.#again = null;
+    }
   }
   createPlacer(node, anchor) {
     const { document, side } = this.dependencies;
@@ -103,6 +113,17 @@ class SiteSettingsPopupWindow extends PopupWindow {
   }
   dismiss() {
     this.#press("the site info button is gone: the popup cannot be asked to close");
+  }
+  #pressAgain() {
+    this.#again = null;
+    if (!this.isOpen() || this.find() !== null) {
+      return;
+    }
+    try {
+      this.#press(NO_POPUP);
+    } catch (error) {
+      this.dependencies.logger.error("the site info popup could not be asked again", error);
+    }
   }
   #press(missing) {
     const native = this.#parts.button();
