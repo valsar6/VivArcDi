@@ -245,7 +245,7 @@ T38 is last.
   fixed offset. The reread touches `FloatingPopup.ts` and its test like T31: that part runs after T31 is
   merged. Done when the tests pass and the lab measure of T35 is
   recorded for each try.
-- [ ] **T33. The 070 coupling check (AC-36).** Parallel with T30, T32, T34. First the test `selector check
+- [x] **T33. The 070 coupling check (AC-36).** Parallel with T30, T32, T34. First the test `selector check
   checks extensionPopup against every version catalog` in `tests/live/SelectorCheck.test.ts`, seen to fail;
   then `extensionPopup` in `tests/live/selector-states.json` changes from "notChecked" to a state. No
   change to `src/selectors/`. Done when it passes and the other `SelectorCheck` tests stay green.

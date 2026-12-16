@@ -59,6 +59,16 @@ test('selector check reports every selector of the version', async () => {
   assert.deepEqual(log, ['enter default', 'leave default', 'enter workspace-popup', 'leave workspace-popup']);
 });
 
+test('does not check the selectors of a state the lab cannot offer', async () => {
+  const log: string[] = [];
+  const known = { default: state('default', log), popup: { ...state('popup', log), unavailable: async (): Promise<string> => 'needs an extension' } };
+
+  const results = await new SelectorCheck({ popup: '.popup' }, { popup: 'popup' }, known).run(session([]));
+
+  assert.deepEqual(results, [{ name: 'selector popup', outcome: 'not checked', detail: 'needs an extension' }]);
+  assert.deepEqual(log, []);
+});
+
 test('fails the selectors of a state the harness cannot enter', async () => {
   const known = { default: state('default', []), 'pinned-tab': state('pinned-tab', [], true) };
 

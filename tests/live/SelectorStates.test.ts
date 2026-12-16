@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { SELECTOR_STATES } from '../../scripts/live/checks/SelectorStates.js';
-import type { SelectorState } from '../../scripts/live/checks/SelectorStates.js';
+import type { SelectorState, StateMap } from '../../scripts/live/checks/SelectorStates.js';
 import type { Driver } from '../../scripts/live/Driver.js';
 
 const ADD_BUTTON = '#panels button[data-name="PanelWeb"]';
@@ -50,4 +52,11 @@ test('opens the web panel form by pressing its hidden button while the bar is no
   await webPanelForm().enter(driver);
 
   assert.deepEqual(calls, ['read the panel bar', 'synthetic press', `waitForElement ${ADDRESS_FIELD}`]);
+});
+
+test('the harness can enter every state the state file names', () => {
+  const states = JSON.parse(readFileSync(join(import.meta.dirname, 'selector-states.json'), 'utf8')) as StateMap;
+  const unknown = Object.values(states).filter((entry) => typeof entry === 'string' && SELECTOR_STATES[entry] === undefined);
+
+  assert.deepEqual(unknown, []);
 });

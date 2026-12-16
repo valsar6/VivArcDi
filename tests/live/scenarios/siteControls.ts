@@ -26,7 +26,11 @@ function fixtureOf(id: string): Fixture {
   };
 }
 
-async function installedFixture(driver: Driver): Promise<Fixture | null> {
+/**
+ * @param driver The lab driver.
+ * @returns The fixture extension of the lab Vivaldi, null when the lab was started without it.
+ */
+export async function installedFixture(driver: Driver): Promise<Fixture | null> {
   const id = await driver.evaluate<string | null>(`new Promise((resolve) => chrome.management.getAll((all) =>
     resolve(all.find((item) => item.name === ${quoteForJavaScriptSource(FIXTURE_NAME)})?.id ?? null)))`);
   return id === null ? null : fixtureOf(id);
