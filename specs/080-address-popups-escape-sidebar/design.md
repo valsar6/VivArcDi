@@ -1069,3 +1069,28 @@ popup is leaving` (AC-33) also covers a leaving popup that has an owner.
   see a popup in the DOM either (`#isOpen`), so it does nothing, as today.
 - **Other closers of the window** (its close button, another window claiming the place) already go through
   `close()` and its guard; they are not changed.
+
+## Amendment of 2026-12-16: a page focus before the native popup appears (issue #622)
+
+`PopupWindow.#begin` gives `PopupPageFocus` a callback that goes through `#closeOnPageFocus`, which returns while
+`#engaged` is `null` (the native popup has not been found) and calls `close()` otherwise (FR-21, Q-29).
+`PopupPageFocus` and `src/shared` do not change. Once the popup is found and engaged, a focus to the page closes
+the window as before, and an outside press still closes it through `#onPress`.
+
+### Tests
+
+- `a page focus before the native popup appears does not close the window` (AC-47): blur to a page webview with
+  no popup in the DOM: the window is open and `dismissed` is 0; after the popup is shown, the same blur closes
+  it with one `dismiss`.
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-21 | `PopupWindow.#closeOnPageFocus` | AC-47 |
+| AC-25 of 082 | no code: the scenario in the full run | live: the existing name |
+
+### Risks
+
+- **The native popup never appears and the focus is on the page**: the give-up timer (`missingNotice`) and the
+  outside press still close the window; nothing else did before for a window with no popup.

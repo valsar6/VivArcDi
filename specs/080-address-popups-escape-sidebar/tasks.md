@@ -300,3 +300,13 @@ Branch `fix/080-one-press-per-close`, one commit per task, patch bump (FR-19, FR
   `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape or outside click is
   gone within a second` passes in the full run. Done when the result is in the pull request; the scenario's
   trace of draft #615 is not part of this branch.
+
+## Amendment of 2026-12-16: a page focus before the native popup appears
+
+Branch `fix/622-info-icon-trace`, patch bump (FR-21, AC-47).
+
+- [x] **T43. Test first and the guard (AC-47).** The case in `tests/modules/addressactions/popups/PopupWindow.test.ts`
+  fails on `main` (the window closes at the blur); `PopupWindow.#closeOnPageFocus` makes it pass. Done when the
+  tests of `tests/modules/addressactions` and `tests/shared` pass, with `npm run typecheck` and `npm run lint`.
+- [ ] **T44. Lab (AC-25 of 082).** With Tore's agreement, `live-lab.yml` on the branch with `full=true`: the
+  scenario `address edit popup info icon takes the press` passes in the full run.

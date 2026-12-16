@@ -16,6 +16,7 @@
 | Amendment | 2026-12-14, issues [#574](https://github.com/valsar6/VivArcDi/issues/574) and [#581](https://github.com/valsar6/VivArcDi/issues/581): AC-34 no longer names the bookmark popup with the `address-actions` module switched off, because the live lab cannot restart window.html; the check closes a popup by a real click on a clear point of the chrome. See [the amendment](#amendment-of-2026-12-14-the-module-off-case-and-the-outside-click), implemented in [#592](https://github.com/valsar6/VivArcDi/pull/592). Approved by Tore, 2026-12-14. |
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
+| Amendment | 2026-12-16, issue [#622](https://github.com/valsar6/VivArcDi/issues/622): the window blur that follows the press on the native button closes the window before the native popup has appeared, and the closing presses the button a second time (FR-21, AC-47 added, Q-29 answered). See [the amendment](#amendment-of-2026-12-16-a-page-focus-before-the-native-popup-appears-issue-622). Approved by Tore, 2026-12-16 (Q-29: the guard in `PopupWindow`); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -748,6 +749,53 @@ AC-1 to AC-42 keep their ids, texts and checks.
   (FR-19). Reading it at press time fails on the measured order: the window closes at +15 ms and the task of
   `NativePopupEscape` runs at +16 ms, when the window is no longer open and the mark is gone.
   Answer (Tore, 2026-12-15): ownership is read at the keydown and kept for the deferred task.
+
+## Amendment of 2026-12-16: a page focus before the native popup appears (issue #622)
+
+### Measured
+
+Run 49782642459 of `live-lab.yml` (Linux, 8.3.4191.57, branch `fix/622-info-icon-trace`, d3bf0207), scenario
+`address edit popup info icon takes the press` (AC-25 of [082](../082-address-edit-popup/spec.md)), with the
+trace of `escapeTrace.ts` started before the click:
+
+- Full run, `[left]`: the press on the native site-info button at +16 ms comes from `SiteSettingsPopupWindow.reveal`
+  (`node=absent`, no popup yet). The window blurs at +38 ms with `activeElement=webview`. At +39 ms a second press
+  sequence comes from `SiteSettingsPopupWindow.dismiss < SiteSettingsPopupWindow.close`. The popup never
+  appears (`popups=0`, `siteInfoPopup=missing`).
+- The same scenario run on its own, 3 of 3: the popup is added at +30 to +52 ms and there is no blur.
+
+Not measured: why the blur comes only in the full run (the page webview holds the focus there).
+
+### The mechanism
+
+`PopupPageFocus` calls the window's `close()` on a blur to a page webview that the window does not own. While the
+native popup has not appeared, `PopupWindow` has nothing engaged, and `close()` presses the native button through
+`dismiss`: the button toggles, so the second press closes the popup that the first one was opening.
+
+### Requirements
+
+- **FR-21.** WHILE a popup window is open and its native popup has not appeared, a focus that moves to a page
+  webview SHALL NOT close the window and SHALL NOT press the native button. From the moment the popup appears,
+  the rule of FR-16 applies as before.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-47 | WHEN a popup window is open, the native popup has not appeared and the window loses the focus to a page webview, THE window SHALL stay open and the native button SHALL receive no press sequence beyond the one that opened it. | auto: `a page focus before the native popup appears does not close the window` |
+
+The live check of AC-25 covers the same case in the full run. AC-1 to AC-46 keep their ids, texts and checks.
+
+### Out of scope
+
+- Why the focus is on the page webview in the full run.
+- The give-up timer of a native popup that never appears (`missingNotice`): unchanged.
+
+### Open questions
+
+- [x] **Q-29.** Where does the guard sit? **Recommendation:** in `PopupWindow`, in the callback given to
+  `PopupPageFocus`: it returns when nothing is engaged (`#engaged === null`). `PopupPageFocus` stays shared and
+  unchanged. Alternative: a `ready` argument of `PopupPageFocus` (touches `src/shared`, used by other popups).
 
 ## Design options
 
