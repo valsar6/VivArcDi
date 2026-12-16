@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { APPEAR_LIMIT_MS } from '../../../../src/modules/addressactions/popups/AppearGate.js';
 import { ManualTimers } from '../../copyurl/fakes.js';
-import { FakeWindow, PopupScene } from './fakes.js';
-import type { PopupElement } from './fakes.js';
+import { FakeWindow, PopupElement, PopupScene } from './fakes.js';
 
 interface Appearing {
   scene: PopupScene;
@@ -87,6 +86,65 @@ test('a closing asked on a popup that does not appear is sent at once', () => {
 
 test('a window stopped while its closing is held presses once and forgets the hold', () => {
   const { scene, window, timers } = appearing();
+  window.close();
+  window.stop();
+  assert.equal(window.dismissed, 1);
+  assert.equal(timers.pending.size, 0);
+  assert.equal(scene.listeners(), 0);
+});
+
+function unfound(): Appearing {
+  const scene = new PopupScene();
+  const timers = new ManualTimers();
+  const clock = { now: 1000 };
+  const window = new FakeWindow({ ...scene.dependencies(), timers, now: (): number => clock.now }, scene);
+  window.open(scene.anchorHandle());
+  return { scene, window, node: new PopupElement(), timers, clock };
+}
+
+function appears(scene: PopupScene): PopupElement {
+  const node = scene.show();
+  node.classList.add('button-popup-appear');
+  node.classList.add('button-popup-appear-active');
+  return node;
+}
+
+test('a closing asked before the popup is found presses once after it appears', () => {
+  const { scene, window } = unfound();
+  window.close();
+  window.close();
+  assert.equal(window.dismissed, 0);
+  assert.equal(window.isOpen(), true);
+  const node = appears(scene);
+  assert.equal(window.dismissed, 0);
+  finish(scene, node);
+  assert.equal(window.dismissed, 1);
+  assert.equal(window.isOpen(), false);
+});
+
+test('a closing asked before the popup is found does not press when the popup never comes', () => {
+  const { window, timers, clock } = unfound();
+  clock.now += 100;
+  window.close();
+  assert.deepEqual([...timers.pending.values()].map((timer) => timer.delayMs), [APPEAR_LIMIT_MS - 100]);
+  timers.fire();
+  assert.equal(window.dismissed, 0);
+  assert.equal(window.isOpen(), false);
+});
+
+test('a closing asked before the popup is found presses at once when the popup has already appeared', () => {
+  const { scene, window } = unfound();
+  window.close();
+  const node = scene.show();
+  node.classList.add('button-popup-appear');
+  node.classList.add('button-popup-appear-done');
+  scene.roots.change();
+  assert.equal(window.dismissed, 1);
+  assert.equal(window.isOpen(), false);
+});
+
+test('a closing asked before the popup is found is not held by the stop of the window', () => {
+  const { scene, window, timers } = unfound();
   window.close();
   window.stop();
   assert.equal(window.dismissed, 1);
