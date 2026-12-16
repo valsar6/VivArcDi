@@ -1131,3 +1131,28 @@ earlier amendment moves to T46 below).
   does today; the held closing is released with the window.
 - **The limit is shorter than the animation on a slow machine**: the press is sent at the limit and may meet
   the ignored phase again; the limit is one constant of 750 ms (Q-29), 2.5 times the longest appearing measured (304 ms), shared by every closer.
+
+## Amendment of 2026-12-16: a page focus before the native popup appears (issue #622)
+
+`PopupWindow.#begin` gives `PopupPageFocus` a callback that goes through `#closeOnPageFocus`, which returns while
+`#engaged` is `null` (the native popup has not been found) and calls `close()` otherwise (FR-23, Q-32).
+`PopupPageFocus` and `src/shared` do not change. Once the popup is found and engaged, a focus to the page closes
+the window as before, and an outside press still closes it through `#onPress`.
+
+### Tests
+
+- `a page focus before the native popup appears does not close the window` (AC-50): blur to a page webview with
+  no popup in the DOM: the window is open and `dismissed` is 0; after the popup is shown, the same blur closes
+  it with one `dismiss`.
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-23 | `PopupWindow.#closeOnPageFocus` | AC-50 |
+| AC-25 of 082 | no code: the scenario in the full run | live: the existing name |
+
+### Risks
+
+- **The native popup never appears and the focus is on the page**: the give-up timer (`missingNotice`) and the
+  outside press still close the window; nothing else did before for a window with no popup.

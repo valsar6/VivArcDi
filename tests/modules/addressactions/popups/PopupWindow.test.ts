@@ -257,6 +257,26 @@ test('popup window closes when the page takes the focus', () => {
   }
 });
 
+test('a page focus before the native popup appears does not close the window', () => {
+  for (const kind of ['site', 'extension'] as const) {
+    const scene = new PopupScene();
+    const timers = new ManualTimers();
+    const window = new FakeWindow({ ...scene.dependencies(), timers }, scene, kind);
+    window.open(scene.anchorHandle());
+    focus(scene, new PopupElement('WEBVIEW'));
+    scene.document.defaultView.fire('blur');
+    timers.fire();
+    assert.equal(window.isOpen(), true);
+    assert.equal(window.dismissed, 0);
+    scene.show();
+    focus(scene, new PopupElement('WEBVIEW'));
+    scene.document.defaultView.fire('blur');
+    timers.fire();
+    assert.equal(window.isOpen(), false);
+    assert.equal(window.dismissed, 1);
+  }
+});
+
 test('popup window stays open on a blur that does not give the focus to the page', () => {
   for (const kind of ['site', 'extension'] as const) {
     const { scene, window, node, timers } = focusable(kind);

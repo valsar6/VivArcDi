@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.14"></a>
+## [0.109.14] - 2026-12-16
+
+### Fixed
+- A popup window no longer closes when the page takes the focus before Vivaldi's native popup has appeared, so the closing no longer presses the native button a second time and shuts the popup that is still opening (issue #622, in part: the info icon check still fails in the full run of the lab).
+
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
 
