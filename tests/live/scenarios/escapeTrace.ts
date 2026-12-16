@@ -22,6 +22,15 @@ const START = (popupCss: string): string => `(() => {
   const frames = () => String(new Error().stack).split('\\n').slice(1).map((line) => (line.match(/at (?:async )?(\\S+)/) || [])[1]).filter(Boolean).slice(0, 8).join('<');
   const onSynthetic = (event) => { if (!event.isTrusted) note('untrusted ' + event.type + ' on ' + describe(event.target) + (event.type === 'pointerdown' ? ' from ' + frames() : '')); };
   const onBlur = () => note('window blur, activeElement=' + describe(document.activeElement));
+  const onFocusIn = (event) => note('focusin ' + describe(event.target));
+  const onFocusOut = (event) => note('focusout ' + describe(event.target));
+  const realFocus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (...args) {
+    note('focus() on ' + describe(this) + ' from ' + frames());
+    return realFocus.apply(this, args);
+  };
+  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('focusout', onFocusOut, true);
   const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
   window.addEventListener('keydown', onKeyCapture, true);
   window.addEventListener('keydown', onKeyBubble, false);
@@ -50,6 +59,9 @@ const START = (popupCss: string): string => `(() => {
   window.${GLOBAL} = {
     stop: () => {
       observer.disconnect();
+      HTMLElement.prototype.focus = realFocus;
+      document.removeEventListener('focusin', onFocusIn, true);
+      document.removeEventListener('focusout', onFocusOut, true);
       window.removeEventListener('keydown', onKeyCapture, true);
       window.removeEventListener('keydown', onKeyBubble, false);
       document.removeEventListener('keydown', onKeyDocument, true);
@@ -68,7 +80,7 @@ const START = (popupCss: string): string => `(() => {
 const STOP = `window.${GLOBAL}.stop()`;
 
 /**
- * Starts recording what the page does to a popup: keydown timing and defaultPrevented at the window, untrusted
+ * Starts recording what the page does to a popup: keydown timing and defaultPrevented at the window, focus changes with the callers of `focus()`, untrusted
  * pointer and click events, and the removal, addition and exit classes of the popup, with the node marked so a
  * reopened popup is told from the original. A failure to start is ignored: the scenario must not depend on it.
  *
