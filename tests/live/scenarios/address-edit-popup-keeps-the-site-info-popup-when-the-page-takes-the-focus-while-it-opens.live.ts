@@ -3,6 +3,7 @@ import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
 import { openPanel } from './addressEdit.js';
+import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
 import { pressInfoIconThenFocusPage } from './pageFocus.js';
 import { afterOpen, closeWindow } from './popupWindows.js';
@@ -26,13 +27,25 @@ async function expectStaying(driver: Driver): Promise<void> {
   }
 }
 
+async function pressAndKeep(driver: Driver): Promise<void> {
+  await startEscapeTrace(driver, driver.selector('siteInfoPopup'));
+  try {
+    await pressInfoIconThenFocusPage(driver);
+    await expectStaying(driver);
+  } catch (error) {
+    const trace = await stopEscapeTrace(driver);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}; trace=[${trace}]`, { cause: error });
+  }
+  await stopEscapeTrace(driver);
+}
+
 async function checkPlacement(driver: Driver): Promise<void> {
   await waitForButtons(driver, 'the site info cannot be opened');
   await hoverNarrowBar(driver);
   await waitStill(driver, TAB_BAR_FIELD);
   await openPanel(driver);
-  await pressInfoIconThenFocusPage(driver);
-  await expectStaying(driver);
+  await pressAndKeep(driver);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
 }
