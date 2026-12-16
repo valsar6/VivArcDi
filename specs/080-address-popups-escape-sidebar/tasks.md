@@ -321,3 +321,19 @@ AC-46 rewritten as AC-48). Q-29 to Q-31 answered by Tore on 2026-12-16 (limit 75
   `live-lab.yml` with `runner=windows-latest` and `full=true`: the scenario `a native popup closed by Escape
   or outside click is gone within a second` passes in the full run. Done when the result is in the pull
   request.
+
+## Amendment of 2026-12-16 (second): a closing asked before the popup is found waits for it
+
+Same branch, `fix/080-closing-waits-for-appear`, same patch version (FR-23, AC-50, Q-32). Approved by Tore,
+2026-12-16.
+
+- [x] **T47. Tests first (AC-50).** The two cases of [design.md](design.md) with the exact names of the
+  criterion. Done when they fail for that reason and the rest pass.
+- [x] **T48. The held closing before the finding (FR-23).** Needs T47. `AppearGate.opened` and `wait`,
+  `PopupClosing.found`, the calls of `PopupWindow`; the mediator test shows the popup before the second claim.
+  Done when the whole suite, `npm run typecheck` and `npm run lint` pass.
+- [x] **T49. Docs and changelog (lead).** The entry 0.109.14 of `CHANGELOG.md` names the closing before the
+  finding; no new bump.
+- [ ] **T50. Full Windows lab run.** With Tore's agreement, on the branch: the scenario `address edit popup
+  info icon takes the press` passes in the full run (AC-48 stays as T46). Done when the result is in the pull
+  request.

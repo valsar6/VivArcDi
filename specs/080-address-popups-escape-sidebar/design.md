@@ -1133,3 +1133,52 @@ earlier amendment moves to T46 below).
   does today; the held closing is released with the window.
 - **The limit is shorter than the animation on a slow machine**: the press is sent at the limit and may meet
   the ignored phase again; the limit is one constant of 750 ms (Q-29), 2.5 times the longest appearing measured (304 ms), shared by every closer.
+
+## Amendment of 2026-12-16 (second): a closing asked before the popup is found waits for it
+
+### Approach
+
+`AppearGate` already knows the time. It gains the moment the window opened (`opened()`, called by
+`PopupWindow.open()` instead of the finding) and a second way to hold: `wait(release)`, a timer of the rest of
+the limit, used when `close()` finds no popup (FR-23).
+
+1. `PopupClosing.close()`: with no popup in the DOM it calls `gate.wait(release)`: one timer of
+   `750 ms - (now - opened)`, no observer. A second `close()` finds the gate holding and does nothing.
+2. When the timer ends with no popup: the gate is cleared and the window is released and closed WITHOUT a press
+   (Q-32: a press with no popup would toggle the native button and open it).
+3. `PopupWindow` tells `PopupClosing.found(popup)` when it engages the popup. If the gate is holding, it is
+   cancelled and the rule of FR-21 applies: `request` holds a popup that appears (press once at the end or at
+   the limit counted from the opening), and a popup that already appeared or does not animate is pressed at
+   once through `#send`, which skips a popup that left.
+4. `stop()` and the give-up of the window call `now()` as before, which cancels the gate.
+
+### Files
+
+`popups/AppearGate.ts` (`opened`, `wait`, the limit counted from the opening), `popups/PopupClosing.ts`
+(`found`, the null branch of `close`), `popups/PopupWindow.ts` (`opened()` and `found()` calls). The fake
+`PopupScene.show()` takes the classes of the popup so that a test finds it already appearing, as Vivaldi
+inserts it.
+
+### Tests
+
+- `a closing asked before the popup is found presses once after it appears` (AC-50): two `close()` calls before
+  the popup exists: no press; the popup is found with the appear classes: no press; `button-popup-appear-done`:
+  one press.
+- `a closing asked before the popup is found does not press when the popup never comes` (AC-50): the timer is
+  the rest of the limit; it ends: no press, the window is closed.
+- Two extra cases: a popup found already appeared is pressed at once; `stop()` while held presses once and
+  leaves no timer or listener.
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-23 | `AppearGate.wait`, `PopupClosing.close` and `found` | AC-50 |
+
+### Risks
+
+- **The window stays "open" for up to 750 ms after a closing that finds no popup** (a window that claims the
+  place calls `close()` on the previous one, which is then held until the limit). The popup it holds never
+  appeared, so nothing is visible; the mediator test now shows the popup first.
+- **The trace shows one case**: the isolated runs do not reproduce the focus on the webview; AC-48 and the
+  info icon scenario in the full run remain the check.

@@ -17,6 +17,7 @@
 | Amendment | 2026-12-11, measurements of T29: the causes of the placement gap on 8.4 (popup margin 3 px, the bookmark popup read during Vivaldi's enter translate), a try of `margin: 0 !important` and of a reread at the end of the enter transition, and the bookmark popup height accepted as a known difference (AC-31 limited to the site-info popup; FR-15, Q-25 changed). Approved by Tore, 2026-12-11; not yet implemented. |
 | Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
 | Amendment | 2026-12-16, runs 49650509428, 49664854574 and 49669050148 of the Windows lab: a closing the payload asks while the native popup is still in its opening animation does not close it (FR-21 and FR-22, AC-47 to AC-49 added, AC-46 rewritten, Q-29 to Q-31 open). See [the amendment](#amendment-of-2026-12-16-a-closing-asked-during-the-opening-animation-waits-for-its-end). Approved by Tore, 2026-12-16 (Q-29 to Q-31 answered, by voice through the lead); not yet implemented. |
+| Amendment | 2026-12-16 (second), run 49798608382 of the Windows lab: a closing asked after the window opened and before it finds the native popup presses the native button with no popup and cancels the opening (FR-23, AC-50, Q-32). See [the amendment](#amendment-of-2026-12-16-second-a-closing-asked-before-the-popup-is-found-waits-for-it). Approved by Tore, 2026-12-16 ("hai il mio ok per FR-23", through the lead). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -799,7 +800,7 @@ Whether a trusted press that arrives later than +5 ms closes the same popup: the
   `button-popup-appear-done`. A second closing asked while one is held SHALL NOT add a second press.
 - **FR-22.** A held closing SHALL NOT press (a) when the popup has left the DOM or has the exit classes
   (Vivaldi closed it itself, FR-17), (b) when the window is closed in the meantime by another path, and
-  SHALL press anyway once the limit of Q-29 (750 ms) has passed since the popup was found, even if
+  SHALL press anyway once the limit of Q-29 (750 ms) has passed since the window asked for the native popup (FR-23 moved the start of the count from the finding to the opening of the window), even if
   `button-popup-appear-done` is not set. The press goes through the same `dismiss` as today.
 - A closing asked on a popup that is not appearing, and the opening of a popup, are not changed.
 
@@ -839,6 +840,55 @@ AC-1 to AC-45 keep their ids, texts and checks.
   reliance on other Vivaldi classes. Alternative: a fixed delay from the time the popup is found.
   Answer (Tore, 2026-12-16, by voice): read `button-popup-appear-done` and the absence of the exit classes,
   with no fixed delay.
+
+## Amendment of 2026-12-16 (second): a closing asked before the popup is found waits for it
+
+Approved by Tore, 2026-12-16 ("hai il mio ok per FR-23"), through the lead.
+
+### Evidence
+
+Run 49798608382 (full Windows lab, fix at 0feed8a1, trace of the info icon scenario), placement `[left]`
+(measured): the reveal presses the native button at +19 to +28 ms; the focus leaves the address field at +13
+and lands on the page webview at +47 ms, not on the popup (in the ten isolated runs of 49797482684 and
+49797490366 it landed on the popup at about +45 ms); the window blur is at +48 ms; at +63 ms
+`PopupClosing.now()` presses the native button again (`SiteSettingsPopupWindow.dismiss`); the popup never
+appears (`popup=false` at +61 ms, `node=absent`). The window had not found the native popup yet, so
+`popup()` was `null`, the closing was sent at once and the second press toggled the opening off. The same path
+exists on `main` (inferred: Vivaldi renders the popup late and the focus falls on the webview).
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| A closing asked after the window opened and before it finds the native popup | one press at once, which cancels the opening | held (FR-23) |
+| The popup is found while a closing is held | not applicable | the rule of FR-21: wait for the end of the appearing and press once; no press if the popup already left |
+| The popup does not come within the limit | the press was already sent | no press; the window is released and closed |
+
+### Requirements
+
+- **FR-23.** WHEN the payload asks to close a native popup of this spec through `PopupWindow.close()` after the
+  window opened and before it found the native popup, THE window SHALL hold the closing. WHEN the popup is
+  found, the rule of FR-21 and FR-22 applies: it waits for `button-popup-appear-done` and presses once, or
+  presses at once if the popup has already appeared, or does not press if it has left. The limit of Q-29
+  (750 ms) is counted from the opening of the window. WHEN the limit passes and no popup was found, THE window
+  SHALL be released and closed WITHOUT a press (a press with no popup toggles the native button and opens it).
+  `stop()` and the give-up of the window stay immediate.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-50 | WHEN a closing is asked before the window finds the native popup, THE native button SHALL receive no press until the popup is found and has appeared, and then one press sequence; WHEN no popup is found within 750 ms of the opening, THE native button SHALL receive no press and the window SHALL be closed. | auto: `a closing asked before the popup is found presses once after it appears` ; auto: `a closing asked before the popup is found does not press when the popup never comes` |
+
+AC-48 stays the live check; AC-50 covers the interval before the popup is found.
+
+### Open questions
+
+- [x] **Q-32.** When the limit passes and no popup came, does the window press? **Recommendation:** no: a press
+  with no popup toggles the native button and would open the popup the user wanted closed (the defect of the
+  evidence). Alternative: press as `now()` does today.
+  Answer (Tore, through the lead, 2026-12-16): the lead left the choice to the design: "scegli quella che non
+  riapre niente". No press.
 
 ## Design options
 

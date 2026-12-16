@@ -11,7 +11,7 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ## [0.109.14] - 2026-12-16
 
 ### Fixed
-- A closing of the site info or extension popup that the window asks while Vivaldi's opening animation still plays (page focus, click outside, Escape, close button) is held and sent once, when the animation ends or after 750 ms, and not at all if the popup has left by then: until now the press was ignored during the animation and the popup stayed open.
+- A closing of the site info or extension popup that the window asks while Vivaldi's opening animation still plays (page focus, click outside, Escape, close button) is held and sent once, when the animation ends or after 750 ms, and not at all if the popup has left by then: until now the press was ignored during the animation and the popup stayed open. A closing asked before the window has found the native popup is held too, and sends no press if the popup never comes: until now it pressed the native button with no popup and cancelled the opening.
 
 <a id="0.109.13"></a>
 ## [0.109.13] - 2026-12-15
