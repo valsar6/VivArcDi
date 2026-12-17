@@ -152,16 +152,16 @@ that converts the criterion (it is the new text of the check column); the state 
 | [001/AC-17](../001-favorites-grid/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs |  | Converted |
 | [001/AC-18](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts | split: gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no loading bar; audio badge corner (shares the fixture of AC-16); kept manual: the 24 px favicon, the loading bar and the badge corner are rules of the pinned-tab marking that the drawn tiles replace (tile icon 20 px, no badge); needs a decision on the criterion | Kept manual |
 | [001/AC-20](../001-favorites-grid/spec.md) | A M | tests/modules/favorites/GridLayout.test.ts (auto); live the-favorites-preview-matches-the-drop |  | Converted |
-| [002/AC-1](../002-peek/spec.md) | A M | tests/modules/peek/LinkOpener.test.ts (auto) |  | Planned |
-| [002/AC-2](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [002/AC-3](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [002/AC-4](../002-peek/spec.md) | A M | tests/styles/ (none for Peek) |  | Planned |
-| [002/AC-5](../002-peek/spec.md) | A M | tests/modules/peek/PeekKeys.test.ts (auto) | split: outside click; Esc; Cmd/Ctrl+W; no tab closed. The key closers may need real shortcut delivery (later wave) and then stay manual | Planned |
-| [002/AC-6](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) | split: Expand; Cmd/Ctrl+O (same key remark); new tab index right after the current one | Planned |
-| [002/AC-7](../002-peek/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Planned |
-| [002/AC-8](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Planned |
-| [002/AC-16](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
-| [002/AC-17](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
+| [002/AC-1](../002-peek/spec.md) | A M | tests/modules/peek/LinkOpener.test.ts (auto) |  | Converted |
+| [002/AC-2](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [002/AC-3](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [002/AC-4](../002-peek/spec.md) | A M | tests/styles/ (none for Peek) |  | Converted |
+| [002/AC-5](../002-peek/spec.md) | A M | tests/modules/peek/PeekKeys.test.ts (auto) | split: outside click; Esc; Cmd/Ctrl+W; no tab closed. The key closers may need real shortcut delivery (later wave) and then stay manual; manual part: Cmd/Ctrl+W | Converted, part manual |
+| [002/AC-6](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) | split: Expand; Cmd/Ctrl+O (same key remark); new tab index right after the current one; manual part: Cmd/Ctrl+O | Converted, part manual |
+| [002/AC-7](../002-peek/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Converted |
+| [002/AC-8](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
+| [002/AC-16](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
+| [002/AC-17](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
 | [009/AC-11](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
 | [009/AC-12](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/BookmarkFolders.test.ts (auto) |  | Planned |
 | [009/AC-13](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) |  | Planned |
