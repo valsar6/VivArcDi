@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import * as sass from 'sass';
 import { BrowserRuntime } from '../../../src/core/browser/BrowserRuntime.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { PageScripts } from '../../../src/modules/peek/PageScripts.js';
@@ -8,6 +10,8 @@ import { PEEK_OPTIONS } from '../../../src/modules/peek/PeekOptions.js';
 import { ScriptRunner } from '../../../src/core/browser/ScriptRunner.js';
 import { FakeLoader, SilentSink } from '../../loader/fakes.js';
 import { FakeDocument, FakeElement, answer } from './fakes.js';
+
+const PEEK_STYLES = fileURLToPath(new URL('../../../src/styles/peek.scss', import.meta.url));
 
 async function setUp(): Promise<{ panel: PeekPanel; container: FakeElement; webview: FakeElement; sink: SilentSink; host: { runtime: { lastError?: { message: string } } } }> {
   const container = new FakeElement('div');
@@ -52,4 +56,17 @@ test('peek panel warns once when its key script fails', async () => {
   panel.remove();
   assert.equal(sink.lines.filter(([level]) => level === 'warn').length, 1);
   assert.equal(panel.url, 'https://b.example/');
+});
+
+test('peek panel puts the buttons in a column outside the panel in the order Close, Expand, Split', async () => {
+  const { container } = await setUp();
+  const [, panel, actions] = container.children;
+  assert.equal(panel?.className, 'vivarcdi-peek-panel');
+  assert.equal(actions?.className, 'vivarcdi-peek-actions');
+  assert.equal(panel?.descendants().some((element) => element.tagName === 'button'), false);
+  assert.deepEqual(actions?.children.map((button) => button.className), ['vivarcdi-peek-close', 'vivarcdi-peek-expand', 'vivarcdi-peek-split']);
+  const css = sass.compile(PEEK_STYLES).css;
+  const rule = /\.vivarcdi-peek-actions \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /flex-direction: column/);
+  assert.match(rule, /position: absolute/);
 });

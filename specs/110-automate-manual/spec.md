@@ -183,11 +183,11 @@ that converts the criterion (it is the new text of the check column); the state 
 | [012/AC-15](../012-editable-folders/spec.md) | A M | live the-separator-and-the-minus-work-on-the-pinned-group (nearest) |  | Planned |
 | [012/AC-16](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Planned |
 | [012/AC-17](../012-editable-folders/spec.md) | A M | tests/modules/spaceheader/CollapsedPinned.test.ts (auto) | repeats 011/AC-14 after the 012 steps; may be a duplicate (group E) | Planned |
-| [015/AC-1](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [015/AC-2](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Planned |
-| [015/AC-4](../015-peek-new-tab-links/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Planned |
-| [015/AC-5](../015-peek-new-tab-links/spec.md) | A S | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
+| [015/AC-1](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [015/AC-2](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
+| [015/AC-4](../015-peek-new-tab-links/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab | the closest scenario splits a saved tab of spec 056, not a Peek; a new scenario reuses its tiling helpers | Converted |
+| [015/AC-5](../015-peek-new-tab-links/spec.md) | A S | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
 | [028/AC-1](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/SidebarLook.test.ts |  | Planned |
 | [028/AC-2](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
 | [028/AC-3](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
