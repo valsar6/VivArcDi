@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-17 |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [106 Live lab on demand](../106-live-lab-on-demand/spec.md), [109 Presses on elements Vivaldi is still settling](../109-settled-press/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -217,35 +217,41 @@ that converts the criterion (it is the new text of the check column); the state 
 
 ## Open questions
 
-- [ ] **Q-1.** One amendment per touched spec, or a single conversion table here? **Recommendation:**
+- [x] **Q-1.** One amendment per touched spec, or a single conversion table here? **Recommendation:**
   the single table (the annex): spec 110 lists, per criterion, the old check, the new `auto:` or
   `live:` name and the state; each touched spec changes only the check column of its criteria when the
   conversion is implemented. It is a change of a check, not of behavior, so the behavior is not approved
   again. Alternative: an amendment in each spec, which keeps the history in the spec but touches many
   specs for the full effort.
-- [ ] **Q-2.** How far does the check of names go? **Recommendation:** only the criteria of the annex
+  Answered (Tore, 2026-12-17): as recommended; the single table (the annex) in this spec; each touched spec changes only its check column.
+- [x] **Q-2.** How far does the check of names go? **Recommendation:** only the criteria of the annex
   marked `Converted`, with TypeScript test names read from `tests/`; for Python tests, the name is the
   function name or the pytest id written in the check, decided in the first conversion. Alternative: one
   audit of every `auto:` name in every spec; it is a bigger change and the classification did not
   count how many existing names would fail it.
-- [ ] **Q-3.** Where is the checklist step edited (FR-7)? **Recommendation:** in a small documentation
+  Answered (Tore, 2026-12-17): as recommended; only the `Converted` rows of the annex; TypeScript names read from `tests/`, Python names are the function names.
+- [x] **Q-3.** Where is the checklist step edited (FR-7)? **Recommendation:** in a small documentation
   pull request after wave 1 shows the effect, as a follow-up of this spec, not before: until a feature
   has all its criteria automated the step does not change. Alternative: in this spec's own first pull
   request.
-- [ ] **Q-4.** What happens to groups C and D? **Recommendation:** nothing in this spec. They stay
+  Answered (Tore, 2026-12-17): as recommended; a small documentation pull request after wave 1, as the last task.
+- [x] **Q-4.** What happens to groups C and D? **Recommendation:** nothing in this spec. They stay
   `manual`; a spec asks for a macOS lab (the recorder runs on macOS) or for a measurable proxy per
   criterion (for example a computed style for a look) only when Tore wants it. The classification says
   the Picture-in-Picture rows (10) may work on a Linux lab with a fake page; that is untested.
-- [ ] **Q-5.** Which later wave first? **Recommendation:** decided after wave 1, from what it cost. By
+  Answered (Tore, 2026-12-17): as recommended; groups C and D stay `manual`; nothing in this spec.
+- [x] **Q-5.** Which later wave first? **Recommendation:** decided after wave 1, from what it cost. By
   the classification the counts of criteria per missing capability are: second window 19, real shortcuts
   18 (081 S-3: CDP keys do not reach Vivaldi's own handlers), restart on the same profile 17, installer
   in the lab and a Debian container 22, context menus 12, media emulation 5, private window 5, edge
   pointer moves and drops 6, stubs and fixture pages 5, style invalidation trace 3. Starting with
   restart or second window opens the most criteria per capability; wave 1 itself meets the shortcut
   limit in 002/AC-5, 002/AC-6 and 012/AC-27.
-- [ ] **Q-6.** How is a criterion that is a duplicate (group E, for example 012/AC-17 and 011/AC-14)
+  Answered (Tore, 2026-12-17): as recommended; the later wave is chosen after wave 1, from what it cost.
+- [x] **Q-6.** How is a criterion that is a duplicate (group E, for example 012/AC-17 and 011/AC-14)
   handled? **Recommendation:** convert one and point the other at the same check by name; both rows
   keep their own AC id.
+  Answered (Tore, 2026-12-17): as recommended; convert one, point the other at the same check by name; both keep their AC id.
 
 ## References
 

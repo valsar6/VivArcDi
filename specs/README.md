@@ -115,7 +115,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [106 Live lab on demand in GitHub Actions](106-live-lab-on-demand/spec.md) | Tooling | Approved |
 | [108 Windows support](108-windows-support/spec.md) | Tooling | Implemented |
 | [109 Presses on elements Vivaldi is still settling](109-settled-press/spec.md) | Tooling | Implemented |
-| [110 Automate the manual acceptance criteria](110-automate-manual/spec.md) | Tooling | Draft |
+| [110 Automate the manual acceptance criteria](110-automate-manual/spec.md) | Tooling | Approved |
 
 ## Layout
 
