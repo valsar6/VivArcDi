@@ -14,6 +14,8 @@ const WEB_PANEL = '.panel.webpanel.visible';
 const WEB_VIEW = `${WEB_PANEL} webview`;
 const WAIT_MS = 10_000;
 const POLL_MS = 100;
+const SETTLE_MS = 400;
+const ACTIVE_BUTTON = '--activeButton';
 const FRAME = 'new Promise((resolve) => requestAnimationFrame(resolve))';
 const COUNTED_EVENTS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const;
 const INPUT_COUNTS = '__vivarcdiLiveInputCounts';
@@ -261,10 +263,38 @@ async function closeLeftover(driver: Driver, button: string): Promise<void> {
   })()`);
 }
 
+const settleSignature = (choice: PanelChoice): string => `(() => {
+  const container = document.querySelector(${quoteForJavaScriptSource(CONTAINER)});
+  const panel = document.querySelector(${quoteForJavaScriptSource(choice.panel)});
+  const list = panel?.querySelector('.VivaldiList');
+  const button = document.querySelector(${quoteForJavaScriptSource(`${PANEL_BAR} button[data-name="${choice.name}"]`)});
+  const round = (box) => (box ? [box.width, box.height].map((value) => Math.round(value * 10) / 10).join('x') : 'absent');
+  const active = button ? getComputedStyle(button).getPropertyValue(${quoteForJavaScriptSource(ACTIVE_BUTTON)}).trim() : 'nobutton';
+  return [container?.className ?? 'absent', round(container?.getBoundingClientRect()), round(panel?.getBoundingClientRect()), round(list?.getBoundingClientRect()), active].join(' | ');
+})()`;
+
+async function waitSettled(driver: Driver, choice: PanelChoice): Promise<void> {
+  const deadline = Date.now() + WAIT_MS;
+  let signature = await driver.evaluate<string>(settleSignature(choice));
+  let since = Date.now();
+  while (Date.now() - since < SETTLE_MS) {
+    if (Date.now() > deadline) {
+      throw new Error(`the panel ${choice.name} did not settle within ${WAIT_MS} ms: ${signature}`);
+    }
+    await driver.evaluate(FRAME);
+    const current = await driver.evaluate<string>(settleSignature(choice));
+    if (current !== signature) {
+      signature = current;
+      since = Date.now();
+    }
+  }
+}
+
 async function openAndClose(driver: Driver, choice: PanelChoice): Promise<void> {
   try {
     await chooseFromLibrary(driver, choice.name, false);
     await expectWidths(driver, choice, isOpen, `choosing ${choice.name} did not open its panel at its own width`);
+    await waitSettled(driver, choice);
     await chooseFromLibrary(driver, choice.name, true);
     await expectWidths(driver, choice, isClosed, `choosing ${choice.name} again did not close its panel to 0 px`);
   } finally {
