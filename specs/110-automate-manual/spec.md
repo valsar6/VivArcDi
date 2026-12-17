@@ -144,14 +144,14 @@ that converts the criterion (it is the new text of the check column); the state 
 | [000/AC-22](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
 | [000/AC-23](../000-foundations/spec.md) | B M | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
 | [000/AC-24](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
-| [001/AC-12](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts (auto, CSS); live the-favorites-preview-matches-the-drop |  | Planned |
-| [001/AC-13](../001-favorites-grid/spec.md) | A S | tests/styles/Favorites.test.ts |  | Planned |
-| [001/AC-14](../001-favorites-grid/spec.md) | A M | live the-favorites-preview-matches-the-drop; tests/modules/favorites/FavoriteReorder.test.ts |  | Planned |
-| [001/AC-15](../001-favorites-grid/spec.md) | A M | live space-header-shows-each-workspace-name; tests/modules/favorites/FavoritesView.test.ts |  | Planned |
-| [001/AC-16](../001-favorites-grid/spec.md) | A M | none found | needs an audio fixture page | Planned |
-| [001/AC-17](../001-favorites-grid/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs |  | Planned |
-| [001/AC-18](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts | split: gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no loading bar; audio badge corner (shares the fixture of AC-16) | Planned |
-| [001/AC-20](../001-favorites-grid/spec.md) | A M | tests/modules/favorites/GridLayout.test.ts (auto); live the-favorites-preview-matches-the-drop |  | Planned |
+| [001/AC-12](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts (auto, CSS); live the-favorites-preview-matches-the-drop | manual part: the title in Vivaldi's tooltip on hover | Converted, part manual |
+| [001/AC-13](../001-favorites-grid/spec.md) | A S | tests/styles/Favorites.test.ts |  | Converted |
+| [001/AC-14](../001-favorites-grid/spec.md) | A M | live the-favorites-preview-matches-the-drop; tests/modules/favorites/FavoriteReorder.test.ts |  | Converted |
+| [001/AC-15](../001-favorites-grid/spec.md) | A M | live space-header-shows-each-workspace-name; tests/modules/favorites/FavoritesView.test.ts |  | Converted |
+| [001/AC-16](../001-favorites-grid/spec.md) | A M | none found | needs an audio fixture page; kept manual: the audio icon rule applies to tabs marked by FavoriteTagger, which is off while the pinned tiles are drawn (FavoritesGrid.ts, `tagger.maxTiles = 0`), so no tile of the default setup shows an audio icon; no fixture page written | Kept manual |
+| [001/AC-17](../001-favorites-grid/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs |  | Converted |
+| [001/AC-18](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts | split: gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no loading bar; audio badge corner (shares the fixture of AC-16); kept manual: the 24 px favicon, the loading bar and the badge corner are rules of the pinned-tab marking that the drawn tiles replace (tile icon 20 px, no badge); needs a decision on the criterion | Kept manual |
+| [001/AC-20](../001-favorites-grid/spec.md) | A M | tests/modules/favorites/GridLayout.test.ts (auto); live the-favorites-preview-matches-the-drop |  | Converted |
 | [002/AC-1](../002-peek/spec.md) | A M | tests/modules/peek/LinkOpener.test.ts (auto) |  | Planned |
 | [002/AC-2](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
 | [002/AC-3](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
