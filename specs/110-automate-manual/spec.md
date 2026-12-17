@@ -188,14 +188,14 @@ that converts the criterion (it is the new text of the check column); the state 
 | [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
 | [015/AC-4](../015-peek-new-tab-links/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab | the closest scenario splits a saved tab of spec 056, not a Peek; a new scenario reuses its tiling helpers | Converted |
 | [015/AC-5](../015-peek-new-tab-links/spec.md) | A S | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
-| [028/AC-1](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/SidebarLook.test.ts |  | Planned |
-| [028/AC-2](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-3](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-4](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) | computed background and shadow only; the look stays a judgement | Planned |
-| [028/AC-5](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-6](../028-arc-sidebar-look/spec.md) | A M | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
-| [028/AC-12](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
-| [028/AC-13](../028-arc-sidebar-look/spec.md) | A S | tests/styles/Favorites.test.ts (auto, CSS) |  | Planned |
+| [028/AC-1](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/SidebarLook.test.ts |  | Converted |
+| [028/AC-2](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-3](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-4](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) | computed background and shadow only; the look stays a judgement; manual part: the look | Converted, part manual |
+| [028/AC-5](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-6](../028-arc-sidebar-look/spec.md) | A M | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Converted |
+| [028/AC-12](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Converted |
+| [028/AC-13](../028-arc-sidebar-look/spec.md) | A S | tests/styles/Favorites.test.ts (auto, CSS) | four tiles show two columns by 001/AC-19; the test covers five or more | Converted |
 | [032/AC-3](../032-compact-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
 | [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Planned |
 | [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Planned |
