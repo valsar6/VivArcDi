@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.109.17"></a>
+## [0.109.17] - 2026-12-17
+
+### Changed
+- The live check `library opens a panel with the panel bar hidden` waits until the panel, its list and the bar button have kept the same state for 400 ms before it chooses the panel again to close it: in full Windows runs the close press was sometimes lost while the list was still laying out (issue #629).
+
 <a id="0.109.16"></a>
 ## [0.109.16] - 2026-12-16
 
