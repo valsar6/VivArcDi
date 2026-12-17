@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { Logger } from '../../../src/core/support/Logger.js';
@@ -11,6 +12,7 @@ import { SidebarLook } from '../../../src/modules/sidebarlook/SidebarLook.js';
 import { asDocument } from '../../core/dom.js';
 import { FakePrefsApi } from '../../core/prefs.js';
 import type { DomNode } from '../../core/dom.js';
+import { Palettes } from '../../../src/modules/sidebarlook/Palettes.js';
 import { SIDEBAR_LOOK_OPTIONS } from '../../../src/modules/sidebarlook/SidebarLookOptions.js';
 import type { SidebarLookOptions } from '../../../src/modules/sidebarlook/SidebarLookOptions.js';
 import { SilentSink, silentNotices } from '../../loader/fakes.js';
@@ -242,4 +244,29 @@ test('an untouched look is not painted again when the browser changes', async (t
   };
   FakeObserver.fireAttributeWatchers();
   assert.equal(writes, 0);
+});
+
+const INSTALLED = JSON.parse(readFileSync(new URL('../../../src/config.json', import.meta.url), 'utf8')) as { modules: Record<string, Partial<SidebarLookOptions>> };
+
+test('a change of the workspace color changes the veil, pill and text', async (t) => {
+  const { prefsApi, browser, context } = setup(t, {}, 'vivarcdi-green');
+  const look = new SidebarLook();
+  await look.start(context);
+  const read = (): Array<string | undefined> => COLORS.map((name) => browser.properties.get(name));
+  const green = Palettes.byName('arcgreen');
+  assert.deepEqual(read(), [green.space, green.pill, green.ink]);
+  prefsApi.set({ path: THEME_KEY, value: 'vivarcdi-dark' });
+  await settle();
+  const dark = Palettes.byName('arcdark');
+  assert.deepEqual(read(), [dark.space, dark.pill, dark.ink]);
+  assert.notDeepEqual(read(), [green.space, green.pill, green.ink]);
+  look.stop();
+});
+
+test('a workspace without a color shows the coral-to-aqua gradient', async (t) => {
+  const installed = INSTALLED.modules['sidebar-look'] ?? {};
+  const { browser, context } = setup(t, installed);
+  await new SidebarLook().start(context);
+  assert.ok(browser.hasAttribute(GRADIENT_ATTRIBUTE));
+  assert.equal(browser.properties.get('--vivarcdi-gradient'), 'linear-gradient(135deg, #f3b8ac, #d0c9c5, #8ae3f2)');
 });

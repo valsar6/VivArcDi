@@ -122,19 +122,19 @@ changes.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHILE the tab bar is shown, THE sections SHALL appear in the order of FR-1. | manual |
-| AC-2 | WHILE a tab is neither hovered nor active, THE row SHALL have no background. | manual |
-| AC-3 | WHEN the pointer is on a row, THE row SHALL show the veil and the close button. | manual |
-| AC-4 | WHILE a tab is active, THE row SHALL show the light pill with a shadow. | manual |
-| AC-5 | WHILE a Favorites tile is active, THE tile SHALL use the light pill and no accent color. | manual |
-| AC-6 | WHEN the workspace color changes, THE veil, pill and text SHALL follow it. | manual |
+| AC-1 | WHILE the tab bar is shown, THE sections SHALL appear in the order of FR-1. | live: `the tab bar shows its sections in the order of Arc` |
+| AC-2 | WHILE a tab is neither hovered nor active, THE row SHALL have no background. | auto: `a row that is neither hovered nor active has no background` |
+| AC-3 | WHEN the pointer is on a row, THE row SHALL show the veil and the close button. | auto: `a hovered row shows the veil and the close button` |
+| AC-4 | WHILE a tab is active, THE row SHALL show the light pill with a shadow. | auto: `the active row shows the light pill with a shadow`; live: `the active tab shows the light pill with a shadow in the sidebar`; manual: the look |
+| AC-5 | WHILE a Favorites tile is active, THE tile SHALL use the light pill and no accent color. | auto: `an active Favorites tile uses the light pill and no accent color` |
+| AC-6 | WHEN the workspace color changes, THE veil, pill and text SHALL follow it. | auto: `a change of the workspace color changes the veil, pill and text`, `the veil and the hover follow the space color and the text follows the palette` |
 | AC-7 | THE stylesheet SHALL define the row height, gap, radius and veils as tokens. | auto: `sidebar look uses tokens` |
 | AC-8 | WHERE `sidebar-look.enabled` is false, THE stylesheet SHALL not be applied. | auto: `disabled sidebar look changes nothing` |
 | AC-9 | WHILE a workspace has no color of its own and no palette is configured, THE tab bar SHALL use the `arclight` palette. | auto: `uses the arclight palette by default` |
 | AC-10 | THE grid SHALL use at most three columns for any width and any number of tiles. | auto: `never lays out more than three columns` |
 | AC-11 | THE six palettes SHALL keep a text contrast of at least 4.5:1 on their space color and active pill. | auto: `palettes keep readable text` |
-| AC-12 | WHEN Tore installs VivArcDi and opens a workspace without a color, THE tab bar SHALL show the coral-to-aqua gradient. | manual |
-| AC-13 | WHILE Tore has four or more Favorites, THE grid SHALL show three tiles per row. | manual |
+| AC-12 | WHEN Tore installs VivArcDi and opens a workspace without a color, THE tab bar SHALL show the coral-to-aqua gradient. | auto: `a workspace without a color shows the coral-to-aqua gradient` |
+| AC-13 | WHILE Tore has four or more Favorites, THE grid SHALL show three tiles per row. | auto: `a grid of five or more Favorites shows three tiles per row` |
 
 ## Out of scope
 
