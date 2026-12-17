@@ -193,7 +193,7 @@ Removing and moving folders and links stay in the Bookmarks panel for now.
 | AC-8 | WHEN a tab of today is dropped on a folder row, THE module SHALL add a bookmark with its title and address to that folder and link the tab to it. | auto: `bookmarks a dropped tab into the folder and links it` |
 | AC-9 | WHEN a tab is dropped on the header, THE module SHALL add the bookmark at the top level of the root. | auto: `bookmarks a tab dropped on the header at the top level` |
 | AC-10 | IF the dropped tab is a link, a Favorite, a pinned tab or not a web page, THEN THE module SHALL ignore the drop. | auto: `ignores drops of tabs that cannot become links` |
-| AC-11 | WHEN a tab of today is dropped on the Favorites grid, THE tab SHALL be pinned in its workspace. | manual |
+| AC-11 | WHEN a tab of today is dropped on the Favorites grid, THE tab SHALL be pinned in its workspace. | live: `a dropped tab shows once in the favorites` |
 | AC-12 | IF a bookmark write fails, THEN THE section SHALL stay as it was and log the problem. | auto: `keeps the section when a bookmark write fails` |
 | AC-23 | WHEN Cmd/Ctrl+D is pressed on a web page that is not a link, THE module SHALL add a bookmark at the end of the root and link the tab to it. | auto: `adds the active tab to the workspace favorites on the shortcut` |
 | AC-24 | WHEN Cmd/Ctrl+D is pressed on the tab of a link that VivArcDi created, THE module SHALL remove the bookmark and show the tab in today's list. | auto: `takes the tab back on a second press` |
@@ -206,17 +206,17 @@ Removing and moving folders and links stay in the Bookmarks panel for now.
 | AC-36 | WHEN a link row is released on the Favorites grid, THE page SHALL become a Favorite at the drop position and THE link SHALL leave the area. | auto: `turns a link dragged onto the grid into a favorite` |
 | AC-37 | WHEN a link that existed before is dragged out, THE bookmark SHALL stay and a toast SHALL say so. | auto: `keeps a bookmark that existed before when its link is dragged out` |
 | AC-38 | WHEN a link row is released anywhere else, THE area SHALL stay as it was and THE link SHALL not open. | auto: `leaves the link in place when it is released elsewhere` |
-| AC-39 | WHEN Tore drags a tab of today between two rows of the area, THE line SHALL follow the pointer and, on release, THE tab SHALL show there at once and leave today's list, without vanishing for seconds. | manual |
-| AC-40 | WHEN Tore drags a link row below the separator and then onto the Favorites grid, THE page SHALL show as a tab of today, then as a tile, and never be lost. | manual |
+| AC-39 | WHEN Tore drags a tab of today between two rows of the area, THE line SHALL follow the pointer and, on release, THE tab SHALL show there at once and leave today's list, without vanishing for seconds. | live: `the line follows the pointer between two rows of the area`; live: `a tab released between two rows shows there and leaves today's list`; live: `a dropped tab does not vanish for seconds` |
+| AC-40 | WHEN Tore drags a link row below the separator and then onto the Favorites grid, THE page SHALL show as a tab of today, then as a tile, and never be lost. | auto: `shows a link dragged out as a tab of today and then as a tile and never loses the page` |
 | AC-41 | WHEN a link inside the `VivArcDi` folder that VivArcDi did not record is taken out, THE bookmark SHALL be removed; a bookmark outside that folder SHALL stay. | auto: `removes a link inside the VivArcDi folder that VivArcDi did not record` |
-| AC-42 | WHEN Tore uses Remove pin on an old link of his workspace, THE row SHALL disappear and the page SHALL show as the first tab of today. | manual |
-| AC-27 | WHEN Tore presses Cmd/Ctrl+D on a page, THE tab SHALL move to the end of the workspace favorites; WHEN he presses it again, THE tab SHALL go back to the open tabs. | manual |
-| AC-28 | WHEN Tore drags a tab of today into the area and releases it between two rows, THE tab SHALL stay there. | manual |
-| AC-13 | WHEN Tore clicks `+` in a workspace he never configured, types a name and presses Enter, THE folder SHALL appear in that workspace only. | manual |
-| AC-14 | WHEN Tore drags a tab of today onto that folder, THE tab SHALL leave today's list and show below the closed folder. | manual |
-| AC-15 | WHEN Tore drags a tab of today into the pinned tabs, THE tab SHALL become pinned. | manual |
-| AC-16 | WHEN Tore double clicks a folder and types a new name, THE Bookmarks panel SHALL show the new name. | manual |
-| AC-17 | WHEN Tore collapses the workspace after these steps, ONLY the open links and loaded pinned tabs SHALL stay visible (011 AC-14). | manual |
+| AC-42 | WHEN Tore uses Remove pin on an old link of his workspace, THE row SHALL disappear and the page SHALL show as the first tab of today. | auto: `takes a link of the workspace out of the area when its pin is removed and shows its page first in today` |
+| AC-27 | WHEN Tore presses Cmd/Ctrl+D on a page, THE tab SHALL move to the end of the workspace favorites; WHEN he presses it again, THE tab SHALL go back to the open tabs. | auto: `adds the active tab to the workspace favorites on the shortcut`, `takes the tab back on a second press`; manual: the real Cmd/Ctrl+D press in Vivaldi |
+| AC-28 | WHEN Tore drags a tab of today into the area and releases it between two rows, THE tab SHALL stay there. | live: `a tab released between two rows shows there and leaves today's list` |
+| AC-13 | WHEN Tore clicks `+` in a workspace he never configured, types a name and presses Enter, THE folder SHALL appear in that workspace only. | auto: `shows the new folder only in the workspace where it was created` |
+| AC-14 | WHEN Tore drags a tab of today onto that folder, THE tab SHALL leave today's list and show below the closed folder. | auto: `hides a tab dropped on a folder from today and shows it below the folder` |
+| AC-15 | WHEN Tore drags a tab of today into the pinned tabs, THE tab SHALL become pinned. | live: `a dropped tab shows once in the favorites` |
+| AC-16 | WHEN Tore double clicks a folder and types a new name, THE Bookmarks panel SHALL show the new name. | auto: `renames the bookmark folder that the Bookmarks panel shows after a double click and a typed name` |
+| AC-17 | WHEN Tore collapses the workspace after these steps, ONLY the open links and loaded pinned tabs SHALL stay visible (011 AC-14). | auto: `keeps only the open links and the loaded pinned tabs visible when the workspace collapses` |
 | AC-18 | THE `+` button, the edit field and the drops SHALL work on macOS without moving the window. | manual |
 
 ## Out of scope

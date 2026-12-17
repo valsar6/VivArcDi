@@ -172,17 +172,17 @@ that converts the criterion (it is the new text of the check column); the state 
 | [009/AC-25](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/LinkTabRace.test.ts (auto) | fixture redirect page instead of the real login | Converted |
 | [009/AC-26](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/favoritelinks (auto) |  | Converted |
 | [009/AC-32](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) | split: icon change; about 200 ms by computed style; reduced motion needs media emulation (later wave) and stays manual; manual part: reduced motion | Converted, part manual |
-| [012/AC-11](../012-editable-folders/spec.md) | A S | live a-dropped-tab-shows-once-in-the-favorites |  | Planned |
-| [012/AC-39](../012-editable-folders/spec.md) | A M | live the-favorites-preview-matches-the-drop | split: line follows the pointer; placement on release; timing bound | Planned |
-| [012/AC-40](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Planned |
-| [012/AC-42](../012-editable-folders/spec.md) | A M | tests/modules/favorites/FavoriteRemoval.test.ts (auto) |  | Planned |
-| [012/AC-27](../012-editable-folders/spec.md) | A M | tests/modules/favorites/TabToFavorite.test.ts (auto) | split: first Cmd/Ctrl+D; second press; real shortcut delivery may be needed (later wave) | Planned |
-| [012/AC-28](../012-editable-folders/spec.md) | A M | live a-dropped-tab-shows-once-in-the-favorites |  | Planned |
-| [012/AC-13](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Planned |
-| [012/AC-14](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Planned |
-| [012/AC-15](../012-editable-folders/spec.md) | A M | live the-separator-and-the-minus-work-on-the-pinned-group (nearest) |  | Planned |
-| [012/AC-16](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Planned |
-| [012/AC-17](../012-editable-folders/spec.md) | A M | tests/modules/spaceheader/CollapsedPinned.test.ts (auto) | repeats 011/AC-14 after the 012 steps; may be a duplicate (group E) | Planned |
+| [012/AC-11](../012-editable-folders/spec.md) | A S | live a-dropped-tab-shows-once-in-the-favorites |  | Converted |
+| [012/AC-39](../012-editable-folders/spec.md) | A M | live the-favorites-preview-matches-the-drop | split: line follows the pointer; placement on release; timing bound | Converted |
+| [012/AC-40](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Converted |
+| [012/AC-42](../012-editable-folders/spec.md) | A M | tests/modules/favorites/FavoriteRemoval.test.ts (auto) |  | Converted |
+| [012/AC-27](../012-editable-folders/spec.md) | A M | tests/modules/favorites/TabToFavorite.test.ts (auto) | split: first Cmd/Ctrl+D; second press; real shortcut delivery may be needed (later wave); manual part: the real Cmd/Ctrl+D press in Vivaldi | Converted, part manual |
+| [012/AC-28](../012-editable-folders/spec.md) | A M | live a-dropped-tab-shows-once-in-the-favorites |  | Converted |
+| [012/AC-13](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Converted |
+| [012/AC-14](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) | the folder opens after the drop; the check proves the tab leaves today and shows under the folder | Converted |
+| [012/AC-15](../012-editable-folders/spec.md) | A M | live the-separator-and-the-minus-work-on-the-pinned-group (nearest) | same scenario as AC-11: the pinned tabs are the Favorites grid | Converted |
+| [012/AC-16](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Converted |
+| [012/AC-17](../012-editable-folders/spec.md) | A M | tests/modules/spaceheader/CollapsedPinned.test.ts (auto) | repeats 011/AC-14 after the 012 steps; may be a duplicate (group E); duplicate of 011/AC-14; 011 is not in wave 1 and its row stays manual | Converted |
 | [015/AC-1](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
 | [015/AC-2](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
 | [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Planned |

@@ -34,18 +34,23 @@ interface Setup {
   tabs: MovingTabs;
   notes: string[];
   where: { grid: GridTarget | null; today: TodayTarget | null };
+  zone: FavoriteDropZone;
   removal: LinkRemoval;
 }
 
-function setup(tabs: FolderTab[], createdByVivArcDi: boolean): Setup {
-  const chrome = new WritableChrome(bookmarkTree([folder('30', 'Favorites'), folder('31', 'Casetta', [link('33', 'Mine', PAGE)])]));
+const BASE = ['VivArcDi'];
+
+function setup(tabs: FolderTab[], createdByVivArcDi: boolean, inBase = false): Setup {
+  const casetta = folder('31', 'Casetta', [link('33', 'Mine', PAGE)]);
+  const chrome = new WritableChrome(bookmarkTree([folder('30', 'Favorites'), inBase ? folder('40', 'VivArcDi', [casetta]) : casetta]));
   const folderTabs = new MovingTabs(tabs);
   const created = new CreatedLinks(new MemoryStorage());
   if (createdByVivArcDi) {
     created.add('33');
   }
   const tabLinks = new TabLinks(folderTabs);
-  const favorites = new WorkspaceFavorites({ writer: chrome.writer, links: tabLinks, created, root: (): string[] => ['Casetta'], logger: silentLogger });
+  const root = inBase ? [...BASE, 'Casetta'] : ['Casetta'];
+  const favorites = new WorkspaceFavorites({ writer: chrome.writer, links: tabLinks, created, root: (): string[] => root, ...(inBase ? { base: (): string[] => BASE } : {}), logger: silentLogger });
   const where: Setup['where'] = { grid: null, today: null };
   const zone = FavoriteDropZone.of({});
   zone.register(
@@ -65,7 +70,7 @@ function setup(tabs: FolderTab[], createdByVivArcDi: boolean): Setup {
     notify: (text): void => void notes.push(text),
     logger: silentLogger,
   });
-  return { chrome, tabs: folderTabs, notes, where, removal };
+  return { chrome, tabs: folderTabs, notes, where, zone, removal };
 }
 
 const linkTab = (id: number, extra: Partial<FolderTab> = {}): FolderTab => ({ id, url: PAGE, title: 'Mine', index: id, vivExtData: JSON.stringify({ vivarcdi: { bookmarkId: '33' } }), ...extra });
@@ -177,4 +182,31 @@ test('leaves a row of a live folder alone, as it is not a bookmark', async () =>
   assert.deepEqual(tabs.calls.filter(([name]) => name !== 'query' && name !== 'get'), []);
   assert.deepEqual(chrome.calls, []);
   assert.deepEqual(notes, []);
+});
+
+test('takes a link of the workspace out of the area when its pin is removed and shows its page first in today', async () => {
+  const { chrome, tabs, notes, removal } = setup([linkTab(1), { id: 4, url: OTHER, index: 7 }], false, true);
+  await removal.removePin('33');
+  assert.deepEqual(titlesIn(chrome, '31'), []);
+  assert.deepEqual(TabData.ownOf(await tabs.get(1)), {});
+  assert.deepEqual(tabs.calls.filter(([name]) => name === 'move'), [['move', 1, { index: 7 }]]);
+  assert.equal((await tabs.get(1)).url, PAGE);
+  assert.deepEqual(notes, []);
+});
+
+test('shows a link dragged out as a tab of today and then as a tile and never loses the page', async () => {
+  const { chrome, tabs, where, zone, removal } = setup([linkTab(1), { id: 4, url: OTHER, index: 7 }], true);
+  where.today = { rowTabId: 4 };
+  await removal.release('33', 5, 5);
+  const today = await tabs.get(1);
+  assert.deepEqual(TabData.ownOf(today), {});
+  assert.equal(today.pinned ?? false, false);
+  assert.equal(today.url, PAGE);
+  assert.deepEqual(titlesIn(chrome, '31'), []);
+  assert.equal(await zone.drop({ beforeId: null }, { tab: today }), true);
+  const tile = await tabs.get(1);
+  assert.equal(tile.pinned, true);
+  assert.equal(tile.url, PAGE);
+  assert.deepEqual(TabData.ownOf(tile), { favoriteId: '500', pinnedUrl: PAGE });
+  assert.deepEqual(titlesIn(chrome, '30'), ['Mine']);
 });

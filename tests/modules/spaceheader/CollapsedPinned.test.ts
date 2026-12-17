@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { FolderRows } from '../../../src/modules/folders/view/FolderRows.js';
+import { FolderTree } from '../../../src/shared/links/FolderTree.js';
 import { HiddenTabs } from '../../../src/shared/tabs/HiddenTabs.js';
 import { SpaceCollapse } from '../../../src/shared/spaces/SpaceCollapse.js';
 import { CollapsedPinned } from '../../../src/modules/spaceheader/CollapsedPinned.js';
-import { FolderTabs } from '../folders/fakes.js';
+import { FolderTabs, folder, link } from '../folders/fakes.js';
 import { settle, silentLogger } from '../reopen/fakes.js';
 
 const inWorkspace = (workspaceId: number): string => JSON.stringify({ workspaceId });
@@ -87,4 +89,21 @@ test('shows the hidden pinned tabs again when stopped', async () => {
   assert.deepEqual(hiddenIds(), [2]);
   pinned.stop();
   assert.deepEqual(hiddenIds(), []);
+});
+
+test('keeps only the open links and the loaded pinned tabs visible when the workspace collapses', async () => {
+  const tabs = TABS();
+  const { collapse, pinned, hiddenIds } = setup(tabs);
+  const entries = FolderTree.build([folder('10', 'Hobbies', [link('11', 'Open', 'https://open.example/'), link('12', 'Closed', 'https://closed.example/')])], 3);
+  const openTab = { tabId: 9, title: undefined, key: 'open.example', favIconUrl: undefined, active: false, unloaded: false };
+  const visibleRows = (): string[] => FolderRows.build(entries, { isOpen: () => true, tabFor: (ref) => (ref.key === 'open.example' ? openTab : undefined) }, collapse.collapsed).map((row) => row.title);
+  await pinned.start();
+  assert.deepEqual(visibleRows(), ['Hobbies', 'Open', 'Closed']);
+  assert.deepEqual(hiddenIds(), []);
+
+  collapse.set(true);
+  await settle();
+  assert.deepEqual(visibleRows(), ['Open']);
+  assert.deepEqual(hiddenIds(), [2]);
+  pinned.stop();
 });
