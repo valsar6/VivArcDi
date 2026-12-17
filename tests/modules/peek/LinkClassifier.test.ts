@@ -83,3 +83,19 @@ test('link classifier leaves blank links in ordinary tabs by default', () => {
 test('link classifier leaves same-site plain links in pinned tabs', () => {
   assert.equal(peeks(defaults, { pinned: true, href: 'https://mail.google.com/other' }), false);
 });
+
+test('link classifier peeks a plain left click on a blank link of a pinned tab on any site', () => {
+  const blank = { pinned: true, target: '_blank' };
+  assert.equal(peeks(defaults, { ...blank, href: 'https://mail.google.com/other' }), true);
+  assert.equal(peeks(defaults, { ...blank, href: 'https://docs.google.com/d' }), true);
+  assert.equal(peeks(defaults, { ...blank, href: 'https://www.youtube.com/watch' }), true);
+  assert.equal(peeks(defaults, { ...blank, metaKey: true }), false);
+  assert.equal(peeks(defaults, { ...blank, ctrlKey: true }), false);
+  assert.equal(peeks(defaults, { ...blank, altKey: true }), false);
+  assert.equal(peeks(defaults, { ...blank, button: 1 }), false);
+});
+
+test('link classifier lets a same-site plain link of a pinned tab navigate the tab', () => {
+  const decision = new LinkClassifier(defaults).classify(click({ pinned: true, href: 'https://mail.google.com/other' }));
+  assert.deepEqual(decision, { peek: false, disposition: 'same-tab' });
+});
