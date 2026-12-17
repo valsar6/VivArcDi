@@ -24,9 +24,8 @@ their fallback when missing.
 
 ## Pressed Vivaldi elements
 
-When the feature presses a Vivaldi element right after a settling: the per-frame measurement, whether
-an end signal exists, the limit and the duration, in isolation or in the full run (spec 109). Else
-write "none".
+If the feature presses a Vivaldi element right after a settling: the per-frame measurement (isolation or
+full run), whether an end signal exists, its limit and duration (spec 109); else write "none".
 
 ## Configuration
 
