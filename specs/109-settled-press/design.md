@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-17; Q-1 to Q-6 answered "as recommended") |
 
 It says **how**; the spec says **what**. Line references are those of `origin/main` `7cbce091`. No code
@@ -31,14 +31,12 @@ for a measurement section (Q-5, brittle; the review is the gate).
 
 ### The bullet
 
-Four sentences, in this order: measure per frame with `npm run live -- --probe <file>` and write the
-result in `design.md` (FR-1, FR-2); with an end signal hold the press until it or a stated limit
-(FR-3); without one add no delay by guess, a delay needs a captured failing timeline (FR-4); a lab
-scenario waits for an unchanged signature for a stated time, 400 ms to start, and reports it when it
-does not settle (FR-5, Q-6). It ends with the two examples and a link to the spec (FR-6): the popups
-(080, `AppearGate`, measured: class `button-popup-appear-done`) and the Library panel (097, PR #631,
-no end signal found, cause inferred). Details of what was measured stay in the spec's Today table
-(NFR-1, NFR-2).
+In this order: probe per frame with `npm run live -- --probe <file>` and write in `design.md` whether an end
+signal exists (FR-1, FR-2); with a signal the payload
+holds the press until it or a stated limit (FR-3); without one it adds no delay unless a failing timeline
+was captured (FR-4); a lab scenario waits for an unchanged state snapshot for a stated time, 400 ms to
+start, and prints it when it does not settle (FR-5, Q-6). It ends with the two examples, marked measured
+(popups: 080, `AppearGate`) and inferred (Library panel: 097, PR #631), and a link to the spec (FR-6, NFR-1, NFR-2).
 
 ### The template section
 

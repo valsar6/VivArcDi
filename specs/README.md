@@ -114,7 +114,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [105 Fixed top and bottom of the sidebar](105-fixed-sidebar-ends/spec.md) | 3 | Approved |
 | [106 Live lab on demand in GitHub Actions](106-live-lab-on-demand/spec.md) | Tooling | Approved |
 | [108 Windows support](108-windows-support/spec.md) | Tooling | Implemented |
-| [109 Presses on elements Vivaldi is still settling](109-settled-press/spec.md) | Tooling | Approved |
+| [109 Presses on elements Vivaldi is still settling](109-settled-press/spec.md) | Tooling | Implemented |
 
 ## Layout
 
