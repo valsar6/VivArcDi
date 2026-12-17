@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-17 |
 | Builds on | [080 Address popups escape the sidebar](../080-address-popups-escape-sidebar/spec.md) (FR-21, FR-22), [097 Single-column sidebar](../097-single-column-sidebar/spec.md) (AC-11), [046 Live verification](../046-live-verification/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -124,32 +124,38 @@ design.
 
 ## Open questions
 
-- [ ] **Q-1.** Does the gate of 080 move to `src/shared/` as a generic "hold a press until a predicate
+- [x] **Q-1.** Does the gate of 080 move to `src/shared/` as a generic "hold a press until a predicate
   or a limit" class? **Recommendation:** no, not now. It is keyed on one class name and one popup, and
   the second case has no signal. Revisit when a third feature presses an element with a measured end
   signal; modules must not import each other, so the move would be to `src/shared/` and 080 would
   import it from there. Alternative: move it now with the predicate injected.
-- [ ] **Q-2.** Where does the rule live? **Recommendation:** a bullet in the Principles of
+  **Answered (Tore, 2026-12-17):** No shared gate class now; revisit when a third feature presses an element with a measured end signal.
+- [x] **Q-2.** Where does the rule live? **Recommendation:** a bullet in the Principles of
   [CONTRIBUTING.md](../../CONTRIBUTING.md) ("Press only what Vivaldi has settled") with the procedure of
   FR-1 to FR-5 in three or four lines, and one line in the design part of
   [the template](../_template/spec.md) asking for the result of the measurement. Alternatives: a section
   in [specs/README.md](../README.md), which holds the format of the specs; or only a line in the template.
-- [ ] **Q-3.** Does a second scenario need a shared settle helper now? **Recommendation:** no. The Library
+  **Answered (Tore, 2026-12-17):** A Principles bullet in CONTRIBUTING.md and one line in `specs/_template/design.md`.
+- [x] **Q-3.** Does a second scenario need a shared settle helper now? **Recommendation:** no. The Library
   scenario already builds on `waitForStable` (#633: quiet period 400 ms, frame readings in the error); only its
   signature reader (`settleSignature`) and the thin `waitSettled` are private to it (YAGNI). When a second
   scenario needs a signature reader, it moves into `tests/live/scenarios/` next to `waitForStable`; that move is
   decided in that scenario's spec.
-- [ ] **Q-4.** Does `PanelBar.show` get a gate? **Recommendation:** not now. The failing timeline of
+  **Answered (Tore, 2026-12-17):** No shared settle helper now; it moves next to `waitForStable` when a second scenario needs it.
+- [x] **Q-4.** Does `PanelBar.show` get a gate? **Recommendation:** not now. The failing timeline of
   [#629](https://github.com/valsar6/VivArcDi/issues/629) was not captured, the cause is inferred, and the
   failure was seen only in scenario presses after a second choice, not in the payload's own use. If a
   failing run is captured (the probe of FR-2, taken in a full Windows run), a spec amendment decides
   between a stable-state wait and no change.
-- [ ] **Q-5.** Should a check enforce the rule (for example a test that `design.md` of a spec mentioning
+  **Answered (Tore, 2026-12-17):** `PanelBar.show` gets no gate until a failing timeline is captured.
+- [x] **Q-5.** Should a check enforce the rule (for example a test that `design.md` of a spec mentioning
   a press has a measurement section)? **Recommendation:** no; it would be brittle, and the review of the
   design is the gate. Revisit if the rule is missed twice.
-- [ ] **Q-6.** The stable time of a scenario (FR-5): fixed at 400 ms as in 097, or chosen per
+  **Answered (Tore, 2026-12-17):** No check enforces the rule; the review of the design is the gate.
+- [x] **Q-6.** The stable time of a scenario (FR-5): fixed at 400 ms as in 097, or chosen per
   scenario? **Recommendation:** per scenario, stated in its spec, with 400 ms as the starting point; the
   list in 097 settled by about 126 ms, so 400 ms is a margin, not a measurement of a need.
+  **Answered (Tore, 2026-12-17):** Stable time per scenario, stated in its spec, starting at 400 ms.
 
 ## References
 

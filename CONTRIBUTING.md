@@ -58,6 +58,13 @@ them from overwriting one another and keep the review queue short.
 - **KISS.** Prefer the simplest design that works.
 - **Clean Code** by Robert C. Martin. Small functions that do one thing, intention-revealing names,
   no surprises.
+- **Press only what Vivaldi has settled.** Before a feature presses a Vivaldi element right after an
+  opening, a mounting or an animation, measure it per frame with `npm run live -- --probe <file>` and
+  write the result in `design.md`. With an end signal (a class, an event, a final computed value), hold
+  the press until it or a stated limit. Without one, add no delay by guess: a delay needs a captured
+  failing timeline. A lab scenario waits for an unchanged signature for a stated time (400 ms to start)
+  and reports it when it does not settle. Examples: the popups (spec 080, `AppearGate`) and the Library
+  panel (spec 097, PR #631); see [spec 109](specs/109-settled-press/spec.md).
 
 ## Style
 
