@@ -139,11 +139,11 @@ that converts the criterion (it is the new text of the check column); the state 
 
 | Criterion | Group, size | Closest existing (unverified) | Notes | State |
 |---|---|---|---|---|
-| [000/AC-19](../000-foundations/spec.md) | B S | tests/installer/test_uninstall.py | the file check (window.html restored); the restart of a real Vivaldi is not measured | Planned |
-| [000/AC-21](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-22](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-23](../000-foundations/spec.md) | B M | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-24](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
+| [000/AC-19](../000-foundations/spec.md) | B S | tests/installer/test_uninstall.py | the file check (window.html restored); the restart of a real Vivaldi is not measured; manual part: the restart of Vivaldi | Converted, part manual |
+| [000/AC-21](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-22](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-23](../000-foundations/spec.md) | B M | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-24](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
 | [001/AC-12](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts (auto, CSS); live the-favorites-preview-matches-the-drop |  | Planned |
 | [001/AC-13](../001-favorites-grid/spec.md) | A S | tests/styles/Favorites.test.ts |  | Planned |
 | [001/AC-14](../001-favorites-grid/spec.md) | A M | live the-favorites-preview-matches-the-drop; tests/modules/favorites/FavoriteReorder.test.ts |  | Planned |
