@@ -3,6 +3,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TOLERANCE } from './column.js';
+import { systemClock, waitForStable } from './waits.js';
 
 const MARK = '#browser[data-vivarcdi-single-column]';
 const PANEL_BAR = '#panels #switch';
@@ -274,20 +275,11 @@ const settleSignature = (choice: PanelChoice): string => `(() => {
 })()`;
 
 async function waitSettled(driver: Driver, choice: PanelChoice): Promise<void> {
-  const deadline = Date.now() + WAIT_MS;
-  let signature = await driver.evaluate<string>(settleSignature(choice));
-  let since = Date.now();
-  while (Date.now() - since < SETTLE_MS) {
-    if (Date.now() > deadline) {
-      throw new Error(`the panel ${choice.name} did not settle within ${WAIT_MS} ms: ${signature}`);
-    }
+  const readFrame = async (): Promise<string> => {
     await driver.evaluate(FRAME);
-    const current = await driver.evaluate<string>(settleSignature(choice));
-    if (current !== signature) {
-      signature = current;
-      since = Date.now();
-    }
-  }
+    return driver.evaluate<string>(settleSignature(choice));
+  };
+  await waitForStable(readFrame, systemClock, WAIT_MS, { quietMs: SETTLE_MS, collectReadings: true });
 }
 
 async function openAndClose(driver: Driver, choice: PanelChoice): Promise<void> {
