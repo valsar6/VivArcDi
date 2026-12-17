@@ -196,13 +196,13 @@ that converts the criterion (it is the new text of the check column); the state 
 | [028/AC-6](../028-arc-sidebar-look/spec.md) | A M | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
 | [028/AC-12](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
 | [028/AC-13](../028-arc-sidebar-look/spec.md) | A S | tests/styles/Favorites.test.ts (auto, CSS) |  | Planned |
-| [032/AC-3](../032-compact-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
-| [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Planned |
-| [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Planned |
-| [032/AC-8](../032-compact-tab-bar/spec.md) | A S | live the-compact-buttons-keep-their-labels |  | Planned |
-| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) |  | Planned |
-| [032/AC-10](../032-compact-tab-bar/spec.md) | A M | live the-compact-bar-shows-the-address-actions-on-every-entry (nearest) |  | Planned |
-| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; archive footer | Planned |
+| [032/AC-3](../032-compact-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Converted |
+| [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Converted |
+| [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Converted |
+| [032/AC-8](../032-compact-tab-bar/spec.md) | A S | live the-compact-buttons-keep-their-labels |  | Converted |
+| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) |  | Converted |
+| [032/AC-10](../032-compact-tab-bar/spec.md) | A M | live the-compact-bar-shows-the-address-actions-on-every-entry (nearest) |  | Converted |
+| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; archive footer | Converted |
 
 ## Out of scope
 
