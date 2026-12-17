@@ -41,7 +41,7 @@ delay. Decided by Tore on 2026-12-17, as a reference for next developments.
 | Fix of the Library case | The scenario waits 400 ms of unchanged state (container, panel, list height, `--activeButton`); 5 of 5 full Windows runs passed. Four usable baseline runs on `main` also passed, so the fix is not proven by contrast. The cause (a press lost while the list is mounting) is inferred, not proven | `tests/live/scenarios/library-opens-a-panel-with-the-panel-bar-hidden.live.ts` (`waitSettled`, `SETTLE_MS`) |
 | Payload press of the panel button | `PanelBar.show` presses at once, with no gate | `src/shared/panels/PanelBar.ts` (`show`, `#press`) |
 | Where the rule is written | Nowhere: each spec decides alone | [CONTRIBUTING.md](../../CONTRIBUTING.md) Principles, [spec template](../_template/spec.md) |
-| Stable-state helpers for scenarios | `waitForStable` (injected clock, quiet period) is shared in `tests/live/scenarios/waits.ts`; `waitSettled` of the Library scenario is private to it | same files |
+| Stable-state helpers for scenarios | `waitForStable` (injected clock, quiet period) is shared in `tests/live/scenarios/waits.ts`; `waitSettled` of the Library scenario is a private wrapper that calls `waitForStable` with a quiet period and the frame readings (since #633) | same files |
 
 ### After
 
@@ -134,11 +134,11 @@ design.
   FR-1 to FR-5 in three or four lines, and one line in the design part of
   [the template](../_template/spec.md) asking for the result of the measurement. Alternatives: a section
   in [specs/README.md](../README.md), which holds the format of the specs; or only a line in the template.
-- [ ] **Q-3.** Does a second scenario need `waitSettled` now? **Recommendation:** no: it stays private
-  to the 097 scenario (YAGNI). When a second scenario needs it, it moves into
-  `tests/live/scenarios/waits.ts` next to `waitForStable`, or is built on it (`waitForStable` has a quiet
-  period but reports no signature in its error unless `collectReadings` is set); that move is decided in
-  that scenario's spec.
+- [ ] **Q-3.** Does a second scenario need a shared settle helper now? **Recommendation:** no. The Library
+  scenario already builds on `waitForStable` (#633: quiet period 400 ms, frame readings in the error); only its
+  signature reader (`settleSignature`) and the thin `waitSettled` are private to it (YAGNI). When a second
+  scenario needs a signature reader, it moves into `tests/live/scenarios/` next to `waitForStable`; that move is
+  decided in that scenario's spec.
 - [ ] **Q-4.** Does `PanelBar.show` get a gate? **Recommendation:** not now. The failing timeline of
   [#629](https://github.com/valsar6/VivArcDi/issues/629) was not captured, the cause is inferred, and the
   failure was seen only in scenario presses after a second choice, not in the payload's own use. If a
