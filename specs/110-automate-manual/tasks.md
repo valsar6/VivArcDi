@@ -17,10 +17,10 @@ stays Draft. The lab runs only the scenario names of the task (`npm run live -- 
 
 ## Structure tests (run alone, first)
 
-- [ ] **T1.** `tests/structure/support/ConversionAnnex.ts`, `CheckColumn.ts`, `TestNames.ts`, with unit
+- [x] **T1.** `tests/structure/support/ConversionAnnex.ts`, `CheckColumn.ts`, `TestNames.ts`, with unit
   tests on synthetic text, red first. Satisfies the parsing of AC-1, AC-2, AC-4. Done when the unit tests
   of the three classes pass and each fails when its regular expression is broken.
-- [ ] **T2.** `tests/structure/SpecConversions.test.ts` with `the annex lists the criteria of wave 1`,
+- [x] **T2.** `tests/structure/SpecConversions.test.ts` with `the annex lists the criteria of wave 1`,
   `every converted criterion names a test or scenario that exists`, `a converted criterion keeps manual
   only for the part the annex names`. The state `Kept manual` is allowed by
   the tests (T3 sets it). Done when

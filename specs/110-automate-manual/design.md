@@ -66,6 +66,7 @@ New files, written in the first task:
 | `tests/structure/support/ConversionAnnex.ts` | `ConversionAnnex.parse(text): AnnexRow[]`; reads the table under the heading `## Annex: wave 1` of the spec 110 text. A row is `{ spec: '001', ac: 'AC-12', closest: string, notes: string, state: string }`, taken from the first cell link `[001/AC-12](../001-favorites-grid/spec.md)` |
 | `tests/structure/support/CheckColumn.ts` | `CheckColumn.of(specText, ac): string`; the last cell of the row `\| AC-12 \| ... \| <check> \|` of the acceptance table; `CheckColumn.names(check): { auto: string[]; live: string[]; manual: string[] }` takes the backticked names after `auto:` and `live:` (a list separated by commas) and the text after `manual:` |
 | `tests/structure/support/TestNames.ts` | `TestNames.read(root): Set<string>`; the first quoted argument of `test(`, `it(` and `describe(` in every `tests/**/*.test.ts`, and `def (test_\w+)` in every `tests/**/*.py` |
+| `tests/structure/support/ConversionAudit.ts` | Holds the logic of the three tests (names that exist, manual parts, the table of the annex) so that synthetic text can prove each fails; not named in the first design |
 | `tests/structure/SpecConversions.test.ts` | The three tests below, and the unit tests of the three classes with synthetic text (as `SpecAudit.test.ts` does) |
 
 States of an annex row: `Planned`, `Converted`, `Converted, part manual`, `Kept manual`. `Kept manual`
