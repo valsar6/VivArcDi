@@ -162,16 +162,16 @@ that converts the criterion (it is the new text of the check column); the state 
 | [002/AC-8](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
 | [002/AC-16](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
 | [002/AC-17](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
-| [009/AC-11](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
-| [009/AC-12](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/BookmarkFolders.test.ts (auto) |  | Planned |
-| [009/AC-13](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) |  | Planned |
-| [009/AC-14](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live the-reserved-height-follows-a-window-resize | split: workspace switch; window resize; sidebar toggle | Planned |
-| [009/AC-16](../009-bookmark-folders-in-tab-bar/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs; tab-list-still-scrolls-with-no-popup |  | Planned |
-| [009/AC-17](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) | the CSS property only (computed `app-region`); the macOS click effect stays manual or in group C | Planned |
-| [009/AC-18](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) |  | Planned |
-| [009/AC-25](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/LinkTabRace.test.ts (auto) | fixture redirect page instead of the real login | Planned |
-| [009/AC-26](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/favoritelinks (auto) |  | Planned |
-| [009/AC-32](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) | split: icon change; about 200 ms by computed style; reduced motion needs media emulation (later wave) and stays manual | Planned |
+| [009/AC-11](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Converted |
+| [009/AC-12](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/BookmarkFolders.test.ts (auto) |  | Converted |
+| [009/AC-13](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) |  | Converted |
+| [009/AC-14](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live the-reserved-height-follows-a-window-resize | split: workspace switch; window resize; sidebar toggle | Converted |
+| [009/AC-16](../009-bookmark-folders-in-tab-bar/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs; tab-list-still-scrolls-with-no-popup |  | Converted |
+| [009/AC-17](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) | the CSS property only (computed `app-region`); the macOS click effect stays manual or in group C; manual part: the click on macOS | Converted, part manual |
+| [009/AC-18](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) |  | Converted |
+| [009/AC-25](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/LinkTabRace.test.ts (auto) | fixture redirect page instead of the real login | Converted |
+| [009/AC-26](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/favoritelinks (auto) |  | Converted |
+| [009/AC-32](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) | split: icon change; about 200 ms by computed style; reduced motion needs media emulation (later wave) and stays manual; manual part: reduced motion | Converted, part manual |
 | [012/AC-11](../012-editable-folders/spec.md) | A S | live a-dropped-tab-shows-once-in-the-favorites |  | Planned |
 | [012/AC-39](../012-editable-folders/spec.md) | A M | live the-favorites-preview-matches-the-drop | split: line follows the pointer; placement on release; timing bound | Planned |
 | [012/AC-40](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Planned |

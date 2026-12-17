@@ -795,3 +795,39 @@ test('keeps the workspace of a folder minus when Vivaldi activates another works
   module.stop();
   context.activeWorkspace.stop();
 });
+
+const NESTED_TREE = bookmarkTree([
+  folder('10', 'Hobbies', [folder('12', 'Games', [link('13', 'Mahjong Soul', MAHJONG)]), link('11', 'Chess', 'https://chess.example/')]),
+]);
+
+test('a click on a folder opens it with its subfolders inside and a second click closes it', async (t) => {
+  installFrames(t);
+  const tabs = new FolderTabs([{ id: 1, active: true, url: 'https://example.com/' }]);
+  const { dom, module, context } = setup(tabs, recordingChrome(NESTED_TREE).bookmarks);
+  await module.start(context);
+  await frame();
+  assert.deepEqual(titles(dom), ['Hobbies']);
+
+  rows(dom)[0]?.click();
+  await toggleDelay();
+  await frame();
+  assert.deepEqual(titles(dom), ['Hobbies', 'Games', 'Chess']);
+
+  rows(dom)[1]?.click();
+  await toggleDelay();
+  await frame();
+  assert.deepEqual(titles(dom), ['Hobbies', 'Games', 'Mahjong Soul', 'Chess']);
+
+  rows(dom)[0]?.click();
+  await toggleDelay();
+  await toggleDelay();
+  await frame();
+  assert.deepEqual(titles(dom), ['Hobbies']);
+
+  rows(dom)[0]?.click();
+  await toggleDelay();
+  await frame();
+  assert.deepEqual(titles(dom), ['Hobbies', 'Games', 'Mahjong Soul', 'Chess']);
+  module.stop();
+  context.activeWorkspace.stop();
+});
