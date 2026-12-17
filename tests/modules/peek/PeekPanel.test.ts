@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import { BrowserRuntime } from '../../../src/core/browser/BrowserRuntime.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { PageScripts } from '../../../src/modules/peek/PageScripts.js';
+import type { PanelCommand } from '../../../src/modules/peek/PeekPanel.js';
 import { PeekPanel } from '../../../src/modules/peek/PeekPanel.js';
 import { PEEK_OPTIONS } from '../../../src/modules/peek/PeekOptions.js';
 import { ScriptRunner } from '../../../src/core/browser/ScriptRunner.js';
 import { FakeLoader, SilentSink } from '../../loader/fakes.js';
 import { FakeDocument, FakeElement, answer } from './fakes.js';
 
-async function setUp(): Promise<{ panel: PeekPanel; container: FakeElement; webview: FakeElement; sink: SilentSink; host: { runtime: { lastError?: { message: string } } } }> {
+async function setUp(): Promise<{ panel: PeekPanel; container: FakeElement; webview: FakeElement; commands: PanelCommand[]; sink: SilentSink; host: { runtime: { lastError?: { message: string } } } }> {
   const container = new FakeElement('div');
   const document = new FakeDocument({});
   const host: { runtime: { lastError?: { message: string } } } = { runtime: {} };
   const sink = new SilentSink();
+  const commands: PanelCommand[] = [];
   const runner = new ScriptRunner('Peek keys', new BrowserRuntime(host), new Logger('test', sink));
   const scripts = await PageScripts.load(new FakeLoader({ 'page/peek-links.js': 'LINKS', 'page/peek-keys.js': 'KEYS' }));
   const panel = new PeekPanel('https://a.example/', {
@@ -24,11 +26,11 @@ async function setUp(): Promise<{ panel: PeekPanel; container: FakeElement; webv
     scripts,
     runner,
     token: 'token',
-    onCommand: (): void => undefined,
+    onCommand: (command): number => commands.push(command),
     onConsoleMessage: (): void => undefined,
   });
   const webview = container.descendants().find((element) => element.tagName === 'webview') as FakeElement;
-  return { panel, container, webview, sink, host };
+  return { panel, container, webview, commands, sink, host };
 }
 
 test('peek panel uninstalls its key script before closing', async () => {
@@ -52,4 +54,22 @@ test('peek panel warns once when its key script fails', async () => {
   panel.remove();
   assert.equal(sink.lines.filter(([level]) => level === 'warn').length, 1);
   assert.equal(panel.url, 'https://b.example/');
+});
+
+test('peek panel asks to close when the dimmed area is clicked', async () => {
+  const { container, commands } = await setUp();
+  const backdrop = container.children.find((child) => child.className === 'vivarcdi-peek-backdrop');
+  backdrop?.dispatch('click');
+  assert.deepEqual(commands, ['close']);
+});
+
+test('peek panel loads a link followed inside it in the same panel', async () => {
+  const { panel, container, webview } = await setUp();
+  let prevented = 0;
+  webview.dispatch('newwindow', { targetUrl: 'https://a.example/next', preventDefault: (): number => (prevented += 1) });
+  assert.equal(prevented, 1);
+  assert.equal(webview.src, 'https://a.example/next');
+  webview.dispatch('loadcommit', { isTopLevel: true, url: 'https://a.example/next' });
+  assert.equal(panel.url, 'https://a.example/next');
+  assert.equal(container.descendants().filter((element) => element.tagName === 'webview').length, 1);
 });
