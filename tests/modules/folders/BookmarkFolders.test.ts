@@ -17,6 +17,7 @@ import type { DomNode } from '../../core/dom.js';
 import { FolderCommands } from '../../../src/shared/links/FolderCommands.js';
 import type { TreeEntry } from '../../../src/shared/links/FolderEntries.js';
 import { VirtualFolders } from '../../../src/shared/links/VirtualFolders.js';
+import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
 import { BookmarkWriter } from '../../../src/core/browser/bookmarks/BookmarkWriter.js';
 import { LabelKeys, LinkLabels } from '../../../src/core/browser/LinkLabels.js';
 import { BrowserBookmarks } from '../../../src/core/browser/bookmarks/BrowserBookmarks.js';
@@ -352,6 +353,8 @@ const fieldOf = (dom: DomDocument): DomNode | undefined => rows(dom)[0]?.childre
 const keyOn = (node: DomNode | undefined, key: string): void => node?.bubble({ type: 'keydown', key, stopPropagation: (): void => undefined, preventDefault: (): void => undefined } as unknown as Event);
 const doubleClickFirst = (dom: DomDocument): void => rows(dom)[0]?.bubble({ type: 'dblclick', target: rows(dom)[0] } as unknown as Event);
 
+const namedNode = (nodes: BookmarkNode[], title: string): BookmarkNode | undefined => nodes.flatMap((node) => (node.title === title ? [node] : namedNode(node.children ?? [], title) ?? [])).at(0);
+
 test('saves the typed name of a folder', async (t) => {
   installFrames(t);
   const chrome = new WritableChrome(WORKSPACE_TREE);
@@ -366,6 +369,24 @@ test('saves the typed name of a folder', async (t) => {
   await frame();
   assert.deepEqual(chrome.calls.filter((call) => call.startsWith('update')), ['update 11']);
   assert.deepEqual(titles(dom), ['Boards']);
+  module.stop();
+});
+
+test('renames the bookmark folder that the Bookmarks panel shows after a double click and a typed name', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  await module.start(context);
+  await frame();
+  doubleClickFirst(dom);
+  const field = fieldOf(dom);
+  assert.ok(field);
+  field.value = 'Boards';
+  keyOn(field, 'Enter');
+  await frame();
+  assert.equal(namedNode(chrome.tree, 'Boards')?.id, '11');
+  assert.equal(namedNode(chrome.tree, 'Jira'), undefined);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'Boards')), ['Board']);
   module.stop();
 });
 
@@ -438,6 +459,161 @@ test('edits the new folder right after the plus button asks for it', async (t) =
   module.stop();
 });
 
+const childTitles = (node: BookmarkNode | undefined): string[] => node?.children?.map((child) => child.title) ?? [];
+
+async function createFolderNamed(dom: DomDocument, context: ModuleContext<BookmarkFoldersOptions>, name: string): Promise<void> {
+  FolderCommands.of(context.document).requestNewFolder();
+  await frame();
+  await frame();
+  const field = fieldOf(dom);
+  assert.ok(field);
+  field.value = name;
+  keyOn(field, 'Enter');
+  await frame();
+  await frame();
+}
+
+test('shows the new folder only in the workspace where it was created', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(bookmarkTree([]));
+  const { tabs, dom, module, context } = workspaceSetup({ ...BOOKMARK_FOLDERS_OPTIONS.defaults }, chrome);
+  await module.start(context);
+  await frame();
+  assert.equal(sectionOf(dom)?.hasAttribute('hidden'), true);
+  await createFolderNamed(dom, context, 'Projects');
+  assert.deepEqual(titles(dom), ['Projects']);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'VivArcDi')), ['Casetta']);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'Casetta')), ['Projects']);
+  activate(tabs, 2);
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), []);
+  assert.equal(sectionOf(dom)?.hasAttribute('hidden'), true);
+  activate(tabs, 1);
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), ['Projects']);
+  module.stop();
+});
+
+test('renames the bookmark folder that the Bookmarks panel shows after a double click and a typed name', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  await module.start(context);
+  await frame();
+  doubleClickFirst(dom);
+  const field = fieldOf(dom);
+  assert.ok(field);
+  field.value = 'Boards';
+  keyOn(field, 'Enter');
+  await frame();
+  assert.equal(namedNode(chrome.tree, 'Boards')?.id, '11');
+  assert.equal(namedNode(chrome.tree, 'Jira'), undefined);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'Boards')), ['Board']);
+  module.stop();
+});
+
+test('clears the labels of removed folders when it starts', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { module, context } = workspaceSetup(EDITABLE, chrome);
+  const labels = LinkLabels.of(context.storage, silentLogger());
+  await labels.set(LabelKeys.bookmark('11'), { name: 'Jira' });
+  await labels.set(LabelKeys.bookmark('9999'), { name: 'Gone' });
+  await module.start(context);
+  await frame();
+  assert.deepEqual([...labels.all().keys()], ['bookmark:11']);
+  module.stop();
+});
+
+test('keeps the name on escape or empty text', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  await module.start(context);
+  await frame();
+  doubleClickFirst(dom);
+  const escaped = fieldOf(dom);
+  assert.ok(escaped);
+  escaped.value = 'Never';
+  keyOn(escaped, 'Escape');
+  doubleClickFirst(dom);
+  const empty = fieldOf(dom);
+  assert.ok(empty);
+  empty.value = '  ';
+  keyOn(empty, 'Enter');
+  await frame();
+  assert.deepEqual(chrome.calls.filter((call) => call.startsWith('update')), []);
+  assert.deepEqual(titles(dom), ['Jira']);
+  module.stop();
+});
+
+test('puts the folder back to its name when the rename fails', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  chrome.failing.add('update');
+  const { dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  await module.start(context);
+  await frame();
+  doubleClickFirst(dom);
+  const field = fieldOf(dom);
+  assert.ok(field);
+  field.value = 'Boards';
+  keyOn(field, 'Enter');
+  await frame();
+  assert.deepEqual(titles(dom), ['Jira']);
+  module.stop();
+});
+
+test('edits the new folder right after the plus button asks for it', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  await module.start(context);
+  await frame();
+  FolderCommands.of(context.document).requestNewFolder();
+  await frame();
+  await frame();
+  assert.deepEqual(chrome.created, ['Untitled']);
+  assert.deepEqual(titles(dom).length, 2);
+  const field = rows(dom)[1]?.children.find((child) => child.hasAttribute('data-vivarcdi-edit'));
+  assert.equal(field?.value, 'Untitled');
+  assert.equal(field?.selected, true);
+  module.stop();
+});
+
+test('shows the new folder only in the workspace where it was created', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(bookmarkTree([]));
+  const { tabs, dom, module, context } = workspaceSetup({ ...BOOKMARK_FOLDERS_OPTIONS.defaults }, chrome);
+  await module.start(context);
+  await frame();
+  assert.equal(sectionOf(dom)?.hasAttribute('hidden'), true);
+  FolderCommands.of(context.document).requestNewFolder();
+  await frame();
+  await frame();
+  const field = fieldOf(dom);
+  assert.ok(field);
+  field.value = 'Projects';
+  keyOn(field, 'Enter');
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), ['Projects']);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'VivArcDi')), ['Casetta']);
+  assert.deepEqual(childTitles(namedNode(chrome.tree, 'Casetta')), ['Projects']);
+  activate(tabs, 2);
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), []);
+  assert.equal(sectionOf(dom)?.hasAttribute('hidden'), true);
+  activate(tabs, 1);
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), ['Projects']);
+  module.stop();
+});
+
 const TODAY_TAB_ID = 7;
 
 function todayTabTarget(): unknown {
@@ -472,6 +648,28 @@ test('adds a dropped tab at the position of the drop', async (t) => {
   await untilTitles(dom, ['First', 'Dropped', 'Second']);
   assert.deepEqual(chrome.created, ['Dropped']);
   assert.deepEqual(titles(dom), ['First', 'Dropped', 'Second']);
+  assert.equal(TabData.ownOf(await tabs.get(TODAY_TAB_ID)).bookmarkId, '500');
+  module.stop();
+});
+
+test('hides a tab dropped on a folder from today and shows it below the folder', async (t) => {
+  installFrames(t);
+  const chrome = new WritableChrome(WORKSPACE_TREE);
+  const { tabs, dom, module, context } = workspaceSetup(EDITABLE, chrome);
+  tabs.open({ id: TODAY_TAB_ID, url: 'https://dropped.example/', title: 'Dropped' });
+  await module.start(context);
+  await frame();
+  layOut(dom);
+  const hidden = HiddenTabs.of(context.document);
+  assert.equal(hidden.has(TODAY_TAB_ID), false);
+  dragFromList(dom, { x: 500, y: 300 }, { x: 50, y: 15 });
+  await untilTitles(dom, ['Jira', 'Board', 'Dropped']);
+  const linked = await tabs.get(TODAY_TAB_ID);
+  tabs.updated.forEach((listener) => listener(TODAY_TAB_ID, { status: 'complete' }, linked));
+  await frame();
+  await frame();
+  assert.deepEqual(titles(dom), ['Jira', 'Board', 'Dropped']);
+  assert.equal(hidden.has(TODAY_TAB_ID), true);
   assert.equal(TabData.ownOf(await tabs.get(TODAY_TAB_ID)).bookmarkId, '500');
   module.stop();
 });
