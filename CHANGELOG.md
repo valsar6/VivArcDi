@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.110.0"></a>
+## [0.110.0] - 2026-12-17
+
+### Added
+- Structure tests for spec 110: readers for the conversion annex, the check column of a spec and the names of the tests, with unit tests on synthetic text. No change to the payload or the installer.
+
 <a id="0.109.18"></a>
 ## [0.109.18] - 2026-12-17
 
