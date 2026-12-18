@@ -148,6 +148,27 @@ export class VivaldiProcess {
   }
 
   /**
+   * Asks the lab Vivaldi to quit and waits for its exit; the exit does not count as a crash.
+   *
+   * @param close Sends the quit request, e.g. `Browser.close` over the debugging connection; its failure is ignored.
+   * @param graceMs How long to wait for the exit.
+   * @returns True when the process exited within the grace, false when it is still running.
+   */
+  public async quit(close: () => Promise<unknown>, graceMs: number): Promise<boolean> {
+    this.#stopping = true;
+    if (this.#child.exitCode !== null || this.#child.signalCode !== null) {
+      return true;
+    }
+    const exited = new Promise<void>((resolve) => this.#child.once('exit', () => resolve()));
+    void close().catch(() => undefined);
+    const grace = new AbortController();
+    const late = sleep(graceMs, 'late', { signal: grace.signal }).catch(() => 'cancelled');
+    const outcome = await Promise.race([exited.then(() => 'exited'), late]);
+    grace.abort();
+    return outcome === 'exited';
+  }
+
+  /**
    * Stops the Vivaldi this harness started, and only that one: asks it to quit, then kills it.
    */
   public async stop(): Promise<void> {

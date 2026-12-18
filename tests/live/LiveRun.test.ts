@@ -61,6 +61,7 @@ function harness(
     launch: async () => ({
       endpoint: 'http://127.0.0.1:1',
       onExit: (listener) => void exitListeners.push(listener),
+      quit: async () => true,
       stop: async () => void events.push('vivaldi stopped'),
     }),
     attach: async () => cdp,
@@ -518,4 +519,23 @@ test('harness fails when the lab window is smaller than the pinned size', async 
   const report = readFileSync(join(dir, 'report.md'), 'utf8');
   assert.match(report, /the lab window is too small: expected at least 1260x1004, got 1028x780/);
   assert.doesNotMatch(report, /selector browser/);
+});
+
+test('a run without a restart launches one Vivaldi as before', async () => {
+  const launched: string[] = [];
+  const asked: unknown[] = [];
+  const { run, events, dir } = harness([{ run: async (_session, lab): Promise<CheckResult[]> => (asked.push(lab), []) }], {
+    launch: async () => {
+      launched.push('launch');
+      return { endpoint: 'http://127.0.0.1:1', onExit: (): void => undefined, quit: (): Promise<boolean> => Promise.resolve(true), stop: async (): Promise<void> => void events.push('vivaldi stopped') };
+    },
+  });
+
+  assert.equal(await run.run(), 0);
+
+  assert.equal(launched.length, 1);
+  assert.equal(typeof (asked[0] as { restart?: unknown }).restart, 'function');
+  assert.deepEqual(events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+  assert.ok(!/restart/.test(readFileSync(join(dir, 'report.md'), 'utf8')));
+  assert.equal(existsSync(join(dir, 'crashes')), false);
 });

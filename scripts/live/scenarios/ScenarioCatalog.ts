@@ -2,13 +2,14 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Driver } from '../Driver.js';
+import type { LabControl } from '../LabRestart.js';
 import type { CheckResult } from '../Report.js';
 import type { Check, Session } from '../Session.js';
 
 export interface Scenario {
   name: string;
   spec: string;
-  run(driver: Driver): Promise<void>;
+  run(driver: Driver, lab: LabControl): Promise<void>;
 }
 
 export interface ScenarioFile {
@@ -17,6 +18,9 @@ export interface ScenarioFile {
 }
 
 const SCENARIO_SUFFIX = '.live.ts';
+const NO_RESTART: LabControl = {
+  restart: () => Promise.reject(new Error('this run cannot restart Vivaldi')),
+};
 
 export class ScenarioCheck implements Check {
   #scenario: Scenario;
@@ -31,14 +35,15 @@ export class ScenarioCheck implements Check {
   }
 
   /**
-   * @param session The running lab Vivaldi.
+   * @param session The running lab Vivaldi; a restart replaces its driver.
+   * @param lab What the scenario may ask of the lab; a run that cannot restart Vivaldi refuses.
    * @returns One result named after the scenario.
    */
-  public async run({ driver }: Session): Promise<CheckResult[]> {
+  public async run(session: Session, lab: LabControl = NO_RESTART): Promise<CheckResult[]> {
     const { name, spec } = this.#scenario;
     try {
-      await driver.reset();
-      await this.#scenario.run(driver);
+      await session.driver.reset();
+      await this.#scenario.run(session.driver, lab);
       return [{ name, outcome: 'pass', detail: `spec ${spec}` }];
     } catch (error) {
       return [{ name, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }];

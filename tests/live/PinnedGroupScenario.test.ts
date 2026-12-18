@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver } from '../../scripts/live/Driver.js';
+import { NO_LAB } from './fakes.js';
 import scenario from './scenarios/the-separator-and-the-minus-work-on-the-pinned-group.live.js';
 
 const UNLOADED = 99;
@@ -27,7 +28,7 @@ test('the pinned group scenario hovers the minus before it clicks it', async () 
   const calls: string[] = [];
   const minus = '.pinnedGroup [data-vivarcdi-pinned-last] [data-vivarcdi-pinned-minus]';
 
-  await scenario.run(fakeDriver(calls));
+  await scenario.run(fakeDriver(calls), NO_LAB);
 
   assert.deepEqual(calls, [`hover ${minus}`, `click ${minus}`]);
 });
