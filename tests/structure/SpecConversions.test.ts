@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { ScenarioCatalog } from '../../scripts/live/scenarios/ScenarioCatalog.js';
 import { ConversionAnnex } from './support/ConversionAnnex.js';
 import type { AnnexRow } from './support/ConversionAnnex.js';
-import { ConversionAudit } from './support/ConversionAudit.js';
+import { ConversionAudit, WAVE_2 } from './support/ConversionAudit.js';
 import { TestNames } from './support/TestNames.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPECS = join(ROOT, 'specs');
 const ANNEX_SPEC = join(SPECS, '110-automate-manual', 'spec.md');
+const WAVE_2_SPEC = join(SPECS, '112-restart-same-profile', 'spec.md');
+const WAVE_2_HEADING = '## Annex: wave 2';
 
 function readSpecs(): Map<string, string> {
   const specs = new Map<string, string>();
@@ -23,6 +25,10 @@ function readSpecs(): Map<string, string> {
 
 function audit(): ConversionAudit {
   return new ConversionAudit(ConversionAnnex.parse(readFileSync(ANNEX_SPEC, 'utf8')), readSpecs());
+}
+
+function audit2(): ConversionAudit {
+  return new ConversionAudit(ConversionAnnex.parse(readFileSync(WAVE_2_SPEC, 'utf8'), WAVE_2_HEADING), readSpecs(), WAVE_2);
 }
 
 test('every converted criterion names a test or scenario that exists', async () => {
@@ -157,4 +163,52 @@ test('a row with an empty closest column or an unknown state is reported', () =>
 test('a split criterion without split in its notes is reported', () => {
   const problems = problemsOf(wave());
   assert.ok(problems.includes('001/AC-18: the notes have no split:'), problems.join('\n'));
+});
+
+describe('wave 2', () => {
+  test('the annex lists the criteria of wave 2', () => {
+    assert.deepEqual(audit2().annexProblems(), []);
+  });
+
+  test('every converted criterion of wave 2 names a test or scenario that exists', async () => {
+    const scenarios = await ScenarioCatalog.load(join(ROOT, 'tests', 'live', 'scenarios'));
+    const known = { auto: TestNames.read(join(ROOT, 'tests')), live: new Set(scenarios.map(({ name }) => name)) };
+    assert.deepEqual(audit2().missingNames(known), []);
+    assert.deepEqual(audit2().manualProblems(), []);
+  });
+
+  test('a deferred row of wave 2 stays manual until its capability exists', () => {
+    assert.deepEqual(audit2().deferredProblems(), []);
+  });
+});
+
+const deferred = (check: string): string[] => new ConversionAudit([row('Deferred')], specs(check), WAVE_2).deferredProblems();
+
+test('a deferred row whose check still says manual passes', () => {
+  assert.deepEqual(deferred('manual'), []);
+});
+
+test('a deferred row with a made-up auto name is reported', () => {
+  assert.deepEqual(deferred('auto: `made up`'), ['001/AC-1: deferred but the check no longer says manual']);
+});
+
+test('a deferred row with a missing criterion in its spec is reported', () => {
+  const audit = new ConversionAudit([row('Deferred')], new Map([['001', SPEC]]), WAVE_2);
+  assert.deepEqual(audit.deferredProblems(), ['001/AC-1: the spec has no such criterion']);
+});
+
+test('a wave 2 annex with the wrong row count is reported', () => {
+  const problems = new ConversionAudit([row('Planned')], specs('manual'), WAVE_2).annexProblems();
+  assert.ok(problems.includes('the annex has 1 rows, not 17'), problems.join('\n'));
+});
+
+test('a wave 2 row in the state Deferred is known and one in the state Done is not', () => {
+  const problems = (state: string): string[] => new ConversionAudit([row(state)], specs('manual'), WAVE_2).annexProblems();
+  assert.ok(!problems('Deferred').includes('001/AC-1: unknown state Deferred'));
+  assert.ok(problems('Done').includes('001/AC-1: unknown state Done'));
+});
+
+test('a converted row of wave 2 naming a missing test is reported', () => {
+  const audit = new ConversionAudit([row('Converted')], specs('live: `made up`'), WAVE_2);
+  assert.deepEqual(audit.missingNames(known), ['001/AC-1: live: made up']);
 });
