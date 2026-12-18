@@ -2,7 +2,8 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { areaOrder, clearAreaDrop, droppedLink, dropBetweenFirstTwoRows, inTodaysList, releaseOutside, seedAreaDrop } from './areaDrop.js';
 import type { AreaDrop } from './areaDrop.js';
 
-const SETTLE_MS = 3_000;
+const SAMPLE_MS = 250;
+const SAMPLES = 4;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -26,10 +27,12 @@ const scenario: Scenario = {
       const expected = [first.bookmarkId, added, second.bookmarkId, third.bookmarkId];
       await driver.waitFor(`JSON.stringify([...document.querySelectorAll('[data-vivarcdi-folders] [data-vivarcdi-link-id]')].map((row) => row.getAttribute('data-vivarcdi-link-id'))) === ${JSON.stringify(JSON.stringify(expected))}`);
       await driver.waitFor(`document.querySelector(${JSON.stringify(seeded.wrapper)})?.closest('[data-vivarcdi-hidden]') !== null`);
-      await pause(SETTLE_MS);
-      const order = await areaOrder(driver);
-      if (JSON.stringify(order) !== JSON.stringify(expected)) {
-        throw new Error(`the rows of the area are ${JSON.stringify(order)} after ${SETTLE_MS} ms, expected ${JSON.stringify(expected)}`);
+      for (let sample = 0; sample < SAMPLES; sample++) {
+        await pause(SAMPLE_MS);
+        const order = await areaOrder(driver);
+        if (JSON.stringify(order) !== JSON.stringify(expected)) {
+          throw new Error(`the rows of the area are ${JSON.stringify(order)} after ${SAMPLE_MS * (sample + 1)} ms, expected ${JSON.stringify(expected)}`);
+        }
       }
       if (await inTodaysList(driver, seeded)) {
         throw new Error('the dropped tab is still in the list of today');
