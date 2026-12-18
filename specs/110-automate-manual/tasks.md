@@ -35,44 +35,44 @@ file is the annex of this spec, handled as in the design. Scenarios of one spec 
 file added by that task only. Each task: convert the listed criteria, or split and keep a part
 `manual` as the notes say.
 
-- [ ] **T3. Spec 000 (5 criteria).** 000/AC-19: the file part converted to
+- [x] **T3. Spec 000 (5 criteria).** 000/AC-19: the file part converted to
   `test_uninstall_restores_window_html_from_the_backup` (verify it covers the criterion, else add a
   method), `Converted, part manual: the restart of Vivaldi`. 000/AC-21 to AC-24: `Kept manual`
   (publication on GitHub, no conversion possible); their rows get the state, the spec 000 text is
   unchanged. Done when `python3 -m unittest tests.installer.test_uninstall` passes and the AC-1 and AC-2
   tests pass.
-- [ ] **T4. Spec 001 (8: AC-12 to AC-18, AC-20).** `auto:` tests of the favorites styles and module for
+- [x] **T4. Spec 001 (8: AC-12 to AC-18, AC-20).** `auto:` tests of the favorites styles and module for
   AC-13, AC-18 (gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no
   loading bar), AC-20; `live:` scenarios reusing the preview scenario helpers for AC-12, AC-14, AC-15,
   AC-17 (the existing scenarios, if they assert it, are named in the check column instead of a new one).
   AC-16 and the audio badge corner of AC-18 need an audio fixture page: add it as one fixture shared by
   both (note in the annex), served like `blank.html`. Done when each of the eight criteria names its
   tests or scenarios, and the names are the check column.
-- [ ] **T5. Spec 002 (10: AC-1 to AC-8, AC-16, AC-17).** `auto:` tests of `LinkOpener`,
+- [x] **T5. Spec 002 (10: AC-1 to AC-8, AC-16, AC-17).** `auto:` tests of `LinkOpener`,
   `LinkClassifier`, `PeekPanel`, `PeekController` where the existing ones assert the criterion; live
   scenarios for what only a lab reads (AC-4 look of the panel by computed style, AC-7 split view). AC-5
   and AC-6: outside click, Expand and the index right after the current tab converted; `Cmd/Ctrl+W` and
   `Cmd/Ctrl+O` stay `manual` (081 S-3), try Esc with `Driver.press` and record whether it reaches the
   panel. State `Converted, part manual` with `manual part:` in the notes. Done when AC-2 test passes for
   both.
-- [ ] **T6. Spec 009 (10: AC-11 to AC-14, AC-16 to AC-18, AC-25, AC-26, AC-32).** Style criteria
+- [x] **T6. Spec 009 (10: AC-11 to AC-14, AC-16 to AC-18, AC-25, AC-26, AC-32).** Style criteria
   (AC-13, AC-17, AC-18, AC-32) by computed style in `tests/styles/Folders.test.ts`; live scenarios for
   AC-11, AC-14 (three scenarios: workspace switch, window resize, sidebar toggle), AC-16, AC-25 (a
   fixture redirect page), AC-26. AC-17 keeps `manual: the click on macOS`; AC-32 keeps
   `manual: reduced motion`. Done when every `split:` row names all its sub-checks.
-- [ ] **T7. Spec 012 (11: AC-11, AC-13 to AC-17, AC-27, AC-28, AC-39, AC-40, AC-42).** Mostly `auto:`
+- [x] **T7. Spec 012 (11: AC-11, AC-13 to AC-17, AC-27, AC-28, AC-39, AC-40, AC-42).** Mostly `auto:`
   tests in `tests/modules/folders` and `tests/modules/favorites`; live for AC-11, AC-28, AC-39 (line
   follows the pointer; placement on release; timing bound as three scenarios). AC-17 is a duplicate of
   011/AC-14: convert one, point the other at the same name (Q-6), both rows keep their id. AC-27: first
   `Cmd/Ctrl+D` stays `manual` if Vivaldi's own handler (081 S-3); the second press converted.
-- [ ] **T8. Spec 015 (5: AC-1 to AC-5).** Tests of `LinkClassifier`, `PeekController`, `PeekPanel`; a
+- [x] **T8. Spec 015 (5: AC-1 to AC-5).** Tests of `LinkClassifier`, `PeekController`, `PeekPanel`; a
   live scenario for AC-4 reusing the saved-tab scenario. Needs no helper from T5: do not import its
   files; copy the minimum or reuse an existing shared one.
-- [ ] **T9. Spec 028 (8: AC-1 to AC-6, AC-12, AC-13).** Computed styles in
+- [x] **T9. Spec 028 (8: AC-1 to AC-6, AC-12, AC-13).** Computed styles in
   `tests/styles/SidebarLook.test.ts`; palettes in `Palettes.test.ts`; one live scenario of the real
   sidebar background and shadow for AC-4, which keeps `manual: the look`. Done when the style tests read
   the built CSS, not the source.
-- [ ] **T10. Spec 032 (7: AC-3, AC-6 to AC-11).** Live scenarios on the `CompactBar` helper, one per
+- [x] **T10. Spec 032 (7: AC-3, AC-6 to AC-11).** Live scenarios on the `CompactBar` helper, one per
   criterion; the "nearest" existing scenarios are opened and kept only if they assert it. AC-11 splits in
   three (space header; New Tab row; archive footer). Done when the seven rows are `Converted`.
 

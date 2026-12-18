@@ -51,6 +51,19 @@ test('four tiles make a square of two columns', () => {
   assert.equal(GridLayout.columnsFor(600, 7, settings), 3);
 });
 
+const rowsOf = (tiles: number): number[] => {
+  const columns = GridLayout.columnsFor(600, tiles, settings);
+  const rows: number[] = [];
+  for (let placed = 0; placed < tiles; placed += columns) {
+    rows.push(Math.min(columns, tiles - placed));
+  }
+  return rows;
+};
+
+test('adding tiles one by one from one to seven goes 1, 2, 3, 2+2, 3+2, 3+3, 3+3+1', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(rowsOf), [[1], [2], [3], [2, 2], [3, 2], [3, 3], [3, 3, 1]]);
+});
+
 test('a tab bar too narrow for three tiles gets fewer columns', () => {
   assert.equal(GridLayout.columnsFor(150, 12, settings), 2);
   assert.equal(GridLayout.columnsFor(60, 12, settings), 1);

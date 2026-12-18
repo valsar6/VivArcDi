@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as sass from 'sass';
+import { FAVORITES_GRID_OPTIONS } from '../../src/modules/favorites/FavoritesGridOptions.js';
+import { GridLayout } from '../../src/modules/favorites/GridLayout.js';
 
 const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const read = (name: string): string => readFileSync(`${STYLES}${name}`, 'utf8');
@@ -41,4 +43,16 @@ test('shows the pinned tile minus only while the tile is hovered', () => {
 test('keeps the minus off a Favorite tile', () => {
   const css = compiled();
   assert.equal(/\[data-vivarcdi-favorite\][^{]*\[data-vivarcdi-tile-minus\]/.test(css), false);
+});
+
+test('a grid of five or more Favorites shows three tiles per row', () => {
+  const css = compiled();
+  const columns = /grid-template-columns: repeat\(var\(--vivarcdi-favorites-columns, 3\), minmax\(0, 1fr\)\);/g;
+  assert.equal(css.match(columns)?.length, 2);
+  const defaults = FAVORITES_GRID_OPTIONS.defaults;
+  for (const width of [220, 400, 1000]) {
+    for (const tiles of [5, 6, 12]) {
+      assert.equal(GridLayout.columnsFor(width, tiles, defaults), 3, `${tiles} tiles in ${width}px`);
+    }
+  }
 });

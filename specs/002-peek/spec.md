@@ -88,14 +88,14 @@ Every trigger and size is an option in `config.json`.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHEN the user Shift+clicks a link, THE module SHALL open it in Peek instead of a new window. | manual |
-| AC-2 | WHEN the user clicks a link to another site in a Favorite or pinned tab, THE module SHALL open it in Peek. | manual |
-| AC-3 | WHEN the user clicks a link to the same site in a Favorite or pinned tab, THE tab SHALL navigate as usual. | manual |
-| AC-4 | WHILE a Peek is open, THE current page SHALL stay visible and dimmed behind it. | manual |
-| AC-5 | WHEN the user clicks outside the panel or presses Esc or Cmd/Ctrl+W, THE module SHALL close the Peek and no tab. | manual |
-| AC-6 | WHEN the user presses Expand or Cmd/Ctrl+O, THE module SHALL open the Peek page as a tab right after the current one. | manual |
-| AC-7 | WHEN the user presses Split, THE module SHALL tile the Peek page with the current tab. | manual |
-| AC-8 | WHEN the user follows a link inside the Peek, THE page SHALL load in the same Peek. | manual |
+| AC-1 | WHEN the user Shift+clicks a link, THE module SHALL open it in Peek instead of a new window. | auto: `link classifier opens shift clicks in Peek instead of a new window` |
+| AC-2 | WHEN the user clicks a link to another site in a Favorite or pinned tab, THE module SHALL open it in Peek. | auto: `link classifier opens links to another site in pinned tabs` |
+| AC-3 | WHEN the user clicks a link to the same site in a Favorite or pinned tab, THE tab SHALL navigate as usual. | auto: `link classifier leaves same-site plain links in pinned tabs` |
+| AC-4 | WHILE a Peek is open, THE current page SHALL stay visible and dimmed behind it. | live: `the page behind a peek stays visible and dimmed` |
+| AC-5 | WHEN the user clicks outside the panel or presses Esc or Cmd/Ctrl+W, THE module SHALL close the Peek and no tab. | auto: `peek panel asks to close when the dimmed area is clicked`; live: `a click outside a peek closes it and no tab`; live: `escape closes a peek and no tab`; manual: Cmd/Ctrl+W |
+| AC-6 | WHEN the user presses Expand or Cmd/Ctrl+O, THE module SHALL open the Peek page as a tab right after the current one. | auto: `link opener opens a tab right after the source tab`; auto: `peek controller expands the page shown now into a tab after the source`; live: `expand turns a peek into a tab right after the current one`; manual: Cmd/Ctrl+O |
+| AC-7 | WHEN the user presses Split, THE module SHALL tile the Peek page with the current tab. | live: `split tiles the peek page with the current tab` |
+| AC-8 | WHEN the user follows a link inside the Peek, THE page SHALL load in the same Peek. | auto: `peek panel loads a link followed inside it in the same panel` |
 | AC-9 | WHERE a trigger is disabled in `config.json`, THE module SHALL leave that kind of link to Vivaldi. | auto: `link classifier ignores disabled triggers` |
 | AC-10 | WHERE `anyCrossSite` is off, THE module SHALL leave plain clicks in ordinary tabs to Vivaldi. | auto: `link classifier leaves plain clicks in ordinary tabs by default` |
 | AC-11 | IF the panel cannot be created, THEN THE link SHALL open as without VivArcDi. | auto: `peek falls back to the default action when the panel fails` |
@@ -103,8 +103,8 @@ Every trigger and size is an option in `config.json`.
 | AC-13 | THE site comparison SHALL keep two-label public suffixes such as `co.uk` apart. | auto: `site comparison keeps two-label public suffixes apart` |
 | AC-14 | WHEN a second Peek opens, THE module SHALL replace the first. | auto: `peek controller replaces an open peek` |
 | AC-15 | WHEN the module stops, THE module SHALL remove the panel and its listeners. | auto: `peek module cleans up on stop` |
-| AC-16 | WHEN the pointer hovers Open as tab, THE button SHALL turn green `#bfe0c8` with a dark glyph. | manual |
-| AC-17 | WHEN the pointer hovers Create split view, THE button SHALL turn baby blue `#b8dbe8` with a dark glyph. | manual |
+| AC-16 | WHEN the pointer hovers Open as tab, THE button SHALL turn green `#bfe0c8` with a dark glyph. | auto: `the open as tab button turns green with a dark glyph on hover` |
+| AC-17 | WHEN the pointer hovers Create split view, THE button SHALL turn baby blue `#b8dbe8` with a dark glyph. | auto: `the create split view button turns baby blue with a dark glyph on hover` |
 
 ## Out of scope
 

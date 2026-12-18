@@ -73,11 +73,11 @@ nor Cmd/Ctrl+O, and Peek only takes them while it is open.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHEN the user clicks a `target="_blank"` link in a Favorite or pinned tab, THE module SHALL open it in Peek, also when it stays on the same site. | manual |
-| AC-2 | WHEN the user clicks a link without `target="_blank"` to the same site in a pinned tab, THE tab SHALL navigate as usual. | manual |
-| AC-3 | WHEN the user presses Expand, THE Peek page SHALL appear as a tab in the tab list. | manual |
-| AC-4 | WHEN the user presses Create split view, THE module SHALL tile the Peek page with the pinned page. | manual |
-| AC-5 | THE buttons SHALL appear in a column outside the panel, in the order Close, Expand, Split. | manual |
+| AC-1 | WHEN the user clicks a `target="_blank"` link in a Favorite or pinned tab, THE module SHALL open it in Peek, also when it stays on the same site. | auto: `link classifier peeks a plain left click on a blank link of a pinned tab on any site` |
+| AC-2 | WHEN the user clicks a link without `target="_blank"` to the same site in a pinned tab, THE tab SHALL navigate as usual. | auto: `link classifier lets a same-site plain link of a pinned tab navigate the tab` |
+| AC-3 | WHEN the user presses Expand, THE Peek page SHALL appear as a tab in the tab list. | auto: `peek controller expands the page shown now into a tab after the source`, `link opener opens a tab right after the source tab` |
+| AC-4 | WHEN the user presses Create split view, THE module SHALL tile the Peek page with the pinned page. | auto: `peek controller splits by tiling the new tab with the source tab`; live: `peek split view tiles the page with the pinned page` |
+| AC-5 | THE buttons SHALL appear in a column outside the panel, in the order Close, Expand, Split. | auto: `peek panel puts the buttons in a column outside the panel in the order Close, Expand, Split` |
 | AC-6 | WHERE `pinnedNewTab` is off, THE module SHALL leave `target="_blank"` links in pinned tabs to Vivaldi. | auto: `link classifier ignores disabled new-tab trigger` |
 | AC-7 | THE classifier SHALL open a same-site `target="_blank"` link of a pinned tab in Peek. | auto: `link classifier peeks same-site blank links in pinned tabs` |
 | AC-8 | WHERE `anyNewTab` is off, THE classifier SHALL leave `target="_blank"` links in ordinary tabs to Vivaldi. | auto: `link classifier leaves blank links in ordinary tabs by default` |

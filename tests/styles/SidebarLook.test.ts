@@ -152,3 +152,59 @@ test('centers the Today title in its row', () => {
   const title = ruleBody(css, /\.tab-wrapper \.title \{([^}]*)\}/);
   assert.match(title, /align-self: center;/);
 });
+
+const ROW = String.raw`#tabs-container \.tab-strip > :not\(\[data-vivarcdi-favorite\]\) \.tab-wrapper`;
+const rowRule = (css: string, state: string): string => ruleBody(css, new RegExp(`${ROW}${state} \\{([^}]*)\\}`));
+
+test('a row that is neither hovered nor active has no background', () => {
+  const css = compiled();
+  const rest = rowRule(css, '');
+  assert.match(rest, /background-color: transparent !important;/);
+  assert.match(rest, /box-shadow: none;/);
+  const tab = ruleBody(css, /#tabs-container \.tab-strip > :not\(\[data-vivarcdi-favorite\]\) \.tab \{([^}]*)\}/);
+  assert.match(tab, /background: transparent !important;/);
+});
+
+test('a hovered row shows the veil and the close button', () => {
+  const css = compiled();
+  assert.match(rowRule(css, ':hover'), /background-color: var\(--vivarcdi-hover\) !important;/);
+  assert.match(css, /--vivarcdi-hover: color-mix\(in srgb, white 35%, var\(--vivarcdi-space\)\);/);
+  const rest = rowRule(css, ' \\.close');
+  assert.match(rest, /opacity: 0;/);
+  assert.match(rest, /pointer-events: none/);
+  const hover = rowRule(css, ':hover \\.close');
+  assert.match(hover, /width: 24px;/);
+  assert.match(hover, /opacity: 1;/);
+  assert.match(hover, /pointer-events: auto/);
+});
+
+test('the active row shows the light pill with a shadow', () => {
+  const css = compiled();
+  const active = rowRule(css, ':has\\(\\.tab\\.active\\)');
+  assert.match(active, /background-color: var\(--vivarcdi-pill\) !important;/);
+  assert.match(active, /box-shadow: 0 1px 2px rgba\(0, 0, 0, 0\.12\);/);
+  assert.match(css, /--vivarcdi-pill: var\(--vivarcdi-pill-theme, #fff\);/);
+});
+
+test('an active Favorites tile uses the light pill and no accent color', () => {
+  const css = compiled();
+  const wrapper = ruleBody(css, /\.tab-strip > \[data-vivarcdi-favorite\] \.tab-wrapper:has\(\.tab\.active\),\n[^{]*\{([^}]*)\}/);
+  assert.match(wrapper, /background-color: var\(--vivarcdi-pill\) !important;/);
+  const own = ruleBody(css, /\[data-vivarcdi-tile\]\[data-vivarcdi-current\] \{([^}]*)\}/);
+  assert.match(own, /background-color: var\(--vivarcdi-pill\) !important;/);
+  const colors = ruleBody(css, /\[data-vivarcdi-tiles\] \{([^}]*)\}/);
+  assert.match(colors, /--vivarcdi-tile-bg-active: var\(--vivarcdi-pill\);/);
+  for (const body of [wrapper, own, colors]) {
+    assert.equal(/colorHighlightBg|colorAccent|accent/i.test(body), false, body);
+  }
+});
+
+test('the veil and the hover follow the space color and the text follows the palette', () => {
+  const css = compiled();
+  assert.match(css, /--vivarcdi-space: var\(--vivarcdi-space-theme, #d0c9c5\);/);
+  assert.match(css, /--vivarcdi-veil: color-mix\(in srgb, white 22%, var\(--vivarcdi-space\)\);/);
+  assert.match(css, /--vivarcdi-hover: color-mix\(in srgb, white 35%, var\(--vivarcdi-space\)\);/);
+  assert.match(css, /--vivarcdi-ink: var\(--vivarcdi-ink-theme, #212121\);/);
+  const title = rowRule(css, ' \\.title');
+  assert.match(title, /color: var\(--vivarcdi-ink\) !important;/);
+});

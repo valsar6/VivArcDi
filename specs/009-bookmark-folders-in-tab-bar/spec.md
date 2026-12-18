@@ -169,28 +169,28 @@ Favorite.
 | AC-8 | THE module SHALL read bookmarks without ever creating, changing or deleting one. | auto: `reads bookmarks without changing them` |
 | AC-9 | WHEN a new tab opens the address of a link of the root that has an open tab, THE module SHALL switch to that tab as 007 does. | auto: `reopen switches to the open tab of a bookmark` |
 | AC-10 | WHEN a tab that matches a link of the root becomes active, THE module SHALL record its last-opened date. | auto: `records the last opened date of tabs that match a bookmark` |
-| AC-11 | THE section SHALL appear below the Favorites grid in the vertical tab bar, also with the sidebar set to auto-hide. | manual |
-| AC-12 | WHEN Tore clicks a folder, THE folder SHALL open and close, with its subfolders inside it. | manual |
-| AC-13 | WHILE a folder is closed and one of its links is open, THAT link SHALL appear below the folder, indented one step further than a closed link, with no dot (062/AC-8). | manual |
-| AC-14 | WHEN Tore switches workspace, resizes the window or toggles the sidebar, THE section SHALL stay in place. | manual |
+| AC-11 | THE section SHALL appear below the Favorites grid in the vertical tab bar, also with the sidebar set to auto-hide. | live: `the folders section sits below the Favorites grid also when the sidebar hides itself` |
+| AC-12 | WHEN Tore clicks a folder, THE folder SHALL open and close, with its subfolders inside it. | auto: `a click on a folder opens it with its subfolders inside and a second click closes it` |
+| AC-13 | WHILE a folder is closed and one of its links is open, THAT link SHALL appear below the folder, indented one step further than a closed link, with no dot (062/AC-8). | auto: `marks open links and keeps them visible below a closed folder`, `indents every row of an open tab one step further than a closed link row`, `indents each level by the folder indent`, `removes the dot from an open link row` |
+| AC-14 | WHEN Tore switches workspace, resizes the window or toggles the sidebar, THE section SHALL stay in place. | live: `the folders section stays in place when the workspace switches`; live: `the folders section stays in place when the window is resized`; live: `the folders section stays in place when the sidebar is toggled` |
 | AC-15 | IF the module is disabled or VivArcDi is uninstalled, THEN the bookmarks and the Bookmarks panel SHALL be unchanged. | manual |
-| AC-16 | WHILE a folder with many links is open, THE tab list SHALL stay reachable by scrolling. | manual |
-| AC-17 | THE section SHALL be marked as outside the window drag region, so that Vivaldi on macOS does not take its clicks and hover. | manual |
-| AC-18 | THE section SHALL keep the width of the tab bar, cutting long titles with an ellipsis instead of overflowing it. | manual |
+| AC-16 | WHILE a folder with many links is open, THE tab list SHALL stay reachable by scrolling. | live: `a long folder does not squeeze Today's tabs` |
+| AC-17 | THE section SHALL be marked as outside the window drag region, so that Vivaldi on macOS does not take its clicks and hover. | auto: `keeps the folders section outside the window drag region`; manual: the click on macOS |
+| AC-18 | THE section SHALL keep the width of the tab bar, cutting long titles with an ellipsis instead of overflowing it. | auto: `keeps the folders section in the width of the tab bar and cuts long titles with an ellipsis` |
 | AC-19 | THE module SHALL mark the tab of a link as hidden from the tab list. | auto: `hides the tab of a link from the tab list` |
 | AC-20 | WHEN the user clicks a link with no open tab, THE module SHALL store the bookmark id in the new tab. | auto: `links the tab opened from a link to its bookmark` |
 | AC-21 | WHILE the tab of a link shows another address, THE section SHALL keep it as the tab of that link. | auto: `keeps the tab of a link while it navigates away` |
 | AC-22 | WHEN a new tab opens the address of a link that has no tab, THE module SHALL make it the tab of that link. | auto: `adopts a new tab that opens the address of a link` |
 | AC-23 | WHEN the user presses the minus of a link row, THE module SHALL unload its tab instead of closing it (061/AC-11). | auto: `unloads a link tab from its minus` |
 | AC-24 | THE Today archive SHALL never archive the tab of a link. | auto: `does not archive the tab of a link` |
-| AC-25 | WHEN Tore clicks `Board Rame Development` and logs in through `id.atlassian.com`, THE tab list SHALL show no new tab and the link row SHALL show the active page. | manual |
-| AC-26 | WHEN the user clicks a link to another site in the tab of a link, THE page SHALL open in Peek and the tab SHALL keep its page. | manual |
+| AC-25 | WHEN Tore clicks `Board Rame Development` and logs in through `id.atlassian.com`, THE tab list SHALL show no new tab and the link row SHALL show the active page. | live: `a login redirect in the tab of a link adds no tab and the link row shows the active page` |
+| AC-26 | WHEN the user clicks a link to another site in the tab of a link, THE page SHALL open in Peek and the tab SHALL keep its page. | live: `a link to another site in the tab of a link opens in Peek and the tab keeps its page` |
 | AC-27 | WHILE another module writes the data of the tab of a link at the same time, THE module SHALL keep the bookmark id in the tab. | auto: `keeps the bookmark id when another module writes the tab at the same time` |
 | AC-28 | THE module SHALL collapse the slot of the tab of a link with an inline style, since Vivaldi's own rules beat the stylesheet. | auto: `collapses the slot of a hidden tab with an inline style` |
 | AC-29 | WHILE a folder is closed, ITS row SHALL show the closed folder icon, and WHILE it is open the open folder icon. | auto: `marks the folder row open and closed for its icon` |
 | AC-30 | WHEN a click opens a folder, THE rows it shows SHALL be marked as entering; WHEN a click closes it, THE rows it hides SHALL stay in place marked as leaving until the transition ends, and then be removed. | auto: `animates the rows of a folder opened and closed by a click` |
 | AC-31 | WHEN the rows change for any other reason than a click on a folder, THE section SHALL draw them at once with no entering or leaving rows. | auto: `draws rows at once when no folder was clicked` |
-| AC-32 | WHEN Tore clicks a folder, THE icon SHALL change and the rows SHALL slide in or out in about 200 ms; WITH reduced motion on, THEY SHALL appear at once. | manual |
+| AC-32 | WHEN Tore clicks a folder, THE icon SHALL change and the rows SHALL slide in or out in about 200 ms; WITH reduced motion on, THEY SHALL appear at once. | auto: `changes the folder icon and slides the rows in or out in about 200 ms`; manual: reduced motion |
 
 ## Out of scope
 

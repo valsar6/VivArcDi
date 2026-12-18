@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.111.0"></a>
+## [0.111.0] - 2026-12-17
+
+### Added
+- Wave 1 of spec 110: acceptance criteria of specs 000, 001, 002, 009, 012, 015, 028 and 032 that were checked by hand now name `auto:` tests or `live:` scenarios (new tests, style tests and lab scenarios). Parts that cannot be automated stay `manual` as the annex of spec 110 states. No change to the payload or the installer.
+
 <a id="0.110.0"></a>
 ## [0.110.0] - 2026-12-17
 

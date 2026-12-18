@@ -105,15 +105,15 @@ rows. The first-pinned-tabs rule above remains the fallback when the folder is m
 | AC-9 | IF the tile's tab is the only tab of its window, THEN THE module SHALL not unload it. | auto: `the only tab of a window is not unloaded` |
 | AC-10 | IF `chrome.tabs` is missing, THEN THE grid SHALL still appear and middle click SHALL be left to Vivaldi. | auto: `without chrome.tabs the grid still works and middle click is left alone` |
 | AC-11 | WHEN the module stops, THE tab bar SHALL return to Vivaldi's original state. | auto: `start lays out the grid and stop removes it`, `release removes the variables and stops observing` |
-| AC-12 | THE tiles SHALL show the favicon only, three per row in a narrow tab bar, with the title in Vivaldi's tooltip on hover. | manual |
-| AC-13 | THE active tile SHALL be lighter than the others, and unloaded tiles SHALL look faded. | manual |
-| AC-14 | WHEN a tile is reordered by dragging, THE grid SHALL follow the new order. | manual |
-| AC-15 | WHEN the workspace changes, THE grid SHALL show the pinned tabs of the new workspace. | manual |
+| AC-12 | THE tiles SHALL show the favicon only, three per row in a narrow tab bar, with the title in Vivaldi's tooltip on hover. | auto: `the tiles show the favicon only, three per row in a narrow tab bar`; manual: the title in Vivaldi's tooltip on hover |
+| AC-13 | THE active tile SHALL be lighter than the others, and unloaded tiles SHALL look faded. | auto: `the active tile is lighter than the others and unloaded tiles look faded` |
+| AC-14 | WHEN a tile is reordered by dragging, THE grid SHALL follow the new order. | auto: `moves a dropped tile before another tile`, `the tiles follow the new order of the Favorites after a reorder`; live: `dragging a tile makes the grid follow the new order` |
+| AC-15 | WHEN the workspace changes, THE grid SHALL show the pinned tabs of the new workspace. | auto: `the grid shows the pinned tabs of the new workspace when the workspace changes`; live: `the grid shows the pinned tabs of the workspace you switch to` |
 | AC-16 | WHILE a tile plays audio, THE audio icon SHALL appear small in its bottom right corner. | manual |
-| AC-17 | WHILE the grid is shown, every tab that is not a tile SHALL keep a full-width row with its title, one row below the other. | manual |
+| AC-17 | WHILE the grid is shown, every tab that is not a tile SHALL keep a full-width row with its title, one row below the other. | live: `the other tabs keep a full-width row with their title below the grid` |
 | AC-18 | THE rows of tiles SHALL be separated by `gap`, the other tabs SHALL start one `gap` below the grid, and each tile SHALL show its 24 px favicon centered both ways, with no loading bar and the notification badge in the tile's top right corner, clear of the icon. | manual |
 | AC-19 | WHEN the grid holds four tiles, THE grid SHALL have two columns; with five to seven, three. | auto: `four tiles make a square of two columns` |
-| AC-20 | WHEN Tore adds tiles one by one from one to seven, THE grid SHALL go 1, 2, 3, 2+2, 3+2, 3+3, 3+3+1, as in Arc. | manual |
+| AC-20 | WHEN Tore adds tiles one by one from one to seven, THE grid SHALL go 1, 2, 3, 2+2, 3+2, 3+3, 3+3+1, as in Arc. | auto: `adding tiles one by one from one to seven goes 1, 2, 3, 2+2, 3+2, 3+3, 3+3+1` |
 
 ## Out of scope
 

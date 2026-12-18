@@ -94,6 +94,19 @@ test('the first pinned tabs of the active workspace become the tiles, by positio
   assert.deepEqual(PinnedFavorites.tilesOf(tabs, 2).map(({ id }) => id), [1, 3]);
 });
 
+test('the grid shows the pinned tabs of the new workspace when the workspace changes', async (t) => {
+  const { favorites, tabs } = setup(t, [pinned(1, 7, { active: true }), pinned(2, 8), { id: 5, index: 5, vivExtData: inWorkspace(8) }]);
+  await favorites.start();
+  assert.deepEqual(tilesOf(favorites).map((tile) => tile.getAttribute(TILE_ATTRIBUTE)), ['1']);
+  tabs.tabs.set(1, { ...pinned(1, 7), windowId: 1, active: false });
+  tabs.tabs.set(5, { id: 5, index: 5, windowId: 1, active: true, vivExtData: inWorkspace(8) });
+  tabs.activated.forEach((listener) => listener({ tabId: 5, windowId: 1 }));
+  await settle();
+  await settle();
+  assert.deepEqual(tilesOf(favorites).map((tile) => tile.getAttribute(TILE_ATTRIBUTE)), ['2']);
+  favorites.stop();
+});
+
 test('pinned tabs linked to a favorite do not become tiles', () => {
   const linked = JSON.stringify({ workspaceId: 7, vivarcdi: { favoriteId: 'b1', pinnedUrl: 'https://site1.example/' } });
   const tabs = [pinned(1, 7, { vivExtData: linked }), pinned(2), { id: 5, index: 5, active: true, vivExtData: inWorkspace(7) }] as chrome.tabs.Tab[];

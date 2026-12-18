@@ -139,70 +139,70 @@ that converts the criterion (it is the new text of the check column); the state 
 
 | Criterion | Group, size | Closest existing (unverified) | Notes | State |
 |---|---|---|---|---|
-| [000/AC-19](../000-foundations/spec.md) | B S | tests/installer/test_uninstall.py | the file check (window.html restored); the restart of a real Vivaldi is not measured | Planned |
-| [000/AC-21](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-22](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-23](../000-foundations/spec.md) | B M | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [000/AC-24](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Planned |
-| [001/AC-12](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts (auto, CSS); live the-favorites-preview-matches-the-drop |  | Planned |
-| [001/AC-13](../001-favorites-grid/spec.md) | A S | tests/styles/Favorites.test.ts |  | Planned |
-| [001/AC-14](../001-favorites-grid/spec.md) | A M | live the-favorites-preview-matches-the-drop; tests/modules/favorites/FavoriteReorder.test.ts |  | Planned |
-| [001/AC-15](../001-favorites-grid/spec.md) | A M | live space-header-shows-each-workspace-name; tests/modules/favorites/FavoritesView.test.ts |  | Planned |
-| [001/AC-16](../001-favorites-grid/spec.md) | A M | none found | needs an audio fixture page | Planned |
-| [001/AC-17](../001-favorites-grid/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs |  | Planned |
-| [001/AC-18](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts | split: gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no loading bar; audio badge corner (shares the fixture of AC-16) | Planned |
-| [001/AC-20](../001-favorites-grid/spec.md) | A M | tests/modules/favorites/GridLayout.test.ts (auto); live the-favorites-preview-matches-the-drop |  | Planned |
-| [002/AC-1](../002-peek/spec.md) | A M | tests/modules/peek/LinkOpener.test.ts (auto) |  | Planned |
-| [002/AC-2](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [002/AC-3](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [002/AC-4](../002-peek/spec.md) | A M | tests/styles/ (none for Peek) |  | Planned |
-| [002/AC-5](../002-peek/spec.md) | A M | tests/modules/peek/PeekKeys.test.ts (auto) | split: outside click; Esc; Cmd/Ctrl+W; no tab closed. The key closers may need real shortcut delivery (later wave) and then stay manual | Planned |
-| [002/AC-6](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) | split: Expand; Cmd/Ctrl+O (same key remark); new tab index right after the current one | Planned |
-| [002/AC-7](../002-peek/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Planned |
-| [002/AC-8](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Planned |
-| [002/AC-16](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
-| [002/AC-17](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
-| [009/AC-11](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
-| [009/AC-12](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/BookmarkFolders.test.ts (auto) |  | Planned |
-| [009/AC-13](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) |  | Planned |
-| [009/AC-14](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live the-reserved-height-follows-a-window-resize | split: workspace switch; window resize; sidebar toggle | Planned |
-| [009/AC-16](../009-bookmark-folders-in-tab-bar/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs; tab-list-still-scrolls-with-no-popup |  | Planned |
-| [009/AC-17](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) | the CSS property only (computed `app-region`); the macOS click effect stays manual or in group C | Planned |
-| [009/AC-18](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) |  | Planned |
-| [009/AC-25](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/LinkTabRace.test.ts (auto) | fixture redirect page instead of the real login | Planned |
-| [009/AC-26](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/favoritelinks (auto) |  | Planned |
-| [009/AC-32](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) | split: icon change; about 200 ms by computed style; reduced motion needs media emulation (later wave) and stays manual | Planned |
-| [012/AC-11](../012-editable-folders/spec.md) | A S | live a-dropped-tab-shows-once-in-the-favorites |  | Planned |
-| [012/AC-39](../012-editable-folders/spec.md) | A M | live the-favorites-preview-matches-the-drop | split: line follows the pointer; placement on release; timing bound | Planned |
-| [012/AC-40](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Planned |
-| [012/AC-42](../012-editable-folders/spec.md) | A M | tests/modules/favorites/FavoriteRemoval.test.ts (auto) |  | Planned |
-| [012/AC-27](../012-editable-folders/spec.md) | A M | tests/modules/favorites/TabToFavorite.test.ts (auto) | split: first Cmd/Ctrl+D; second press; real shortcut delivery may be needed (later wave) | Planned |
-| [012/AC-28](../012-editable-folders/spec.md) | A M | live a-dropped-tab-shows-once-in-the-favorites |  | Planned |
-| [012/AC-13](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Planned |
-| [012/AC-14](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Planned |
-| [012/AC-15](../012-editable-folders/spec.md) | A M | live the-separator-and-the-minus-work-on-the-pinned-group (nearest) |  | Planned |
-| [012/AC-16](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Planned |
-| [012/AC-17](../012-editable-folders/spec.md) | A M | tests/modules/spaceheader/CollapsedPinned.test.ts (auto) | repeats 011/AC-14 after the 012 steps; may be a duplicate (group E) | Planned |
-| [015/AC-1](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [015/AC-2](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Planned |
-| [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Planned |
-| [015/AC-4](../015-peek-new-tab-links/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Planned |
-| [015/AC-5](../015-peek-new-tab-links/spec.md) | A S | tests/modules/peek/PeekPanel.test.ts (auto) |  | Planned |
-| [028/AC-1](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/SidebarLook.test.ts |  | Planned |
-| [028/AC-2](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-3](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-4](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) | computed background and shadow only; the look stays a judgement | Planned |
-| [028/AC-5](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Planned |
-| [028/AC-6](../028-arc-sidebar-look/spec.md) | A M | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
-| [028/AC-12](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Planned |
-| [028/AC-13](../028-arc-sidebar-look/spec.md) | A S | tests/styles/Favorites.test.ts (auto, CSS) |  | Planned |
-| [032/AC-3](../032-compact-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Planned |
-| [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Planned |
-| [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Planned |
-| [032/AC-8](../032-compact-tab-bar/spec.md) | A S | live the-compact-buttons-keep-their-labels |  | Planned |
-| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) |  | Planned |
-| [032/AC-10](../032-compact-tab-bar/spec.md) | A M | live the-compact-bar-shows-the-address-actions-on-every-entry (nearest) |  | Planned |
-| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; archive footer | Planned |
+| [000/AC-19](../000-foundations/spec.md) | B S | tests/installer/test_uninstall.py | the file check (window.html restored); the restart of a real Vivaldi is not measured; manual part: the restart of Vivaldi | Converted, part manual |
+| [000/AC-21](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-22](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-23](../000-foundations/spec.md) | B M | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [000/AC-24](../000-foundations/spec.md) | B S | .github/workflows/tests.yml publish-dist job | needs a real publish on GitHub | Kept manual |
+| [001/AC-12](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts (auto, CSS); live the-favorites-preview-matches-the-drop | manual part: the title in Vivaldi's tooltip on hover | Converted, part manual |
+| [001/AC-13](../001-favorites-grid/spec.md) | A S | tests/styles/Favorites.test.ts |  | Converted |
+| [001/AC-14](../001-favorites-grid/spec.md) | A M | live the-favorites-preview-matches-the-drop; tests/modules/favorites/FavoriteReorder.test.ts |  | Converted |
+| [001/AC-15](../001-favorites-grid/spec.md) | A M | live space-header-shows-each-workspace-name; tests/modules/favorites/FavoritesView.test.ts |  | Converted |
+| [001/AC-16](../001-favorites-grid/spec.md) | A M | none found | needs an audio fixture page; kept manual: the audio icon rule applies to tabs marked by FavoriteTagger, which is off while the pinned tiles are drawn (FavoritesGrid.ts, `tagger.maxTiles = 0`), so no tile of the default setup shows an audio icon; no fixture page written | Kept manual |
+| [001/AC-17](../001-favorites-grid/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs |  | Converted |
+| [001/AC-18](../001-favorites-grid/spec.md) | A M | tests/styles/Favorites.test.ts | split: gap between tile rows; other tabs one gap below the grid; favicon 24 px centered; no loading bar; audio badge corner (shares the fixture of AC-16); kept manual: the 24 px favicon, the loading bar and the badge corner are rules of the pinned-tab marking that the drawn tiles replace (tile icon 20 px, no badge); needs a decision on the criterion | Kept manual |
+| [001/AC-20](../001-favorites-grid/spec.md) | A M | tests/modules/favorites/GridLayout.test.ts (auto); live the-favorites-preview-matches-the-drop |  | Converted |
+| [002/AC-1](../002-peek/spec.md) | A M | tests/modules/peek/LinkOpener.test.ts (auto) |  | Converted |
+| [002/AC-2](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [002/AC-3](../002-peek/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [002/AC-4](../002-peek/spec.md) | A M | tests/styles/ (none for Peek) |  | Converted |
+| [002/AC-5](../002-peek/spec.md) | A M | tests/modules/peek/PeekKeys.test.ts (auto) | split: outside click; Esc; Cmd/Ctrl+W; no tab closed. The key closers may need real shortcut delivery (later wave) and then stay manual; manual part: Cmd/Ctrl+W | Converted, part manual |
+| [002/AC-6](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) | split: Expand; Cmd/Ctrl+O (same key remark); new tab index right after the current one; manual part: Cmd/Ctrl+O | Converted, part manual |
+| [002/AC-7](../002-peek/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab |  | Converted |
+| [002/AC-8](../002-peek/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
+| [002/AC-16](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
+| [002/AC-17](../002-peek/spec.md) | A M | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
+| [009/AC-11](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Converted |
+| [009/AC-12](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/BookmarkFolders.test.ts (auto) |  | Converted |
+| [009/AC-13](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) |  | Converted |
+| [009/AC-14](../009-bookmark-folders-in-tab-bar/spec.md) | A M | live the-reserved-height-follows-a-window-resize | split: workspace switch; window resize; sidebar toggle | Converted |
+| [009/AC-16](../009-bookmark-folders-in-tab-bar/spec.md) | A S | live a-long-folder-does-not-squeeze-todays-tabs; tab-list-still-scrolls-with-no-popup |  | Converted |
+| [009/AC-17](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) | the CSS property only (computed `app-region`); the macOS click effect stays manual or in group C; manual part: the click on macOS | Converted, part manual |
+| [009/AC-18](../009-bookmark-folders-in-tab-bar/spec.md) | A S | tests/styles/Folders.test.ts (auto, CSS) |  | Converted |
+| [009/AC-25](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/LinkTabRace.test.ts (auto) | fixture redirect page instead of the real login | Converted |
+| [009/AC-26](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/modules/folders/favoritelinks (auto) |  | Converted |
+| [009/AC-32](../009-bookmark-folders-in-tab-bar/spec.md) | A M | tests/styles/Folders.test.ts (auto, CSS) | split: icon change; about 200 ms by computed style; reduced motion needs media emulation (later wave) and stays manual; manual part: reduced motion | Converted, part manual |
+| [012/AC-11](../012-editable-folders/spec.md) | A S | live a-dropped-tab-shows-once-in-the-favorites |  | Converted |
+| [012/AC-39](../012-editable-folders/spec.md) | A M | live the-favorites-preview-matches-the-drop | split: line follows the pointer; placement on release; timing bound | Converted |
+| [012/AC-40](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) |  | Converted |
+| [012/AC-42](../012-editable-folders/spec.md) | A M | tests/modules/favorites/FavoriteRemoval.test.ts (auto) |  | Converted |
+| [012/AC-27](../012-editable-folders/spec.md) | A M | tests/modules/favorites/TabToFavorite.test.ts (auto) | split: first Cmd/Ctrl+D; second press; real shortcut delivery may be needed (later wave); manual part: the real Cmd/Ctrl+D press in Vivaldi | Converted, part manual |
+| [012/AC-28](../012-editable-folders/spec.md) | A M | live a-dropped-tab-shows-once-in-the-favorites |  | Converted |
+| [012/AC-13](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Converted |
+| [012/AC-14](../012-editable-folders/spec.md) | A M | tests/modules/folders/dragdrop (auto) | the folder opens after the drop; the check proves the tab leaves today and shows under the folder | Converted |
+| [012/AC-15](../012-editable-folders/spec.md) | A M | live the-separator-and-the-minus-work-on-the-pinned-group (nearest) | same scenario as AC-11: the pinned tabs are the Favorites grid | Converted |
+| [012/AC-16](../012-editable-folders/spec.md) | A M | tests/modules/folders/editing (auto) |  | Converted |
+| [012/AC-17](../012-editable-folders/spec.md) | A M | tests/modules/spaceheader/CollapsedPinned.test.ts (auto) | repeats 011/AC-14 after the 012 steps; may be a duplicate (group E); duplicate of 011/AC-14; 011 is not in wave 1 and its row stays manual | Converted |
+| [015/AC-1](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [015/AC-2](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/LinkClassifier.test.ts (auto) |  | Converted |
+| [015/AC-3](../015-peek-new-tab-links/spec.md) | A M | tests/modules/peek/PeekController.test.ts (auto) |  | Converted |
+| [015/AC-4](../015-peek-new-tab-links/spec.md) | A M | live opens-a-saved-tab-in-split-view-with-a-new-tab | the closest scenario splits a saved tab of spec 056, not a Peek; a new scenario reuses its tiling helpers | Converted |
+| [015/AC-5](../015-peek-new-tab-links/spec.md) | A S | tests/modules/peek/PeekPanel.test.ts (auto) |  | Converted |
+| [028/AC-1](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/SidebarLook.test.ts |  | Converted |
+| [028/AC-2](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-3](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-4](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) | computed background and shadow only; the look stays a judgement; manual part: the look | Converted, part manual |
+| [028/AC-5](../028-arc-sidebar-look/spec.md) | A S | tests/styles/SidebarLook.test.ts (auto, CSS) |  | Converted |
+| [028/AC-6](../028-arc-sidebar-look/spec.md) | A M | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Converted |
+| [028/AC-12](../028-arc-sidebar-look/spec.md) | A S | tests/modules/sidebarlook/Palettes.test.ts (auto) |  | Converted |
+| [028/AC-13](../028-arc-sidebar-look/spec.md) | A S | tests/styles/Favorites.test.ts (auto, CSS) | four tiles show two columns by 001/AC-19; the test covers five or more | Converted |
+| [032/AC-3](../032-compact-tab-bar/spec.md) | A M | live moving-the-tab-bar-between-a-side-and-the-top-keeps-the-tabs |  | Converted |
+| [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Converted |
+| [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Converted |
+| [032/AC-8](../032-compact-tab-bar/spec.md) | A S | live the-compact-buttons-keep-their-labels |  | Converted |
+| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) | kept manual: spec 097 FR-2 replaced the archive footer with the icon-only Library button in the default setup, so the archive footer AC-9 describes is retired; the library footer's icon is checked by the remaining 032 scenarios | Kept manual |
+| [032/AC-10](../032-compact-tab-bar/spec.md) | A M | live the-compact-bar-shows-the-address-actions-on-every-entry (nearest) |  | Converted |
+| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; manual part: the archive footer shows the icon beside "Archive"; kept manual: spec 097 FR-2 replaced the archive footer with the icon-only Library button in the default setup, so the footer no longer shows a label | Converted, part manual |
 
 ## Out of scope
 
