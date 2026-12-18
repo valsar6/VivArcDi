@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver } from '../../scripts/live/Driver.js';
+import { NO_LAB } from './fakes.js';
 import scenario from './scenarios/a-tile-becomes-a-web-panel-in-the-panel-list.live.js';
 
 interface Fake {
@@ -34,7 +35,7 @@ function fakeDriver(listed: boolean): Fake {
 test('the web panel scenario closes the sidebar popup it opened', async () => {
   const { driver, form } = fakeDriver(true);
 
-  await scenario.run(driver);
+  await scenario.run(driver, NO_LAB);
 
   assert.equal(form.open, false);
 });
@@ -42,7 +43,7 @@ test('the web panel scenario closes the sidebar popup it opened', async () => {
 test('the web panel scenario closes the sidebar popup when its check fails', async () => {
   const { driver, form } = fakeDriver(false);
 
-  await assert.rejects(scenario.run(driver), /not in vivaldi\.panels\.web\.elements/);
+  await assert.rejects(scenario.run(driver, NO_LAB), /not in vivaldi\.panels\.web\.elements/);
 
   assert.equal(form.open, false);
 });

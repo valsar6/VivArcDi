@@ -1,3 +1,4 @@
+import type { LabControl } from '../LabRestart.js';
 import type { CheckResult } from '../Report.js';
 import type { Scenario } from '../scenarios/ScenarioCatalog.js';
 import { ScenarioCheck } from '../scenarios/ScenarioCatalog.js';
@@ -22,15 +23,16 @@ export class RootCheck implements Check {
 
   /**
    * @param session The running lab Vivaldi.
+   * @param lab What the scenario may ask of the lab.
    * @returns One result named after the scenario.
    */
-  public async run(session: Session): Promise<CheckResult[]> {
+  public async run(session: Session, lab?: LabControl): Promise<CheckResult[]> {
     const gate = this.#gate;
     const watched: Scenario = {
       ...this.#scenario,
-      run: async (driver) => {
+      run: async (driver, control) => {
         try {
-          await this.#scenario.run(driver);
+          await this.#scenario.run(driver, control);
           gate.record(null);
         } catch (error) {
           gate.record(error);
@@ -38,7 +40,7 @@ export class RootCheck implements Check {
         }
       },
     };
-    return new ScenarioCheck(watched).run(session);
+    return new ScenarioCheck(watched).run(session, lab);
   }
 }
 
@@ -62,12 +64,13 @@ export class GatedCheck implements Check {
 
   /**
    * @param session The running lab Vivaldi.
+   * @param lab What the scenario may ask of the lab.
    * @returns The results of the inner check, or one `skipped` result that names the root check and the cause.
    */
-  public async run(session: Session): Promise<CheckResult[]> {
+  public async run(session: Session, lab?: LabControl): Promise<CheckResult[]> {
     const cause = this.#gate.cause;
     if (cause === null) {
-      return this.#inner.run(session);
+      return this.#inner.run(session, lab);
     }
     return [{ name: this.#name, outcome: 'skipped', detail: `skipped: ${ROOT_CHECK_NAME} failed, extensionPopup ${cause}` }];
   }

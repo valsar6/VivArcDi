@@ -11,6 +11,7 @@ export interface CrashReportOptions {
   windowEnd: number;
   destination: string;
   pid?: number | undefined;
+  firstIndex?: number;
 }
 
 export interface CrashWait {
@@ -68,7 +69,7 @@ async function scan(options: CrashReportOptions): Promise<string[]> {
   const copied: string[] = [];
   for (const source of candidates) {
     if (await insideWindow(source, options)) {
-      copied.push(await copyInto(source, options.destination, copied.length));
+      copied.push(await copyInto(source, options.destination, (options.firstIndex ?? 0) + copied.length));
     }
   }
   return copied;
