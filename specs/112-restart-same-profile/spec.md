@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-18 |
 | Builds on | [110 Automate the manual acceptance criteria](../110-automate-manual/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [046 Live verification](../046-live-verification/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -194,7 +194,7 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
 
 ## Open questions
 
-- [ ] **Q-1. Scope of the 17 rows.** **Recommendation:** wave 2 converts the 9 Implemented rows that the
+- [x] **Q-1. Scope of the 17 rows.** **Recommendation:** wave 2 converts the 9 Implemented rows that the
   restart capability alone unblocks: 003/AC-18, 004/AC-8, 007/AC-11, 010/AC-12, 011/AC-15, 020/AC-12,
   027/AC-1, 056/AC-13, 059/AC-21. The annex marks them `Planned` and the other 8 `Deferred`: 040/AC-9 and
   042/AC-14 need a second window; 014/AC-13, 014/AC-15, 029/AC-6 and 051/AC-11 need the installer in the
@@ -204,14 +204,16 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
   and a scenario opens the menu by dispatching `contextmenu` (`tests/live/scenarios/savedTab.ts` lines 36-44).
   Alternative: wait for all 17, or bring the installer and the second window into this spec, which would make
   it three capabilities in one.
-- [ ] **Q-2. Where the restart lives and how a scenario calls it.** **Recommendation:** the harness owns the
+  Answered (Tore, 2026-12-18): as recommended; 9 rows `Planned`, 8 `Deferred`.
+- [x] **Q-2. Where the restart lives and how a scenario calls it.** **Recommendation:** the harness owns the
   restart, because it has the executable, the flags, the profile, the payload server and the report. The
   scenario receives a small lab control next to the driver, for example `Scenario.run(driver, lab)` with
   `lab.restart(): Promise<Driver>` returning a driver on the new window; the harness updates the session's
   driver and console so the failure screenshot, the `reset()` before the next scenario and the final console
   all see the new process. Alternative: a `Driver.restart()` method, which keeps `run(driver)` but puts
   process and profile handling inside the page wrapper.
-- [ ] **Q-3. How the quit is requested and what "clean" means.** **Recommendation:** ask Vivaldi to close
+  Answered (Tore, 2026-12-18): as recommended; the harness owns the restart and the scenario receives `lab.restart()`.
+- [x] **Q-3. How the quit is requested and what "clean" means.** **Recommendation:** ask Vivaldi to close
   itself through CDP (`Browser.close`), wait for the process to exit within a grace longer than today's
   5 s (for example 15 s), and fall back to the current `SIGTERM` then `SIGKILL`, noting the fallback in the
   report. On Windows a signal is not a graceful quit, so the CDP request is the portable way. Verify in the
@@ -219,7 +221,8 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
   (preferences, bookmarks, extension storage) on macOS and Debian: today `stop()` sends `SIGTERM` and kills
   after 5 s (`scripts/live/VivaldiProcess.ts` lines 153-168), and no flush has been measured.
   Alternative: keep `SIGTERM` with a longer grace and let the converted scenarios prove persistence.
-- [ ] **Q-4. Constraints of the library across two processes.** **Recommendation:** the existing pieces
+  Answered (Tore, 2026-12-18): as recommended; `Browser.close` with a 15 s grace, then the signal stop with a note.
+- [x] **Q-4. Constraints of the library across two processes.** **Recommendation:** the existing pieces
   need no choice beyond these rules. Each launch keeps `--remote-debugging-port=0` and its own port;
   `VivaldiProcess.start` already deletes `DevToolsActivePort` and `Singleton*` before spawning (lines 110,
   177-181). The browser log stays one file (`spawnVivaldi` opens it in append mode, line 46). The crash
@@ -228,7 +231,8 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
   (`LiveRun.ts` lines 180-197), and on macOS `.ips` reports are matched by pid (`CrashReports.ts` lines
   86-105). Alternative: collect only the crash reports of the last process, which loses a crash of a process
   that died before a restart.
-- [ ] **Q-5. Structure tests for the new annex.** **Recommendation:** extend the annex reader and the audit
+  Answered (Tore, 2026-12-18): as recommended; every process of the run is remembered and its reports collected.
+- [x] **Q-5. Structure tests for the new annex.** **Recommendation:** extend the annex reader and the audit
   to take the wave heading, the spec path, the expected rows and per-spec counts, and the allowed states, and
   add the wave-2 tests in the first implementation pull request of this spec, before any conversion. The
   wave-2 states are `Planned`, `Deferred`, `Converted`, `Converted, part manual` and `Kept manual`; a
@@ -238,6 +242,7 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
   lines 14, 108-125), and the audit hard-codes 64 rows, the per-spec counts and four states
   (`tests/structure/support/ConversionAudit.ts` lines 4-15). Alternative: a separate wave-2 audit copy, which
   duplicates the rules, or no structure test for wave 2 until the first conversion.
+  Answered (Tore, 2026-12-18): as recommended; the annex reader and the audit are parametrized in the first implementation pull request.
 
 ## References
 
