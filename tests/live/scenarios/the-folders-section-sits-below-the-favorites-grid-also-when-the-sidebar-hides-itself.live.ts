@@ -10,7 +10,7 @@ const scenario: Scenario = {
       expectNoProblems(columnProblems(await readPlacement(driver)), 'with the sidebar shown');
       await withAutoHide(driver, async () => {
         const wrapper = JSON.stringify(driver.selector('autoHideWrapper'));
-        const inside = await driver.evaluate<boolean>(`document.querySelector(${wrapper})?.contains(document.querySelector(${JSON.stringify(SECTION)})) === true`);
+        const inside = await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(SECTION)})?.closest(${wrapper}) !== null`);
         if (!inside) {
           throw new Error('with the sidebar set to auto-hide the folders section is not inside the auto-hide wrapper');
         }

@@ -13,6 +13,14 @@ const CENTRE_TOLERANCE = 2;
 const WIDE_BAR = 100;
 const HEADER_WAIT_MS = 3000;
 const POLL_MS = 100;
+const WORKSPACE = 'Lab One';
+
+async function switchToWorkspace(driver: Driver, name: string): Promise<void> {
+  await driver.click(driver.selector('workspaceButton'));
+  await driver.waitForElement(driver.selector('workspacePopup'));
+  await driver.click(driver.selector('workspaceRow'), name);
+  await driver.waitFor(`document.querySelector(${JSON.stringify(HEADER)})?.textContent.includes(${JSON.stringify(name)})`);
+}
 
 export interface HeaderReading {
   shown: string[];
@@ -117,6 +125,7 @@ export class NarrowBar {
       const original = await getPref<boolean>(driver, NARROW_PREF);
       const bar = new NarrowBar(driver);
       try {
+        await switchToWorkspace(driver, WORKSPACE);
         await setPref(driver, NARROW_PREF, true);
         await bar.waitNarrow();
         await body(bar);
