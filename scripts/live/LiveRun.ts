@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
+import type { TargetLister } from './cdp/WindowTarget.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
@@ -34,6 +35,7 @@ export interface LiveRunParts {
   createProfile(): Promise<LabProfile>;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
+  targets?: TargetLister;
   catalog(vivaldiVersion: string): Promise<CatalogFile>;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
@@ -45,6 +47,7 @@ export interface LiveRunParts {
   now?: () => number;
   platform?: NodeJS.Platform;
   quitGraceMs?: number;
+  activeWaitMs?: number;
 }
 
 /**

@@ -14,11 +14,17 @@ const POLL_MS = 250;
  *
  * @param console The console of the running lab Vivaldi.
  * @param waitMs How long to wait for the active line.
+ * @param failure Tells why the wait is pointless, e.g. a dead connection; null while it is not.
  * @returns The ids of the modules the active line lists, or null when the line does not appear in time.
+ * @throws {Error} The error `failure` returns, as soon as it returns one.
  */
-export async function waitForActiveLine(console: ConsoleLog, waitMs = WAIT_MS): Promise<string[] | null> {
+export async function waitForActiveLine(console: ConsoleLog, waitMs = WAIT_MS, failure: () => Error | null = () => null): Promise<string[] | null> {
   const deadline = Date.now() + waitMs;
   do {
+    const failed = failure();
+    if (failed !== null) {
+      throw failed;
+    }
     const match = console.lines.map((line) => ACTIVE_LINE.exec(line.text)).find((found) => found !== null);
     if (match) {
       return (match[1] ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '' && id !== 'none');

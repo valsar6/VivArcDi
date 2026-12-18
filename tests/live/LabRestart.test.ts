@@ -37,14 +37,32 @@ interface Rig {
   clock: { now: number };
 }
 
+type NewWindow = 'active' | 'noisy' | 'dies';
+
 interface RigOptions {
   quitEnds?: boolean;
   failAttachAt?: number;
   platform?: NodeJS.Platform;
+  newWindow?: NewWindow;
+  activeWaitMs?: number;
+}
+
+function announce(socket: FakeSocket, owner: number, newWindow: NewWindow, launches: Launch[]): void {
+  const mode = owner === 2 ? newWindow : 'active';
+  if (mode === 'noisy') {
+    queueMicrotask(() => {
+      socket.emit('Runtime.consoleAPICalled', consoleEvent('error', 'Failed to load resource: net::ERR_FAILED'));
+      socket.emit('Runtime.exceptionThrown', { exceptionDetails: { text: 'Uncaught', url: 'chrome-extension://x/boot.js', lineNumber: 7, exception: { description: 'TypeError: boom' } } });
+    });
+  } else if (mode === 'dies') {
+    setTimeout(() => (launches[1]?.child as FakeChild).exit(1, null), 100);
+  } else {
+    queueMicrotask(() => socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
+  }
 }
 
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
-  const { quitEnds = true, failAttachAt, platform } = options;
+  const { quitEnds = true, failAttachAt, platform, newWindow = 'active', activeWaitMs } = options;
   const dir = tempDir();
   const profile = tempDir();
   const log = join(dir, 'vivaldi.log');
@@ -80,7 +98,10 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       const made = fakeCdp((method) => {
         if (method === 'Runtime.enable') {
           events.push(`active line ${owner}`);
-          queueMicrotask(() => made.socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
+          announce(made.socket, owner, newWindow, launches);
+        }
+        if (method === 'Runtime.evaluate') {
+          return { result: { value: '{"url":"chrome-error://chromewebdata/","readyState":"complete"}' } };
         }
         if (method === 'Browser.close' && quitEnds) {
           const child = launches[owner - 1]?.child as FakeChild;
@@ -92,6 +113,9 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       sockets.push(made.socket);
       return made.cdp;
     },
+    targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }],
+    ...(activeWaitMs === undefined ? {} : { activeWaitMs }),
+    ...(newWindow === 'dies' ? { crashWait: { limitMs: 50, intervalMs: 10 } } : {}),
     labWindow: () => ({
       pin: async (): Promise<boolean> => {
         events.push(`pin ${launches.length}`);
@@ -246,4 +270,43 @@ test('the crash reports of both processes are kept in one report', async () => {
   assert.deepEqual(copied, ['0-first.dmp', '1-second.dmp']);
   const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { crashReports: string[] };
   assert.equal(report.crashReports.length, 2);
+});
+
+async function failedDetail(made: Rig): Promise<string> {
+  assert.equal(await made.run.run(), 1);
+  const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { results: Array<{ detail: string }> };
+  return report.results.at(-1)?.detail ?? '';
+}
+
+const restartOnce = (): Check[] => [
+  {
+    run: async (_session, control): Promise<CheckResult[]> => {
+      await (control as LabControl).restart();
+      return [];
+    },
+  },
+];
+
+test('a failed active stage records the new window console and targets', async () => {
+  const made = rig(restartOnce, { newWindow: 'noisy', activeWaitMs: 300 });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /restart failed at active on /);
+  assert.match(detail, /error: Failed to load resource: net::ERR_FAILED/);
+  assert.match(detail, /exception: TypeError: boom at chrome-extension:\/\/x\/boot\.js:7/);
+  assert.match(detail, /new window page: .*chrome-error:\/\/chromewebdata\/.*complete/);
+  assert.match(detail, /targets at attach: \[\{"type":"page","url":"vivaldi-window-2"\}\]/);
+  assert.match(detail, /targets at failure: \[\{"type":"page","url":"vivaldi-window-2"\}\]/);
+  assert.doesNotMatch(detail, /ws:\/\/secret/);
+});
+
+test('a dead connection fails the active stage at once with its reason', async () => {
+  const made = rig(restartOnce, { newWindow: 'dies', activeWaitMs: 20_000 });
+  const started = Date.now();
+
+  const detail = await failedDetail(made);
+
+  assert.ok(Date.now() - started < 5000);
+  assert.match(detail, /restart failed at active on .*: the lab browser exited \(code 1, signal none\)/);
 });

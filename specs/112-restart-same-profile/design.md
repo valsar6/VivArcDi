@@ -47,6 +47,13 @@ test). `ScenarioCheck` does not catch it: `#runCheck` already turns a throw into
 screenshot attempt, and `run()` still reaches cleanup and the report (AC-6). The screenshot of the failure
 may fail on a dead window; that is already tolerated (`#runCheck` lines 199-218).
 
+When a stage after `attach` fails (`inject`, `active`, `pin`), the detail of `RestartError` also carries what the
+new window showed: its page address and `document.readyState`, the `/json/list` targets (type and address) at
+attach and at failure, and the last 200 console lines of the new window, every line unfiltered and every thrown
+exception, each cut to 300 characters; the session console is swapped to the new window at once, so the report
+reaches it even when the stage fails. The unfiltered log is kept for the relaunched window only, never for the
+first launch, and the active wait ends with the reason of the connection as soon as it is dead.
+
 ### The lab control (FR-3, Q-2)
 
 ```ts

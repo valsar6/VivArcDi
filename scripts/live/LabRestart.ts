@@ -1,5 +1,8 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
+import { listTargets } from './cdp/WindowTarget.js';
+import type { TargetLister } from './cdp/WindowTarget.js';
+import { describeNewWindow, describeTargets } from './RestartDiagnostics.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
@@ -37,6 +40,7 @@ export interface RestartParts {
   payloadUrl: string;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
+  targets?: TargetLister | undefined;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
   report: Report;
@@ -81,10 +85,11 @@ export class RestartError extends Error {
    *
    * @param stage The stage that failed.
    * @param cause What failed.
-   * @param platform The platform of the lab, for the reader of the report.
+    * @param platform The platform of the lab, for the reader of the report.
+   * @param diagnostics What the new window showed before the stage failed, appended to the message.
    */
-  constructor(stage: RestartStage, cause: unknown, platform: NodeJS.Platform) {
-    super(`restart failed at ${stage} on ${platform}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+  constructor(stage: RestartStage, cause: unknown, platform: NodeJS.Platform, diagnostics = '') {
+    super(`restart failed at ${stage} on ${platform}: ${cause instanceof Error ? cause.message : String(cause)}${diagnostics}`, { cause });
     this.name = 'RestartError';
     this.stage = stage;
     this.platform = platform;
@@ -98,6 +103,8 @@ export class LabRestart {
   #cdp: CdpConnection | null = null;
   #window: LabWindowControl | null = null;
   #selectors: Record<string, string> = {};
+  #console: ConsoleLog | null = null;
+  #attachedTargets = '';
   #restarts = 0;
 
   /**
@@ -154,15 +161,30 @@ export class LabRestart {
       try {
         return await work();
       } catch (error) {
-        throw new RestartError(name, error, platform);
+        throw new RestartError(name, error, platform, await this.#diagnose(name, session));
       }
     };
+    this.#console = null;
     await stage('quit', () => this.#quit(number));
     const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
     session.driver = opened.driver;
     session.console = opened.console;
     this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
     return opened.driver;
+  }
+
+  async #diagnose(name: RestartStage, session: Session): Promise<string> {
+    const console = this.#console;
+    const cdp = this.#cdp;
+    if (console === null || cdp === null || name === 'quit' || name === 'launch' || name === 'attach') {
+      return '';
+    }
+    session.console = console;
+    return describeNewWindow(cdp, console, this.#attachedTargets, () => this.#describeTargets());
+  }
+
+  async #describeTargets(): Promise<string> {
+    return describeTargets(this.#parts.targets ?? listTargets, (this.#vivaldi as RunningVivaldi).endpoint);
   }
 
   async #quit(number: number): Promise<void> {
@@ -190,7 +212,7 @@ export class LabRestart {
       parts.cleanup.add(() => this.#vivaldi?.stop());
       parts.cleanup.add(() => this.#cdp?.close());
     }
-    const opened = await stage('attach', () => this.#attach(vivaldi, record));
+    const opened = await stage('attach', () => this.#attach(vivaldi, record, !first));
     const cdp = this.#cdp as CdpConnection;
     this.#selectors = await stage('inject', async () => {
       await new PayloadInjector(cdp).inject(parts.payloadUrl);
@@ -206,21 +228,25 @@ export class LabRestart {
     return { driver, console: opened.console };
   }
 
-  async #attach(vivaldi: RunningVivaldi, record: LabProcess): Promise<{ console: ConsoleLog }> {
+  async #attach(vivaldi: RunningVivaldi, record: LabProcess, everything: boolean): Promise<{ console: ConsoleLog }> {
     const cdp = await this.#parts.attach(vivaldi.endpoint);
     this.#cdp = cdp;
     vivaldi.onExit((code, signal) => {
       record.exitedAt = this.#now();
       cdp.die(explainExit(code, signal));
     });
-    const console = new ConsoleLog(cdp);
+    const console = new ConsoleLog(cdp, everything);
+    this.#console = console;
+    if (everything) {
+      this.#attachedTargets = await this.#describeTargets();
+    }
     await cdp.send('Runtime.enable');
     await cdp.send('Page.bringToFront').catch(() => undefined);
     return { console };
   }
 
   async #active(console: ConsoleLog): Promise<void> {
-    if ((await waitForActiveLine(console, this.#parts.activeWaitMs)) === null) {
+    if ((await waitForActiveLine(console, this.#parts.activeWaitMs, () => this.#cdp?.failure ?? null)) === null) {
       throw new Error('the active line did not appear in the new window');
     }
   }

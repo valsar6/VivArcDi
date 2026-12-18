@@ -113,6 +113,13 @@ export class CdpConnection {
   }
 
   /**
+   * @returns The error every command now fails with; null while the connection is alive.
+   */
+  public get failure(): Error | null {
+    return this.#dead;
+  }
+
+  /**
    * @returns When the connection died because the browser went away, in milliseconds since the epoch;
    * null while it is alive or after a close the harness asked for.
    */
