@@ -18,7 +18,7 @@ changes the lab, not the payload: no payload version bump unless a task touches 
 
 ## Structure tests (run alone, first)
 
-- [ ] **T1.** Parametrize `tests/structure/support/ConversionAnnex.ts` and `ConversionAudit.ts` (wave
+- [x] **T1.** Parametrize `tests/structure/support/ConversionAnnex.ts` and `ConversionAudit.ts` (wave
   heading, `AuditProfile`, state `Deferred`, the rule that a `Deferred` row keeps its check `manual`) and
   add the wave-2 tests to `tests/structure/SpecConversions.test.ts`, red first. Satisfies AC-10 to AC-12.
   Done when the wave-1 tests pass unchanged, the three wave-2 tests pass on the annex of this spec, and each
