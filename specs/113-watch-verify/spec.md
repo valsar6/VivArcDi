@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-18 (in chat: "hai la mia approvazione") |
 | Builds on | [047 Snapshot watch](../047-snapshot-watch/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [111 Agent triage of the snapshot watch issues](../111-watch-triage/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -89,8 +89,10 @@ alone, whatever the triage classified.
   selection, on that commit, channel and version. Each repeat SHALL run in a fresh lab profile, as
   [106 FR-5](../106-live-lab-on-demand/spec.md#functional) requires.
 - **FR-6.** IF a failing check name matches no live scenario at the run's commit, or the run or its
-  `headSha` cannot be read, THEN THE command SHALL NOT dispatch a lab run, SHALL NOT comment on or
-  close the issue, SHALL report the issue as failed and SHALL continue with the others.
+  `headSha` cannot be read, THEN THE command SHALL NOT start a lab job: the workflow plan refuses
+  the selection before Vivaldi is downloaded ([106 FR-3](../106-live-lab-on-demand/spec.md#functional)),
+  or the command does not dispatch. THE command SHALL NOT comment on or close the issue, SHALL report
+  the issue as failed and SHALL continue with the others.
 - **FR-7.** The `live-lab.yml` workflow of [106](../106-live-lab-on-demand/spec.md) SHALL accept an
   optional `version` input. WHEN it is given, THE plan SHALL download that exact Vivaldi version of
   the channel from the apt index, or stop before the lab when the index does not list it; WHEN it is
@@ -105,11 +107,12 @@ alone, whatever the triage classified.
 - **FR-9.** WHEN every verification repeat reports `pass` for every selected check, THE command
   SHALL post one comment on the issue naming the verification run link, the commit, the Vivaldi
   channel and version, the check names and the number of passes, and SHALL close the issue with
-  state reason `completed`. A check that is missing, `skipped` or `fail` in any repeat SHALL NOT
-  count as a pass.
-- **FR-10.** IF any selected check is `fail` or `skipped` in any verification repeat, THEN THE
-  command SHALL post one comment on the issue naming the verification run link, the commit, the
-  Vivaldi version and which checks failed or were skipped, and SHALL keep the issue open.
+  state reason `completed`. A check that is missing, `not checked`, `skipped` or `fail` in any repeat
+  SHALL NOT count as a pass.
+- **FR-10.** IF any selected check is `fail`, `not checked`, `skipped` or missing in any verification
+  repeat, THEN THE command SHALL post one comment on the issue naming the verification run link, the
+  commit, the Vivaldi version and which checks failed, were skipped or did not run, and SHALL keep
+  the issue open.
 - **FR-11.** BEFORE posting the verdict, the command SHALL re-read the latest report of the issue.
   IF its failing set has a different fingerprint, THEN THE command SHALL post nothing, SHALL NOT
   close the issue and SHALL report the issue as stale; a later invocation considers the new report.
@@ -156,9 +159,9 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 | AC-3 | WHEN the issue already has a verification comment with the fingerprint of its latest failing checks, THE command SHALL skip it without dispatching a lab run | auto: `skips an issue already verified for its failing checks` |
 | AC-4 | WHEN a later report of the same issue fails with a different set of failing checks, THE command SHALL verify the issue again | auto: `verifies an issue again when its failing checks change` |
 | AC-5 | WHEN the latest report of an issue passes or could not be checked, THE command SHALL skip it without dispatching a lab run | auto: `skips an issue whose latest report does not fail the checks` |
-| AC-6 | IF a failing check name matches no scenario at the run commit, or the run cannot be read, THEN THE command SHALL not dispatch, comment or close, and SHALL report the issue as failed | auto: `refuses to verify a check that names no scenario` |
+| AC-6 | IF a failing check name matches no scenario at the run commit, or the run cannot be read, THEN THE command SHALL not start a lab job, comment or close, and SHALL report the issue as failed | auto: `refuses to verify a check that names no scenario` |
 | AC-7 | WHEN every verification repeat passes every selected check, THE command SHALL post one comment with the run link, commit, version and checks, and close the issue as completed | auto: `closes the issue when every verification run passes` |
-| AC-8 | IF any selected check fails or is skipped in any verification repeat, THEN THE command SHALL post one comment naming the reproducing checks and keep the issue open | auto: `keeps the issue open when a verification run fails or skips a check` |
+| AC-8 | IF any selected check fails, is skipped or does not run in any verification repeat, THEN THE command SHALL post one comment naming the reproducing checks and keep the issue open | auto: `keeps the issue open when a verification run fails or skips a check` |
 | AC-9 | IF the verification run fails before the checks, does not finish in time or cannot be read, THEN THE command SHALL leave the issue untouched, report it as failed and retry it later | auto: `leaves the issue untouched when a verification run does not finish` |
 | AC-10 | BEFORE posting the verdict, THE command SHALL re-read the latest report and SHALL post nothing when its failing set differs from the verified fingerprint | auto: `does not close when a newer report changed the failing checks` |
 | AC-11 | THE command SHALL find an existing verification comment by its fingerprint marker on a later run | auto: `finds a verification comment by its fingerprint marker` |
@@ -185,21 +188,25 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 
 ## Open questions
 
-- [ ] **Q-1. How many verification repeats.** Recommendation: 3, each in a fresh lab profile, all
+- [x] **Q-1. How many verification repeats.** Recommendation: 3, each in a fresh lab profile, all
   must pass to close. Alternative: 1, which is faster but closes on a single lucky pass of an
   intermittent check; or 5, the compromise [106](../106-live-lab-on-demand/spec.md) uses on pull
   requests, which takes longer per issue.
-- [ ] **Q-2. Where the lab runs.** Recommendation: on GitHub Actions through `live-lab.yml` with the
+  Answered (Tore, 2026-12-18): as recommended.
+- [x] **Q-2. Where the lab runs.** Recommendation: on GitHub Actions through `live-lab.yml` with the
   optional pinned `version` input (FR-7); the local command only dispatches, waits, comments and
   closes. Alternative: `npm run live` locally, which needs Vivaldi and a desktop session on the
   operator's machine and cannot be a quiet timer.
-- [ ] **Q-3. Entry point.** Recommendation: a separate `npm run watch -- verify` invoked by the same
+  Answered (Tore, 2026-12-18): as recommended.
+- [x] **Q-3. Entry point.** Recommendation: a separate `npm run watch -- verify` invoked by the same
   timer right after `triage`; alternative: a flag of the triage command, which would mix two
   permissions (the triage is read-only apart from its comment, the verification closes issues).
-- [ ] **Q-4. A reproduced failure on the same set.** Recommendation: record the outcome in the
+  Answered (Tore, 2026-12-18): as recommended.
+- [x] **Q-4. A reproduced failure on the same set.** Recommendation: record the outcome in the
   verification comment and skip that fingerprint on later timer runs; the nightly watch still closes
   the issue when a passing run finally happens. Alternative: re-verify the same fingerprint every
   night or every few days.
+  Answered (Tore, 2026-12-18): as recommended.
 
 ## References
 
