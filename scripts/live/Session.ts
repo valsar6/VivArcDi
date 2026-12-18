@@ -1,5 +1,6 @@
 import type { ConsoleLog } from './ConsoleLog.js';
 import type { Driver } from './Driver.js';
+import type { LabControl } from './LabRestart.js';
 import type { CheckResult } from './Report.js';
 
 export interface Session {
@@ -8,5 +9,5 @@ export interface Session {
 }
 
 export interface Check {
-  run(session: Session): Promise<CheckResult[]>;
+  run(session: Session, lab?: LabControl): Promise<CheckResult[]>;
 }

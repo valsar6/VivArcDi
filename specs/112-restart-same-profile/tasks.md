@@ -27,7 +27,7 @@ changes the lab, not the payload: no payload version bump unless a task touches 
 
 ## The restart capability (after T1; T2 alone, then T3)
 
-- [ ] **T2.** `scripts/live/LabRestart.ts`, `LabControl`, the `RestartError` of the stages, the processes
+- [x] **T2.** `scripts/live/LabRestart.ts`, `LabControl`, the `RestartError` of the stages, the processes
   list of `LiveRun`, the multi-process `#collectCrashReports`, `Scenario.run(driver, lab)` and the
   `ScenarioCheck` wiring, `VivaldiProcess` quit through `Browser.close` with the 15 s grace and the
   fallback note. Tests in `tests/live/LabRestart.test.ts` with the names of AC-1 to AC-7 and the AC-8 test

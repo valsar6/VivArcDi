@@ -1,31 +1,26 @@
-import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
-import { pageTabs } from './cdp/PageTabs.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
-import { ConsoleLog } from './ConsoleLog.js';
-import { CrashReports, type CrashWait } from './CrashReports.js';
-import { Driver } from './Driver.js';
-import { isNoElementFailure, LAB_WINDOW_SIZE, type LabWindowControl } from './LabWindow.js';
+import type { CrashWait } from './CrashReports.js';
+import { LabRestart } from './LabRestart.js';
+import type { LabControl, RunningVivaldi } from './LabRestart.js';
+import type { Driver } from './Driver.js';
+import { collectProcessReports } from './ProcessCrashReports.js';
+import { isNoElementFailure } from './LabWindow.js';
+import type { LabWindowControl } from './LabWindow.js';
 import type { LabBuild } from './LabVivaldi.js';
-import { PayloadInjector } from './PayloadInjector.js';
 import type { CheckResult, Report, RunFacts } from './Report.js';
 import type { Check, Session } from './Session.js';
-import type { ExitListener } from './VivaldiProcess.js';
 
 export interface LabProfile {
   path: string;
   remove(): Promise<void>;
 }
 
-export interface RunningVivaldi {
-  endpoint: string;
-  readonly pid?: number | undefined;
-  onExit(listener: ExitListener): void;
-  stop(): Promise<void>;
-}
+export { explainExit } from './LabRestart.js';
+export type { RunningVivaldi } from './LabRestart.js';
 
 export interface ServedPayload {
   url: string;
@@ -47,6 +42,9 @@ export interface LiveRunParts {
   payloadVersion: string;
   browserLog: string;
   crashWait?: Omit<CrashWait, 'since'>;
+  now?: () => number;
+  platform?: NodeJS.Platform;
+  quitGraceMs?: number;
 }
 
 /**
@@ -54,28 +52,11 @@ export interface LiveRunParts {
  */
 export const RUN_FAILURE = 'live run';
 
-const WINDOW_GRACE_MS = 5000;
-const SYSTEM_REPORTS = '/Library/Logs/DiagnosticReports';
-
-/**
- * Words the exit of the lab browser for the report.
- *
- * @param code The exit code, null when a signal ended the process.
- * @param signal The signal that ended it, if any.
- * @returns The reason handed to the connection.
- */
-export function explainExit(code: number | null, signal: NodeJS.Signals | null): string {
-  return `the lab browser exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`;
-}
-
 export class LiveRun {
   #parts: LiveRunParts;
   #cleanup: Cleanup;
   #facts: RunFacts;
-  #exitedAt: number | null = null;
-  #browserPid: number | undefined;
-  #cdp: CdpConnection | null = null;
-  #window: LabWindowControl | null = null;
+  #lab: LabRestart | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -102,11 +83,11 @@ export class LiveRun {
    */
   public async run(): Promise<number> {
     const { report } = this.#parts;
-    let console: ConsoleLog | null = null;
+    let session: Session | null = null;
     try {
       const opened = await this.#open();
-      console = opened.session.console;
-      await waitForActiveLine(console);
+      session = opened.session;
+      await waitForActiveLine(session.console);
       for (const check of this.#parts.checks(opened.catalog)) {
         await this.#runCheck(check, opened.session);
       }
@@ -116,7 +97,7 @@ export class LiveRun {
     } catch (error) {
       report.add([{ name: RUN_FAILURE, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }]);
     } finally {
-      report.setConsole(console?.lines ?? []);
+      report.setConsole(session?.console.lines ?? []);
       await this.#cleanup.run();
       await report.write(this.#facts);
     }
@@ -146,67 +127,47 @@ export class LiveRun {
     this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();
     this.#cleanup.add(() => profile.remove());
-    this.#collectCrashReports(lab.executable, profile.path, Date.now());
-    const vivaldi = await parts.launch(lab.executable, profile.path);
-    this.#browserPid = vivaldi.pid;
-    this.#cleanup.add(() => vivaldi.stop());
-    const cdp = await parts.attach(vivaldi.endpoint);
-    this.#cdp = cdp;
-    vivaldi.onExit((code, signal) => {
-      this.#exitedAt = Date.now();
-      cdp.die(explainExit(code, signal));
+    const restarter = new LabRestart({ ...parts, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
+    this.#lab = restarter;
+    this.#collectCrashReports(lab.executable, profile.path, restarter);
+    const loaded: { catalog?: CatalogFile } = {};
+    const { driver, console } = await restarter.first(async () => {
+      const catalog = await parts.catalog(lab.vivaldiVersion);
+      loaded.catalog = catalog;
+      this.#facts.catalogVersion = catalog.version;
+      return catalog.selectors;
     });
-    this.#cleanup.add(() => cdp.close());
-    const console = new ConsoleLog(cdp);
-    await cdp.send('Runtime.enable');
-    await cdp.send('Page.bringToFront').catch(() => undefined);
-    await new PayloadInjector(cdp).inject(payload.url);
-    const catalog = await parts.catalog(lab.vivaldiVersion);
-    this.#facts.catalogVersion = catalog.version;
-    const driver = new Driver(cdp, catalog.selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
-    const window = parts.labWindow(driver);
-    this.#window = window;
-    const pinned = await window.pin();
-    if (!pinned) {
-      const inner = await window.inner();
-      throw new Error(`the lab window is too small: expected at least ${LAB_WINDOW_SIZE.width}x${LAB_WINDOW_SIZE.height}, got ${inner.width}x${inner.height}`);
-    }
-    const reading = await window.describe();
-    parts.report.addNote(`Window at the start of the run: ${reading}`);
-    await parts.pinExtensions(driver);
-    return { session: { driver, console }, catalog };
+    return { session: { driver, console }, catalog: loaded.catalog as CatalogFile };
   }
 
-  #collectCrashReports(executable: string, profileDir: string, windowStart: number): void {
+  #collectCrashReports(executable: string, profileDir: string, lab: LabRestart): void {
     this.#cleanup.add(async () => {
-      const since = this.#exitedAt ?? this.#cdp?.diedAt ?? null;
-      const options = {
-        profileDir,
-        platform: process.platform,
-        homeDir: homedir(),
-        systemReportsDir: SYSTEM_REPORTS,
-        processName: basename(executable),
-        windowStart,
-        windowEnd: Date.now() + WINDOW_GRACE_MS,
-        destination: join(this.#parts.report.directory, 'crashes'),
-        pid: this.#browserPid,
-      };
-      const wait = since === null ? undefined : { ...this.#parts.crashWait, since };
-      this.#facts.crashReports = await CrashReports.collect(options, wait);
+      const destination = join(this.#parts.report.directory, 'crashes');
+      const wait = this.#parts.crashWait;
+      this.#facts.crashReports = await collectProcessReports({ executable, profileDir, destination, lab, now: this.#parts.now ?? Date.now, report: this.#parts.report, ...(wait === undefined ? {} : { wait }) });
     });
+  }
+
+  #control(session: Session): LabControl {
+    return { restart: (): Promise<Driver> => (this.#lab as LabRestart).restart(session) };
+  }
+
+  async #noteWindow(failed: CheckResult[]): Promise<void> {
+    const window: LabWindowControl | null = this.#lab?.window ?? null;
+    if (window !== null && failed.some((result) => isNoElementFailure(result.detail))) {
+      this.#parts.report.addNote(`Window when ${failed[0]?.name ?? 'a check'} found no element: ${await window.describe()}`);
+    }
   }
 
   async #runCheck(check: Check, session: Session): Promise<void> {
     const started = Date.now();
     session.driver.failureShot.take();
-    const results = await check.run(session);
+    const results = await check.run(session, this.#control(session));
     const durationMs = Date.now() - started;
     results.forEach((result) => (result.durationMs = durationMs));
     this.#parts.report.add(results);
     const failed = results.filter((result: CheckResult) => result.outcome === 'fail');
-    if (failed.some((result) => isNoElementFailure(result.detail)) && this.#window !== null) {
-      this.#parts.report.addNote(`Window when ${failed[0]?.name ?? 'a check'} found no element: ${await this.#window.describe()}`);
-    }
+    await this.#noteWindow(failed);
     const first = failed[0];
     if (first === undefined) {
       return;
