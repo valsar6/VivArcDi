@@ -121,7 +121,9 @@ rules require; the comment is a report, not a verdict on a fix.
 - **NFR-2.** The command SHALL be idempotent and safe on a timer: a second run with the same reports
   SHALL make no GitHub write, and two runs SHALL NOT run at once (a lock in the cache directory).
 - **NFR-3.** Cost and time SHALL be bounded: skipped issues make no agent call, each agent pass has a
-  dollar limit and read-only tools only, and one invocation handles at most `--limit` issues.
+  time limit and a spend limit and read-only tools only, its instruction limits the tool calls and
+  tells it to answer `unexplained` when it cannot decide, and one invocation handles at most
+  `--limit` issues.
 - **NFR-4.** The decisions that do not need GitHub, the disk or the agent (latest report, outcome,
   failing checks, fingerprint, marker, selection, limit) SHALL live in tested units of `scripts/`
   with fakes, not in shell lines; the GitHub calls, the download and the agent call SHALL sit behind
@@ -167,11 +169,11 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 - [ ] **Where and when the command runs.** Recommendation: on Tore's Debian mini-PC, by a systemd
   timer (or cron) after the watch settles, and on the Mac by hand; the interval is the operator's
   choice. Which machine, user and checkout is recorded when the timer is installed.
-- [ ] **Which agent and credential.** Recommendation: Claude Code headless with the private
-  `vivarcdi-issue-analyzer` subagent when `.claude/agents/` is present, and a self-contained
-  instruction with the same rules when it is not, because nothing in `.claude/` may be required by
-  the codebase. The Debian machine needs a non-interactive credential (`ANTHROPIC_API_KEY` or
-  `CLAUDE_CODE_OAUTH_TOKEN`).
+- [ ] **Which agent and credential.** Recommendation: one bounded Claude Code headless pass with
+  the triage instruction in the command, not the deep `vivarcdi-issue-analyzer` subagent: that
+  subagent traces root causes and, on a real issue, ran for 111 turns without finishing, while the
+  bounded pass answered in about a minute. The Debian machine needs an existing non-interactive
+  Claude Code credential (`ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or the user settings).
 - [ ] **Infrastructure issues.** Recommendation: skip them silently; the watch already labels them
   and a code change is not implied. Alternative: post one line saying it is infrastructure.
 - [ ] **A changed failure on the same issue.** Recommendation: post a new triage comment, keeping
