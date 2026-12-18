@@ -17,6 +17,7 @@ import type { FakeSocket } from './fakes.js';
 const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
 const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
+const PAGE_STATE = '{"url":"chrome-error://chromewebdata/","readyState":"complete","scripts":3,"marked":0,"navigation":"navigate"}';
 const GRACE_MS = 100;
 const BASE = Date.now();
 const FIRST_PID = 900_001;
@@ -37,7 +38,7 @@ interface Rig {
   clock: { now: number };
 }
 
-type NewWindow = 'active' | 'noisy' | 'dies';
+type NewWindow = 'active' | 'noisy' | 'dies' | 'late';
 
 interface RigOptions {
   quitEnds?: boolean;
@@ -45,6 +46,7 @@ interface RigOptions {
   platform?: NodeJS.Platform;
   newWindow?: NewWindow;
   activeWaitMs?: number;
+  activeRetryMs?: number;
 }
 
 function announce(socket: FakeSocket, owner: number, newWindow: NewWindow, launches: Launch[]): void {
@@ -54,6 +56,8 @@ function announce(socket: FakeSocket, owner: number, newWindow: NewWindow, launc
       socket.emit('Runtime.consoleAPICalled', consoleEvent('error', 'Failed to load resource: net::ERR_FAILED'));
       socket.emit('Runtime.exceptionThrown', { exceptionDetails: { text: 'Uncaught', url: 'chrome-extension://x/boot.js', lineNumber: 7, exception: { description: 'TypeError: boom' } } });
     });
+  } else if (mode === 'late') {
+    return;
   } else if (mode === 'dies') {
     setTimeout(() => (launches[1]?.child as FakeChild).exit(1, null), 100);
   } else {
@@ -61,8 +65,25 @@ function announce(socket: FakeSocket, owner: number, newWindow: NewWindow, launc
   }
 }
 
+function injectionReplies(owner: number, newWindow: NewWindow, socket: () => FakeSocket): (method: string) => { identifier: string } | { reloaded: number } | null {
+  let registrations = 0;
+  return (method) => {
+    if (method === 'Page.reload') {
+      return { reloaded: owner };
+    }
+    if (method !== 'Page.addScriptToEvaluateOnNewDocument') {
+      return null;
+    }
+    registrations++;
+    if (newWindow === 'late' && owner === 2 && registrations === 2) {
+      queueMicrotask(() => socket().emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
+    }
+    return { identifier: `script-${owner}-${registrations}` };
+  };
+}
+
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
-  const { quitEnds = true, failAttachAt, platform, newWindow = 'active', activeWaitMs } = options;
+  const { quitEnds = true, failAttachAt, platform, newWindow = 'active', activeWaitMs, activeRetryMs } = options;
   const dir = tempDir();
   const profile = tempDir();
   const log = join(dir, 'vivaldi.log');
@@ -95,13 +116,18 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
         throw new Error('No window.html target');
       }
       const owner = launches.length;
+      const reply = injectionReplies(owner, newWindow, () => made.socket);
       const made = fakeCdp((method) => {
+        const injected = reply(method);
+        if (injected !== null) {
+          return injected;
+        }
         if (method === 'Runtime.enable') {
           events.push(`active line ${owner}`);
           announce(made.socket, owner, newWindow, launches);
         }
         if (method === 'Runtime.evaluate') {
-          return { result: { value: '{"url":"chrome-error://chromewebdata/","readyState":"complete"}' } };
+          return { result: { value: PAGE_STATE } };
         }
         if (method === 'Browser.close' && quitEnds) {
           const child = launches[owner - 1]?.child as FakeChild;
@@ -115,6 +141,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     },
     targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }],
     ...(activeWaitMs === undefined ? {} : { activeWaitMs }),
+    ...(activeRetryMs === undefined ? {} : { activeRetryMs }),
     ...(newWindow === 'dies' ? { crashWait: { limitMs: 50, intervalMs: 10 } } : {}),
     labWindow: () => ({
       pin: async (): Promise<boolean> => {
@@ -309,4 +336,24 @@ test('a dead connection fails the active stage at once with its reason', async (
 
   assert.ok(Date.now() - started < 5000);
   assert.match(detail, /restart failed at active on .*: the lab browser exited \(code 1, signal none\)/);
+});
+
+test('a late active line triggers one second injection and a note', async () => {
+  const made = rig(restartOnce, { newWindow: 'late', activeWaitMs: 5000, activeRetryMs: 300 });
+
+  assert.equal(await made.run.run(), 0);
+
+  const second = made.sockets[1] as FakeSocket;
+  assert.equal(second.methods().filter((method) => method === 'Page.addScriptToEvaluateOnNewDocument').length, 2);
+  assert.equal(second.methods().filter((method) => method === 'Page.reload').length, 2);
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the payload was injected again after 0\.3 s/);
+});
+
+test('the failure detail reports what the injection did', async () => {
+  const made = rig(restartOnce, { newWindow: 'noisy', activeWaitMs: 300 });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /injection 1: script identifier "script-2-1", reload \{"reloaded":2\}/);
+  assert.match(detail, /new window page: .*"scripts":3.*"marked":0.*"navigation":"navigate"/);
 });

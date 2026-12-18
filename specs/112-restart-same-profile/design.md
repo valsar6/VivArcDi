@@ -54,6 +54,14 @@ exception, each cut to 300 characters; the session console is swapped to the new
 reaches it even when the stage fails. The unfiltered log is kept for the relaunched window only, never for the
 first launch, and the active wait ends with the reason of the connection as soon as it is dead.
 
+The first launch and a relaunch share one path to the active line. If the line has not appeared after
+`ACTIVE_RETRY_MS` (10 s; `activeRetryMs` overrides it in tests), `LabRestart` injects the payload again on the same
+connection (registers the script, reloads once) and waits for the rest of the budget, with the note
+`restart N: the payload was injected again after 10 s` (first launch: `the payload was injected again after 10 s`).
+There is one retry only, none when the budget is not longer than 10 s, and nothing changes when the line comes in
+time. The failure detail also lists what each injection returned (script identifier, reload reply) and the page
+probe of the new window: script count, `performance.timeOrigin`, navigation type and any VivArcDi marker or global.
+
 ### The lab control (FR-3, Q-2)
 
 ```ts

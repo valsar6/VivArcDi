@@ -2,6 +2,23 @@ import type { CdpConnection } from './cdp/CdpConnection.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import type { ConsoleLog } from './ConsoleLog.js';
 
+const PAGE_PROBE = `JSON.stringify({
+  url: location.href,
+  readyState: document.readyState,
+  scripts: document.scripts.length,
+  timeOrigin: performance.timeOrigin,
+  navigation: performance.getEntriesByType('navigation')[0]?.type ?? null,
+  rootAttributes: Array.from(document.documentElement.attributes).map((attribute) => attribute.name).filter((name) => /vivarcdi/i.test(name)),
+  marked: document.querySelectorAll('[id*="vivarcdi" i], [class*="vivarcdi" i], [data-vivarcdi]').length,
+  globals: Object.keys(globalThis).filter((name) => /vivarcdi/i.test(name)).slice(0, 10),
+})`;
+
+export interface KnownState {
+  attached: string;
+  targets: () => Promise<string>;
+  injections: string[];
+}
+
 function unreadable(error: unknown): string {
   return `unreadable (${error instanceof Error ? error.message : String(error)})`;
 }
@@ -24,18 +41,17 @@ export async function describeTargets(list: TargetLister, endpoint: string): Pro
  *
  * @param cdp The connection to the new window.
  * @param console The console of the new window, kept with every line.
- * @param attached The targets as they were at attach.
- * @param targets Reads the targets now.
+ * @param known What the restart knows: the targets at attach, a reader of the targets now, and what each injection returned.
  * @returns Lines that start with a line break: page state, targets and the last console lines.
  */
-export async function describeNewWindow(cdp: CdpConnection, console: ConsoleLog, attached: string, targets: () => Promise<string>): Promise<string> {
+export async function describeNewWindow(cdp: CdpConnection, console: ConsoleLog, known: KnownState): Promise<string> {
   const page = await cdp
-    .send('Runtime.evaluate', { expression: 'JSON.stringify({ url: location.href, readyState: document.readyState })', returnByValue: true })
+    .send('Runtime.evaluate', { expression: PAGE_PROBE, returnByValue: true })
     .then((reply) => {
       const value = (reply['result'] as { value?: unknown } | undefined)?.value;
       return typeof value === 'string' ? value : 'unreadable';
     })
     .catch(unreadable);
   const lines = console.diagnostics();
-  return ['', `new window page: ${page}`, `targets at attach: ${attached}`, `targets at failure: ${await targets()}`, `new window console (${lines.length} lines):`, ...lines].join('\n');
+  return ['', `new window page: ${page}`, ...known.injections.map((text, index) => `injection ${index + 1}: ${text}`), `targets at attach: ${known.attached}`, `targets at failure: ${await known.targets()}`, `new window console (${lines.length} lines):`, ...lines].join('\n');
 }

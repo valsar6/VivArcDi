@@ -3,18 +3,21 @@ import { pageTabs } from './cdp/PageTabs.js';
 import { listTargets } from './cdp/WindowTarget.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import { describeNewWindow, describeTargets } from './RestartDiagnostics.js';
-import { waitForActiveLine } from './checks/BootCheck.js';
+import { ACTIVE_RETRY_MS, waitForActive } from './ActiveWait.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
-import { PayloadInjector } from './PayloadInjector.js';
+import { describeInjection, PayloadInjector } from './PayloadInjector.js';
 import type { Report } from './Report.js';
 import type { Session } from './Session.js';
+import { explainExit, RestartError } from './RestartError.js';
+import type { RestartStage } from './RestartError.js';
 import type { ExitListener } from './VivaldiProcess.js';
 
-export type RestartStage = 'quit' | 'launch' | 'attach' | 'inject' | 'active' | 'pin';
+export { explainExit, RestartError } from './RestartError.js';
+export type { RestartStage } from './RestartError.js';
 
 export interface LabControl {
   restart(): Promise<Driver>;
@@ -49,6 +52,7 @@ export interface RestartParts {
   platform?: NodeJS.Platform | undefined;
   quitGraceMs?: number | undefined;
   activeWaitMs?: number | undefined;
+  activeRetryMs?: number | undefined;
 }
 
 export interface Opened {
@@ -65,37 +69,6 @@ export const QUIT_GRACE_MS = 15_000;
 
 const MS_PER_SECOND = 1000;
 
-/**
- * Words the exit of the lab browser for the report.
- *
- * @param code The exit code, null when a signal ended the process.
- * @param signal The signal that ended it, if any.
- * @returns The reason handed to the connection.
- */
-export function explainExit(code: number | null, signal: NodeJS.Signals | null): string {
-  return `the lab browser exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`;
-}
-
-export class RestartError extends Error {
-  public readonly stage: RestartStage;
-  public readonly platform: NodeJS.Platform;
-
-  /**
-   * A restart that stopped at one of its stages.
-   *
-   * @param stage The stage that failed.
-   * @param cause What failed.
-    * @param platform The platform of the lab, for the reader of the report.
-   * @param diagnostics What the new window showed before the stage failed, appended to the message.
-   */
-  constructor(stage: RestartStage, cause: unknown, platform: NodeJS.Platform, diagnostics = '') {
-    super(`restart failed at ${stage} on ${platform}: ${cause instanceof Error ? cause.message : String(cause)}${diagnostics}`, { cause });
-    this.name = 'RestartError';
-    this.stage = stage;
-    this.platform = platform;
-  }
-}
-
 export class LabRestart {
   #parts: RestartParts;
   #processes: LabProcess[] = [];
@@ -105,6 +78,7 @@ export class LabRestart {
   #selectors: Record<string, string> = {};
   #console: ConsoleLog | null = null;
   #attachedTargets = '';
+  #injections: string[] = [];
   #restarts = 0;
 
   /**
@@ -144,7 +118,7 @@ export class LabRestart {
    * @returns The driver and the console of the new window.
    */
   public async first(catalog: () => Promise<Record<string, string>>): Promise<Opened> {
-    return this.#bring((_stage, work) => work(), catalog);
+    return this.#bring((_stage, work) => work(), catalog, 0);
   }
 
   /**
@@ -166,7 +140,7 @@ export class LabRestart {
     };
     this.#console = null;
     await stage('quit', () => this.#quit(number));
-    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
+    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors), number);
     session.driver = opened.driver;
     session.console = opened.console;
     this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
@@ -180,7 +154,7 @@ export class LabRestart {
       return '';
     }
     session.console = console;
-    return describeNewWindow(cdp, console, this.#attachedTargets, () => this.#describeTargets());
+    return describeNewWindow(cdp, console, { attached: this.#attachedTargets, targets: () => this.#describeTargets(), injections: this.#injections });
   }
 
   async #describeTargets(): Promise<string> {
@@ -200,7 +174,7 @@ export class LabRestart {
     cdp.close();
   }
 
-  async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>): Promise<Opened> {
+  async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>, number: number): Promise<Opened> {
     const parts = this.#parts;
     const first = this.#vivaldi === null;
     const record: LabProcess = { pid: undefined, startedAt: this.#now(), exitedAt: null };
@@ -215,15 +189,14 @@ export class LabRestart {
     const opened = await stage('attach', () => this.#attach(vivaldi, record, !first));
     const cdp = this.#cdp as CdpConnection;
     this.#selectors = await stage('inject', async () => {
-      await new PayloadInjector(cdp).inject(parts.payloadUrl);
+      this.#injections = [];
+      await this.#inject(cdp);
       return catalog();
     });
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     const window = parts.labWindow(driver);
     this.#window = window;
-    if (!first) {
-      await stage('active', () => this.#active(opened.console));
-    }
+    await stage('active', () => this.#active(opened.console, number));
     await stage('pin', () => this.#pin(driver, window, first));
     return { driver, console: opened.console };
   }
@@ -245,10 +218,24 @@ export class LabRestart {
     return { console };
   }
 
-  async #active(console: ConsoleLog): Promise<void> {
-    if ((await waitForActiveLine(console, this.#parts.activeWaitMs, () => this.#cdp?.failure ?? null)) === null) {
-      throw new Error('the active line did not appear in the new window');
-    }
+  async #inject(cdp: CdpConnection): Promise<void> {
+    this.#injections.push(describeInjection(await new PayloadInjector(cdp).inject(this.#parts.payloadUrl)));
+  }
+
+  async #active(console: ConsoleLog, number: number): Promise<void> {
+    const { activeWaitMs, activeRetryMs, report } = this.#parts;
+    const prefix = number === 0 ? '' : `restart ${number}: `;
+    await waitForActive({
+      console,
+      first: number === 0,
+      waitMs: activeWaitMs,
+      retryMs: activeRetryMs,
+      failure: () => this.#cdp?.failure ?? null,
+      reinject: async () => {
+        await this.#inject(this.#cdp as CdpConnection);
+        report.addNote(`${prefix}the payload was injected again after ${(activeRetryMs ?? ACTIVE_RETRY_MS) / MS_PER_SECOND} s`);
+      },
+    });
   }
 
   async #pin(driver: Driver, window: LabWindowControl, first: boolean): Promise<void> {

@@ -6,7 +6,10 @@ import type { Check, Session } from '../Session.js';
 export const BOOT_CHECK_NAME = 'boot check finds the active line';
 
 const ACTIVE_LINE = /active on Vivaldi .*modules: ([^)]*)\)/;
-const WAIT_MS = 30_000;
+/**
+ * How long the lab waits for the active line by default.
+ */
+export const ACTIVE_WAIT_MS = 30_000;
 const POLL_MS = 250;
 
 /**
@@ -18,7 +21,7 @@ const POLL_MS = 250;
  * @returns The ids of the modules the active line lists, or null when the line does not appear in time.
  * @throws {Error} The error `failure` returns, as soon as it returns one.
  */
-export async function waitForActiveLine(console: ConsoleLog, waitMs = WAIT_MS, failure: () => Error | null = () => null): Promise<string[] | null> {
+export async function waitForActiveLine(console: ConsoleLog, waitMs = ACTIVE_WAIT_MS, failure: () => Error | null = () => null): Promise<string[] | null> {
   const deadline = Date.now() + waitMs;
   do {
     const failed = failure();
@@ -45,7 +48,7 @@ export class BootCheck implements Check {
    * @param enabled Ids of the modules the payload starts in a normal window.
    * @param waitMs How long to wait for the active line.
    */
-  constructor(enabled: string[], waitMs = WAIT_MS) {
+  constructor(enabled: string[], waitMs = ACTIVE_WAIT_MS) {
     this.#enabled = enabled;
     this.#waitMs = waitMs;
   }

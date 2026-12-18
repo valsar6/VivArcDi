@@ -48,6 +48,7 @@ export interface LiveRunParts {
   platform?: NodeJS.Platform;
   quitGraceMs?: number;
   activeWaitMs?: number;
+  activeRetryMs?: number;
 }
 
 /**
