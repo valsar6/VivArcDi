@@ -19,5 +19,6 @@ Rules that are easy to miss:
 - `npm run live` runs a lab copy of Vivaldi on a throwaway profile; run it only on a machine with
   Vivaldi and a desktop session, and only when the person you work for agrees. Use
   `npm run live -- --probe <file>` instead of asking for a probe pasted into DevTools.
-- End the work with the manual verification checklist built from the `manual` criteria.
+- End the work with the manual verification checklist built from the `manual` criteria; a feature
+  whose criteria are all automated gets no checklist.
 - Run `make check` before opening a pull request.
