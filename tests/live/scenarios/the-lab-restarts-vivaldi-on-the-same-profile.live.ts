@@ -7,6 +7,7 @@ const BOOTED = '[data-vivarcdi-space-header]';
 const MARK = 'about:blank#112-restart';
 const WINDOW_SIZE = 'JSON.stringify({ width: window.innerWidth, height: window.innerHeight })';
 const PINNED_MARK = `chrome.tabs.query({ pinned: true }).then((all) => all.some((tab) => (tab.url || tab.pendingUrl || '').startsWith(${JSON.stringify(MARK)})))`;
+const TAB_STATE = `chrome.tabs.query({}).then((all) => JSON.stringify(all.map((tab) => ({ pinned: tab.pinned, url: tab.url || tab.pendingUrl || '' }))))`;
 const TOOLBAR = `new Promise((resolve) => vivaldi.extensionActionUtils.getToolbarExtensions((all) => resolve(all.map((item) => item.id))))`;
 
 interface Size {
@@ -16,6 +17,11 @@ interface Size {
 
 async function expectThat(driver: Driver, expression: string, problem: string): Promise<void> {
   await driver.waitFor(expression).catch(() => Promise.reject(new Error(problem)));
+}
+
+async function checkPinnedTab(driver: Driver): Promise<void> {
+  const state = await driver.evaluate<string>(TAB_STATE).catch(() => 'unreadable');
+  await expectThat(driver, PINNED_MARK, `the pinned tab is gone after the restart; tabs now: ${state}`);
 }
 
 async function checkWindowSize(driver: Driver): Promise<void> {
@@ -50,7 +56,7 @@ const scenario: Scenario = {
       await expectThat(driver, `document.querySelector(${JSON.stringify(BOOTED)}) !== null`, 'the payload did not boot again: no VivArcDi element in the new window');
       await checkWindowSize(driver);
       await checkToolbarPins(driver, fixture?.id ?? null);
-      await expectThat(driver, PINNED_MARK, 'the pinned tab is gone after the restart');
+      await checkPinnedTab(driver);
     } finally {
       await driver.evaluate(`chrome.tabs.query({}).then((all) => all.filter((tab) => (tab.url || tab.pendingUrl || '').startsWith(${JSON.stringify(MARK)})).map((tab) => chrome.tabs.remove(tab.id)))`).catch(() => undefined);
     }
