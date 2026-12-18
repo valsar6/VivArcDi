@@ -200,9 +200,9 @@ that converts the criterion (it is the new text of the check column); the state 
 | [032/AC-6](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-shows-only-its-icon |  | Converted |
 | [032/AC-7](../032-compact-tab-bar/spec.md) | A S | live the-compact-workspace-button-opens-its-popup-in-place (nearest) |  | Converted |
 | [032/AC-8](../032-compact-tab-bar/spec.md) | A S | live the-compact-buttons-keep-their-labels |  | Converted |
-| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) |  | Converted |
+| [032/AC-9](../032-compact-tab-bar/spec.md) | A S | live the-compact-form-switches-off-with-the-breaking-wave (nearest) | kept manual: spec 097 FR-2 replaced the archive footer with the icon-only Library button in the default setup, so the archive footer AC-9 describes is retired; the library footer's icon is checked by the remaining 032 scenarios | Kept manual |
 | [032/AC-10](../032-compact-tab-bar/spec.md) | A M | live the-compact-bar-shows-the-address-actions-on-every-entry (nearest) |  | Converted |
-| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; archive footer | Converted |
+| [032/AC-11](../032-compact-tab-bar/spec.md) | A M | live the-compact-form-switches-off-with-the-breaking-wave | split: space header; New Tab row; manual part: the archive footer shows the icon beside "Archive"; kept manual: spec 097 FR-2 replaced the archive footer with the icon-only Library button in the default setup, so the footer no longer shows a label | Converted, part manual |
 
 ## Out of scope
 

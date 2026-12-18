@@ -1,5 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { ARCHIVE_ATTRIBUTE, ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
+import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
 import { NEW_TAB_ROW_ATTRIBUTE } from '../../../src/shared/newtab/NewTabRow.js';
 import { leaveBar, settle } from './addressPopups.js';
 import { getPref, NARROW_PREF, setPref } from './compactBar.js';
@@ -8,8 +8,7 @@ import { atPosition } from './popupWindows.js';
 export const NARROW = '#tabs-tabbar-container.narrow';
 export const HEADER = '[data-vivarcdi-space-header]';
 export const NEW_TAB_ROW = `[${NEW_TAB_ROW_ATTRIBUTE}]`;
-export const ARCHIVE_BUTTON = `[${ARCHIVE_FOOTER_ATTRIBUTE}] button`;
-export const ARCHIVE_PANEL = `[${ARCHIVE_ATTRIBUTE}]`;
+const FOOTER_BUTTON = `[${LIBRARY_FOOTER_ATTRIBUTE}] button`;
 const CENTRE_TOLERANCE = 2;
 const WIDE_BAR = 100;
 const HEADER_WAIT_MS = 3000;
@@ -30,7 +29,7 @@ export interface NewTabReading {
   offset: number | null;
 }
 
-export interface ArchiveReading {
+export interface FooterReading {
   icon: boolean;
   text: string;
 }
@@ -81,9 +80,9 @@ const NEW_TAB_READING = `(() => {
   return { icon: visible(icon), label: label.length > 0, offset: (mark.left + mark.right) / 2 - (box.left + box.right) / 2 };
 })()`;
 
-const ARCHIVE_READING = `(() => {
+const FOOTER_READING = `(() => {
   const visible = ${VISIBLE};
-  const button = document.querySelector(${JSON.stringify(ARCHIVE_BUTTON)});
+  const button = document.querySelector(${JSON.stringify(FOOTER_BUTTON)});
   return { icon: visible(button.querySelector('svg')), text: button.textContent.trim() };
 })()`;
 
@@ -136,7 +135,7 @@ export class NarrowBar {
     await this.#driver.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) !== null`);
     await this.#driver.waitForElement(HEADER);
     await this.#driver.waitForElement(NEW_TAB_ROW);
-    await this.#driver.waitForElement(ARCHIVE_BUTTON);
+    await this.#driver.waitForElement(FOOTER_BUTTON);
     await settle(this.#driver);
   }
 
@@ -170,10 +169,10 @@ export class NarrowBar {
   }
 
   /**
-   * @returns What the archive button shows.
+   * @returns What the footer button shows.
    */
-  public async archive(): Promise<ArchiveReading> {
-    return this.#driver.evaluate<ArchiveReading>(ARCHIVE_READING);
+  public async footer(): Promise<FooterReading> {
+    return this.#driver.evaluate<FooterReading>(FOOTER_READING);
   }
 
   /**
@@ -221,11 +220,11 @@ export class NarrowBar {
   }
 
   /**
-   * @returns What keeps the archive button from showing its icon without a label.
+   * @returns What keeps the footer button from showing its icon without a label.
    */
-  public async archiveProblems(): Promise<string[]> {
-    const archive = await this.archive();
-    return [...(archive.icon ? [] : ['the archive button shows no icon']), ...(archive.text === '' ? [] : [`the archive button shows the text ${JSON.stringify(archive.text)}`])];
+  public async footerProblems(): Promise<string[]> {
+    const footer = await this.footer();
+    return [...(footer.icon ? [] : ['the footer button shows no icon']), ...(footer.text === '' ? [] : [`the footer button shows the text ${JSON.stringify(footer.text)}`])];
   }
 
   /**
@@ -237,7 +236,7 @@ export class NarrowBar {
       ...(reading.narrow ? [] : [`the tab bar is ${Math.round(reading.width)} px wide and not marked narrow`]),
       ...(await this.headerProblems()),
       ...(await this.newTabProblems()),
-      ...(await this.archiveProblems()),
+      ...(await this.footerProblems()),
     ];
     if (problems.length > 0) {
       throw new Error(problems.join('; '));
@@ -245,20 +244,20 @@ export class NarrowBar {
   }
 
   /**
-   * Fails unless the space header and the New Tab row are in their full form and the archive button still shows
+   * Fails unless the space header and the New Tab row are in their full form and the footer button still shows
    * its icon.
    */
   public async expectFull(): Promise<void> {
     const reading = await this.bar();
     const header = await this.header();
     const row = await this.newTab();
-    const archive = await this.archiveProblems();
+    const footer = await this.footerProblems();
     const problems = [
       ...(reading.narrow ? [`the tab bar is still marked narrow at ${Math.round(reading.width)} px`] : []),
       ...(header.shown.includes('name') ? [] : ['the space header does not show the space name']),
       ...(header.chevron ? ['the space header still draws the compact chevron'] : []),
       ...(row.label ? [] : ['the New Tab row does not show its label']),
-      ...archive,
+      ...footer,
     ];
     if (problems.length > 0) {
       throw new Error(problems.join('; '));

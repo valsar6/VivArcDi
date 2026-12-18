@@ -98,9 +98,9 @@ is a reference for the shape only and is not copied.
 | AC-6 | WHEN Tore turns on "Expand Tab Bar on hover", THE space header SHALL show the space icon with a chevron, centered. | live: `the narrow bar shows the space icon and a chevron centered on the space header` |
 | AC-7 | WHEN Tore clicks the compact space header, THE space SHALL collapse or expand and the chevron SHALL turn. | live: `a click on the compact space header collapses and expands the space and turns the chevron` |
 | AC-8 | WHILE the bar is narrow, THE New Tab row SHALL show only `+`, and a click SHALL open a new tab. | live: `the narrow bar shows only the plus on the new tab row and a click opens a new tab` |
-| AC-9 | WHILE the bar is narrow, THE archive footer SHALL show the archive icon, and a click SHALL open the archive. | live: `the narrow bar shows the archive icon and a click opens the archive` |
+| AC-9 | WHILE the bar is narrow, THE archive footer SHALL show the archive icon, and a click SHALL open the archive. | manual |
 | AC-10 | WHEN the pointer is over the narrow bar and it widens, THE three rows SHALL show their full form. | live: `the bar widened by the pointer shows the three rows in their full form` |
-| AC-11 | WHEN Tore turns the setting off, THE space header and New Tab rows SHALL look as before and the archive footer SHALL show the icon beside "Archive". | live: `with the setting off the space header and new tab rows are full and the archive footer shows its icon` |
+| AC-11 | WHEN Tore turns the setting off, THE space header and New Tab rows SHALL look as before and the archive footer SHALL show the icon beside "Archive". | live: `with the setting off the space header and new tab rows are full`; manual: the archive footer shows the icon beside "Archive" |
 | AC-12 | THE archive footer SHALL draw the archive glyph before its label at any width. | auto: `archive footer shows the archive icon beside its label` |
 
 ## Out of scope
