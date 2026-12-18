@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -78,17 +78,17 @@ file added by that task only. Each task: convert the listed criteria, or split a
 
 ## After wave 1 (run alone)
 
-- [ ] **T11.** The lead merges the conversion pull requests one at a time and resolves the borders of the
+- [x] **T11.** The lead merges the conversion pull requests one at a time and resolves the borders of the
   annex. Done when `npx tsx --test tests/structure/SpecConversions.test.ts` passes on the merged
   branch and the annex has no `Planned` row except those the pull requests explain.
-- [ ] **T12.** Report the cost of wave 1 (time, lab runs, limits met) so that Tore chooses the next wave
+- [x] **T12.** Report the cost of wave 1 (time, lab runs, limits met) so that Tore chooses the next wave
   (Q-5). Done when the report is given to Tore; no spec is written by this task.
 - [x] **T13.** Follow-up documentation pull request (Q-3), a `docs/` branch: in
   [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md) say that a feature with no
   `manual` criterion gets no checklist and that the others still do (FR-7); step 4 of the workflow
   table of CONTRIBUTING.md. Satisfies AC-7. Done when the two files say it and a review
   agrees. Not before wave 1 shows the effect.
-- [ ] **T14.** Set the status of the spec, design and tasks to `Implemented` and the index row, when
+- [x] **T14.** Set the status of the spec, design and tasks to `Implemented` and the index row, when
   wave 1 and T13 are merged. Done when the index and the headers agree.
 
 AC-6 and AC-7 are reviews, not tasks of their own (no `manual` checklist: they are rules of process).
