@@ -117,6 +117,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [109 Presses on elements Vivaldi is still settling](109-settled-press/spec.md) | Tooling | Implemented |
 | [110 Automate the manual acceptance criteria](110-automate-manual/spec.md) | Tooling | Implemented |
 | [112 Restart Vivaldi on the same lab profile](112-restart-same-profile/spec.md) | Tooling | Approved |
+| [113 Verify the snapshot watch issues after triage](113-watch-verify/spec.md) | Tooling | Approved |
 
 ## Layout
 
