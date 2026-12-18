@@ -4,6 +4,7 @@ import { NEW_TAB_ROW_ATTRIBUTE } from '../../../src/shared/newtab/NewTabRow.js';
 import { leaveBar, settle } from './addressPopups.js';
 import { getPref, NARROW_PREF, setPref } from './compactBar.js';
 import { atPosition } from './popupWindows.js';
+import { OUTSIDE_WORKSPACES } from './seededWorkspace.js';
 
 export const NARROW = '#tabs-tabbar-container.narrow';
 export const HEADER = '[data-vivarcdi-space-header]';
@@ -14,12 +15,29 @@ const WIDE_BAR = 100;
 const HEADER_WAIT_MS = 3000;
 const POLL_MS = 100;
 const WORKSPACE = 'Lab One';
+const OUTSIDE_NAME = 'Tabs';
 
-async function switchToWorkspace(driver: Driver, name: string): Promise<void> {
-  await driver.click(driver.selector('workspaceButton'));
-  await driver.waitForElement(driver.selector('workspacePopup'));
-  await driver.click(driver.selector('workspaceRow'), name);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(HEADER)})?.textContent.includes(${JSON.stringify(name)})`);
+const ACTIVE_WORKSPACE = `(async () => {
+  const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const id = JSON.parse(active?.vivExtData || '{}').workspaceId;
+  if (id === undefined || id === null) return null;
+  const list = await new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => resolve(result.value ?? result ?? [])));
+  return list.find((entry) => String(entry.id) === String(id))?.name ?? null;
+})()`;
+
+const headerShows = (name: string): string => `document.querySelector(${JSON.stringify(HEADER)})?.textContent.includes(${JSON.stringify(name)})`;
+
+async function selectWorkspace(driver: Driver, name: string | null): Promise<void> {
+  const popup = driver.selector('workspacePopup');
+  await driver.click(name === null ? driver.selector('workspaceMenuButton') : driver.selector('workspaceButton'));
+  await driver.waitForElement(popup);
+  if (name === null) {
+    await driver.click(`${popup} ${OUTSIDE_WORKSPACES}`);
+  } else {
+    await driver.click(driver.selector('workspaceRow'), name);
+  }
+  await driver.waitFor(`!document.querySelector(${JSON.stringify(popup)})`, 1500).catch(() => undefined);
+  await driver.waitFor(headerShows(name ?? OUTSIDE_NAME));
 }
 
 export interface HeaderReading {
@@ -114,8 +132,8 @@ export class NarrowBar {
   }
 
   /**
-   * Puts the tab bar at the left, turns "Expand Tab Bar on hover" on, runs the body with the pointer off the bar,
-   * then puts the preferences back.
+   * Puts the tab bar at the left, turns "Expand Tab Bar on hover" on, shows the space of a workspace with an
+   * icon, runs the body with the pointer off the bar, then puts the preferences and the workspace back.
    *
    * @param driver The lab driver.
    * @param body What the scenario checks while the bar is narrow.
@@ -124,14 +142,21 @@ export class NarrowBar {
     await atPosition(driver, 'left', async () => {
       const original = await getPref<boolean>(driver, NARROW_PREF);
       const bar = new NarrowBar(driver);
+      const previous = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
       try {
-        await switchToWorkspace(driver, WORKSPACE);
+        if (previous !== WORKSPACE) {
+          await selectWorkspace(driver, WORKSPACE);
+        }
+        await driver.waitFor(headerShows(WORKSPACE));
         await setPref(driver, NARROW_PREF, true);
         await bar.waitNarrow();
         await body(bar);
       } finally {
         await setPref(driver, NARROW_PREF, original);
         await leaveBar(driver).catch(() => undefined);
+        if (previous !== WORKSPACE) {
+          await selectWorkspace(driver, previous).catch((error: unknown) => driver.note(`could not put the workspace back: ${String(error)}`));
+        }
       }
     });
   }
@@ -141,7 +166,9 @@ export class NarrowBar {
    */
   public async waitNarrow(): Promise<void> {
     await leaveBar(this.#driver);
-    await this.#driver.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) !== null`);
+    await this.#driver.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) !== null`).catch(async (error: unknown) => {
+      throw new Error(`the bar did not become narrow: ${JSON.stringify(await this.bar())}`, { cause: error });
+    });
     await this.#driver.waitForElement(HEADER);
     await this.#driver.waitForElement(NEW_TAB_ROW);
     await this.#driver.waitForElement(FOOTER_BUTTON);
