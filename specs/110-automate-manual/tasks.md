@@ -83,7 +83,7 @@ file added by that task only. Each task: convert the listed criteria, or split a
   branch and the annex has no `Planned` row except those the pull requests explain.
 - [ ] **T12.** Report the cost of wave 1 (time, lab runs, limits met) so that Tore chooses the next wave
   (Q-5). Done when the report is given to Tore; no spec is written by this task.
-- [ ] **T13.** Follow-up documentation pull request (Q-3), a `docs/` branch: in
+- [x] **T13.** Follow-up documentation pull request (Q-3), a `docs/` branch: in
   [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md) say that a feature with no
   `manual` criterion gets no checklist and that the others still do (FR-7); step 4 of the workflow
   table of CONTRIBUTING.md. Satisfies AC-7. Done when the two files say it and a review
