@@ -16,9 +16,9 @@ interface Section {
 
 async function openTabs(driver: Driver): Promise<number[]> {
   const ids = await driver.evaluate<number[]>(`(async () => {
-    const pinned = await chrome.tabs.create({ url: 'about:blank#order-pinned', active: false });
+    const pinned = await chrome.tabs.create({ url: 'about:blank#order-pinned' });
     await chrome.tabs.update(pinned.id, { pinned: true });
-    const today = await chrome.tabs.create({ url: 'about:blank#order-today', active: false });
+    const today = await chrome.tabs.create({ url: 'about:blank#order-today' });
     return [pinned.id, today.id];
   })()`);
   await driver.waitForElement(PINNED_TILE);

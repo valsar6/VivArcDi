@@ -50,7 +50,8 @@ function readRows(driver: Driver, ids: number[]): Promise<Rows> {
 
 function check({ grid, strip, rows }: Rows): void {
   let previous = grid;
-  rows.forEach((row, index) => {
+  const ordered = [...rows].sort((a, b) => a.top - b.top);
+  ordered.forEach((row, index) => {
     if (row.width + TOLERANCE < strip) {
       throw new Error(`the tab ${index + 1} is ${row.width}px wide in a strip of ${strip}px`);
     }

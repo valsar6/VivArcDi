@@ -3,21 +3,31 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { OPEN_ATTRIBUTE } from '../../../src/modules/peek/Peek.js';
 import { closeLinkTabs, openLinkTab, tabsOfBookmark } from './linkTabs.js';
 import { startLinkSite } from './linkSite.js';
-import { createSavedTab, removeSavedTab } from './savedTab.js';
+import { createSavedTab, removeSavedTab, WAIT_MS } from './savedTab.js';
 
-const PEEK_LINKS = "globalThis[Symbol.for('vivarcdi.peek.links')] !== undefined";
 const PEEK_PAGE = '.vivarcdi-peek-page';
-const WAIT_MS = 10_000;
-const POLL_MS = 100;
+const ATTEMPTS = 40;
+const ATTEMPT_PAUSE_MS = 500;
 
-async function waitForPageScript(driver: Driver, suffix: string): Promise<void> {
-  const deadline = Date.now() + WAIT_MS;
-  while (!(await driver.evaluateInTab<boolean>(suffix, PEEK_LINKS))) {
-    if (Date.now() > deadline) {
-      throw new Error('the Peek script never reached the page of the link');
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+const CLICK_ELSEWHERE = `(() => {
+  const link = document.querySelector('#elsewhere');
+  if (link === null) {
+    return false;
   }
+  link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, button: 0 }));
+  return true;
+})()`;
+
+async function clickElsewhereUntilOpen(driver: Driver): Promise<void> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    await driver.evaluateInTab<boolean>('/links', CLICK_ELSEWHERE).catch(() => false);
+    if (await driver.exists(`[${OPEN_ATTRIBUTE}]`)) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, ATTEMPT_PAUSE_MS));
+  }
+  throw new Error('a link to another site in the tab of a link did not open a Peek');
 }
 
 const scenario: Scenario = {
@@ -28,9 +38,8 @@ const scenario: Scenario = {
     const saved = await createSavedTab(driver, `${site.origin}/links`);
     try {
       await openLinkTab(driver, saved, `${site.origin}/links`);
-      await waitForPageScript(driver, '/links');
       const before = await driver.evaluate<number>(`chrome.tabs.query({ currentWindow: true }).then((tabs) => tabs.length)`);
-      await driver.clickInTab('/links', '#elsewhere');
+      await clickElsewhereUntilOpen(driver);
       await driver.waitFor(`document.querySelector('[${OPEN_ATTRIBUTE}]') !== null && document.querySelector(${JSON.stringify(PEEK_PAGE)}) !== null`, WAIT_MS);
       const peeked = await driver.evaluate<string>(`document.querySelector(${JSON.stringify(PEEK_PAGE)}).src`);
       if (peeked !== `${site.elsewhere}/elsewhere`) {

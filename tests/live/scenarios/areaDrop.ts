@@ -5,8 +5,8 @@ import type { SavedTab } from './savedTab.js';
 const SECTION = '[data-vivarcdi-folders]';
 const LINK = '[data-vivarcdi-link-id]';
 const HIDDEN = '[data-vivarcdi-hidden]';
-const ROW_URLS = ['https://example.com/#012-area-one', 'https://example.com/#012-area-two', 'https://example.com/#012-area-three'];
-const DROPPED_URL = 'https://example.com/#012-area-dropped';
+const ROW_URLS = ['https://example.com/012/area-one', 'https://example.com/012/area-two', 'https://example.com/012/area-three'];
+const DROPPED_URL = 'https://example.com/012/area-dropped';
 const OUTSIDE: Point = { x: 1, y: 1 };
 
 /** A tab of today, the rows of the area and what a check must clean afterwards. */
