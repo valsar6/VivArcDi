@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-17; Q-1 to Q-6 answered "as recommended") |
 
 It says **how**; the spec says **what**. File references are those of `origin/main` `c61134db`. No
