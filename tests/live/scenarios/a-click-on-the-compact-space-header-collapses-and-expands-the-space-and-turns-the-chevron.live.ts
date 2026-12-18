@@ -6,13 +6,18 @@ const scenario: Scenario = {
   spec: '032',
   run: (driver) =>
     NarrowBar.run(driver, async (bar) => {
+      const toggle = async (): Promise<void> => {
+        await driver.hover(driver.selector('tabBar'));
+        await bar.waitWide();
+        await driver.click(HEADER);
+      };
       const before = await bar.header();
-      await driver.click(HEADER);
+      await toggle();
       try {
         await bar.waitNarrow();
         await bar.waitHeader((header) => header.collapsed !== before.collapsed && header.turned !== before.turned);
       } finally {
-        await driver.click(HEADER);
+        await toggle();
         await bar.waitNarrow();
       }
       await bar.waitHeader((header) => header.collapsed === before.collapsed && header.turned === before.turned);
