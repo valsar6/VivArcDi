@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | 2026-12-18 |
 | Builds on | [047 Snapshot watch](../047-snapshot-watch/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -166,22 +166,27 @@ Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `
 
 ## Open questions
 
-- [ ] **Where and when the command runs.** Recommendation: on Tore's Debian mini-PC, by a systemd
+- [x] **Where and when the command runs.** Recommendation: on Tore's Debian mini-PC, by a systemd
   timer (or cron) after the watch settles, and on the Mac by hand; the interval is the operator's
   choice. Which machine, user and checkout is recorded when the timer is installed.
-- [ ] **Which agent and credential.** Recommendation: one bounded Claude Code headless pass with
+  Answered (Tore, 2026-12-18): as recommended, on Tore's Debian mini-PC by a timer after the watch, on the Mac by hand; the interval is the operator's choice.
+- [x] **Which agent and credential.** Recommendation: one bounded Claude Code headless pass with
   the triage instruction in the command, not the deep `vivarcdi-issue-analyzer` subagent: that
   subagent traces root causes and, on a real issue, ran for 111 turns without finishing, while the
   bounded pass answered in about a minute. The Debian machine needs an existing non-interactive
   Claude Code credential (`ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or the user settings).
-- [ ] **Infrastructure issues.** Recommendation: skip them silently; the watch already labels them
+  Answered (Tore, 2026-12-18): as recommended, one bounded Claude Code headless pass with the triage instruction in the command, not the `vivarcdi-issue-analyzer` subagent.
+- [x] **Infrastructure issues.** Recommendation: skip them silently; the watch already labels them
   and a code change is not implied. Alternative: post one line saying it is infrastructure.
-- [ ] **A changed failure on the same issue.** Recommendation: post a new triage comment, keeping
+  Answered (Tore, 2026-12-18): as recommended, skipped silently, no comment.
+- [x] **A changed failure on the same issue.** Recommendation: post a new triage comment, keeping
   the earlier one as history, as FR-3 and FR-4 say. Alternative: edit the earlier triage comment in
   place.
-- [ ] **The commit the agent reads.** Recommendation: the `headSha` of the run that produced the
+  Answered (Tore, 2026-12-18): as recommended, a new triage comment, the earlier one kept as history.
+- [x] **The commit the agent reads.** Recommendation: the `headSha` of the run that produced the
   latest report, because that is the code that failed, falling back to `origin/main` when the run
   cannot be read; the agent reads `origin/main` too when the run's commit is old.
+  Answered (Tore, 2026-12-18): as recommended, the `headSha` of the run of the latest report, falling back to `origin/main`; `origin/main` is readable too.
 
 ## References
 
