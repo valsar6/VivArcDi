@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
+| Approved | Tore, 2026-12-19 (in chat): Q-1 and Q-2 accepted, Q-3 (a) |
 | Builds on | [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) (the start without a reload, Q-6 (b)), [083 The lab deploys the payload at the extension origin](../083-lab-extension-origin/spec.md), [046 Live verification](../046-live-verification/spec.md) |
-| Changes | 046 FR-3a (the served payload and the reload of the first launch); 083 FR-9 (the `window.html` payload from the http server); 112 FR-16 (the first launch keeps the reload) |
+| Changes | 046 FR-3a and AC-4a (the served payload and the reload of the first launch); 083 FR-9 and AC-9 (the `window.html` payload from the http server); 112 FR-16 (the first launch keeps the reload) and AC-3 (the payload server of the run) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -76,6 +77,9 @@ payload has no user left. It changes how the lab starts the payload, not what th
   `servePayload` part of the run are removed, and the report keeps every other field.
 - **FR-7.** THE checks and the scenarios SHALL keep their names and what they prove; a scenario that needs
   the payload to start before Vivaldi builds its interface is named in the pull request (Q-1).
+- **FR-8.** THE criteria that name the served payload SHALL follow this spec: 046 FR-3a and AC-4a and 083
+  FR-9 and AC-9 are superseded by FR-1 to FR-3 and AC-1; 112 FR-16 is superseded; 112 AC-3 names the
+  deployed payload, deployed once per run, in place of the payload server, and its test is renamed to match.
 
 ### Non-functional
 
@@ -112,25 +116,27 @@ AC-1 to AC-4 are tests of the lab code with fakes, in `tests/live/LabRestart.tes
 
 ## Open questions
 
-- [ ] **Q-1. The payload starts later than an installed one.** An installed payload is a module script in
+- [x] **Q-1. The payload starts later than an installed one.** An installed payload is a module script in
   `window.html`: it runs while Vivaldi builds its interface and waits for `#browser` itself
   (`UiReadiness`, `src/core/boot/VivArcDi.ts` line 206). After this spec the lab payload starts once
   `#browser` exists. **Recommendation:** accept it, as 112 Q-8 did for the restart: the payload already
   waits for `#browser` at boot, so no module is known to need the early start, and the runs of NFR-4 show
   any check that does. A check that does is named in the pull request and gets its own decision.
   Alternative: keep the early start with the reload and relaunch Vivaldi once when the window comes back
-  empty (Q-3 (b)).
-- [ ] **Q-2. The http server of the payload.** After FR-3 nothing loads from it: the settings page already
+  empty (Q-3 (b)). Answered (Tore, 2026-12-19): accepted.
+- [x] **Q-2. The http server of the payload.** After FR-3 nothing loads from it: the settings page already
   comes from the deployed copy (083 FR-7). **Recommendation:** remove it in this spec (FR-6), with
   `PayloadServer.ts`, its tests and `servePayload`; the deployed copy is what an install writes, so the lab
-  gets closer to an install. Alternative: keep it unused for one release and remove it later.
-- [ ] **Q-3. The fix.** **Recommendation:** (a) the start of 112 for the first launch too (this spec): one
+  gets closer to an install. Alternative: keep it unused for one release and remove it later. Answered
+  (Tore, 2026-12-19): accepted, removed in this spec.
+- [x] **Q-3. The fix.** **Recommendation:** (a) the start of 112 for the first launch too (this spec): one
   way to start the payload, measured in the 10 counted runs of 112 NFR-7, and no reload left in the lab.
   Alternative: (b) keep the reload and, when the window shows no `#browser` within the wait, relaunch Vivaldi
   once on the same profile with 112's restart and note it in the report: it keeps the early start, but it
   keeps the cause, costs a relaunch in about 1 Windows run in 17 and gives a scenario two first launches to
   reason about. Rejected: (c) patch `window.html` (Out of scope); (d) send the reload before Vivaldi builds
   the window (112 Q-6 (d): a race against Vivaldi that failed on Debian too).
+  Answered (Tore, 2026-12-19): (a), without reservations.
 
 ## Measured
 
