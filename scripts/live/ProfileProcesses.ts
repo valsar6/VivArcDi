@@ -65,6 +65,13 @@ export class ProfileProcesses {
   }
 
   /**
+   * @returns The platform the table is read for.
+   */
+  public get platform(): NodeJS.Platform {
+    return this.#platform;
+  }
+
+  /**
    * Lists the processes whose command line names the lab profile.
    *
    * @returns Pid, type (`--type=` value or `browser`) and start time of each one.

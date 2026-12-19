@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { createDefaultRegistry } from '../../src/modules/index.js';
 import { CdpConnection } from './cdp/CdpConnection.js';
@@ -20,6 +22,7 @@ import { PayloadServer } from './PayloadServer.js';
 import type { LiveRunParts, RunningVivaldi } from './LiveRun.js';
 import { ProbeRunner } from './probe/ProbeRunner.js';
 import { ProfileDirectory } from './ProfileDirectory.js';
+import { ProfileProcesses } from './ProfileProcesses.js';
 import { EXTENSION_POPUP_DEPENDENTS } from '../../tests/live/EXTENSION_POPUP_DEPENDENTS.js';
 import { Report } from './Report.js';
 import type { Check } from './Session.js';
@@ -40,18 +43,27 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 }
 
+const COMMAND_TIMEOUT_MS = 20_000;
+const run = promisify(execFile);
+
+async function runCommand(command: string, args: string[]): Promise<string> {
+  const { stdout } = await run(command, args, { encoding: 'utf8', timeout: COMMAND_TIMEOUT_MS, windowsHide: true });
+  return stdout;
+}
+
 async function launch(executable: string, profile: string, opts: Options): Promise<RunningVivaldi> {
+  const processes = new ProfileProcesses(profile, process.platform, runCommand);
   if (opts.noSandbox) {
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS, processes });
   }
   try {
-    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, false), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
+    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, false), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS, processes });
   } catch (error) {
     if (process.platform !== 'linux') {
       throw error;
     }
     console.warn('Vivaldi did not start with its sandbox; retrying the lab copy with --no-sandbox');
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true) });
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), processes });
   }
 }
 
