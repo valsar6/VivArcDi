@@ -1,3 +1,7 @@
+/* eslint-disable max-lines, @typescript-eslint/no-magic-numbers -- temporary probe branch, never merged */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
@@ -66,6 +70,46 @@ const NAMED_FIRST_STAGES: readonly RestartStage[] = ['interface', 'inject'];
 export const QUIT_GRACE_MS = 15_000;
 
 const MS_PER_SECOND = 1000;
+
+/**
+ * Temporary probe (test/114-windows-restart-probe): the Vivaldi processes and the deployed loader on Windows.
+ *
+ * @param executable The lab Vivaldi.
+ * @param profile The lab profile.
+ * @returns One line for the report.
+ */
+function windowsProbe(executable: string, profile: string): string {
+  const script =
+    "Get-CimInstance Win32_Process -Filter \"Name='vivaldi.exe'\" | ForEach-Object { '' + $_.ProcessId + '|' + $_.ParentProcessId + '|' + $_.CreationDate.ToString('HH:mm:ss.fff') + '|' + $_.CommandLine }";
+  let rows: string[];
+  try {
+    rows = execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', timeout: 20_000 })
+      .split(/\r?\n/)
+      .filter((line) => line.trim() !== '');
+  } catch (error) {
+    rows = [`probe failed: ${String(error)}`];
+  }
+  const lower = profile.toLowerCase();
+  const processes = rows.map((row) => {
+    const [pid, parent, created, ...rest] = row.split('|');
+    const command = rest.join('|');
+    const type = /--type=(\S+)/.exec(command)?.[1] ?? 'browser';
+    const own = command.toLowerCase().includes(lower) ? 'profile' : 'other';
+    const extra = type === 'browser' ? ` cmd=${command.slice(0, 300)}` : '';
+    return `${pid}<${parent} ${created} ${type} ${own}${extra}`;
+  });
+  const base = dirname(executable);
+  let loaders: string[];
+  try {
+    loaders = readdirSync(base, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${entry.name}:${existsSync(join(base, entry.name, 'resources', 'vivarcdi', 'loader.js')) ? 'loader' : 'none'}`);
+  } catch (error) {
+    loaders = [`listing failed: ${String(error)}`];
+  }
+  const now = new Date().toISOString().slice(11, 23);
+  return `at ${now} UTC ${processes.length} vivaldi.exe [${processes.join('; ')}] dirs [${loaders.join(', ')}]`;
+}
 
 /**
  * Words the exit of the lab browser for the report.
@@ -174,8 +218,21 @@ export class LabRestart {
         throw new RestartError(name, error, platform);
       }
     };
+    const probe = (when: string): void => {
+      if (platform === 'win32') {
+        this.#parts.report.addNote(`probe restart ${number} ${when}: ${windowsProbe(this.#parts.executable, this.#parts.profile)}`);
+      }
+    };
+    probe('before quit');
     await stage('quit', () => this.#quit(number));
-    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
+    probe('after quit');
+    let opened: Opened;
+    try {
+      opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
+    } catch (error) {
+      probe('after the failure');
+      throw error;
+    }
     session.driver = opened.driver;
     session.console = opened.console;
     this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
