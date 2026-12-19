@@ -76,11 +76,12 @@ export class CdpConnection {
   /**
    * @param method CDP method, e.g. `Runtime.evaluate`.
    * @param params Its parameters.
+   * @param sessionId The flattened session of an attached target, when the command is for it.
    * @returns The result of the command.
    * @throws {Error} When the target answers with an error, does not answer within 30 seconds,
    * or the connection already died.
    */
-  public send(method: string, params: CdpParams = {}): Promise<CdpParams> {
+  public send(method: string, params: CdpParams = {}, sessionId?: string): Promise<CdpParams> {
     if (this.#dead !== null) {
       return Promise.reject(this.#dead);
     }
@@ -88,7 +89,7 @@ export class CdpConnection {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => this.#fail(id, new Error(`${method} got no answer`)), COMMAND_TIMEOUT_MS);
       this.#pending.set(id, { resolve, reject, timer });
-      this.#socket.send(JSON.stringify({ id, method, params }));
+      this.#socket.send(JSON.stringify(sessionId === undefined ? { id, method, params } : { id, method, params, sessionId }));
     });
   }
 

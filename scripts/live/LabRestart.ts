@@ -10,8 +10,10 @@ import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
 import { RestartWatch } from './RestartWatch.js';
 import type { Connector } from './WindowProbe.js';
-import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
+import { pinWindow } from './PinWindow.js';
+import { armEarly, noteEarly } from './EarlyInjector.js';
+import type { BrowserConnector, EarlyInjector } from './EarlyInjector.js';
 import { describeInjection, PayloadInjector } from './PayloadInjector.js';
 import type { Report } from './Report.js';
 import type { Session } from './Session.js';
@@ -31,6 +33,8 @@ export interface RestartParts {
   attach(endpoint: string): Promise<CdpConnection>;
   targets?: TargetLister | undefined;
   connect?: Connector | undefined;
+  browser?: BrowserConnector | undefined;
+  earlyWaitMs?: number | undefined;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
   report: Report;
@@ -65,6 +69,7 @@ export class LabRestart {
   #baseline: [string, string] = ['not read', 'not read'];
   #watch: RestartWatch | null = null;
   #restarts = 0;
+  #early: EarlyInjector | null = null;
 
   /**
    * Starts the lab Vivaldi and restarts it on the same profile; both go through one attach path.
@@ -159,6 +164,7 @@ export class LabRestart {
     }
     (this.#processes.at(-1) as LabProcess).exitedAt = this.#now();
     cdp.close();
+    this.#early?.close();
   }
 
   async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>, number: number): Promise<Opened> {
@@ -167,26 +173,31 @@ export class LabRestart {
     const record: LabProcess = { pid: undefined, startedAt: this.#now(), exitedAt: null };
     this.#processes.push(record);
     const vivaldi = await stage('launch', () => parts.launch(parts.executable, parts.profile));
+    const early = first ? null : await armEarly(parts, vivaldi.endpoint);
+    this.#early = early;
     record.pid = vivaldi.pid;
     this.#vivaldi = vivaldi;
     if (first) {
       parts.cleanup.add(() => this.#vivaldi?.stop());
       parts.cleanup.add(() => this.#cdp?.close());
+      parts.cleanup.add(() => this.#early?.close());
     }
     const opened = await stage('attach', () => this.#attach(vivaldi, record, !first));
     const cdp = this.#cdp as CdpConnection;
     this.#selectors = await stage('inject', async () => {
-      this.#injections = [];
-      await this.#inject(cdp);
+      this.#injections = early === null ? [] : [early.description];
+      if (early?.registered !== true) {
+        await this.#inject(cdp);
+      }
+      noteEarly(early, parts.report, number);
       return catalog();
     });
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
-    const window = parts.labWindow(driver);
-    this.#window = window;
+    const window = (this.#window = parts.labWindow(driver));
     await stage('active', () => this.#active(opened.console, number));
     await this.#watch?.stop();
     this.#baseline = first ? await probeBaseline(cdp) : this.#baseline;
-    await stage('pin', () => this.#pin(driver, window, first));
+    await stage('pin', () => pinWindow({ driver, window, first, report: parts.report, pinExtensions: (target) => parts.pinExtensions(target) }));
     return { driver, console: opened.console };
   }
 
@@ -232,17 +243,6 @@ export class LabRestart {
         report.addNote(`${prefix}the payload was injected again after ${(activeRetryMs ?? ACTIVE_RETRY_MS) / MS_PER_SECOND} s`);
       },
     });
-  }
-
-  async #pin(driver: Driver, window: LabWindowControl, first: boolean): Promise<void> {
-    if (!(await window.pin())) {
-      const inner = await window.inner();
-      throw new Error(`the lab window is too small: expected at least ${LAB_WINDOW_SIZE.width}x${LAB_WINDOW_SIZE.height}, got ${inner.width}x${inner.height}`);
-    }
-    if (first) {
-      this.#parts.report.addNote(`Window at the start of the run: ${await window.describe()}`);
-    }
-    await this.#parts.pinExtensions(driver);
   }
 
   #now(): number {

@@ -41,6 +41,7 @@ interface Rig {
   profile: string;
   launches: Launch[];
   sockets: FakeSocket[];
+  browsers: FakeSocket[];
   events: string[];
   probes: Array<{ url: string; socket: FakeSocket }>;
   clock: { now: number };
@@ -57,6 +58,7 @@ interface RigOptions {
   activeRetryMs?: number;
   probeWindow?: boolean;
   markers?: boolean;
+  autoAttach?: 'sees' | 'misses';
 }
 
 const MARKER_NAME = '__vivarcdiLab';
@@ -120,6 +122,28 @@ function injectionReplies(owner: number, newWindow: NewWindow, socket: () => Fak
   };
 }
 
+function autoAttachParts(mode: RigOptions['autoAttach'], browsers: FakeSocket[]): Pick<LiveRunParts, 'browser' | 'earlyWaitMs'> {
+  if (mode === undefined) {
+    return {};
+  }
+  return {
+    earlyWaitMs: 200,
+    browser: async (): Promise<CdpConnection> => {
+      const made = fakeCdp((method, params) => {
+        if (method === 'Target.setAutoAttach' && params['waitForDebuggerOnStart'] === true && mode === 'sees') {
+          queueMicrotask(() => {
+            made.socket.emit('Target.attachedToTarget', { sessionId: 'tab-session', waitingForDebugger: true, targetInfo: { type: 'page', url: 'about:blank' } });
+            made.socket.emit('Target.attachedToTarget', { sessionId: 'window-session', waitingForDebugger: true, targetInfo: { type: 'app', url: 'chrome-extension://x/window.html' } });
+          });
+        }
+        return {};
+      });
+      browsers.push(made.socket);
+      return made.cdp;
+    },
+  };
+}
+
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
   const { quitEnds = true, failAttachAt, platform, newWindow = 'active', activeWaitMs, activeRetryMs } = options;
   const dir = tempDir();
@@ -127,6 +151,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
   const log = join(dir, 'vivaldi.log');
   const launches: Launch[] = [];
   const sockets: FakeSocket[] = [];
+  const browsers: FakeSocket[] = [];
   const events: string[] = [];
   const probes: Rig['probes'] = [];
   const clock = { now: BASE };
@@ -178,6 +203,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       sockets.push(made.socket);
       return made.cdp;
     },
+    ...autoAttachParts(options.autoAttach, browsers),
     targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }, ...probedTargets(options.probeWindow)],
     connect: async (url: string): Promise<CdpConnection> => {
       const probe = fakeCdp((method, params) => (method === 'Runtime.evaluate' ? { result: { value: String(params['expression']).includes(MARKER_NAME) ? probeMarkers(options.markers === true) : PROBE_VALUE } } : {}));
@@ -205,7 +231,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     quitGraceMs: GRACE_MS,
     ...(platform === undefined ? {} : { platform }),
   };
-  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, probes, clock };
+  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, browsers, events, probes, clock };
 }
 
 function restarting(times: number, seen: unknown[] = []): () => Check[] {
@@ -475,4 +501,49 @@ test('a failed active stage reports the markers of the new window and of the bas
   assert.match(detail, /t\+0\.0s \[\{"e":"sampled marker"\}\]/);
   assert.match(detail, /markers at failure: \[\{"e":"new window marker"\}\]/);
   assert.equal(detail.split('\n').filter((line) => line.includes('sampled marker')).length, 1);
+});
+
+interface Sent {
+  method: string;
+  params: Record<string, unknown>;
+  sessionId?: string;
+}
+
+test('a restart registers the payload before window.html loads when auto-attach sees the window', async () => {
+  const made = rig(restarting(1), { autoAttach: 'sees' });
+
+  assert.equal(await made.run.run(), 0);
+
+  const [browser] = made.browsers as [FakeSocket];
+  const sent = browser.sent as unknown as Sent[];
+  const ofWindow = sent.filter((message) => message.sessionId === 'window-session').map((message) => message.method);
+  assert.deepEqual(ofWindow, ['Page.enable', 'Page.setBypassCSP', 'Page.addScriptToEvaluateOnNewDocument', 'Runtime.runIfWaitingForDebugger']);
+  assert.deepEqual(sent.filter((message) => message.sessionId === 'tab-session').map((message) => message.method), ['Runtime.runIfWaitingForDebugger']);
+  const source = String(sent.find((message) => message.method === 'Page.addScriptToEvaluateOnNewDocument')?.params['source']);
+  assert.match(source, /127\.0\.0\.1:2\/loader\.js/);
+  assert.equal(made.browsers.length, 1);
+  const methods = (made.sockets[1] as FakeSocket).methods();
+  assert.ok(!methods.includes('Page.reload'));
+  assert.ok(!methods.includes('Page.addScriptToEvaluateOnNewDocument'));
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the payload was registered before window\.html loaded, without a reload/);
+});
+
+test('a restart falls back to the reload when the window existed before auto-attach', async () => {
+  const made = rig(restarting(1), { autoAttach: 'misses' });
+
+  assert.equal(await made.run.run(), 0);
+
+  const methods = (made.sockets[1] as FakeSocket).methods();
+  assert.ok(methods.includes('Page.reload'));
+  assert.ok(methods.includes('Page.addScriptToEvaluateOnNewDocument'));
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the window existed before auto-attach, the payload was injected with a reload/);
+});
+
+test('the failure detail of a restart says which auto-attach path was taken', async () => {
+  const seen = await failedDetail(rig(restartOnce, { autoAttach: 'sees', newWindow: 'noisy', activeWaitMs: 300 }));
+  const missed = await failedDetail(rig(restartOnce, { autoAttach: 'misses', newWindow: 'noisy', activeWaitMs: 300 }));
+
+  assert.match(seen, /injection 1: auto-attach path: registered before window\.html loaded, without a reload; window\.html target seen waiting for the debugger: yes/);
+  assert.match(missed, /injection 1: auto-attach path: the window existed before auto-attach, injected with a reload; window\.html target seen waiting for the debugger: no/);
+  assert.match(missed, /injection 2: script identifier/);
 });

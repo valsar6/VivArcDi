@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { createDefaultRegistry } from '../../src/modules/index.js';
 import { CdpConnection } from './cdp/CdpConnection.js';
+import { connectBrowser } from './cdp/BrowserTarget.js';
 import { WindowTarget } from './cdp/WindowTarget.js';
 import { BootCheck } from './checks/BootCheck.js';
 import { SelectorCheck } from './checks/SelectorCheck.js';
@@ -74,6 +75,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
     launch: (executable, profile) => launch(executable, profile, opts),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
+    browser: connectBrowser,
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
     labWindow: (driver) => new LabWindow(driver),
     pinExtensions: (driver) => pinner.pin(driver),
