@@ -221,6 +221,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-21 | On Tore's Vivaldi (macOS), the right end of the field no longer changes on hover, and Share and QR code work from the panel; Translate opens Vivaldi's translate dialog with the language choice, and translating from it changes the page; Capture works while the status bar is shown; Show original reverts the page. | manual |
 | AC-22 | On Tore's Vivaldi (macOS), his own extensions are listed, one can be turned off and on, and a pinned one appears in the field. | manual |
 | AC-23 | On Debian, AC-21 and AC-22 hold, and Share opens the fallback menu if the system has no share sheet. | manual |
+| AC-24 | THE icon of an extension, in a tile and in the pinned button of the address field, SHALL be asked with the match type that accepts a bigger size (`chrome://extension-icon/<id>/<size>/2`), so that an extension without an icon of exactly that size shows its closest icon and not the puzzle. Added for issue #651. | auto: `extension icons match the closest declared size` |
 
 ## Out of scope
 

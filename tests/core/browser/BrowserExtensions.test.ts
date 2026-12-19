@@ -129,12 +129,12 @@ test('rejects the toolbar list with the last error of the api', async () => {
   await assert.rejects(new BrowserExtensions(chromeApi, vivaldiApi).toolbarExtensions(), /boom/);
 });
 
-test('builds the icon url of an extension', async () => {
+test('extension icons match the closest declared size', async () => {
   const { BrowserExtensions } = await loadSource();
   const { chromeApi, vivaldiApi } = apis();
   const extensions = new BrowserExtensions(chromeApi, vivaldiApi);
-  assert.equal(extensions.iconUrl('abc', 16), 'chrome://extension-icon/abc/16/0');
-  assert.equal(extensions.iconUrl('abc', 32), 'chrome://extension-icon/abc/32/0');
+  assert.equal(extensions.iconUrl('abc', 16), 'chrome://extension-icon/abc/16/2');
+  assert.equal(extensions.iconUrl('abc', 32), 'chrome://extension-icon/abc/32/2');
 });
 
 test('runs the action of an extension in a window and returns the popup it gives', async () => {

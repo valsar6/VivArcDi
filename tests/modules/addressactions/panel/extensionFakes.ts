@@ -42,7 +42,7 @@ export class GridExtensions {
   }
 
   public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/0`;
+    return `chrome://extension-icon/${id}/${size}/2`;
   }
 
   public async setEnabled(id: string, enabled: boolean): Promise<void> {
