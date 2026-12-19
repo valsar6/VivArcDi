@@ -1,4 +1,5 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
+import { bootstrapSource } from './BootstrapSource.js';
 
 const LOADER = 'loader.js';
 const REPLY_LIMIT = 200;
@@ -32,11 +33,10 @@ export class PayloadInjector {
 
   /**
    * @param base Base URL of the served payload, ending with a slash.
-   * @returns The script that window.html runs before its own scripts on every load.
+   * @returns The script that window.html runs before its own scripts on every load; it records markers in `window.__vivarcdiLab`.
    */
   public static bootstrap(base: string): string {
-    const loader = JSON.stringify(new URL(LOADER, base).href);
-    return `import(${loader}).catch((error) => console.error('[VivArcDi] The served payload did not load', String(error)));`;
+    return bootstrapSource(new URL(LOADER, base).href);
   }
 
   /**

@@ -15,6 +15,7 @@ export interface TimelineParts {
 const SAMPLE_INTERVAL_MS = 2000;
 const MS_PER_SECOND = 1000;
 const LINE_WIDTH = 400;
+const MARKER_WIDTH = 500;
 const SAMPLE_LINES = 24;
 const ID_WIDTH = 8;
 const URL_WIDTH = 70;
@@ -24,6 +25,8 @@ const UI_TARGET = new RegExp(`^${EXTENSION_SCHEME}//[^/]+/(window|main)\\.html`)
 export class RestartTimeline {
   #parts: TimelineParts;
   #samples: string[] = [];
+  #markerLines: string[] = [];
+  #lastMarkers = '';
   #stopper = new AbortController();
   #running: Promise<void> | null = null;
   #start = 0;
@@ -62,6 +65,13 @@ export class RestartTimeline {
     return [`timeline (${this.#samples.length} samples, every ${(this.#parts.intervalMs ?? SAMPLE_INTERVAL_MS) / MS_PER_SECOND} s from attach):`, ...this.#samples.slice(0, SAMPLE_LINES)];
   }
 
+  /**
+   * @returns A header and the samples in which the markers of window.html changed, empty before the first change.
+   */
+  public describeMarkers(): string[] {
+    return ['markers:', ...this.#markerLines.slice(0, SAMPLE_LINES)];
+  }
+
   async #loop(): Promise<void> {
     while (!this.#stopper.signal.aborted) {
       this.#samples.push(await this.#sample());
@@ -74,19 +84,28 @@ export class RestartTimeline {
     try {
       const targets = (await this.#parts.list(this.#parts.endpoint)).filter(({ type }) => type === 'app' || type === 'page');
       const ordered = [...targets.filter(({ url }) => UI_TARGET.test(url)), ...targets.filter(({ url }) => !UI_TARGET.test(url))];
-      const words = await Promise.all(ordered.map((target) => this.#word(target)));
+      const seen: string[] = [];
+      const words = await Promise.all(ordered.map((target) => this.#word(target, (text) => seen.push(text))));
+      this.#noteMarkers(stamp, seen.join(' ; '));
       return shorten(`${stamp} ${words.join(' ; ')}`, LINE_WIDTH);
     } catch (error) {
       return `${stamp} ${unreadable(error)}`;
     }
   }
 
-  async #word(target: TargetInfo): Promise<string> {
+  #noteMarkers(stamp: string, text: string): void {
+    if (text !== '' && text !== this.#lastMarkers) {
+      this.#lastMarkers = text;
+      this.#markerLines.push(`${stamp} ${text.slice(0, MARKER_WIDTH)}`);
+    }
+  }
+
+  async #word(target: TargetInfo, markers: (text: string) => void): Promise<string> {
     const attached = target.attached ?? (target.webSocketDebuggerUrl === undefined ? 'busy' : 'free');
     const head = [(target.id ?? '').slice(0, ID_WIDTH), target.type, shorten(target.url, URL_WIDTH), (target.title ?? '').slice(0, TITLE_WIDTH), String(attached)].join('|');
     if (!UI_TARGET.test(target.url) || target.webSocketDebuggerUrl === undefined) {
       return head;
     }
-    return `${head}=>${await probeTarget(target.webSocketDebuggerUrl, this.#parts.connect)}`;
+    return `${head}=>${await probeTarget(target.webSocketDebuggerUrl, this.#parts.connect, markers)}`;
   }
 }

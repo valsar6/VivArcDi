@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import type { CdpConnection } from '../../scripts/live/cdp/CdpConnection.js';
 import { Cleanup } from '../../scripts/live/Cleanup.js';
 import { LiveRun } from '../../scripts/live/LiveRun.js';
@@ -10,6 +11,7 @@ import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import type { Check } from '../../scripts/live/Session.js';
 import type { LabControl } from '../../scripts/live/LabRestart.js';
+import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { consoleEvent, FakeChild, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
@@ -54,6 +56,17 @@ interface RigOptions {
   activeWaitMs?: number;
   activeRetryMs?: number;
   probeWindow?: boolean;
+  markers?: boolean;
+}
+
+const MARKER_NAME = '__vivarcdiLab';
+
+function windowMarkers(owner: number, wanted: boolean): string {
+  return wanted ? JSON.stringify([{ e: owner === 1 ? 'baseline marker' : 'new window marker' }]) : 'null';
+}
+
+function probeMarkers(wanted: boolean): string {
+  return wanted ? JSON.stringify([{ e: 'sampled marker' }]) : 'null';
 }
 
 function probedTargets(wanted = false): typeof PROBED_TARGETS {
@@ -143,7 +156,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       }
       const owner = launches.length;
       const reply = injectionReplies(owner, newWindow, () => made.socket);
-      const made = fakeCdp((method) => {
+      const made = fakeCdp((method, params) => {
         const injected = reply(method);
         if (injected !== null) {
           return injected;
@@ -153,7 +166,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
           announce(made.socket, owner, newWindow, launches);
         }
         if (method === 'Runtime.evaluate') {
-          return { result: { value: PAGE_STATE } };
+          return { result: { value: String(params['expression']).includes(MARKER_NAME) ? windowMarkers(owner, options.markers === true) : PAGE_STATE } };
         }
         if (method === 'Browser.close' && quitEnds) {
           const child = launches[owner - 1]?.child as FakeChild;
@@ -167,7 +180,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     },
     targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }, ...probedTargets(options.probeWindow)],
     connect: async (url: string): Promise<CdpConnection> => {
-      const probe = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: PROBE_VALUE } } : {}));
+      const probe = fakeCdp((method, params) => (method === 'Runtime.evaluate' ? { result: { value: String(params['expression']).includes(MARKER_NAME) ? probeMarkers(options.markers === true) : PROBE_VALUE } } : {}));
       probes.push({ url, socket: probe.socket });
       return probe.cdp;
     },
@@ -372,12 +385,13 @@ test('a dead connection fails the active stage at once with its reason', async (
 test('a late active line triggers one second injection and a note', async () => {
   const made = rig(restartOnce, { newWindow: 'late', activeWaitMs: 5000, activeRetryMs: 300 });
 
-  assert.equal(await made.run.run(), 0);
+  const detail = await failedDetail(made);
 
   const second = made.sockets[1] as FakeSocket;
-  assert.equal(second.methods().filter((method) => method === 'Page.addScriptToEvaluateOnNewDocument').length, 2);
-  assert.equal(second.methods().filter((method) => method === 'Page.reload').length, 2);
-  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the payload was injected again after 0\.3 s/);
+  assert.match(detail, /restart failed at active on /);
+  assert.equal(second.methods().filter((method) => method === 'Page.addScriptToEvaluateOnNewDocument').length, 1);
+  assert.equal(second.methods().filter((method) => method === 'Page.reload').length, 1);
+  assert.doesNotMatch(readFileSync(join(made.dir, 'report.md'), 'utf8'), /the payload was injected again/);
 });
 
 test('the failure detail reports what the injection did', async () => {
@@ -417,4 +431,48 @@ test('a failed active stage records the payload requests and navigation events',
   assert.doesNotMatch(detail, /ERR_OTHER/);
   const methods = (made.sockets[1] as FakeSocket).methods();
   assert.ok(methods.indexOf('Network.enable') < methods.indexOf('Page.addScriptToEvaluateOnNewDocument'));
+});
+
+test('the bootstrap records its start and the result of the import in the page', async () => {
+  const logs: string[] = [];
+  const listeners = new Map<string, (event: unknown) => void>();
+  const page: Record<string, unknown> = {
+    performance: { now: () => 12 },
+    location: { href: 'chrome-extension://x/window.html' },
+    document: { readyState: 'loading' },
+    console: { debug: (...words: unknown[]) => logs.push(words.join(' ')), error: () => undefined },
+    addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
+  };
+  page['window'] = page;
+
+  runInNewContext(PayloadInjector.bootstrap(PAYLOAD_URL), page);
+  const early = JSON.parse(JSON.stringify(page[MARKER_NAME])) as Array<{ t: number; e: string; href: string; ready: string }>;
+  await new Promise((resolve) => setImmediate(resolve));
+  (listeners.get('error') as (event: unknown) => void)({ message: 'x'.repeat(400) });
+  (listeners.get('unhandledrejection') as (event: unknown) => void)({ reason: new Error('late') });
+  const marks = (JSON.parse(JSON.stringify(page[MARKER_NAME])) as Array<{ e: string }>).map(({ e }) => e);
+  const raise = listeners.get('error') as (event: unknown) => void;
+  Array.from({ length: 40 }, () => raise({ message: 'again' }));
+
+  assert.deepEqual(early, [{ t: 12, e: 'bootstrap started', href: 'chrome-extension://x/window.html', ready: 'loading' }]);
+  assert.match(String(marks[1]), /^import rejected: /);
+  assert.match(String(marks[2]), /^error: x{20}/);
+  assert.ok(String(marks[2]).length <= 300);
+  assert.match(String(marks[3]), /^unhandledrejection: .*late/);
+  assert.match(PayloadInjector.bootstrap(PAYLOAD_URL), /import resolved/);
+  assert.ok(logs.length >= 4);
+  assert.deepEqual(logs.filter((line) => !line.startsWith('[VivArcDi:lab]')), []);
+  assert.equal((page[MARKER_NAME] as unknown[]).length, 30);
+});
+
+test('a failed active stage reports the markers of the new window and of the baseline', async () => {
+  const made = rig(restartOnce, { newWindow: 'noisy', activeWaitMs: 300, probeWindow: true, markers: true });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /baseline markers: \[\{"e":"baseline marker"\}\]/);
+  assert.match(detail, /\nmarkers:\n/);
+  assert.match(detail, /t\+0\.0s \[\{"e":"sampled marker"\}\]/);
+  assert.match(detail, /markers at failure: \[\{"e":"new window marker"\}\]/);
+  assert.equal(detail.split('\n').filter((line) => line.includes('sampled marker')).length, 1);
 });

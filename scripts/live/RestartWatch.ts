@@ -48,6 +48,6 @@ export class RestartWatch {
    * @returns Lines on the trace and the timeline.
    */
   public describe(): string[] {
-    return [...this.#trace.describe(), ...this.#timeline.describe()];
+    return [...this.#trace.describe(), ...this.#timeline.describe(), ...this.#timeline.describeMarkers()];
   }
 }

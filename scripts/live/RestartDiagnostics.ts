@@ -1,6 +1,8 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import type { ConsoleLog } from './ConsoleLog.js';
+import { readMarkers } from './MarkerProbe.js';
+import { probeWindow } from './WindowProbe.js';
 
 const PAGE_PROBE = `JSON.stringify({
   url: location.href,
@@ -18,11 +20,22 @@ export interface KnownState {
   targets: () => Promise<string>;
   injections: string[];
   baseline: string;
+  baselineMarkers: string;
   watch: string[];
 }
 
 function unreadable(error: unknown): string {
   return `unreadable (${error instanceof Error ? error.message : String(error)})`;
+}
+
+/**
+ * Reads the first launch once its active line has appeared.
+ *
+ * @param cdp The connection to the window.
+ * @returns The compact page state and the markers of the lab bootstrap.
+ */
+export async function probeBaseline(cdp: CdpConnection): Promise<[string, string]> {
+  return [await probeWindow(cdp), await readMarkers(cdp)];
 }
 
 /**
@@ -55,5 +68,5 @@ export async function describeNewWindow(cdp: CdpConnection, console: ConsoleLog,
     })
     .catch(unreadable);
   const lines = console.diagnostics();
-  return ['', `new window page: ${page}`, ...known.injections.map((text, index) => `injection ${index + 1}: ${text}`), `targets at attach: ${known.attached}`, `targets at failure: ${await known.targets()}`, `baseline: ${known.baseline}`, ...known.watch, `new window console (${lines.length} lines):`, ...lines].join('\n');
+  return ['', `new window page: ${page}`, ...known.injections.map((text, index) => `injection ${index + 1}: ${text}`), `targets at attach: ${known.attached}`, `targets at failure: ${await known.targets()}`, `baseline: ${known.baseline}`, `baseline markers: ${known.baselineMarkers}`, ...known.watch, `markers at failure: ${await readMarkers(cdp)}`, `new window console (${lines.length} lines):`, ...lines].join('\n');
 }

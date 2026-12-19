@@ -18,6 +18,7 @@ export interface ActiveWait {
 /**
  * Waits for the active line; after the retry time it injects once more and waits for the rest of the budget.
  * The first launch only gets the second injection: the run waits for its line afterwards.
+ * A restart never injects again: the second injection blanks the new window.
  *
  * @param wait The console, the budget, the dead-connection check and the second injection.
  * @throws {Error} When the line does not appear in the new window, or the connection is dead.
@@ -29,12 +30,11 @@ export async function waitForActive(wait: ActiveWait): Promise<void> {
   if (waitMs <= retryMs) {
     return first || (await appears(waitMs)) ? undefined : fail();
   }
-  if (await appears(retryMs)) {
-    return;
+  if (!first) {
+    return (await appears(waitMs)) ? undefined : fail();
   }
-  await reinject();
-  if (!first && !(await appears(waitMs - retryMs))) {
-    fail();
+  if (!(await appears(retryMs))) {
+    await reinject();
   }
 }
 

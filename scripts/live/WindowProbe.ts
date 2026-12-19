@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection } from './cdp/CdpConnection.js';
+import { readMarkers } from './MarkerProbe.js';
 
 export type Connector = (socketUrl: string) => Promise<CdpConnection>;
 
@@ -65,12 +66,15 @@ export async function probeWindow(cdp: CdpConnection): Promise<string> {
  *
  * @param socketUrl The `webSocketDebuggerUrl` of the target.
  * @param connect Opens a connection.
+ * @param markers Receives the markers of the target, read on the same connection.
  * @returns The probe, or why it could not be read in time.
  */
-export async function probeTarget(socketUrl: string, connect: Connector): Promise<string> {
+export async function probeTarget(socketUrl: string, connect: Connector, markers?: (text: string) => void): Promise<string> {
   const work = connect(socketUrl).then(async (opened) => {
     try {
-      return await probeWindow(opened);
+      const probe = await probeWindow(opened);
+      markers?.(await readMarkers(opened));
+      return probe;
     } finally {
       opened.close();
     }

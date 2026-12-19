@@ -241,7 +241,7 @@ test('harness injects the served payload before window.html loads', async () => 
   assert.deepEqual(methods.filter((method) => order.includes(method)), order);
   const added = socket.sent.find(({ method }) => method === 'Page.addScriptToEvaluateOnNewDocument');
   assert.equal(added?.params['source'], PayloadInjector.bootstrap(PAYLOAD_URL));
-  assert.match(String(added?.params['source']), /^import\("http:\/\/127\.0\.0\.1:2\/loader\.js"\)/);
+  assert.match(String(added?.params['source']), /import\("http:\/\/127\.0\.0\.1:2\/loader\.js"\)/);
 });
 
 test('harness saves a dom dump on a failed check', async () => {

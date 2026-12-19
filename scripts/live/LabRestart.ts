@@ -2,14 +2,13 @@ import { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { listTargets } from './cdp/WindowTarget.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
-import { describeNewWindow, describeTargets } from './RestartDiagnostics.js';
+import { describeNewWindow, describeTargets, probeBaseline } from './RestartDiagnostics.js';
 import type { KnownState } from './RestartDiagnostics.js';
 import { ACTIVE_RETRY_MS, waitForActive } from './ActiveWait.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
 import { RestartWatch } from './RestartWatch.js';
-import { probeWindow } from './WindowProbe.js';
 import type { Connector } from './WindowProbe.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
@@ -63,7 +62,7 @@ export class LabRestart {
   #console: ConsoleLog | null = null;
   #attachedTargets = '';
   #injections: string[] = [];
-  #baseline = 'not read';
+  #baseline: [string, string] = ['not read', 'not read'];
   #watch: RestartWatch | null = null;
   #restarts = 0;
 
@@ -141,7 +140,7 @@ export class LabRestart {
     }
     session.console = console;
     await this.#watch?.stop();
-    const known: KnownState = { attached: this.#attachedTargets, targets: () => this.#describeTargets(), injections: this.#injections, baseline: this.#baseline, watch: this.#watch?.describe() ?? [] };
+    const known: KnownState = { attached: this.#attachedTargets, targets: () => this.#describeTargets(), injections: this.#injections, baseline: this.#baseline[0], baselineMarkers: this.#baseline[1], watch: this.#watch?.describe() ?? [] };
     return describeNewWindow(cdp, console, known);
   }
 
@@ -186,7 +185,7 @@ export class LabRestart {
     this.#window = window;
     await stage('active', () => this.#active(opened.console, number));
     await this.#watch?.stop();
-    this.#baseline = first ? await probeWindow(cdp) : this.#baseline;
+    this.#baseline = first ? await probeBaseline(cdp) : this.#baseline;
     await stage('pin', () => this.#pin(driver, window, first));
     return { driver, console: opened.console };
   }
