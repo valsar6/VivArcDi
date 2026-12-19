@@ -35,11 +35,22 @@ changes the lab, not the payload: no payload version bump unless a task touches 
   `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes, `npx tsc
   --noEmit` and `npx eslint scripts/live tests/live` are clean, and a run with no restart writes the same
   report as before (AC-8).
+- [ ] **T16 (amendment of 2026-12-19).** In `scripts/live/LabRestart.ts` and `PayloadInjector.ts`: the
+  stage `interface` and `PayloadInjector.start` for a relaunch, with no reload, and `interfaceWaitMs` in
+  `RestartParts`; the first launch unchanged. Tests of AC-14 to AC-16 in `tests/live/LabRestart.test.ts`,
+  red first, and the fakes of AC-2 and AC-6 updated. Satisfies AC-14 to AC-16 (FR-13 to FR-16). Branch
+  `features/112-restart-no-reload`; no payload version bump. Done when
+  `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes and
+  `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean.
 - [ ] **T3.** The scenario `the-lab-restarts-vivaldi-on-the-same-profile.live.ts` (`spec: '112'`): pin a
   tab, restart, assert the new process booted, the window size and the pinned tab. Satisfies AC-9. T3 needs
-  T2. Done when the scenario compiles and its name is the check column of AC-9; it runs on a lab Vivaldi
-  only with Tore's agreement. This is where Q-3's flush risk is measured: record the result in the pull
-  request.
+  T2 and T16. Done when the scenario compiles and its name is the check column of AC-9; it runs on a lab
+  Vivaldi only with Tore's agreement. This is where Q-3's flush risk is measured: record the result in the
+  pull request. After the scenario pins its tab, it waits for the tab to finish loading and lets the
+  session save it before the restart: a restart sent less than 1 s after the tab loaded lost the pinned tab
+  (run 50478705227). After T16 it proves NFR-7: 8 Windows and 2 Debian dispatches, each its own, named in the
+  pull request; if they end at `inject` with a refusal, T16's pull request or a follow-up switches to Q-6 (b)
+  as the design says.
 
 ## Wave 2 (T4 to T12: parallel, one worktree per spec, all from the base commit after T3)
 
@@ -72,6 +83,6 @@ passes. T4 to T12 need T3 merged.
 - [ ] **T14.** Report to Tore the cost of wave 2 (time, lab runs, the flush result of T3, limits met) so
   that he chooses the next wave (second window, installer in the lab). No spec is written by this task.
 - [ ] **T15.** Set the status of the spec, design and tasks to `Implemented` and the index row, when T1 to
-  T13 are merged. Done when the index and the headers agree.
+  T13 and T16 are merged. Done when the index and the headers agree.
 
 No `manual` acceptance criterion: no manual checklist task. AC-13 is a test that exists today.

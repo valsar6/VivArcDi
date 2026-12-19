@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-12-18 |
 | Builds on | [110 Automate the manual acceptance criteria](../110-automate-manual/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [046 Live verification](../046-live-verification/spec.md) |
-| Amendment | 2026-12-19: a restart starts the payload in the restored window without reloading `window.html` ([FR-13 to FR-16, NFR-7, AC-14 to AC-16, Q-6 to Q-8](#amendment-of-2026-12-19-no-reload-after-a-restart)). Draft, awaiting Tore's approval. |
+| Amendment | 2026-12-19: a restart starts the payload in the restored window without reloading `window.html` ([FR-13 to FR-16, NFR-7, AC-14 to AC-16, Q-6 to Q-8](#amendment-of-2026-12-19-no-reload-after-a-restart)). Approved by Tore, 2026-12-19 (in chat); not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -247,9 +247,9 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
 
 ## Amendment of 2026-12-19: no reload after a restart
 
-Draft, awaiting Tore's approval. FR-3 asks the lab to inject the payload again after a relaunch. The code of
-T2 (PR #647) does it as the first launch does: `Page.addScriptToEvaluateOnNewDocument`, then `Page.reload`
-of `window.html` (`scripts/live/LabRestart.ts` lines 195-198, `scripts/live/PayloadInjector.ts` lines 32-37).
+Approved by Tore, 2026-12-19 (in chat); not yet implemented. FR-3 asks the lab to inject the payload again
+after a relaunch. The code of T2 (PR #647) does it as the first launch does:
+`Page.addScriptToEvaluateOnNewDocument`, then `Page.reload` of `window.html` (`scripts/live/LabRestart.ts` lines 195-198, `scripts/live/PayloadInjector.ts` lines 32-37).
 On Windows the scenario of AC-9 fails at the stage `active`: the new process never logs the active line.
 Thirty lab runs show that the reload, not the restart and not Windows, breaks the window.
 
@@ -325,7 +325,7 @@ AC-2 and AC-9 keep their names. AC-14 to AC-16 are tests of `LabRestart` against
 
 ### Open questions of this amendment
 
-- [ ] **Q-6. How the payload starts in the restored window.** **Recommendation:** (a) enable
+- [x] **Q-6. How the payload starts in the restored window.** **Recommendation:** (a) enable
   `Page.setBypassCSP` and evaluate the bootstrap of the first launch (`PayloadInjector.bootstrap`, an
   `import()` of the loader served on `127.0.0.1`) with `Runtime.evaluate`. The files are the ones every other
   check uses, and 046 FR-3a and [083](../083-lab-extension-origin/spec.md) FR-9 hold. Not measured: whether
@@ -338,14 +338,18 @@ AC-2 and AC-9 keep their names. AC-14 to AC-16 are tests of `LabRestart` against
   Gatekeeper refuses it (046, Open questions, "Lab copy of Vivaldi"). Rejected: (d) keep the reload and send
   it earlier, before Vivaldi builds the window (`test/112-restart-autoattach`): it is a race against Vivaldi
   and failed on Debian too.
-- [ ] **Q-7. Timeout of the interface wait.** **Recommendation:** 30 s. The restored `#browser` appeared
+  Answered (Tore, 2026-12-19): as recommended, (a); no separate measurement before the code: the NFR-7 runs
+  show whether the import is admitted, and if it is refused there, the pull request switches to (b).
+- [x] **Q-7. Timeout of the interface wait.** **Recommendation:** 30 s. The restored `#browser` appeared
   2-6 s after attach in all 30 runs. Alternative: 15 s, which fails sooner.
-- [ ] **Q-8. A payload that starts after the interface.** After a restart the payload starts once Vivaldi
+  Answered (Tore, 2026-12-19): as recommended; 30 s.
+- [x] **Q-8. A payload that starts after the interface.** After a restart the payload starts once Vivaldi
   has built its interface; an installed payload starts before it and waits for `#browser`.
   **Recommendation:** accept it for the restart. The payload reads what it stored at boot either way, and
   the wave-2 criteria check what is kept across a restart. A conversion that needs the early start says so,
   and its row stays `manual`. Alternative: start the first launch the same way so both match; that changes
   the start of every scenario and is not part of this amendment.
+  Answered (Tore, 2026-12-19): as recommended; the late start is accepted for the restart.
 
 Out of scope of this amendment: the first launch, reporting the reload behavior to Vivaldi, and the helper
 of the diagnostic branch.
