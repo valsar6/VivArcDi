@@ -1,0 +1,139 @@
+# 115 Restart the lab Vivaldi on Windows after a full run
+
+| | |
+|---|---|
+| Status | Draft |
+| Phase | Tooling |
+| Owner | Tore |
+| Approved | – |
+| Builds on | [046 Live verification](../046-live-verification/spec.md), [108 Windows support](../108-windows-support/spec.md), [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) |
+| Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4 (what the signal stop stops), once approved |
+
+Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
+
+## Summary
+
+On Windows the scenario `the lab restarts Vivaldi on the same profile` passes when it runs alone and fails
+when it runs after the full catalog. The quit does not end within its grace, the signal stop ends only the
+main Vivaldi process and leaves its children on the lab profile, and the relaunch then exits before it opens
+the debugging port. The browser is gone for every later check, so one failure turns into about 30. This spec
+makes the quit leave no Vivaldi process on the lab profile before the relaunch, and makes a failed relaunch
+say which processes were in the way.
+
+## User stories
+
+- **US-1.** As the maintainer, I want a full lab run on Windows to restart Vivaldi as it does on Debian, so
+  that the converted manual checks of 112 count on Windows too.
+- **US-2.** As the maintainer, I want a failed restart to name the processes that blocked it, so that the
+  next failure is diagnosed from the report alone.
+
+## Expected behavior
+
+### Measured (2026-12-19, GitHub `windows-latest`, Vivaldi 8.3.4191.64)
+
+| Runs | Commit | Restart scenario |
+|---|---|---|
+| 8, full catalog | #658 (b846e376) | failed 8 of 8: 6 at `launch` (`Vivaldi exited with code 0 before opening the debugging port`), 2 at `inject` (`Failed to fetch dynamically imported module`) |
+| 2, full catalog | `main` (e1f51315) | failed 2 of 2 at `launch`, same message |
+| 4, the scenario alone | #658 (b846e376) | passed 4 of 4 (run 50549639110) |
+| 3, full catalog, Debian | #658 and `main` | passed 3 of 3 |
+
+Run 50549839577 (throwaway branch `test/114-windows-restart-probe`) listed every `vivaldi.exe` around the
+restart of a full Windows run:
+
+| When | Processes on the lab profile |
+|---|---|
+| Before the quit | 9: the browser (pid 4548, started with the run) and its crashpad handler, GPU, utility and renderer children |
+| After the quit | 2: crashpad handler 6536 and renderer 1356, both children of 4548, started 3 s after it; the report notes `quit did not end within 15 s, used the signal stop` |
+| After the failed relaunch | A new browser 2744 on the lab profile, child of pid 4940, which had exited with code 0; the lab had already failed the check |
+
+The Vivaldi log shows the shutdown starting (`The browser is shutting down`) right after `Browser.close`
+and nothing more from pid 4548.
+
+### Inferred, not measured
+
+- After the full catalog `Browser.close` starts a shutdown that does not finish within 15 s. The scenario
+  that causes the delay is not known.
+- `SIGTERM` on Windows ends only the process it is sent to. The children of the old browser outlive it.
+- The relaunched process 4940 handed the start over to a new browser process (2744) and exited with code 0.
+  The lab treats an exit before the port file as a failure, so it never sees the port that 2744 opens.
+  Whether the left children cause the hand-over is not proven.
+- The 2 `inject` refusals may come from the same left processes; nothing measured links them.
+
+### Wanted
+
+| Case | Behavior |
+|---|---|
+| Quit ends within the grace | As today: relaunch on the same profile |
+| Quit does not end within the grace | The lab stops the whole lab Vivaldi, the main process and every process it started, and notes it |
+| Before the relaunch | The lab waits until no process runs on the lab profile, within a stated wait |
+| A process is still on the profile after the wait | The restart fails at `quit`, and the message lists the pids, types and start times |
+| The relaunch exits before the port file | The failure lists the processes on the lab profile at that moment (see Q-2 for a hand-over) |
+| macOS and Debian | Same rules; the listing uses the platform's process table |
+
+## Requirements
+
+### Functional
+
+- **FR-1.** WHEN the quit of a restart does not end within the grace, THE lab SHALL stop the main lab Vivaldi
+  process and every process it started, and SHALL note in the report how many it stopped.
+- **FR-2.** Before a relaunch, THE lab SHALL wait until no process whose command line names the lab profile is
+  running, for at most the stated wait (Q-3).
+- **FR-3.** IF a process on the lab profile is still running after the wait of FR-2, THEN the restart SHALL fail
+  at the stage `quit` with the pid, the process type and the start time of each such process.
+- **FR-4.** IF a relaunch exits before the debugging port is known, THEN the error SHALL list the processes on
+  the lab profile at that moment, in the same form as FR-3.
+- **FR-5.** THE listing of FR-2 to FR-4 SHALL use only the operating system's own process table: PowerShell
+  `Get-CimInstance Win32_Process` on Windows, `ps` on macOS and Debian.
+- **FR-6.** THE end of a run SHALL stop the lab Vivaldi as FR-1 does, so that no lab process outlives the run.
+
+### Non-functional
+
+- **NFR-1.** `make check` stays offline: the stop and the listing are tested against a fake process table and a
+  fake spawner.
+- **NFR-2.** No new runtime dependency ([046](../046-live-verification/spec.md) NFR-3).
+- **NFR-3.** Only processes on the temporary lab profile are stopped or waited for; a Vivaldi of the user is
+  never touched ([112](../112-restart-same-profile/spec.md) NFR-5).
+- **NFR-4.** Before this spec is marked implemented, the scenario `the lab restarts Vivaldi on the same profile`
+  SHALL pass in 8 independent full-catalog runs on GitHub `windows-latest` and 2 on `ubuntu-latest`. No lab
+  runs on Tore's Mac.
+
+## Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-1 | WHEN the quit does not end within the grace, THE lab SHALL stop the main process and every process it started and note how many. | auto: `a quit past the grace stops every process of the lab Vivaldi and notes it` |
+| AC-2 | WHEN a process on the lab profile is still running after the quit, THE lab SHALL wait for it before the relaunch. | auto: `a restart waits until no process runs on the lab profile` |
+| AC-3 | IF a process on the lab profile outlives the wait, THEN the restart SHALL fail at quit and list its pid, type and start time. | auto: `a restart fails at quit and lists the processes left on the profile` |
+| AC-4 | IF the relaunch exits before the port is known, THEN the error SHALL list the processes on the lab profile. | auto: `a relaunch that exits early lists the processes on the profile` |
+| AC-5 | THE listing SHALL keep only processes whose command line names the lab profile. | auto: `the process listing keeps only the lab profile` |
+| AC-6 | WHEN a full run ends, THE lab SHALL leave no process on the lab profile. | auto: `the end of a run stops every process of the lab Vivaldi` |
+| AC-7 | WHEN the full catalog runs on Windows, THE scenario of the restart SHALL pass. | live: `the lab restarts Vivaldi on the same profile` |
+
+## Out of scope
+
+- Finding which scenario delays the shutdown after the full catalog; FR-1 to FR-3 make the restart work
+  whatever the cause. A spec of its own follows if the delay matters elsewhere.
+- The checks that fail on `main` on every platform (the active tab pill, the widened bar, dragging a tile,
+  the caret wave).
+- A macOS runner; the macOS lab stays a manual step.
+
+## Open questions
+
+- [ ] **Q-1. How to stop the whole lab Vivaldi.** **Recommendation:** on Windows `taskkill /T /F /PID <pid>`
+  (built into Windows, stops the tree); on macOS and Debian, `SIGTERM` then `SIGKILL` to every process on the
+  lab profile found by FR-5. Alternative: stop only the processes listed by FR-5 on every platform, no tree.
+- [ ] **Q-2. A relaunch that hands over.** **Recommendation:** (a) fail as today, with the listing of FR-4;
+  FR-2 should remove the cause. Alternative (b): when the relaunch exits with code 0, keep reading the port
+  file until the start timeout and attach to the browser that wrote it, tracking it by the listing.
+  (b) hides the hand-over and makes the exit and crash tracking of 112 FR-8 harder.
+- [ ] **Q-3. The wait of FR-2.** **Recommendation:** 10 s, polled every 250 ms, as the other lab waits.
+- [ ] **Q-4. The grace of the quit.** **Recommendation:** keep 15 s ([112](../112-restart-same-profile/spec.md)
+  Q-3); FR-1 makes the fallback safe. Alternative: 30 s, which would also measure whether the shutdown
+  ends on its own after the full catalog.
+
+## References
+
+- Probe run 50549839577 and restart-only run 50549639110 of 2026-12-19 (GitHub Actions, `live-lab`).
+- [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md), FR-6, FR-8, Q-3.
+- [114 Start the lab payload on the first launch without a reload](https://github.com/valsar6/VivArcDi/pull/656), T2 runs.

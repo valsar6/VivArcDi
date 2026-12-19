@@ -119,6 +119,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [111 Agent triage of the snapshot watch issues](111-watch-triage/spec.md) | Tooling | Approved |
 | [112 Restart Vivaldi on the same lab profile](112-restart-same-profile/spec.md) | Tooling | Approved |
 | [113 Verify the snapshot watch issues after triage](113-watch-verify/spec.md) | Tooling | Approved |
+| [115 Restart the lab Vivaldi on Windows after a full run](115-windows-restart-quit/spec.md) | Tooling | Draft |
 
 ## Layout
 
