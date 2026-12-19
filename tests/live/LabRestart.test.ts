@@ -18,6 +18,11 @@ const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
 const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
 const PAGE_STATE = '{"url":"chrome-error://chromewebdata/","readyState":"complete","scripts":3,"marked":0,"navigation":"navigate"}';
+const PROBE_VALUE = '["chrome-extension://x/window.html","complete",0,3,true,"object","object","object","Vivaldi"]';
+const PROBED_TARGETS = [
+  { id: 'ABCDEF0123456789', type: 'app', url: 'chrome-extension://x/window.html', title: 'Vivaldi', webSocketDebuggerUrl: 'ws://probe-window' },
+  { id: '1234567890ABCDEF', type: 'page', url: 'about:blank#112-restart', title: 'about:blank', webSocketDebuggerUrl: 'ws://probe-tab' },
+];
 const GRACE_MS = 100;
 const BASE = Date.now();
 const FIRST_PID = 900_001;
@@ -35,6 +40,7 @@ interface Rig {
   launches: Launch[];
   sockets: FakeSocket[];
   events: string[];
+  probes: Array<{ url: string; socket: FakeSocket }>;
   clock: { now: number };
 }
 
@@ -47,12 +53,31 @@ interface RigOptions {
   newWindow?: NewWindow;
   activeWaitMs?: number;
   activeRetryMs?: number;
+  probeWindow?: boolean;
+}
+
+function probedTargets(wanted = false): typeof PROBED_TARGETS {
+  return wanted ? PROBED_TARGETS : [];
+}
+
+function announceTrace(socket: FakeSocket): void {
+  socket.emit('Runtime.executionContextCreated', { context: { id: 1 } });
+  socket.emit('Runtime.executionContextCreated', { context: { id: 2 } });
+  socket.emit('Runtime.executionContextDestroyed', { executionContextId: 1 });
+  socket.emit('Page.frameNavigated', { frame: { id: 'f1', url: 'chrome-extension://x/window.html' } });
+  socket.emit('Page.lifecycleEvent', { name: 'DOMContentLoaded' });
+  socket.emit('Page.lifecycleEvent', { name: 'load' });
+  socket.emit('Network.requestWillBeSent', { requestId: 'r1', request: { url: `${PAYLOAD_URL}loader.js` } });
+  socket.emit('Network.requestWillBeSent', { requestId: 'r2', request: { url: 'https://example.org/other.js' } });
+  socket.emit('Network.loadingFailed', { requestId: 'r1', errorText: 'net::ERR_BLOCKED_BY_CSP', blockedReason: 'csp' });
+  socket.emit('Network.loadingFailed', { requestId: 'r2', errorText: 'net::ERR_OTHER' });
 }
 
 function announce(socket: FakeSocket, owner: number, newWindow: NewWindow, launches: Launch[]): void {
   const mode = owner === 2 ? newWindow : 'active';
   if (mode === 'noisy') {
     queueMicrotask(() => {
+      announceTrace(socket);
       socket.emit('Runtime.consoleAPICalled', consoleEvent('error', 'Failed to load resource: net::ERR_FAILED'));
       socket.emit('Runtime.exceptionThrown', { exceptionDetails: { text: 'Uncaught', url: 'chrome-extension://x/boot.js', lineNumber: 7, exception: { description: 'TypeError: boom' } } });
     });
@@ -90,6 +115,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
   const launches: Launch[] = [];
   const sockets: FakeSocket[] = [];
   const events: string[] = [];
+  const probes: Rig['probes'] = [];
   const clock = { now: BASE };
   const spawner = (command: string, args: string[]): FakeChild => {
     const child = new FakeChild();
@@ -139,7 +165,12 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       sockets.push(made.socket);
       return made.cdp;
     },
-    targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }],
+    targets: async () => [{ type: 'page', url: `vivaldi-window-${launches.length}`, webSocketDebuggerUrl: 'ws://secret' }, ...probedTargets(options.probeWindow)],
+    connect: async (url: string): Promise<CdpConnection> => {
+      const probe = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: PROBE_VALUE } } : {}));
+      probes.push({ url, socket: probe.socket });
+      return probe.cdp;
+    },
     ...(activeWaitMs === undefined ? {} : { activeWaitMs }),
     ...(activeRetryMs === undefined ? {} : { activeRetryMs }),
     ...(newWindow === 'dies' ? { crashWait: { limitMs: 50, intervalMs: 10 } } : {}),
@@ -161,7 +192,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     quitGraceMs: GRACE_MS,
     ...(platform === undefined ? {} : { platform }),
   };
-  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, clock };
+  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, probes, clock };
 }
 
 function restarting(times: number, seen: unknown[] = []): () => Check[] {
@@ -356,4 +387,34 @@ test('the failure detail reports what the injection did', async () => {
 
   assert.match(detail, /injection 1: script identifier "script-2-1", reload \{"reloaded":2\}/);
   assert.match(detail, /new window page: .*"scripts":3.*"marked":0.*"navigation":"navigate"/);
+});
+
+test('a failed active stage records a timeline of the targets and their probes', async () => {
+  const made = rig(restartOnce, { newWindow: 'noisy', activeWaitMs: 300, probeWindow: true });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /baseline: .*chromewebdata/);
+  assert.match(detail, /timeline \(\d+ samples/);
+  assert.match(detail, /t\+0\.0s ABCDEF01\|app\|chrome-extension:\/\/x\/window\.html\|Vivaldi\|.*=>\["chrome-extension:\/\/x\/window\.html","complete",0,3,true,"object","object","object","Vivaldi"\]/);
+  assert.match(detail, /12345678\|page\|about:blank#112-restart\|about:blank\|/);
+  assert.deepEqual(made.probes.map((probe) => probe.url), ['ws://probe-window']);
+  assert.ok(made.probes.every((probe) => probe.socket.closed));
+  detail.split('\n').forEach((line) => assert.ok(line.length <= 400));
+});
+
+test('a failed active stage records the payload requests and navigation events', async () => {
+  const made = rig(restartOnce, { newWindow: 'noisy', activeWaitMs: 300 });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /execution contexts: 2 created, 1 destroyed/);
+  assert.match(detail, /t\+0\.0s frameNavigated chrome-extension:\/\/x\/window\.html/);
+  assert.match(detail, /t\+0\.0s lifecycle DOMContentLoaded/);
+  assert.match(detail, /t\+0\.0s lifecycle load/);
+  assert.match(detail, /payload requests: 1 seen, 1 failed/);
+  assert.match(detail, /t\+0\.0s loader\.js failed net::ERR_BLOCKED_BY_CSP blocked=csp/);
+  assert.doesNotMatch(detail, /ERR_OTHER/);
+  const methods = (made.sockets[1] as FakeSocket).methods();
+  assert.ok(methods.indexOf('Network.enable') < methods.indexOf('Page.addScriptToEvaluateOnNewDocument'));
 });

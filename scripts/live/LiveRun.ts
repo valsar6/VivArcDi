@@ -7,6 +7,7 @@ import { Cleanup } from './Cleanup.js';
 import type { CrashWait } from './CrashReports.js';
 import { LabRestart } from './LabRestart.js';
 import type { LabControl, RunningVivaldi } from './LabRestart.js';
+import type { Connector } from './WindowProbe.js';
 import type { Driver } from './Driver.js';
 import { collectProcessReports } from './ProcessCrashReports.js';
 import { isNoElementFailure } from './LabWindow.js';
@@ -36,6 +37,7 @@ export interface LiveRunParts {
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
   targets?: TargetLister;
+  connect?: Connector;
   catalog(vivaldiVersion: string): Promise<CatalogFile>;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;

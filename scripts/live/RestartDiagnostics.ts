@@ -17,6 +17,8 @@ export interface KnownState {
   attached: string;
   targets: () => Promise<string>;
   injections: string[];
+  baseline: string;
+  watch: string[];
 }
 
 function unreadable(error: unknown): string {
@@ -53,5 +55,5 @@ export async function describeNewWindow(cdp: CdpConnection, console: ConsoleLog,
     })
     .catch(unreadable);
   const lines = console.diagnostics();
-  return ['', `new window page: ${page}`, ...known.injections.map((text, index) => `injection ${index + 1}: ${text}`), `targets at attach: ${known.attached}`, `targets at failure: ${await known.targets()}`, `new window console (${lines.length} lines):`, ...lines].join('\n');
+  return ['', `new window page: ${page}`, ...known.injections.map((text, index) => `injection ${index + 1}: ${text}`), `targets at attach: ${known.attached}`, `targets at failure: ${await known.targets()}`, `baseline: ${known.baseline}`, ...known.watch, `new window console (${lines.length} lines):`, ...lines].join('\n');
 }

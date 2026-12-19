@@ -1,12 +1,16 @@
-import type { CdpConnection } from './cdp/CdpConnection.js';
+import { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { listTargets } from './cdp/WindowTarget.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import { describeNewWindow, describeTargets } from './RestartDiagnostics.js';
+import type { KnownState } from './RestartDiagnostics.js';
 import { ACTIVE_RETRY_MS, waitForActive } from './ActiveWait.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
+import { RestartWatch } from './RestartWatch.js';
+import { probeWindow } from './WindowProbe.js';
+import type { Connector } from './WindowProbe.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
 import { describeInjection, PayloadInjector } from './PayloadInjector.js';
@@ -14,28 +18,11 @@ import type { Report } from './Report.js';
 import type { Session } from './Session.js';
 import { explainExit, RestartError } from './RestartError.js';
 import type { RestartStage } from './RestartError.js';
-import type { ExitListener } from './VivaldiProcess.js';
+import type { LabProcess, Opened, RunningVivaldi } from './RestartTypes.js';
 
 export { explainExit, RestartError } from './RestartError.js';
 export type { RestartStage } from './RestartError.js';
-
-export interface LabControl {
-  restart(): Promise<Driver>;
-}
-
-export interface RunningVivaldi {
-  endpoint: string;
-  readonly pid?: number | undefined;
-  onExit(listener: ExitListener): void;
-  quit(close: () => Promise<unknown>, graceMs: number): Promise<boolean>;
-  stop(): Promise<void>;
-}
-
-export interface LabProcess {
-  pid: number | undefined;
-  startedAt: number;
-  exitedAt: number | null;
-}
+export type { LabControl, LabProcess, Opened, RunningVivaldi } from './RestartTypes.js';
 
 export interface RestartParts {
   executable: string;
@@ -44,6 +31,7 @@ export interface RestartParts {
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
   targets?: TargetLister | undefined;
+  connect?: Connector | undefined;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
   report: Report;
@@ -55,11 +43,6 @@ export interface RestartParts {
   activeRetryMs?: number | undefined;
 }
 
-export interface Opened {
-  driver: Driver;
-  console: ConsoleLog;
-}
-
 type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T>;
 
 /**
@@ -68,6 +51,7 @@ type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T
 export const QUIT_GRACE_MS = 15_000;
 
 const MS_PER_SECOND = 1000;
+const UNOBSERVED: RestartStage[] = ['quit', 'launch', 'attach'];
 
 export class LabRestart {
   #parts: RestartParts;
@@ -79,6 +63,8 @@ export class LabRestart {
   #console: ConsoleLog | null = null;
   #attachedTargets = '';
   #injections: string[] = [];
+  #baseline = 'not read';
+  #watch: RestartWatch | null = null;
   #restarts = 0;
 
   /**
@@ -150,11 +136,13 @@ export class LabRestart {
   async #diagnose(name: RestartStage, session: Session): Promise<string> {
     const console = this.#console;
     const cdp = this.#cdp;
-    if (console === null || cdp === null || name === 'quit' || name === 'launch' || name === 'attach') {
+    if (console === null || cdp === null || UNOBSERVED.includes(name)) {
       return '';
     }
     session.console = console;
-    return describeNewWindow(cdp, console, { attached: this.#attachedTargets, targets: () => this.#describeTargets(), injections: this.#injections });
+    await this.#watch?.stop();
+    const known: KnownState = { attached: this.#attachedTargets, targets: () => this.#describeTargets(), injections: this.#injections, baseline: this.#baseline, watch: this.#watch?.describe() ?? [] };
+    return describeNewWindow(cdp, console, known);
   }
 
   async #describeTargets(): Promise<string> {
@@ -197,6 +185,8 @@ export class LabRestart {
     const window = parts.labWindow(driver);
     this.#window = window;
     await stage('active', () => this.#active(opened.console, number));
+    await this.#watch?.stop();
+    this.#baseline = first ? await probeWindow(cdp) : this.#baseline;
     await stage('pin', () => this.#pin(driver, window, first));
     return { driver, console: opened.console };
   }
@@ -212,10 +202,17 @@ export class LabRestart {
     this.#console = console;
     if (everything) {
       this.#attachedTargets = await this.#describeTargets();
+      this.#watch = this.#watchOf(cdp, vivaldi.endpoint);
     }
     await cdp.send('Runtime.enable');
     await cdp.send('Page.bringToFront').catch(() => undefined);
+    await this.#watch?.begin();
     return { console };
+  }
+
+  #watchOf(cdp: CdpConnection, endpoint: string): RestartWatch {
+    const { payloadUrl, targets = listTargets, connect = (url: string): Promise<CdpConnection> => CdpConnection.connect(url) } = this.#parts;
+    return new RestartWatch(cdp, { payloadUrl, endpoint, list: targets, connect, now: () => this.#now() });
   }
 
   async #inject(cdp: CdpConnection): Promise<void> {

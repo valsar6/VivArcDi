@@ -1,6 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export interface TargetInfo {
+  id?: string;
+  title?: string;
+  attached?: boolean;
   type: string;
   url: string;
   webSocketDebuggerUrl?: string;
