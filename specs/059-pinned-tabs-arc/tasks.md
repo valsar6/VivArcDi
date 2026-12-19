@@ -228,3 +228,37 @@ approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
   `~/Desktop/sonde-vivarcdi/verifica-059.md`). Riga: "Fissa una nuova scheda, scrivi un indirizzo, scarica
   la scheda con il meno e riaprila: la scheda carica quell'indirizzo." Record the version and the result.
   When Tore reports it green, the lead records it on the pull request.
+
+## Amendment of 2026-12-19: the menu of a pinned tile
+
+Design: [the amendment section of design.md](design.md#amendment-of-2026-12-19-the-menu-of-a-pinned-tile),
+awaiting Tore's approval: no task starts before it. Branch `fix/059-pinned-tile-menu` from `origin/main`;
+a `fix/` branch, so a patch bump. T19 and T20 run in parallel, each in its own worktree from the same base
+commit; they touch different files. T21 and T22 run alone, in order.
+
+- [ ] **T19. The menu on a pinned tile** (implementer, parallel with T20). Tests first, with the verbatim
+  names of AC-34 to AC-40, in `tests/modules/pinned/PinnedRowMenu.test.ts` and
+  `tests/modules/favorites/PinnedFavorites.test.ts`; then the constants in `src/shared/tabs/TabBarMarks.ts`,
+  their use in `FavoritesView.ts` and `PinnedFavorites.ts`, and the tile match in `PinnedRowMenu.ts`, with
+  the JSDoc of it and of `PinnedTabs.start`. Satisfies AC-34 to AC-40 (FR-22 to FR-26). Done when the tests
+  of AC-34 and AC-36 to AC-39 fail first and all seven pass after the code, with
+  `node --import tsx --test tests/modules/pinned/*.test.ts tests/modules/favorites/*.test.ts tests/structure/*.test.ts`,
+  `npm run typecheck` and `npm run lint` clean.
+- [ ] **T20. Live scenario** (implementer, parallel with T19). Add
+  `tests/live/scenarios/the-menu-of-a-pinned-tile-unpins-one-tab-and-closes-another.live.ts` with the name
+  of AC-41 and narrow the parameter of `openTileMenu` in `tile.ts`. Satisfies AC-41. Done when
+  `npm run typecheck` and `npm run lint` are clean; it runs on a lab Vivaldi only with Tore's agreement,
+  after T19 is merged in.
+- [ ] **T21. Docs, version and pull request** (the lead, after T19 and T20).
+  `docs/manual/tab-bar.md`: the "Pinned tabs" section says a right click on the tile of a pinned tab opens
+  the row's menu. Add an `Amended by 059` row to `specs/060-clear-bar-and-pinned-unload/spec.md` (the
+  out-of-scope line about a menu for the tile of a pinned tab). Read the version on `origin/main` late, bump
+  the patch in `package.json`, `package-lock.json` and `installer/vivarcdi/__init__.py`, run
+  `npm run release -- check --base origin/main --branch fix/059-pinned-tile-menu` and `make check`, run the
+  scenario of AC-41 (lab, with Tore's agreement), tick the tasks, record in the amendment header of the spec
+  that it is implemented, and open the pull request. Done when the release check, `make check` and AC-41
+  pass.
+- [ ] **T22. Manual checklist in Italian** (last, Tore; from AC-42). Riga: "Fai click destro sul riquadro
+  di una scheda fissata e poi sul riquadro di un Preferito: sul primo compare solo il menu di VivArcDi con
+  Edit Pinned Page, Close tab e Unpin tab, senza il menu di Vivaldi dietro; sul secondo compare il menu di
+  prima." Record the version and the result; the lead records it on the pull request.

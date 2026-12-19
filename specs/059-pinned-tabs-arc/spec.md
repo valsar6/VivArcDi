@@ -8,7 +8,7 @@
 | Approved | 2026-11-23 |
 | Implemented | 2026-11-23, after Tore's checks (T14); follow-ups #263 (Little Arc placement) and #264 (pinned minus UI) |
 | Amendment | 2026-12-05 (FR-1, FR-21, AC-29 to AC-33, issue #414): approved by Tore, 2026-12-05 |
-| Amendment | 2026-12-19: the menu of a pinned tile ([FR-22 to FR-26, AC-34 to AC-42, Q-10 to Q-12](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile)). Draft, awaiting Tore's approval. |
+| Amendment | 2026-12-19: the menu of a pinned tile ([FR-22 to FR-26, AC-34 to AC-42, Q-10 to Q-12](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile)). Approved by Tore, 2026-12-19 (in chat); not yet implemented. |
 | Amended | 2026-11-23: the 8.3 probe found no close button on a pinned row, so the minus is a VivArcDi control; the pinned-row menu is a VivArcDi custom menu (Tore's decision). |
 | Supersedes | [003](../003-pinned-tabs-and-folders/spec.md) FR-5, AC-9, AC-10 and AC-16 (fully; they cover Favorites and pinned tabs); the away-arrow parts of [058](../058-pinned-tabs-83/spec.md) AC-1 and AC-4 to AC-6, whose pinned-group layout and separator stay |
 
@@ -391,7 +391,7 @@ Risks:
 
 ## Amendment of 2026-12-19: the menu of a pinned tile
 
-Draft, awaiting Tore's approval; not implemented. FR-7 and FR-8 give the menu to the pinned row. With the
+Approved by Tore, 2026-12-19 (in chat); not yet implemented. FR-7 and FR-8 give the menu to the pinned row. With the
 Favorites grid on, which is the default, a pinned tab that is not a Favorite is drawn as a tile and its
 row is hidden ([060](../060-clear-bar-and-pinned-unload/spec.md)), so neither requirement can be reached.
 
@@ -470,20 +470,23 @@ This amendment adds one live scenario, which the criteria of this spec did not h
 
 ### Open questions of this amendment
 
-- [ ] **Q-10. Tile tab and Pin tab on a pinned tile.** [031](../031-pin-and-tile-commands/spec.md) FR-4
+- [x] **Q-10. Tile tab and Pin tab on a pinned tile.** [031](../031-pin-and-tile-commands/spec.md) FR-4
   speaks of the menu of a tile (`Untile tab`, `Pin tab`), which a pinned tile does not have today.
   **Recommendation:** leave both out; the menu has the items of a pinned row only.
-- [ ] **Q-11. Change Icon and Rename on a pinned tile.** [027](../027-rename-pinned-tabs/spec.md) FR-10
+  Answered (Tore, 2026-12-19): as recommended; both stay out.
+- [x] **Q-11. Change Icon and Rename on a pinned tile.** [027](../027-rename-pinned-tabs/spec.md) FR-10
   and AC-13 ask for both on a tile made from a pinned tab. Its test wires the tile menu to the pinned
   grid, which the product never does, so the items cannot be reached today. **Recommendation:** leave them
   out of this amendment and fix 027's gap as its own defect. If Tore wants them in the same menu, this
   amendment changes first.
-- [ ] **Q-12. Unpinning a tab that was not used for a long time.** Read from the code, not measured: the
+  Answered (Tore, 2026-12-19): as recommended; not here, 027's gap is fixed separately.
+- [x] **Q-12. Unpinning a tab that was not used for a long time.** Read from the code, not measured: the
   archive sweep counts from the last activation
   ([ActivityClock.ts](../../src/modules/today/ActivityClock.ts) lines 12-19), so a tab unpinned after
   more than the archive limit of [004](../004-today-tabs-and-keyboard/spec.md) can go to the archive at
   the next sweep, from a row as from a tile. **Recommendation:** accept it here, as the tab can be
   restored from the archive; restarting the count on unpin would be a change of 004 for rows and tiles.
+  Answered (Tore, 2026-12-19): as recommended; accepted.
 
 ## References
 
