@@ -42,7 +42,7 @@ changes the lab, not the payload: no payload version bump unless a task touches 
   AC-14 to AC-16 (FR-13 to FR-16). Branch `test/112-restart-start`, as T2: a lab change keeps the version.
   Done when `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes and
   `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean.
-- [ ] **T3.** The scenario `the-lab-restarts-vivaldi-on-the-same-profile.live.ts` (`spec: '112'`): pin a
+- [x] **T3.** The scenario `the-lab-restarts-vivaldi-on-the-same-profile.live.ts` (`spec: '112'`): pin a
   tab, restart, assert the new process booted, the window size and the pinned tab. Satisfies AC-9. T3 needs
   T2 and T16. Done when the scenario compiles and its name is the check column of AC-9; it runs on a lab
   Vivaldi only with Tore's agreement. This is where Q-3's flush risk is measured: record the result in the
