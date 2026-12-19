@@ -6,6 +6,7 @@
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-04 (first approved 2026-12-01; revised from `Fetch` interception to a deploy) |
+| Narrowed | 2026-12-19: FR-9 holds for the first launch; after a restart of [112](../112-restart-same-profile/spec.md), the lab imports the deployed `vivarcdi/loader.js` into the restored `window.html`, because a loaded document refuses the served loader (112, Q-6 (b)). |
 | Related | [046 Live verification](../046-live-verification/spec.md) (the harness this spec extends); [075 VivArcDi Settings](../075-settings-page/spec.md) (the page whose two live scenarios it unblocks); [issue #338](https://github.com/valsar6/VivArcDi/issues/338) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).

@@ -1,6 +1,7 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
 
 const LOADER = 'loader.js';
+const DEPLOYED_LOADER = 'vivarcdi/loader.js';
 
 export class PayloadInjector {
   #cdp: CdpConnection;
@@ -37,16 +38,16 @@ export class PayloadInjector {
   }
 
   /**
-   * Starts the served payload in a window.html that has already built its interface, with no reload: a CDP
-   * reload of such a window leaves it empty (spec 112, amendment of 2026-12-19).
+   * Starts the payload in a window.html that has already built its interface, with no reload: a CDP reload of
+   * such a window leaves it empty. The loaded document refuses the served loader, so this imports the copy
+   * deployed at the origin of window.html, as the installed patch does (spec 112, Q-6 (b)).
    *
-   * @param base Base URL of the served payload, ending with a slash.
    * @throws {Error} When the window refuses the import of the loader.
    */
-  public async start(base: string): Promise<void> {
+  public async start(): Promise<void> {
     await this.#cdp.send('Page.enable');
     await this.#cdp.send('Page.setBypassCSP', { enabled: true });
-    const loader = JSON.stringify(new URL(LOADER, base).href);
+    const loader = `new URL(${JSON.stringify(DEPLOYED_LOADER)}, location.href).href`;
     const reply = await this.#cdp.send('Runtime.evaluate', {
       expression: `import(${loader}).then(() => 'loaded', (error) => 'refused: ' + String(error))`,
       awaitPromise: true,

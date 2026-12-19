@@ -170,10 +170,10 @@ Approved by Tore, 2026-12-19 (Q-6 to Q-8 as recommended). File references are th
    on the new connection. The selector is `browser` of the catalog already read at the first launch
    (`this.#selectors`); the catalog is not read again (FR-3). On timeout the stage throws
    `the restored window showed no #browser within 30 s` (FR-15, AC-16). `RestartStage` gains `'interface'`.
-2. `inject`: `PayloadInjector.start(base)`, a new method next to `inject`:
-   `Page.setBypassCSP {enabled: true}`, then `Runtime.evaluate` with `awaitPromise: true` of
-   `import(<loader>).then(() => 'loaded', (error) => 'refused: ' + String(error))`, where `<loader>` is the URL
-   `bootstrap(base)` uses. No `Page.addScriptToEvaluateOnNewDocument` and no `Page.reload` (FR-13, AC-14).
+2. `inject`: `PayloadInjector.start()`, a new method next to `inject`: `Page.setBypassCSP {enabled: true}`,
+   then `Runtime.evaluate` with `awaitPromise: true` of `import(<loader>).then(() => 'loaded', (error) =>
+   'refused: ' + String(error))`, where `<loader>` is `new URL('vivarcdi/loader.js', location.href).href`, the
+   copy of Q-6 (b) below. No `Page.addScriptToEvaluateOnNewDocument` and no `Page.reload` (FR-13, AC-14).
    A result other than `loaded` throws `the payload import was refused: <reason>` (FR-15).
 
 The `active` stage then waits for the active line as today: the payload logs it once it has booted on the
@@ -182,12 +182,13 @@ restored `#browser`.
 `RestartParts` gains `interfaceWaitMs?: number` with the same pattern as `activeWaitMs`, so the test of
 AC-16 runs with a short wait and the fake clock.
 
-### Q-6 (b), only if the NFR-7 runs show a refusal
+### Q-6 (b), built
 
-If the runs of NFR-7 end at `inject` with a refusal, `start` imports
-`new URL('vivarcdi/loader.js', location.href)`, the copy deployed by 083 at the extension origin, instead of
-the served loader. Nothing else changes. The pull request records the refusal, and the narrowing of
-083 FR-9 for the restart goes into 083's header. Without a refusal this section is not built.
+Built by T16: the 8 Windows and 1 Debian runs of `test/112-restart-no-reload` (b8759b7b, runs 50431660214 to
+50431688946) had already evaluated the served loader with the bypass, and all 9 were refused at `inject`
+(`Failed to fetch dynamically imported module`). So `start` imports `new URL('vivarcdi/loader.js',
+location.href)`, the copy deployed by 083 at the extension origin, instead of the served loader. Nothing else
+changes. The narrowing of 083 FR-9 for the restart is in 083's header.
 
 ### Tests (AC-14 to AC-16)
 
@@ -210,8 +211,8 @@ concurrency group of 106 cancels none of them. T3's pull request names the runs.
 
 ### Risks of the amendment
 
-- The CSP bypass may not apply to a document that has already loaded (Q-6, not measured): the import is
-  refused and the stage `inject` says so; Q-6 (b) is the fallback.
+- The CSP bypass does not apply to a document that has already loaded (Q-6, measured in 9 runs): Q-6 (b) is
+  built. If the deployed copy were refused too, the stage `inject` says so with the reason.
 - A payload that starts on a built interface (Q-8) may miss a first render it would have watched. The
   payload already waits for `#browser` at boot, so no module is known to need the early start; a wave-2
   conversion that does says so.

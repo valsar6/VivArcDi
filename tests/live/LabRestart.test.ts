@@ -176,8 +176,10 @@ test('a restart injects the payload, waits for the new active line and returns a
   assert.ok(returned);
   assert.equal(current, returned);
   const [, second] = made.sockets as [FakeSocket, FakeSocket];
-  assert.ok(second.methods().includes('Page.setBypassCSP'));
-  assert.ok(evaluations(second).some((expression) => /import\("http:\/\/127\.0\.0\.1:2\/loader\.js"\)/.test(expression)));
+  const imports = evaluations(second).filter((expression) => expression.includes('import('));
+  assert.equal(imports.length, 1);
+  assert.match(imports[0] ?? '', /import\(new URL\("vivarcdi\/loader\.js", location\.href\)\.href\)/);
+  assert.doesNotMatch(imports[0] ?? '', /127\.0\.0\.1/);
   const order = made.events.filter((event) => /^(active line|pin|extensions) 2$/.test(event));
   assert.deepEqual(order, ['active line 2', 'pin 2', 'extensions 2']);
 });

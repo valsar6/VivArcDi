@@ -201,7 +201,7 @@ export class LabRestart {
       });
     } else {
       await stage('interface', () => waitForInterface(cdp, this.#browserSelector(), parts.interfaceWaitMs));
-      await stage('inject', () => new PayloadInjector(cdp).start(parts.payloadUrl));
+      await stage('inject', () => new PayloadInjector(cdp).start());
     }
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     const window = parts.labWindow(driver);
