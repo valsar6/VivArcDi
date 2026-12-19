@@ -6,6 +6,11 @@ import type { ConsoleLog } from './ConsoleLog.js';
  */
 export const ACTIVE_RETRY_MS = 10_000;
 
+/**
+ * How long a restart waits for the active line: on Windows the payload needs 6 to 23 s to load.
+ */
+export const RESTART_ACTIVE_WAIT_MS = 60_000;
+
 export interface ActiveWait {
   console: ConsoleLog;
   first: boolean;

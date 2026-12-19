@@ -4,7 +4,7 @@ import { listTargets } from './cdp/WindowTarget.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import { describeNewWindow, describeTargets, probeBaseline } from './RestartDiagnostics.js';
 import type { KnownState } from './RestartDiagnostics.js';
-import { ACTIVE_RETRY_MS, waitForActive } from './ActiveWait.js';
+import { ACTIVE_RETRY_MS, RESTART_ACTIVE_WAIT_MS, waitForActive } from './ActiveWait.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
@@ -224,7 +224,7 @@ export class LabRestart {
     await waitForActive({
       console,
       first: number === 0,
-      waitMs: activeWaitMs,
+      waitMs: number === 0 ? activeWaitMs : (activeWaitMs ?? RESTART_ACTIVE_WAIT_MS),
       retryMs: activeRetryMs,
       failure: () => this.#cdp?.failure ?? null,
       reinject: async () => {
