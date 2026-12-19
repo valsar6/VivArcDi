@@ -23,7 +23,8 @@ class PinnedTabs extends Module {
   /**
    * Makes pinned tabs work as in Arc: each one remembers its own page and loads it again when
    * it is reopened, and is unloaded instead of closed. A separator follows the last pinned row,
-   * and a right click on a row offers Edit Pinned Page, Close tab and Unpin tab.
+   * and a right click on a row, or on the tile of a pinned tab, offers Edit Pinned Page, Close tab
+   * and Unpin tab.
    *
    * @param context What the module may use.
    */
