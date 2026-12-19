@@ -36,9 +36,10 @@ Rejected:
   the triage wrote (FR-9, FR-10).
 - Re-running the whole catalog: the issue already names the failing checks; only they are selected.
 
-The shared pieces of the report and markers with 111 live in `scripts/watch/` and are used by both
-commands (`WatchIssueReport`, `WatchMarkers`). T1 of the tasks extracts them before either command
-depends on them, so the two implementations cannot drift.
+The report reading and the fingerprint are those of the
+[111 design](../111-watch-triage/design.md): `ReportReader`, `Fingerprint` and the types of
+`TriageTypes.ts` in `scripts/watch/`. This design reuses them as they are and adds only the
+verification marker, so the two commands cannot drift.
 
 ## Components
 
@@ -47,8 +48,8 @@ depends on them, so the two implementations cannot drift.
 | `scripts/watch/AptIndex.ts` (`exact(name, version)`) | Returns the entry whose package matches and whose upstream version equals `version`; throws naming the package and version when absent |
 | `scripts/lab/LabInputs.ts`, `LabPlanner.ts`, `LabCommands.ts`, `GitSources.ts` | Optional `version` input: parse and validate, pass to `LabSources.vivaldi(channel, version)`, use `AptIndex.exact` or `AptIndex.newest`, plan records the resulting `vivaldiVersion` |
 | `.github/workflows/live-lab.yml` | New optional `version` input, passed as `LAB_VERSION` through the environment like `LAB_CHANNEL`; no other workflow behavior changes |
-| `scripts/watch/WatchIssueReport.ts` | Reads the latest watch report from an issue body and its bot comments (rules of 111 FR-2), exposes outcome, channel, version, failing check names, run link, artifact name and the fingerprint of the failing set |
-| `scripts/watch/WatchMarkers.ts` | Formats and finds the triage marker `<!-- vivarcdi-triage: fingerprint=<fp> -->` and the verification marker `<!-- vivarcdi-verify: fingerprint=<fp> outcome=<pass\|reproduced> -->`; returns whether a comment set has a triage marker for a fingerprint and which verification outcomes exist |
+| `scripts/watch/ReportReader.ts`, `Fingerprint.ts`, `TriageTypes.ts` (from 111, unchanged) | `ReportReader.latest` gives the latest watch report of a `TriageIssue`; `Fingerprint.of` the fingerprint of its failing checks; `Fingerprint.findIn` finds the triage marker |
+| `scripts/watch/VerificationMarker.ts` | Formats and finds the verification marker `<!-- vivarcdi-verify: fingerprint=<fp> outcome=<pass\|reproduced> -->` and returns which verification outcomes a comment set holds for a fingerprint |
 | `scripts/watch/Verification.ts` | Pure decisions: skip reasons, the lab request (`ref`, `channel`, `version`, `only`, `repeat`, `full`, `compare`), the verdict from the run outcomes, and whether a re-read report makes the result stale |
 | `scripts/watch/VerificationText.ts` | The pass and reproduced comments, with their markers, and the dry-run plan text |
 | `scripts/watch/Verifier.ts` | The orchestration of one invocation over the selected issues: read, gate, dispatch, wait, verdict, re-read, comment, close, collect failures and exit status |
@@ -56,7 +57,7 @@ depends on them, so the two implementations cannot drift.
 | `scripts/watch/LockDirectory.ts` | The cache-directory lock that stops two timer runs at once (NFR-2), with a stale-pid check like the current triage script |
 | `scripts/watch/cli.ts` | The `verify` subcommand and its options `--issue`, `--limit`, `--dry-run`; the existing `deps` and `run` stay unchanged |
 | `tests/lab/LabInputs.test.ts`, `LabPlanner.test.ts`, `LabWorkflow.test.ts`, `tests/watch/AptIndex.test.ts` | Updated for the pinned version input and lookup |
-| `tests/watch/Verification.test.ts`, `Verifier.test.ts`, `WatchMarkers.test.ts` | The automated checks of the acceptance criteria, named verbatim |
+| `tests/watch/Verification.test.ts`, `Verifier.test.ts`, `VerificationMarker.test.ts` | The automated checks of the acceptance criteria, named verbatim |
 
 ### The Verifier and its gateways
 
@@ -64,8 +65,8 @@ The Verifier takes its dependencies through the constructor, as 106 NFR-4 and 11
 
 ```ts
 export interface VerificationGitHub {
-  openWatchIssues(): Promise<WatchIssue[]>;
-  issue(number: number): Promise<WatchIssue | null>;
+  openWatchIssues(): Promise<TriageIssue[]>;
+  issue(number: number): Promise<TriageIssue | null>;
   runCommit(runUrl: string): Promise<string | null>;
   comment(issue: number, body: string): Promise<void>;
   close(issue: number): Promise<void>;
@@ -170,7 +171,7 @@ None.
 | A killed invocation leaves its dispatched workflow running and the next tick dispatches again | The lock stops two invocations; the duplicate run is one more lab run, and no marker is written until a verdict |
 | Chained or unsupported failing check names | The plan refuses the selection before any Vivaldi download (106 FR-3); the issue is reported failed without a write |
 | `gh` lacks workflow or issues write permission | The `gh` call fails for that issue, the invocation names it and exits non-zero; no partial comment or close is written |
-| The triage implementation of 111 and this one read the report differently | Both use the shared `WatchIssueReport` and `WatchMarkers` units added first (T1); structure tests cover the marker text |
+| The triage implementation of 111 and this one read the report differently | Both use `ReportReader` and `Fingerprint` of 111; the tests of T2 cover the verification marker |
 | The `only` separator `;` in a check name | Scenario names cannot contain `;` and the plan validation fails any unknown entry; a name with `;` is refused without a write |
 
 ## References

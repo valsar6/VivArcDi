@@ -7,9 +7,9 @@
 | Design | [design.md](design.md) |
 
 Branch `features/113-watch-verify` from `origin/main`, one worktree, small commits in the order below.
-The spec changes no product code, so `npm run live` is not part of these tasks. Spec 111 is still a
-Draft in its own pull request; T2 adds the shared report and marker units it can reuse, and a task
-that finds them already merged reuses them instead of adding a second copy.
+The spec changes no product code, so `npm run live` is not part of these tasks. T2 to T7 reuse
+`TriageTypes.ts`, `ReportReader.ts` and `Fingerprint.ts` of spec 111 (its T1), so they start after
+that task is merged; T1 here does not depend on it.
 
 - [ ] **T1.** Pinned Vivaldi version for the lab: add `AptIndex.exact(name, version)`, the optional
   `version` field of `LabInputs` with validation, pass it through `LabCommands`, `LabPlanner` and
@@ -22,13 +22,11 @@ that finds them already merged reuses them instead of adding a second copy.
   tests/lab/LabPlanner.test.ts tests/lab/LabWorkflow.test.ts` passes and `npx tsc --noEmit` and
   `npx eslint scripts/watch scripts/lab tests/watch tests/lab` are clean.
 
-- [ ] **T2.** Shared watch units: `scripts/watch/WatchIssueReport.ts` (latest report of 111 FR-2,
-  its failing check names and fingerprint) and `scripts/watch/WatchMarkers.ts` (the triage and
-  verification markers). Tests in `tests/watch/WatchMarkers.test.ts` with the name `finds a
-  verification comment by its fingerprint marker` for AC-11, and report tests for a passing report,
-  a report that could not be checked and a failing report with its fingerprint. Satisfies AC-11.
-  Done when the tests pass and the parser also covers the existing `IssueText.report` output of
-  047.
+- [ ] **T2.** Verification marker: `scripts/watch/VerificationMarker.ts`, next to the
+  `ReportReader.ts` and `Fingerprint.ts` of 111, which stay unchanged. Tests in
+  `tests/watch/VerificationMarker.test.ts` with the name `finds a verification comment by its
+  fingerprint marker` for AC-11, and tests that each outcome is read back and that a triage marker is
+  not taken for a verification marker. Satisfies AC-11. Done when the tests pass.
 
 - [ ] **T3.** Pure verification rules in `scripts/watch/Verification.ts` and
   `scripts/watch/VerificationText.ts`: skip reasons, the lab request, the verdict from
