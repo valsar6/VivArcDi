@@ -171,10 +171,10 @@ export class VivaldiProcess {
   /**
    * Stops the Vivaldi this harness started, and only that one: asks it to quit, then kills it.
    */
-  public async stop(): Promise<void> {
+  public async stop(): Promise<number> {
     this.#stopping = true;
     if (this.#child.exitCode !== null || this.#child.signalCode !== null) {
-      return;
+      return 1;
     }
     const exited = new Promise<void>((resolve) => this.#child.once('exit', () => resolve()));
     this.#child.kill('SIGTERM');
@@ -186,6 +186,7 @@ export class VivaldiProcess {
       this.#child.kill('SIGKILL');
       await exited;
     }
+    return 1;
   }
 }
 

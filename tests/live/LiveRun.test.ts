@@ -62,7 +62,7 @@ function harness(
       endpoint: 'http://127.0.0.1:1',
       onExit: (listener) => void exitListeners.push(listener),
       quit: async () => true,
-      stop: async () => void events.push('vivaldi stopped'),
+      stop: async () => (events.push('vivaldi stopped'), 1),
     }),
     attach: async () => cdp,
     labWindow: () => ({ pin: async () => true, inner: async () => ({ width: 1260, height: 1004 }), describe: async () => WINDOW_WORDS }),
@@ -527,7 +527,7 @@ test('a run without a restart launches one Vivaldi as before', async () => {
   const { run, events, dir } = harness([{ run: async (_session, lab): Promise<CheckResult[]> => (asked.push(lab), []) }], {
     launch: async () => {
       launched.push('launch');
-      return { endpoint: 'http://127.0.0.1:1', onExit: (): void => undefined, quit: (): Promise<boolean> => Promise.resolve(true), stop: async (): Promise<void> => void events.push('vivaldi stopped') };
+      return { endpoint: 'http://127.0.0.1:1', onExit: (): void => undefined, quit: (): Promise<boolean> => Promise.resolve(true), stop: async (): Promise<number> => (events.push('vivaldi stopped'), 1) };
     },
   });
 

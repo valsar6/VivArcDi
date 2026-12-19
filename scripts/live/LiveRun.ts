@@ -5,7 +5,7 @@ import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import type { CrashWait } from './CrashReports.js';
 import { LabRestart } from './LabRestart.js';
-import type { LabControl, RunningVivaldi } from './LabRestart.js';
+import type { LabControl, ProfileWatch, RunningVivaldi } from './LabRestart.js';
 import type { Driver } from './Driver.js';
 import { collectProcessReports } from './ProcessCrashReports.js';
 import { isNoElementFailure } from './LabWindow.js';
@@ -46,6 +46,7 @@ export interface LiveRunParts {
   platform?: NodeJS.Platform;
   quitGraceMs?: number;
   interfaceWaitMs?: number;
+  profileProcesses?: ((profile: string) => ProfileWatch) | undefined;
 }
 
 /**
@@ -128,7 +129,9 @@ export class LiveRun {
     this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();
     this.#cleanup.add(() => profile.remove());
-    const restarter = new LabRestart({ ...parts, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
+    const { profileProcesses, ...rest } = parts;
+    const watch = profileProcesses === undefined ? {} : { profileProcesses: profileProcesses(profile.path) };
+    const restarter = new LabRestart({ ...rest, ...watch, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
     this.#lab = restarter;
     this.#collectCrashReports(lab.executable, profile.path, restarter);
     const loaded: { catalog?: CatalogFile } = {};
