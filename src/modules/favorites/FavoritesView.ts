@@ -4,9 +4,9 @@ import type { Favorite } from './FavoritesFolder.js';
 import type { TileState } from './FavoriteStates.js';
 import { notifyRowsDrawn } from '../../shared/links/InPlaceEditor.js';
 import { TileHoverName } from './TileHoverName.js';
-import { TILES_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
+import { TILE_ATTRIBUTE, TILES_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
 
-export const TILE_ATTRIBUTE = 'data-vivarcdi-tile';
+export { TILE_ATTRIBUTE };
 export const CURRENT_ATTRIBUTE = 'data-vivarcdi-current';
 export const DIMMED_ATTRIBUTE = 'data-vivarcdi-unloaded';
 export const LABEL_KEY_ATTRIBUTE = 'data-vivarcdi-label-key';

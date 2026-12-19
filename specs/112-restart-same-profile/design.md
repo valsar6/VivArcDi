@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-18; Q-1 to Q-5 answered "as recommended") |
+| Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-18; Q-1 to Q-5 answered "as recommended"; amendment of 2026-12-19 approved, Q-6 to Q-8 "as recommended") |
 
 It says **how**; the spec says **what**. File references are those of `origin/main` `a6445bca`. The product
 code does not change: the work is the lab harness (`scripts/live/`), the structure tests, and nine
@@ -154,3 +154,67 @@ AC-4, and a fake clock for the grace.
   tree as `stop()` does today (108).
 - Time: each restart costs about one launch of the lab. Nine scenarios with one restart each add roughly
   3 minutes to a full run; 106 NFR-3 limits are checked by the lead on the first full run.
+
+## Amendment of 2026-12-19: no reload after a restart (FR-13 to FR-16, AC-14 to AC-16)
+
+Approved by Tore, 2026-12-19 (Q-6 to Q-8 as recommended). File references are those of `origin/main`
+`693d0931`. Only the relaunch changes; the first launch of `#bring` keeps `PayloadInjector.inject` (FR-16).
+
+### The stages of a relaunch
+
+`#bring` keeps `quit`, `launch`, `attach`, `active` and `pin`. For a relaunch (`first === false`) the stage
+`inject` (lines 195-198) becomes two stages:
+
+1. `interface`: poll `window.html` with `Runtime.evaluate` of
+   `document.querySelector(<browser selector>) !== null` every 250 ms, up to `INTERFACE_WAIT_MS` (30 s, Q-7),
+   on the new connection. The selector is `browser` of the catalog already read at the first launch
+   (`this.#selectors`); the catalog is not read again (FR-3). On timeout the stage throws
+   `the restored window showed no #browser within 30 s` (FR-15, AC-16). `RestartStage` gains `'interface'`.
+2. `inject`: `PayloadInjector.start()`, a new method next to `inject`: `Page.setBypassCSP {enabled: true}`,
+   then `Runtime.evaluate` with `awaitPromise: true` of `import(<loader>).then(() => 'loaded', (error) =>
+   'refused: ' + String(error))`, where `<loader>` is `new URL('vivarcdi/loader.js', location.href).href`, the
+   copy of Q-6 (b) below. No `Page.addScriptToEvaluateOnNewDocument` and no `Page.reload` (FR-13, AC-14).
+   A result other than `loaded` throws `the payload import was refused: <reason>` (FR-15).
+
+The `active` stage then waits for the active line as today: the payload logs it once it has booted on the
+restored `#browser`.
+
+`RestartParts` gains `interfaceWaitMs?: number` with the same pattern as `activeWaitMs`, so the test of
+AC-16 runs with a short wait and the fake clock.
+
+### Q-6 (b), built
+
+Built by T16: the 8 Windows and 1 Debian runs of `test/112-restart-no-reload` (b8759b7b, runs 50431660214 to
+50431688946) had already evaluated the served loader with the bypass, and all 9 were refused at `inject`
+(`Failed to fetch dynamically imported module`). So `start` imports `new URL('vivarcdi/loader.js',
+location.href)`, the copy deployed by 083 at the extension origin, instead of the served loader. Nothing else
+changes. The narrowing of 083 FR-9 for the restart is in 083's header.
+
+### Tests (AC-14 to AC-16)
+
+In `tests/live/LabRestart.test.ts`, with the fake CDP of `tests/live/fakes.ts`, which records every method
+it receives:
+
+| AC | Test | Fake |
+|---|---|---|
+| AC-14 | `a restart starts the payload in the restored window without a reload` | `#browser` present; asserts that the relaunch sends `Runtime.evaluate` with the loader URL and no `Page.reload` or `Page.addScriptToEvaluateOnNewDocument`, while the first launch still sends both |
+| AC-15 | `a restart waits for the restored interface before it starts the payload` | `#browser` absent for the first two polls; asserts that the import comes after the third poll |
+| AC-16 | `a restart fails at the stage interface when the window shows no interface` | `#browser` never present, `interfaceWaitMs` short; asserts `RestartError` with stage `interface` |
+
+The tests of AC-2 and AC-6 keep their names; their fakes answer the new `interface` poll.
+
+### NFR-7 and T3
+
+The scenario of T3 (PR #648) is the proof: 8 Windows and 2 Debian dispatches of the lab workflow, each with
+`only` set to `the lab restarts Vivaldi on the same profile` and a distinct `ref` spelling, so that the
+concurrency group of 106 cancels none of them. T3's pull request names the runs.
+
+### Risks of the amendment
+
+- The CSP bypass does not apply to a document that has already loaded (Q-6, measured in 9 runs): Q-6 (b) is
+  built. If the deployed copy were refused too, the stage `inject` says so with the reason.
+- A payload that starts on a built interface (Q-8) may miss a first render it would have watched. The
+  payload already waits for `#browser` at boot, so no module is known to need the early start; a wave-2
+  conversion that does says so.
+- Two payloads in one document: one `start` per process, and the `active` wait is once per process, as
+  in the Risks above.

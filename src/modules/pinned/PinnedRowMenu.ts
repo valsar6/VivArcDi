@@ -4,6 +4,7 @@ import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 import type { Logger } from '../../core/support/Logger.js';
 import { TabSlot } from '../../core/tabs/TabSlot.js';
 import { OwnPage } from '../../shared/tabs/OwnPage.js';
+import { PINNED_TILE_SOURCE, TILE_ATTRIBUTE, TILE_SOURCE_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
 import type { PinnedAddress, PinnedPageSnapshot } from '../../shared/linkmenu/PinnedAddress.js';
 
 export interface PinnedRowMenuDependencies {
@@ -25,9 +26,9 @@ export class PinnedRowMenu {
   #onContext = (event: Event): void => this.#context(event as MouseEvent);
 
   /**
-   * VivArcDi's menu of a pinned row, opened with a right click: `Edit Pinned Page ▸` with Replace
-   * and Edit…, then a real Close tab and Unpin tab. Vivaldi's own menu is cancelled for pinned rows
-   * only; outside it, right clicks are left to Vivaldi.
+   * VivArcDi's menu of a pinned row or pinned tile, opened with a right click: `Edit Pinned Page ▸`
+   * with Replace and Edit…, then a real Close tab and Unpin tab. Vivaldi's own menu is cancelled
+   * for pinned rows and pinned tiles only; other right clicks are not touched.
    *
    * @param dependencies Everything it collaborates with.
    */
@@ -52,16 +53,26 @@ export class PinnedRowMenu {
 
   #context(event: MouseEvent): void {
     const target = event.target as Element | null;
-    const row = target?.closest(this.#deps.selectors.get('pinnedTab')) ?? null;
-    if (row === null) {
+    const pinned = target?.closest(this.#deps.selectors.get('pinnedTab')) ?? PinnedRowMenu.#pinnedTileOf(target);
+    if (pinned === null) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    const tabId = TabSlot.idOf(row, this.#deps.selectors.get('tabWrapper'));
+    const tabId = this.#tabIdOf(pinned);
     if (tabId !== null) {
       void this.#open(tabId, event.clientX, event.clientY);
     }
+  }
+
+  #tabIdOf(pinned: Element): number | null {
+    const tile = pinned.getAttribute(TILE_ATTRIBUTE);
+    return tile === null ? TabSlot.idOf(pinned, this.#deps.selectors.get('tabWrapper')) : Number(tile);
+  }
+
+  static #pinnedTileOf(target: Element | null): Element | null {
+    const tile = target?.closest(`[${TILE_ATTRIBUTE}]`) ?? null;
+    return tile?.parentElement?.getAttribute(TILE_SOURCE_ATTRIBUTE) === PINNED_TILE_SOURCE ? tile : null;
   }
 
   async #open(tabId: number, x: number, y: number): Promise<void> {

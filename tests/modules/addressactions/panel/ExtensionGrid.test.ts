@@ -26,7 +26,7 @@ test('extensions section lists every user extension', async () => {
   assert.equal(add.parent?.children.at(-1), add);
   assert.equal(tile('a').getAttribute('aria-label'), 'Extension a');
   assert.equal(tile('a').getAttribute('title'), 'Extension a');
-  assert.equal(tile('a').querySelector('img')?.getAttribute('src'), 'chrome://extension-icon/a/32/0');
+  assert.equal(tile('a').querySelector('img')?.getAttribute('src'), 'chrome://extension-icon/a/32/2');
   assert.equal(tile('a').querySelector('img')?.getAttribute('alt'), '');
 });
 

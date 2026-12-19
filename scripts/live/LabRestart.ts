@@ -8,10 +8,11 @@ import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import type { Report } from './Report.js';
+import { waitForInterface } from './RestoredInterface.js';
 import type { Session } from './Session.js';
 import type { ExitListener } from './VivaldiProcess.js';
 
-export type RestartStage = 'quit' | 'launch' | 'attach' | 'inject' | 'active' | 'pin';
+export type RestartStage = 'quit' | 'launch' | 'attach' | 'interface' | 'inject' | 'active' | 'pin';
 
 export interface LabControl {
   restart(): Promise<Driver>;
@@ -45,6 +46,7 @@ export interface RestartParts {
   platform?: NodeJS.Platform | undefined;
   quitGraceMs?: number | undefined;
   activeWaitMs?: number | undefined;
+  interfaceWaitMs?: number | undefined;
 }
 
 export interface Opened {
@@ -192,10 +194,15 @@ export class LabRestart {
     }
     const opened = await stage('attach', () => this.#attach(vivaldi, record));
     const cdp = this.#cdp as CdpConnection;
-    this.#selectors = await stage('inject', async () => {
-      await new PayloadInjector(cdp).inject(parts.payloadUrl);
-      return catalog();
-    });
+    if (first) {
+      this.#selectors = await stage('inject', async () => {
+        await new PayloadInjector(cdp).inject(parts.payloadUrl);
+        return catalog();
+      });
+    } else {
+      await stage('interface', () => waitForInterface(cdp, this.#browserSelector(), parts.interfaceWaitMs));
+      await stage('inject', () => new PayloadInjector(cdp).start());
+    }
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     const window = parts.labWindow(driver);
     this.#window = window;
@@ -204,6 +211,14 @@ export class LabRestart {
     }
     await stage('pin', () => this.#pin(driver, window, first));
     return { driver, console: opened.console };
+  }
+
+  #browserSelector(): string {
+    const css = this.#selectors['browser'];
+    if (css === undefined) {
+      throw new Error('the selector catalog has no browser selector');
+    }
+    return css;
   }
 
   async #attach(vivaldi: RunningVivaldi, record: LabProcess): Promise<{ console: ConsoleLog }> {

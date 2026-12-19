@@ -231,6 +231,25 @@ test('follows tab changes and never shows more than the maximum', async (t) => {
   assert.equal(favorites.count, 1);
 });
 
+test('drops the tile of a tab that is unpinned or closed', async (t) => {
+  const { favorites, hidden, tabs } = setup(t, [pinned(1, 7, { active: true }), pinned(2), pinned(3)]);
+  await favorites.start();
+  favorites.place(true);
+  const shown = (): Array<string | null> => tilesOf(favorites).map((tile) => tile.getAttribute(TILE_ATTRIBUTE));
+  await tabs.update(2, { pinned: false });
+  tabs.updated.forEach((listener) => listener(2, { pinned: false }, {} as chrome.tabs.Tab));
+  await settle();
+  await settle();
+  assert.deepEqual(shown(), ['1', '3']);
+  assert.equal(hidden.has(2), false);
+  tabs.close(3);
+  await settle();
+  await settle();
+  assert.deepEqual(shown(), ['1']);
+  assert.deepEqual([1, 3].map((id) => hidden.has(id)), [true, false]);
+  favorites.stop();
+});
+
 test('stop removes the tiles, the hiding and the listeners', async (t) => {
   const { favorites, hidden, tabs } = setup(t, [pinned(1, 7, { active: true })]);
   await favorites.start();
