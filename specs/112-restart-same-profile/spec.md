@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-12-18 |
 | Builds on | [110 Automate the manual acceptance criteria](../110-automate-manual/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [046 Live verification](../046-live-verification/spec.md) |
+| Amendment | 2026-12-19: a restart starts the payload in the restored window without reloading `window.html` ([FR-13 to FR-16, NFR-7, AC-14 to AC-16, Q-6 to Q-8](#amendment-of-2026-12-19-no-reload-after-a-restart)). Draft, awaiting Tore's approval. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -243,6 +244,111 @@ wording hides several checks, listed after `split:` as in [110](../110-automate-
   (`tests/structure/support/ConversionAudit.ts` lines 4-15). Alternative: a separate wave-2 audit copy, which
   duplicates the rules, or no structure test for wave 2 until the first conversion.
   Answered (Tore, 2026-12-18): as recommended; the annex reader and the audit are parametrized in the first implementation pull request.
+
+## Amendment of 2026-12-19: no reload after a restart
+
+Draft, awaiting Tore's approval. FR-3 asks the lab to inject the payload again after a relaunch. The code of
+T2 (PR #647) does it as the first launch does: `Page.addScriptToEvaluateOnNewDocument`, then `Page.reload`
+of `window.html` (`scripts/live/LabRestart.ts` lines 195-198, `scripts/live/PayloadInjector.ts` lines 32-37).
+On Windows the scenario of AC-9 fails at the stage `active`: the new process never logs the active line.
+Thirty lab runs show that the reload, not the restart and not Windows, breaks the window.
+
+### What was measured
+
+Branch `test/112-restart-variants` (commit `e50f2422`), 30 independent dispatches of the lab workflow of
+[106](../106-live-lab-on-demand/spec.md) on 2026-12-19 (runs 50488671963 to 50488846941), Vivaldi
+8.3.4191.64 stable, one diagnostic scenario per run, one sample of `window.html` every 2 s:
+
+| Variant | What the scenario did | Windows | Debian |
+|---|---|---|---|
+| (i) | Restart with no payload registered and no reload; samples for 60 s | 8 of 8 healthy: `#browser` from 2-6 s after attach until 60 s | 2 of 2 healthy |
+| (ii) | First launch, payload booted, a pinned tab; then a plain `Page.reload` (bootstrap already registered) | 7 of 7 broken; 1 run lost to the helper (see below) | 2 of 2 broken |
+| (iii) | Restart with no payload; 20 s later, register the bootstrap and reload | 7 of 7 broken; 1 run lost to the helper | 2 of 2 broken |
+
+"Broken" is the same picture in all 18 runs: after the reload `window.html` keeps an empty `body` and the
+title `Vivaldi` until the last sample, 60 s later, and Vivaldi never builds `#browser`. The bootstrap runs
+and its import resolves (about 2 s on Debian, 12-56 s on Windows), then the payload logs
+`Startup failed Error: Timed out waiting for #browser`. In (iii) the payload had never run in that process
+before the reload. The first launch booted the payload in all 30 runs.
+
+What follows from it:
+
+- The restart is not the cause: the window Vivaldi restores is healthy for 60 s when the lab does not
+  reload it (i).
+- Windows is not the cause: Debian breaks the same way (ii, iii).
+- A CDP reload of a `window.html` that has already built its interface leaves the window empty. The reload
+  of the first launch works. Inferred, not measured: the reload breaks once the window is fully built, and
+  on Windows the restored window is built before the lab's reload arrives, while on Debian it was not in the
+  runs of T2.
+- The 26.9 s import measured on Windows before (run 50478705227) is a consequence of the broken window, not
+  its cause.
+- The defect is in the lab, not in the product: a user never reloads `window.html`, and an installed payload
+  loads from the patched `window.html`.
+
+Separate finding: in 2 of the 24 Windows runs the diagnostic helper pinned the Start Page instead of its
+marker tab, which stayed `loading`. The flaw is in the helper of the diagnostic branch, not in this spec.
+
+### What changes
+
+| | Today (T2) | After |
+|---|---|---|
+| Payload after a restart | Registered for new documents, then `window.html` is reloaded | Started once in the restored window, with no reload (FR-13) |
+| Before the payload starts | Nothing | The restored window shows `#browser` (FR-14) |
+| Failure stages | `quit`, `launch`, `attach`, `inject`, `active`, `pin` | Also `interface` (FR-15) |
+| First launch | Registered, then reloaded | Unchanged (FR-16, NFR-4) |
+
+### Requirements
+
+- **FR-13.** WHEN the lab Vivaldi has relaunched, THE lab SHALL NOT reload `window.html`, and SHALL start
+  the payload once in the restored window by evaluating the import of the payload's loader in that
+  document (Q-6). In FR-3, "inject the payload served for the run again" means this start.
+- **FR-14.** Before it starts the payload, THE lab SHALL wait until the restored window shows Vivaldi's
+  interface, the `browser` selector of the catalog, within a stated timeout (Q-7).
+- **FR-15.** IF the restored window does not show the interface within the timeout, THEN the restart SHALL
+  fail with the stage `interface` and the cause, as FR-7 states; IF the import is refused, THEN it SHALL
+  fail with the stage `inject` and the refusal.
+- **FR-16.** THE first launch SHALL keep the injection and the reload of
+  [046](../046-live-verification/spec.md) FR-3a.
+- **NFR-7.** Before this amendment is marked implemented, the scenario of AC-9 SHALL pass in 8 independent
+  Windows runs and 2 independent Debian runs of the lab workflow of 106, each its own dispatch; the
+  pull request names the runs.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-14 | WHEN the lab Vivaldi has relaunched, THE lab SHALL start the payload in the restored window and SHALL NOT reload `window.html`. | auto: `a restart starts the payload in the restored window without a reload` |
+| AC-15 | WHEN the lab Vivaldi has relaunched, THE lab SHALL wait for the restored interface before it starts the payload. | auto: `a restart waits for the restored interface before it starts the payload` |
+| AC-16 | IF the restored window shows no interface within the timeout, THEN the restart SHALL fail with the stage `interface`. | auto: `a restart fails at the stage interface when the window shows no interface` |
+
+AC-2 and AC-9 keep their names. AC-14 to AC-16 are tests of `LabRestart` against the fake CDP endpoint.
+
+### Open questions of this amendment
+
+- [ ] **Q-6. How the payload starts in the restored window.** **Recommendation:** (a) enable
+  `Page.setBypassCSP` and evaluate the bootstrap of the first launch (`PayloadInjector.bootstrap`, an
+  `import()` of the loader served on `127.0.0.1`) with `Runtime.evaluate`. The files are the ones every other
+  check uses, and 046 FR-3a and [083](../083-lab-extension-origin/spec.md) FR-9 hold. Not measured: whether
+  the bypass applies to a document that is already loaded. The first implementation pull request measures
+  it on Windows and Debian on the diagnostic branch before the code changes. If the import is refused, then
+  (b) import the copy that 083 deploys at the extension origin, `<origin>/vivarcdi/loader.js`: it is the
+  origin of `window.html`, so its policy admits it as it admits the installed patch, and 083 FR-9 is
+  narrowed for the restart. Rejected: (c) patch `window.html` in the lab copy as the installer does: the
+  most faithful, but 046 measured on 2026-11-18 that a patched copy breaks the macOS code signature and
+  Gatekeeper refuses it (046, Open questions, "Lab copy of Vivaldi"). Rejected: (d) keep the reload and send
+  it earlier, before Vivaldi builds the window (`test/112-restart-autoattach`): it is a race against Vivaldi
+  and failed on Debian too.
+- [ ] **Q-7. Timeout of the interface wait.** **Recommendation:** 30 s. The restored `#browser` appeared
+  2-6 s after attach in all 30 runs. Alternative: 15 s, which fails sooner.
+- [ ] **Q-8. A payload that starts after the interface.** After a restart the payload starts once Vivaldi
+  has built its interface; an installed payload starts before it and waits for `#browser`.
+  **Recommendation:** accept it for the restart. The payload reads what it stored at boot either way, and
+  the wave-2 criteria check what is kept across a restart. A conversion that needs the early start says so,
+  and its row stays `manual`. Alternative: start the first launch the same way so both match; that changes
+  the start of every scenario and is not part of this amendment.
+
+Out of scope of this amendment: the first launch, reporting the reload behavior to Vivaldi, and the helper
+of the diagnostic branch.
 
 ## References
 
