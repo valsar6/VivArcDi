@@ -45,6 +45,7 @@ export interface LiveRunParts {
   now?: () => number;
   platform?: NodeJS.Platform;
   quitGraceMs?: number;
+  interfaceWaitMs?: number;
 }
 
 /**

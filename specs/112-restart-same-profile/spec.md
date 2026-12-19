@@ -340,6 +340,10 @@ AC-2 and AC-9 keep their names. AC-14 to AC-16 are tests of `LabRestart` against
   and failed on Debian too.
   Answered (Tore, 2026-12-19): as recommended, (a); no separate measurement before the code: the NFR-7 runs
   show whether the import is admitted, and if it is refused there, the pull request switches to (b).
+  Switched to (b), 2026-12-19, by T16: the 8 Windows and 1 Debian runs of `test/112-restart-no-reload`
+  (b8759b7b, runs 50431660214 to 50431688946) had already evaluated (a) with the bypass; all 9 ended at
+  `inject` with `Failed to fetch dynamically imported module: http://127.0.0.1:<port>/loader.js`. The bypass
+  does not apply to a document that is already loaded. 083 FR-9 is narrowed for the restart.
 - [x] **Q-7. Timeout of the interface wait.** **Recommendation:** 30 s. The restored `#browser` appeared
   2-6 s after attach in all 30 runs. Alternative: 15 s, which fails sooner.
   Answered (Tore, 2026-12-19): as recommended; 30 s.

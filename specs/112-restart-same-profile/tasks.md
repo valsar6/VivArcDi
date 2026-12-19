@@ -35,12 +35,12 @@ changes the lab, not the payload: no payload version bump unless a task touches 
   `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes, `npx tsc
   --noEmit` and `npx eslint scripts/live tests/live` are clean, and a run with no restart writes the same
   report as before (AC-8).
-- [ ] **T16 (amendment of 2026-12-19).** In `scripts/live/LabRestart.ts` and `PayloadInjector.ts`: the
-  stage `interface` and `PayloadInjector.start` for a relaunch, with no reload, and `interfaceWaitMs` in
-  `RestartParts`; the first launch unchanged. Tests of AC-14 to AC-16 in `tests/live/LabRestart.test.ts`,
-  red first, and the fakes of AC-2 and AC-6 updated. Satisfies AC-14 to AC-16 (FR-13 to FR-16). Branch
-  `features/112-restart-no-reload`; no payload version bump. Done when
-  `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes and
+- [x] **T16 (amendment of 2026-12-19).** In `scripts/live/LabRestart.ts` and `PayloadInjector.ts`: the stage
+  `interface` and `PayloadInjector.start` for a relaunch, with no reload, and `interfaceWaitMs` in
+  `RestartParts`; the first launch unchanged; the import is Q-6 (b), the copy deployed by 083. Tests of AC-14
+  to AC-16 in `tests/live/LabRestart.test.ts`, red first, and the fakes of AC-2 and AC-6 updated. Satisfies
+  AC-14 to AC-16 (FR-13 to FR-16). Branch `test/112-restart-start`, as T2: a lab change keeps the version.
+  Done when `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts` passes and
   `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean.
 - [ ] **T3.** The scenario `the-lab-restarts-vivaldi-on-the-same-profile.live.ts` (`spec: '112'`): pin a
   tab, restart, assert the new process booted, the window size and the pinned tab. Satisfies AC-9. T3 needs
