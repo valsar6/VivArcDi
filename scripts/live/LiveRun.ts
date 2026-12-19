@@ -15,6 +15,7 @@ import type { LabWindowControl } from './LabWindow.js';
 import type { LabBuild } from './LabVivaldi.js';
 import type { CheckResult, Report, RunFacts } from './Report.js';
 import type { Check, Session } from './Session.js';
+import type { StableWait } from './StableInjection.js';
 
 export interface LabProfile {
   path: string;
@@ -51,6 +52,7 @@ export interface LiveRunParts {
   quitGraceMs?: number;
   activeWaitMs?: number;
   activeRetryMs?: number;
+  stableWait?: StableWait;
 }
 
 /**

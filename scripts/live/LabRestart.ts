@@ -4,6 +4,8 @@ import { listTargets } from './cdp/WindowTarget.js';
 import type { TargetLister } from './cdp/WindowTarget.js';
 import { describeNewWindow, describeTargets } from './RestartDiagnostics.js';
 import type { KnownState } from './RestartDiagnostics.js';
+import { injectWhenStable } from './StableInjection.js';
+import type { StableWait } from './StableInjection.js';
 import { ACTIVE_RETRY_MS, waitForActive } from './ActiveWait.js';
 import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
@@ -41,6 +43,7 @@ export interface RestartParts {
   quitGraceMs?: number | undefined;
   activeWaitMs?: number | undefined;
   activeRetryMs?: number | undefined;
+  stableWait?: StableWait | undefined;
 }
 
 type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T>;
@@ -178,7 +181,7 @@ export class LabRestart {
     const cdp = this.#cdp as CdpConnection;
     this.#selectors = await stage('inject', async () => {
       this.#injections = [];
-      await this.#inject(cdp);
+      await (first ? this.#inject(cdp) : injectWhenStable(cdp, parts.payloadUrl, (text) => void this.#injections.push(text), parts.stableWait));
       return catalog();
     });
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
@@ -221,18 +224,15 @@ export class LabRestart {
 
   async #active(console: ConsoleLog, number: number): Promise<void> {
     const { activeWaitMs, activeRetryMs, report } = this.#parts;
-    const prefix = number === 0 ? '' : `restart ${number}: `;
-    await waitForActive({
-      console,
-      first: number === 0,
-      waitMs: activeWaitMs,
-      retryMs: activeRetryMs,
-      failure: () => this.#cdp?.failure ?? null,
-      reinject: async () => {
-        await this.#inject(this.#cdp as CdpConnection);
-        report.addNote(`${prefix}the payload was injected again after ${(activeRetryMs ?? ACTIVE_RETRY_MS) / MS_PER_SECOND} s`);
-      },
-    });
+    const retry = activeRetryMs ?? ACTIVE_RETRY_MS;
+    const reinject = async (): Promise<void> => {
+      await this.#inject(this.#cdp as CdpConnection);
+      report.addNote(`the payload was injected again after ${retry / MS_PER_SECOND} s`);
+    };
+    await waitForActive({ console, first: number === 0, waitMs: activeWaitMs, retryMs: activeRetryMs, failure: () => this.#cdp?.failure ?? null, reinject: number === 0 ? reinject : null });
+    if (number !== 0) {
+      report.addNote(`restart ${number}: the payload was loaded without a reload`);
+    }
   }
 
   async #pin(driver: Driver, window: LabWindowControl, first: boolean): Promise<void> {

@@ -8,6 +8,9 @@ import { LiveRun } from '../../scripts/live/LiveRun.js';
 import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
+import { waitForActive } from '../../scripts/live/ActiveWait.js';
+import { ConsoleLog } from '../../scripts/live/ConsoleLog.js';
+import { BROWSER_PRESENT } from '../../scripts/live/StableInjection.js';
 import type { Check } from '../../scripts/live/Session.js';
 import type { LabControl } from '../../scripts/live/LabRestart.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
@@ -24,6 +27,7 @@ const PROBED_TARGETS = [
   { id: '1234567890ABCDEF', type: 'page', url: 'about:blank#112-restart', title: 'about:blank', webSocketDebuggerUrl: 'ws://probe-tab' },
 ];
 const GRACE_MS = 100;
+const STABLE_FAST = { pollMs: 5, polls: 3, budgetMs: 200 };
 const BASE = Date.now();
 const FIRST_PID = 900_001;
 
@@ -54,6 +58,7 @@ interface RigOptions {
   activeWaitMs?: number;
   activeRetryMs?: number;
   probeWindow?: boolean;
+  uiNever?: boolean;
 }
 
 function probedTargets(wanted = false): typeof PROBED_TARGETS {
@@ -107,6 +112,13 @@ function injectionReplies(owner: number, newWindow: NewWindow, socket: () => Fak
   };
 }
 
+function evaluated(expression: string, uiNever: boolean): { result: { value: string | boolean } } {
+  if (expression.includes(BROWSER_PRESENT)) {
+    return { result: { value: !uiNever } };
+  }
+  return { result: { value: expression.startsWith('import(') ? 'loaded' : PAGE_STATE } };
+}
+
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
   const { quitEnds = true, failAttachAt, platform, newWindow = 'active', activeWaitMs, activeRetryMs } = options;
   const dir = tempDir();
@@ -143,7 +155,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       }
       const owner = launches.length;
       const reply = injectionReplies(owner, newWindow, () => made.socket);
-      const made = fakeCdp((method) => {
+      const made = fakeCdp((method, params) => {
         const injected = reply(method);
         if (injected !== null) {
           return injected;
@@ -153,7 +165,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
           announce(made.socket, owner, newWindow, launches);
         }
         if (method === 'Runtime.evaluate') {
-          return { result: { value: PAGE_STATE } };
+          return evaluated(String(params['expression']), options.uiNever === true);
         }
         if (method === 'Browser.close' && quitEnds) {
           const child = launches[owner - 1]?.child as FakeChild;
@@ -171,6 +183,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       probes.push({ url, socket: probe.socket });
       return probe.cdp;
     },
+    stableWait: STABLE_FAST,
     ...(activeWaitMs === undefined ? {} : { activeWaitMs }),
     ...(activeRetryMs === undefined ? {} : { activeRetryMs }),
     ...(newWindow === 'dies' ? { crashWait: { limitMs: 50, intervalMs: 10 } } : {}),
@@ -235,8 +248,9 @@ test('a restart injects the payload, waits for the new active line and returns a
   const [, second] = made.sockets as [FakeSocket, FakeSocket];
   const methods = second.methods();
   assert.ok(methods.includes('Page.setBypassCSP'));
-  assert.ok(methods.includes('Page.reload'));
-  const source = String(second.sent.find((message) => message.method === 'Page.addScriptToEvaluateOnNewDocument')?.params['source']);
+  assert.ok(!methods.includes('Page.reload'));
+  assert.ok(!methods.includes('Page.addScriptToEvaluateOnNewDocument'));
+  const source = String(second.sent.find((message) => String(message.params['expression']).startsWith('import('))?.params['expression']);
   assert.match(source, /127\.0\.0\.1:2\/loader\.js/);
   const order = made.events.filter((event) => /^(active line|pin|extensions) 2$/.test(event));
   assert.deepEqual(order, ['active line 2', 'pin 2', 'extensions 2']);
@@ -370,14 +384,13 @@ test('a dead connection fails the active stage at once with its reason', async (
 });
 
 test('a late active line triggers one second injection and a note', async () => {
-  const made = rig(restartOnce, { newWindow: 'late', activeWaitMs: 5000, activeRetryMs: 300 });
+  const lines = fakeCdp();
+  const console = new ConsoleLog(lines.cdp);
+  let again = 0;
 
-  assert.equal(await made.run.run(), 0);
+  await waitForActive({ console, first: true, waitMs: 800, retryMs: 100, failure: () => null, reinject: async () => void again++ });
 
-  const second = made.sockets[1] as FakeSocket;
-  assert.equal(second.methods().filter((method) => method === 'Page.addScriptToEvaluateOnNewDocument').length, 2);
-  assert.equal(second.methods().filter((method) => method === 'Page.reload').length, 2);
-  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the payload was injected again after 0\.3 s/);
+  assert.equal(again, 1);
 });
 
 test('the failure detail reports what the injection did', async () => {
@@ -385,7 +398,7 @@ test('the failure detail reports what the injection did', async () => {
 
   const detail = await failedDetail(made);
 
-  assert.match(detail, /injection 1: script identifier "script-2-1", reload \{"reloaded":2\}/);
+  assert.match(detail, /injection 1: no reload: evaluate reply \{"result":\{"value":"loaded"\}\}/);
   assert.match(detail, /new window page: .*"scripts":3.*"marked":0.*"navigation":"navigate"/);
 });
 
@@ -416,5 +429,35 @@ test('a failed active stage records the payload requests and navigation events',
   assert.match(detail, /t\+0\.0s loader\.js failed net::ERR_BLOCKED_BY_CSP blocked=csp/);
   assert.doesNotMatch(detail, /ERR_OTHER/);
   const methods = (made.sockets[1] as FakeSocket).methods();
-  assert.ok(methods.indexOf('Network.enable') < methods.indexOf('Page.addScriptToEvaluateOnNewDocument'));
+  const loading = (made.sockets[1] as FakeSocket).sent.findIndex((message) => String(message.params['expression']).startsWith('import('));
+  assert.ok(methods.indexOf('Network.enable') < loading);
+});
+
+test('a restart loads the payload without a reload once the UI is stable', async () => {
+  const made = rig(restartOnce);
+
+  assert.equal(await made.run.run(), 0);
+
+  const second = made.sockets[1] as FakeSocket;
+  const methods = second.methods();
+  assert.ok(!methods.includes('Page.reload'));
+  assert.ok(!methods.includes('Page.addScriptToEvaluateOnNewDocument'));
+  const expressions = second.sent.filter((message) => message.method === 'Runtime.evaluate').map((message) => String(message.params['expression']));
+  const loading = expressions.findIndex((text) => text.startsWith('import('));
+  assert.ok(loading >= STABLE_FAST.polls);
+  assert.ok(expressions.slice(0, loading).every((text) => text === BROWSER_PRESENT));
+  const loadMessage = second.sent.find((message) => String(message.params['expression']).startsWith('import('));
+  assert.equal(loadMessage?.params['awaitPromise'], true);
+  assert.match(String(loadMessage?.params['expression']), /127\.0\.0\.1:2\/loader\.js/);
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: the payload was loaded without a reload/);
+});
+
+test('a restart whose UI never settles fails with the stage and the cause', async () => {
+  const made = rig(restartOnce, { uiNever: true });
+
+  const detail = await failedDetail(made);
+
+  assert.match(detail, /restart failed at inject on .*: stable UI not seen/);
+  assert.match(detail, /injection 1: no reload: #browser not present in 3 polls in a row within 200 ms/);
+  assert.ok(!(made.sockets[1] as FakeSocket).methods().includes('Page.reload'));
 });
