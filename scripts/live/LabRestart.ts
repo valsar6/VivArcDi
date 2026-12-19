@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- diagnostic branch test/112-restart-variants, never merged */
 import { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { listTargets } from './cdp/WindowTarget.js';
@@ -19,11 +20,11 @@ import type { Report } from './Report.js';
 import type { Session } from './Session.js';
 import { explainExit, RestartError } from './RestartError.js';
 import type { RestartStage } from './RestartError.js';
-import type { LabProcess, Opened, RunningVivaldi } from './RestartTypes.js';
+import type { LabProcess, Opened, RestartOptions, RunningVivaldi } from './RestartTypes.js';
 
 export { explainExit, RestartError } from './RestartError.js';
 export type { RestartStage } from './RestartError.js';
-export type { LabControl, LabProcess, Opened, RunningVivaldi } from './RestartTypes.js';
+export type { LabControl, LabProcess, Opened, RestartOptions, RunningVivaldi } from './RestartTypes.js';
 
 export interface RestartParts {
   executable: string;
@@ -70,6 +71,7 @@ export class LabRestart {
   #watch: RestartWatch | null = null;
   #restarts = 0;
   #early: EarlyInjector | null = null;
+  #registered = false;
 
   /**
    * Starts the lab Vivaldi and restarts it on the same profile; both go through one attach path.
@@ -115,10 +117,11 @@ export class LabRestart {
    * Quits the running Vivaldi, launches it again on the same profile and swaps the driver and the console of the session.
    *
    * @param session The session of the run.
+   * @param options `inject: false` relaunches without the payload: no auto-attach, no watch, no reload, no active wait, no pin.
    * @returns The driver of the new window.
    * @throws {RestartError} When a stage fails.
    */
-  public async restart(session: Session): Promise<Driver> {
+  public async restart(session: Session, options: RestartOptions = {}): Promise<Driver> {
     const platform = this.#parts.platform ?? process.platform;
     const number = ++this.#restarts;
     const stage: StageRunner = async (name, work) => {
@@ -130,11 +133,27 @@ export class LabRestart {
     };
     this.#console = null;
     await stage('quit', () => this.#quit(number));
-    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors), number);
+    const inject = options.inject !== false;
+    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors), number, inject);
     session.driver = opened.driver;
     session.console = opened.console;
-    this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
+    this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile${inject ? '' : ', without the payload'}`);
     return opened.driver;
+  }
+
+  /**
+   * Reloads window.html of the running Vivaldi; registers the bootstrap first when this window has none.
+   *
+   * @returns What the reload did, for the report.
+   */
+  public async reload(): Promise<string> {
+    const cdp = this.#cdp as CdpConnection;
+    if (!this.#registered) {
+      await this.#inject(cdp);
+      return `registered the bootstrap and reloaded: ${this.#injections.at(-1) ?? ''}`;
+    }
+    const reply = await cdp.send('Page.reload');
+    return `reloaded with the bootstrap already registered: ${JSON.stringify(reply)}`;
   }
 
   async #diagnose(name: RestartStage, session: Session): Promise<string> {
@@ -167,13 +186,13 @@ export class LabRestart {
     this.#early?.close();
   }
 
-  async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>, number: number): Promise<Opened> {
+  async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>, number: number, inject = true): Promise<Opened> {
     const parts = this.#parts;
     const first = this.#vivaldi === null;
     const record: LabProcess = { pid: undefined, startedAt: this.#now(), exitedAt: null };
     this.#processes.push(record);
     const vivaldi = await stage('launch', () => parts.launch(parts.executable, parts.profile));
-    const early = first ? null : await armEarly(parts, vivaldi.endpoint);
+    const early = first || !inject ? null : await armEarly(parts, vivaldi.endpoint);
     this.#early = early;
     record.pid = vivaldi.pid;
     this.#vivaldi = vivaldi;
@@ -182,11 +201,12 @@ export class LabRestart {
       parts.cleanup.add(() => this.#cdp?.close());
       parts.cleanup.add(() => this.#early?.close());
     }
-    const opened = await stage('attach', () => this.#attach(vivaldi, record, !first));
+    const opened = await stage('attach', () => this.#attach(vivaldi, record, !first, inject));
     const cdp = this.#cdp as CdpConnection;
     this.#selectors = await stage('inject', async () => {
       this.#injections = early === null ? [] : [early.description];
-      if (early?.registered !== true) {
+      this.#registered = early?.registered === true;
+      if (inject && !this.#registered) {
         await this.#inject(cdp);
       }
       noteEarly(early, parts.report, number);
@@ -194,6 +214,9 @@ export class LabRestart {
     });
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     const window = (this.#window = parts.labWindow(driver));
+    if (!inject) {
+      return { driver, console: opened.console };
+    }
     await stage('active', () => this.#active(opened.console, number));
     await this.#watch?.stop();
     this.#baseline = first ? await probeBaseline(cdp) : this.#baseline;
@@ -201,7 +224,7 @@ export class LabRestart {
     return { driver, console: opened.console };
   }
 
-  async #attach(vivaldi: RunningVivaldi, record: LabProcess, everything: boolean): Promise<{ console: ConsoleLog }> {
+  async #attach(vivaldi: RunningVivaldi, record: LabProcess, everything: boolean, watch = true): Promise<{ console: ConsoleLog }> {
     const cdp = await this.#parts.attach(vivaldi.endpoint);
     this.#cdp = cdp;
     vivaldi.onExit((code, signal) => {
@@ -210,9 +233,10 @@ export class LabRestart {
     });
     const console = new ConsoleLog(cdp, everything);
     this.#console = console;
+    this.#watch = null;
     if (everything) {
       this.#attachedTargets = await this.#describeTargets();
-      this.#watch = this.#watchOf(cdp, vivaldi.endpoint);
+      this.#watch = watch ? this.#watchOf(cdp, vivaldi.endpoint) : null;
     }
     await cdp.send('Runtime.enable');
     await cdp.send('Page.bringToFront').catch(() => undefined);
@@ -227,6 +251,7 @@ export class LabRestart {
 
   async #inject(cdp: CdpConnection): Promise<void> {
     this.#injections.push(describeInjection(await new PayloadInjector(cdp).inject(this.#parts.payloadUrl)));
+    this.#registered = true;
   }
 
   async #active(console: ConsoleLog, number: number): Promise<void> {

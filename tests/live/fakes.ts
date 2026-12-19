@@ -121,4 +121,5 @@ export function fakePage(vivaldi: object): FakePage {
 
 export const NO_LAB: LabControl = {
   restart: () => Promise.reject(new Error('this test cannot restart Vivaldi')),
+  reload: () => Promise.reject(new Error('this test cannot reload the lab window')),
 };

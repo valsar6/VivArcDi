@@ -2,8 +2,15 @@ import type { Driver } from './Driver.js';
 import type { ConsoleLog } from './ConsoleLog.js';
 import type { ExitListener } from './VivaldiProcess.js';
 
+export interface RestartOptions {
+  /** False to relaunch without registering the payload, reloading or waiting for the active line. */
+  inject?: boolean;
+}
+
 export interface LabControl {
-  restart(): Promise<Driver>;
+  restart(options?: RestartOptions): Promise<Driver>;
+  /** Reloads window.html, registering the bootstrap first when this window has none; returns what it did. */
+  reload(): Promise<string>;
 }
 
 export interface RunningVivaldi {

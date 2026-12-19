@@ -20,6 +20,7 @@ export interface ScenarioFile {
 const SCENARIO_SUFFIX = '.live.ts';
 const NO_RESTART: LabControl = {
   restart: () => Promise.reject(new Error('this run cannot restart Vivaldi')),
+  reload: () => Promise.reject(new Error('this run cannot reload the lab window')),
 };
 
 export class ScenarioCheck implements Check {

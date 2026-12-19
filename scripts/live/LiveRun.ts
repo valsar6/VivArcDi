@@ -6,7 +6,7 @@ import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import type { CrashWait } from './CrashReports.js';
 import { LabRestart } from './LabRestart.js';
-import type { LabControl, RunningVivaldi } from './LabRestart.js';
+import type { LabControl, RestartOptions, RunningVivaldi } from './LabRestart.js';
 import type { BrowserConnector } from './EarlyInjector.js';
 import type { Connector } from './WindowProbe.js';
 import type { Driver } from './Driver.js';
@@ -158,7 +158,10 @@ export class LiveRun {
   }
 
   #control(session: Session): LabControl {
-    return { restart: (): Promise<Driver> => (this.#lab as LabRestart).restart(session) };
+    return {
+      restart: (options?: RestartOptions): Promise<Driver> => (this.#lab as LabRestart).restart(session, options),
+      reload: (): Promise<string> => (this.#lab as LabRestart).reload(),
+    };
   }
 
   async #noteWindow(failed: CheckResult[]): Promise<void> {
