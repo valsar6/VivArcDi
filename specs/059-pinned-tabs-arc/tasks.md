@@ -232,7 +232,7 @@ approved by Tore on 2026-12-05. T15 runs alone; T16 to T18 follow in order.
 ## Amendment of 2026-12-19: the menu of a pinned tile
 
 Design: [the amendment section of design.md](design.md#amendment-of-2026-12-19-the-menu-of-a-pinned-tile),
-awaiting Tore's approval: no task starts before it. Branch `fix/059-pinned-tile-menu` from `origin/main`;
+approved by Tore, 2026-12-19. Branch `fix/059-pinned-tile-menu` from `origin/main`;
 a `fix/` branch, so a patch bump. T19 and T20 run in parallel, each in its own worktree from the same base
 commit; they touch different files. T21 and T22 run alone, in order.
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Spec | [spec.md](spec.md) (amendment of 2026-12-19 approved by Tore; [its design](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile) awaits approval) |
+| Spec | [spec.md](spec.md) (amendment of 2026-12-19 approved by Tore; [its design](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile) approved by Tore, 2026-12-19) |
 
 Written after the spec was approved on 2026-11-23. It says **how**; the spec says **what**. It builds
 on the marker and the own-page storage of [003](../003-pinned-tabs-and-folders/design.md), on the
@@ -734,7 +734,7 @@ None new. A failed write is logged by the existing `Could not update the own pag
 
 ## Amendment of 2026-12-19: the menu of a pinned tile (FR-22 to FR-26, AC-34 to AC-42)
 
-Draft, awaiting Tore's approval. File references are those of `origin/main` `ceefc234`.
+Approved by Tore, 2026-12-19 (in chat). File references are those of `origin/main` `ceefc234`.
 
 ### Approach
 
