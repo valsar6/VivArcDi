@@ -13,6 +13,7 @@ import type { LabControl } from '../../scripts/live/LabRestart.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { consoleEvent, FakeChild, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
+import type { CdpParams } from '../../scripts/live/cdp/CdpConnection.js';
 
 const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
 const PAYLOAD_URL = 'http://127.0.0.1:2/';
@@ -41,10 +42,25 @@ interface RigOptions {
   quitEnds?: boolean;
   failAttachAt?: number;
   platform?: NodeJS.Platform;
+  /** Polls of the restored window that find no #browser before it appears; Infinity for never. */
+  missingPolls?: number;
+  interfaceWaitMs?: number;
+}
+
+function evaluated(params: CdpParams, polls: { count: number }, missingPolls: number): CdpParams {
+  const expression = String(params['expression']);
+  if (expression.includes('import(')) {
+    return { result: { type: 'string', value: 'loaded' } };
+  }
+  if (expression.includes('querySelector')) {
+    polls.count++;
+    return { result: { type: 'boolean', value: polls.count > missingPolls } };
+  }
+  return {};
 }
 
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
-  const { quitEnds = true, failAttachAt, platform } = options;
+  const { quitEnds = true, failAttachAt, platform, missingPolls = 0, interfaceWaitMs } = options;
   const dir = tempDir();
   const profile = tempDir();
   const log = join(dir, 'vivaldi.log');
@@ -77,7 +93,11 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
         throw new Error('No window.html target');
       }
       const owner = launches.length;
-      const made = fakeCdp((method) => {
+      const polls = { count: 0 };
+      const made = fakeCdp((method, params) => {
+        if (method === 'Runtime.evaluate') {
+          return evaluated(params, polls, missingPolls);
+        }
         if (method === 'Runtime.enable') {
           events.push(`active line ${owner}`);
           queueMicrotask(() => made.socket.emit('Runtime.consoleAPICalled', consoleEvent('info', '[VivArcDi]', ACTIVE)));
@@ -109,8 +129,13 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     now: () => clock.now,
     quitGraceMs: GRACE_MS,
     ...(platform === undefined ? {} : { platform }),
+    ...(interfaceWaitMs === undefined ? {} : { interfaceWaitMs }),
   };
   return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, clock };
+}
+
+function evaluations(socket: FakeSocket): string[] {
+  return socket.sent.filter((message) => message.method === 'Runtime.evaluate').map((message) => String(message.params['expression']));
 }
 
 function restarting(times: number, seen: unknown[] = []): () => Check[] {
@@ -151,11 +176,8 @@ test('a restart injects the payload, waits for the new active line and returns a
   assert.ok(returned);
   assert.equal(current, returned);
   const [, second] = made.sockets as [FakeSocket, FakeSocket];
-  const methods = second.methods();
-  assert.ok(methods.includes('Page.setBypassCSP'));
-  assert.ok(methods.includes('Page.reload'));
-  const source = String(second.sent.find((message) => message.method === 'Page.addScriptToEvaluateOnNewDocument')?.params['source']);
-  assert.match(source, /127\.0\.0\.1:2\/loader\.js/);
+  assert.ok(second.methods().includes('Page.setBypassCSP'));
+  assert.ok(evaluations(second).some((expression) => /import\("http:\/\/127\.0\.0\.1:2\/loader\.js"\)/.test(expression)));
   const order = made.events.filter((event) => /^(active line|pin|extensions) 2$/.test(event));
   assert.deepEqual(order, ['active line 2', 'pin 2', 'extensions 2']);
 });
@@ -246,4 +268,39 @@ test('the crash reports of both processes are kept in one report', async () => {
   assert.deepEqual(copied, ['0-first.dmp', '1-second.dmp']);
   const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { crashReports: string[] };
   assert.equal(report.crashReports.length, 2);
+});
+
+test('a restart starts the payload in the restored window without a reload', async () => {
+  const made = rig(restarting(1));
+
+  assert.equal(await made.run.run(), 0);
+
+  const [first, second] = made.sockets as [FakeSocket, FakeSocket];
+  assert.ok(first.methods().includes('Page.addScriptToEvaluateOnNewDocument'));
+  assert.ok(first.methods().includes('Page.reload'));
+  assert.ok(!second.methods().includes('Page.reload'));
+  assert.ok(!second.methods().includes('Page.addScriptToEvaluateOnNewDocument'));
+  assert.equal(evaluations(second).filter((expression) => expression.includes('import(')).length, 1);
+});
+
+test('a restart waits for the restored interface before it starts the payload', async () => {
+  const made = rig(restarting(1), { missingPolls: 2 });
+
+  assert.equal(await made.run.run(), 0);
+
+  const [, second] = made.sockets as [FakeSocket, FakeSocket];
+  const kinds = evaluations(second).map((expression) => (expression.includes('import(') ? 'import' : expression.includes('querySelector') ? 'poll' : 'other'));
+  assert.deepEqual(kinds.filter((kind) => kind !== 'other').slice(0, 4), ['poll', 'poll', 'poll', 'import']);
+  assert.match(evaluations(second).find((expression) => expression.includes('querySelector')) ?? '', /#browser/);
+});
+
+test('a restart fails at the stage interface when the window shows no interface', async () => {
+  const made = rig(restarting(1), { missingPolls: Infinity, interfaceWaitMs: 300, platform: 'win32' });
+
+  assert.equal(await made.run.run(), 1);
+
+  const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { results: Array<{ detail: string }> };
+  assert.match(report.results[0]?.detail ?? '', /restart failed at interface on win32: the restored window showed no #browser within 0\.3 s/);
+  const [, second] = made.sockets as [FakeSocket, FakeSocket];
+  assert.ok(!evaluations(second).some((expression) => expression.includes('import(')));
 });
