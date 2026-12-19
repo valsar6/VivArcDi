@@ -86,10 +86,10 @@ export class BrowserExtensions {
   /**
    * @param id The extension id.
    * @param size The icon size in pixels.
-   * @returns The URL of the icon of the extension, as `chrome.management.getAll` gives it.
+   * @returns The URL of the icon of the extension, the closest declared size that is not smaller than `size`.
    */
   public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/0`;
+    return `chrome://extension-icon/${id}/${size}/2`;
   }
 
   /**

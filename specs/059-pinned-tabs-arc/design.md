@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved |
-| Spec | [spec.md](spec.md) |
+| Spec | [spec.md](spec.md) (amendment of 2026-12-19 approved by Tore; [its design](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile) approved by Tore, 2026-12-19) |
 
 Written after the spec was approved on 2026-11-23. It says **how**; the spec says **what**. It builds
 on the marker and the own-page storage of [003](../003-pinned-tabs-and-folders/design.md), on the
@@ -731,3 +731,97 @@ None new. A failed write is logged by the existing `Could not update the own pag
 | A page that never completes saves nothing | Decided in Q-8: the page is saved at `complete` |
 | A tab that navigates fast completes on a later page than the first one | `complete` is the rule of Q-8; the first `complete` after pinning wins |
 | Vivaldi drops VivArcDi's key on pin (`PinDroppingTabs`) | The fresh read sees no page and the complete branch saves it; covered by the existing repair path and the guard |
+
+## Amendment of 2026-12-19: the menu of a pinned tile (FR-22 to FR-26, AC-34 to AC-42)
+
+Approved by Tore, 2026-12-19 (in chat). File references are those of `origin/main` `ceefc234`.
+
+### Approach
+
+`PinnedRowMenu` already has the items, the address collaborator and the close and unpin calls, all keyed
+by tab id. It learns a second place to open from: a pinned tile, whose `data-vivarcdi-tile` is the tab id.
+Nothing else changes in behavior: `PinnedFavorites` already drops the tile and unhides the row when a tab
+is unpinned or closed ([PinnedFavorites.ts](../../src/modules/favorites/PinnedFavorites.ts) lines
+155-179), and `PinWatcher` already forgets the page on unpin.
+
+### Files
+
+| File | Change |
+|---|---|
+| `src/shared/tabs/TabBarMarks.ts` | Gains `TILE_ATTRIBUTE`, `TILE_SOURCE_ATTRIBUTE` and `PINNED_TILE_SOURCE = 'pinned'` |
+| `src/modules/favorites/FavoritesView.ts` | Imports `TILE_ATTRIBUTE` from shared and exports it again, so its importers stay |
+| `src/modules/favorites/PinnedFavorites.ts` | The same for `TILE_SOURCE_ATTRIBUTE`; sets `PINNED_TILE_SOURCE` |
+| `src/modules/pinned/PinnedRowMenu.ts` | Opens from a pinned tile too; JSDoc says so |
+| `src/modules/pinned/PinnedTabs.ts` | JSDoc of `start` names the tile |
+
+`PinnedRowMenuDependencies` does not change, no selector is added to `src/selectors/` (the attributes are
+VivArcDi's own), and there is no new class, module, option or style. The class keeps its name, so its
+importers and tests stay.
+
+### The match
+
+`#context` resolves a tab id from either source and then does what it does today:
+
+```ts
+#context(event: MouseEvent): void;
+static #pinnedTileOf(target: Element | null): Element | null;
+```
+
+1. A row: `target.closest(selectors.get('pinnedTab'))`, the id from `TabSlot.idOf` (unchanged).
+2. Otherwise a tile: `target.closest('[data-vivarcdi-tile]')`, only when its `parentElement` has
+   `data-vivarcdi-tile-source="pinned"`; the id is `Number(tile.getAttribute(TILE_ATTRIBUTE))`.
+3. Otherwise return without touching the event (FR-23).
+
+The source check is required: a Favorite tile holds a bookmark id in the same attribute, which would read
+as a tab id. The minus and the icon are inside the tile, so `closest` covers them (FR-22).
+`preventDefault` and `stopPropagation` in the capture phase cancel Vivaldi's menu, as for a row.
+
+`TileMenu` needs no change: it returns for a tile whose parent is not the bookmark grid
+([TileMenu.ts](../../src/modules/favorites/TileMenu.ts) line 57). The menu depends on `pinned-tabs` only,
+so it works without a Favorites folder; with `favorites-grid` off there are no tiles.
+
+### Mapping of the criteria to tests
+
+Unit tests of the menu use `MinusDocument` and `MinusNode`: a helper adds a grid node, with or without the
+source attribute, holding a tile node with the tile attribute. A second helper builds the unloaded tab
+(`discarded: true`).
+
+| AC | Check | File |
+|---|---|---|
+| AC-34 | `opens the pinned menu on a pinned tile` | `tests/modules/pinned/PinnedRowMenu.test.ts` |
+| AC-35 | `leaves a Favorite tile and the gaps of the pinned grid alone` | same |
+| AC-36 | `unpins the tab of a pinned tile and keeps it open` | same |
+| AC-37 | `closes the tab of a pinned tile` | same |
+| AC-38 | `unpins and closes an unloaded pinned tile without loading it` | same |
+| AC-39 | `replaces and edits the pinned page from a pinned tile` | same |
+| AC-40 | `drops the tile of a tab that is unpinned or closed` | `tests/modules/favorites/PinnedFavorites.test.ts` |
+| AC-41 | live: `the menu of a pinned tile unpins one tab and closes another` | `tests/live/scenarios/the-menu-of-a-pinned-tile-unpins-one-tab-and-closes-another.live.ts` |
+| AC-42 | `manual` | checklist of T22 |
+
+- AC-34 to AC-39 also check `defaultPrevented` and the calls of the fake tabs: AC-36 sends only
+  `update {pinned: false}`; AC-38 sends no `activate`, `reload`, `discard` or `update` with a `url`.
+- AC-35 and AC-40 pass before the code: AC-35 guards the new match, AC-40 pins down what
+  `PinnedFavorites` does today. The fake `update` fires no event, so AC-40 calls the `onUpdated`
+  listeners itself, then `place(true)`, and reads the tiles and `HiddenTabs.has`.
+- AC-41 (`spec: '059'`) creates two tabs on `about:blank`, pins them, and for each opens the menu with a
+  `contextmenu` event on its tile (`openTileMenu` of `tile.ts`, whose parameter narrows to
+  `Pick<SavedTab, 'row'>`) and clicks the item. It asserts the first tab open and unpinned with a row of
+  non-zero box, the second gone, and neither tile left. It removes its tabs in `finally`. It changes no
+  address of a pinned tab, the case of issue #339.
+
+A synthetic event cannot show whether Vivaldi's native menu also opens; AC-42 covers that.
+
+### Texts and logs
+
+The menu texts are those of a row. The logs are unchanged: `could not read the pinned tab <id>`,
+`could not close tab <id>`, `could not unpin tab <id>` (`warn`, `pinned-tabs`).
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| A bookmark id is taken for a tab id | The source attribute of the parent is required (AC-35) |
+| The tile markup changes in `favorites` and the menu stops opening | The attribute names live in `shared`; AC-41 runs on the real markup |
+| `pinned-tabs` is switched off | A pinned tile then has Vivaldi's menu, as a pinned row does |
+| The tab went away between the draw and the click | The read fails, is logged, and Replace is disabled, as on a row |
+| A tab unpinned long after its last use is archived at the next sweep | Accepted (Q-12) |

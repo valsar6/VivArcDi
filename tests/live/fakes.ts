@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { CdpConnection } from '../../scripts/live/cdp/CdpConnection.js';
 import type { CdpParams, CdpSocket } from '../../scripts/live/cdp/CdpConnection.js';
+import type { LabControl } from '../../scripts/live/LabRestart.js';
 import type { PageEvaluator } from '../../scripts/live/ExtensionPinner.js';
 import type { ChildHandle, ExitListener } from '../../scripts/live/VivaldiProcess.js';
 
@@ -117,3 +118,7 @@ export function fakePage(vivaldi: object): FakePage {
     },
   };
 }
+
+export const NO_LAB: LabControl = {
+  restart: () => Promise.reject(new Error('this test cannot restart Vivaldi')),
+};

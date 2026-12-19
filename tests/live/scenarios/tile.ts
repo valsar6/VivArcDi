@@ -34,7 +34,7 @@ export async function createTile(driver: Driver, url: string): Promise<SavedTab>
  * @param driver Interface to window.html.
  * @param tile The tile to right click.
  */
-export async function openTileMenu(driver: Driver, tile: SavedTab): Promise<void> {
+export async function openTileMenu(driver: Driver, tile: Pick<SavedTab, 'row'>): Promise<void> {
   await driver.evaluate(`(() => {
     const element = document.querySelector(${JSON.stringify(tile.row)});
     const box = element.getBoundingClientRect();
