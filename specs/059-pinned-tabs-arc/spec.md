@@ -8,7 +8,7 @@
 | Approved | 2026-11-23 |
 | Implemented | 2026-11-23, after Tore's checks (T14); follow-ups #263 (Little Arc placement) and #264 (pinned minus UI) |
 | Amendment | 2026-12-05 (FR-1, FR-21, AC-29 to AC-33, issue #414): approved by Tore, 2026-12-05 |
-| Amendment | 2026-12-19: the menu of a pinned tile ([FR-22 to FR-26, AC-34 to AC-42, Q-10 to Q-12](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile)). Approved by Tore, 2026-12-19 (in chat); not yet implemented. |
+| Amendment | 2026-12-19: the menu of a pinned tile ([FR-22 to FR-26, AC-34 to AC-42, Q-10 to Q-12](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile)). Approved by Tore, 2026-12-19 (in chat); implemented 2026-12-19. |
 | Amended | 2026-11-23: the 8.3 probe found no close button on a pinned row, so the minus is a VivArcDi control; the pinned-row menu is a VivArcDi custom menu (Tore's decision). |
 | Supersedes | [003](../003-pinned-tabs-and-folders/spec.md) FR-5, AC-9, AC-10 and AC-16 (fully; they cover Favorites and pinned tabs); the away-arrow parts of [058](../058-pinned-tabs-83/spec.md) AC-1 and AC-4 to AC-6, whose pinned-group layout and separator stay |
 
@@ -391,7 +391,7 @@ Risks:
 
 ## Amendment of 2026-12-19: the menu of a pinned tile
 
-Approved by Tore, 2026-12-19 (in chat); not yet implemented. FR-7 and FR-8 give the menu to the pinned row. With the
+Approved by Tore, 2026-12-19 (in chat); implemented 2026-12-19. FR-7 and FR-8 give the menu to the pinned row. With the
 Favorites grid on, which is the default, a pinned tab that is not a Favorite is drawn as a tile and its
 row is hidden ([060](../060-clear-bar-and-pinned-unload/spec.md)), so neither requirement can be reached.
 

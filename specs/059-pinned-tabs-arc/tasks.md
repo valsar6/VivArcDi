@@ -244,12 +244,12 @@ commit; they touch different files. T21 and T22 run alone, in order.
   of AC-34 and AC-36 to AC-39 fail first and all seven pass after the code, with
   `node --import tsx --test tests/modules/pinned/*.test.ts tests/modules/favorites/*.test.ts tests/structure/*.test.ts`,
   `npm run typecheck` and `npm run lint` clean.
-- [ ] **T20. Live scenario** (implementer, parallel with T19). Add
+- [x] **T20. Live scenario** (implementer, parallel with T19). Add
   `tests/live/scenarios/the-menu-of-a-pinned-tile-unpins-one-tab-and-closes-another.live.ts` with the name
   of AC-41 and narrow the parameter of `openTileMenu` in `tile.ts`. Satisfies AC-41. Done when
   `npm run typecheck` and `npm run lint` are clean; it runs on a lab Vivaldi only with Tore's agreement,
   after T19 is merged in.
-- [ ] **T21. Docs, version and pull request** (the lead, after T19 and T20).
+- [x] **T21. Docs, version and pull request** (the lead, after T19 and T20).
   `docs/manual/tab-bar.md`: the "Pinned tabs" section says a right click on the tile of a pinned tab opens
   the row's menu. Add an `Amended by 059` row to `specs/060-clear-bar-and-pinned-unload/spec.md` (the
   out-of-scope line about a menu for the tile of a pinned tab). Read the version on `origin/main` late, bump
