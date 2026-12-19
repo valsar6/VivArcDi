@@ -359,8 +359,11 @@ test('a restart waits until no process runs on the lab profile', async () => {
 });
 
 test('a restart fails at quit and lists the processes left on the profile', async () => {
-  const left = '1356 renderer started 22:50:22';
-  const watch: ProfileWatch = { waitUntilFree: async () => [left], describe: (processes) => processes.join('; ') };
+  const left = { pid: 1356, type: 'renderer', started: '22:50:22' };
+  const watch: ProfileWatch = {
+    waitUntilFree: async () => [left],
+    describe: (processes) => processes.map(({ pid, type, started }) => `${pid} ${type} started ${started}`).join('; '),
+  };
   const made = rig(restarting(1), { platform: 'win32', profileProcesses: watch, profileWaitMs: 10_000 });
 
   assert.equal(await made.run.run(), 1);

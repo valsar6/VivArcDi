@@ -85,6 +85,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
       PayloadServer.start(join(ROOT, 'dist'), { vivarcdiVersion: version, vivaldiVersion, payloadFingerprint: 'live' }),
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
     launch: (executable, profile) => launch(executable, profile, opts),
+    profileProcesses: (profile) => new ProfileProcesses(profile, process.platform, runCommand),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
     labWindow: (driver) => new LabWindow(driver),

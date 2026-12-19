@@ -10,14 +10,14 @@ Branch `test/115-windows-restart-quit` from `origin/main`, one worktree, one com
 keeps the version, as 112 and 114 did: no payload version bump. The lab workflow only with Tore's agreement,
 and never `npm run live` on Tore's Mac.
 
-- [ ] **T1.** `scripts/live/ProfileProcesses.ts` with `list`, `stopTree`, `kill`, `waitUntilFree` and
+- [x] **T1.** `scripts/live/ProfileProcesses.ts` with `list`, `stopTree`, `kill`, `waitUntilFree` and
   `describe`, `fakeProcessTable` in `tests/live/fakes.ts`, and the test of AC-5 red first in
   `tests/live/ProfileProcesses.test.ts`. Satisfies AC-5 (FR-5). Done when
   `node --import tsx --test tests/live/ProfileProcesses.test.ts` passes.
-- [ ] **T2.** `VivaldiProcess.start` and `stop` with `StartOptions.processes`, the wiring in `cli.ts`, and the
+- [x] **T2.** `VivaldiProcess.start` and `stop` with `StartOptions.processes`, the wiring in `cli.ts`, and the
   tests of AC-4 and AC-6 red first in `tests/live/VivaldiProcess.test.ts`. Satisfies AC-4 and AC-6 (FR-1,
   FR-4, FR-6). Done when `node --import tsx --test tests/live/VivaldiProcess.test.ts` passes.
-- [ ] **T3.** `LabRestart.#quit` with the count in the note and the wait until the profile is free,
+- [x] **T3.** `LabRestart.#quit` with the count in the note and the wait until the profile is free,
   `RestartParts.profileProcesses` and `profileWaitMs`, the tests of AC-1 to AC-3 red first and the changed
   test of 112 AC-4, the header of 112 and the rows of `docs/architecture.md`. Satisfies AC-1 to AC-3 (FR-1
   to FR-3). Done when `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts

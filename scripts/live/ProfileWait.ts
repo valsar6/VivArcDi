@@ -1,7 +1,6 @@
-export interface ProfileWatch {
-  waitUntilFree(waitMs: number, pollMs: number): Promise<readonly unknown[]>;
-  describe(processes: readonly unknown[]): string;
-}
+import type { ProfileProcesses } from './ProfileProcesses.js';
+
+export type ProfileWatch = Pick<ProfileProcesses, 'waitUntilFree' | 'describe'>;
 
 /**
  * How long a restart waits for every process on the lab profile to end before it fails.
