@@ -189,7 +189,8 @@ Pinned tabs are rows below the folders. Each workspace has its own.
   dimmed; a click loads its own page. **Close tab** and **Unpin tab** in the menu still close or
   unpin it. With the Favorites grid on, the same **minus** sits on the tile of the pinned tab.
 - The row's menu has **Edit Pinned Page**, with **Replace Pinned URL with Current** and **Edit…**, to
-  change the page it opens first.
+  change the page it opens first. With the Favorites grid on, a right click on the tile of a pinned
+  tab opens the row's menu.
 - In a pinned tab, a link to another site opens in [Peek](peek.md), so the tab keeps its page; a link
   that asks for a new window opens in [Little Arc](little-arc.md).
 
