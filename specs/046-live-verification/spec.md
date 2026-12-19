@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-17; amendment (payload injected, lab copy untouched) approved by Tore, 2026-11-18; amendment (payload deployed at the extension origin) approved by Tore, 2026-12-04; amendment (browser diagnostics and fail-fast on a dead lab browser) approved by Tore, 2026-12-04; amendment (the lab Vivaldi never updates itself) approved by Tore, 2026-12-04; amendment ([stop a Vivaldi that already ended](#amendment-stopping-a-vivaldi-that-already-ended)) approved by Tore, 2026-12-05 |
 | Amendment | 2026-12-11: the root check `extension popup opens` and the outcome `skipped` (FR-15 to FR-18, AC-19 to AC-23), and shorter waits in the lab (FR-19 to FR-22, NFR-7, AC-24 to AC-33); NFR-4 restated. See [the amendment](#amendment-of-2026-12-11-skipped-dependents-and-shorter-waits). Approved by Tore, 2026-12-11; not yet implemented. |
+| Amended by | [114](../114-first-launch-no-reload/spec.md) (2026-12-19): FR-3a and AC-4a are superseded; the lab no longer serves `dist/` over http and starts the deployed payload in `window.html` without a reload. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 

@@ -7,19 +7,17 @@ import { Cleanup } from '../../scripts/live/Cleanup.js';
 import { ExtensionPinner } from '../../scripts/live/ExtensionPinner.js';
 import { LiveRun } from '../../scripts/live/LiveRun.js';
 import type { LabBuild } from '../../scripts/live/LabVivaldi.js';
-import { PayloadInjector } from '../../scripts/live/PayloadInjector.js';
 import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import type { ExitListener } from '../../scripts/live/VivaldiProcess.js';
 import type { Check } from '../../scripts/live/Session.js';
-import { consoleEvent, FakeChild, fakeCdp, fakePage, tempDir } from './fakes.js';
+import { answerLabWindow, consoleEvent, evaluations, FakeChild, fakeCdp, fakePage, tempDir } from './fakes.js';
 import type { FakeSocket, Responder } from './fakes.js';
 
 const PNG = Buffer.from('fake png');
 const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
-const PAYLOAD_URL = 'http://127.0.0.1:2/';
 const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
 const DOM = '<html><body><div id="browser"></div></body></html>';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -36,11 +34,17 @@ function harness(
   checks: Check[],
   overrides: Partial<LiveRunParts> = {},
   respond?: (method: string, params: Record<string, unknown>) => ReturnType<Responder> | undefined,
+  missingPolls = 0,
 ): Harness {
   const dir = tempDir();
   const events: string[] = [];
   const exitListeners: ExitListener[] = [];
+  const polls = { count: 0 };
   const { cdp, socket } = fakeCdp((method, params) => {
+    const window = method === 'Runtime.evaluate' ? answerLabWindow(params, polls, missingPolls) : undefined;
+    if (window !== undefined) {
+      return window;
+    }
     const custom = respond?.(method, params);
     if (custom !== undefined) {
       return custom;
@@ -56,7 +60,6 @@ function harness(
   const parts: LiveRunParts = {
     prepareLab: async () => ({ executable: '/lab/Vivaldi', vivaldiVersion: '8.3.4191.44', resourcesDir: '/lab/r', labDir: '/lab' }),
     deployPayload: async () => undefined,
-    servePayload: async () => ({ url: PAYLOAD_URL, close: async () => void events.push('payload closed') }),
     createProfile: async () => ({ path: '/tmp/profile', remove: async () => void events.push('profile removed') }),
     launch: async () => ({
       endpoint: 'http://127.0.0.1:1',
@@ -129,7 +132,7 @@ test('harness cleans up after a failed run', async () => {
   const code = await run.run();
 
   assert.equal(code, 1);
-  assert.deepEqual(events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+  assert.deepEqual(events, ['vivaldi stopped', 'profile removed']);
   assert.equal(socket.closed, true);
   assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /the window vanished/);
 });
@@ -142,7 +145,7 @@ test('cleans up when Vivaldi cannot be attached', async () => {
   });
 
   assert.equal(await run.run(), 1);
-  assert.deepEqual(events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+  assert.deepEqual(events, ['vivaldi stopped', 'profile removed']);
 });
 
 test('harness saves a screenshot and fails on a failed check', async () => {
@@ -231,17 +234,39 @@ test('a recorded scenario carries a non-negative duration in report.json and rep
   assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /\| a scenario \| pass \| spec 046 \| \d+\.\d s \|/);
 });
 
-test('harness injects the served payload before window.html loads', async () => {
+test('the first launch starts the payload without a reload', async () => {
   const { run, socket } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])]);
 
-  await run.run();
+  assert.equal(await run.run(), 0);
 
   const methods = socket.methods();
-  const order = ['Runtime.enable', 'Page.setBypassCSP', 'Page.addScriptToEvaluateOnNewDocument', 'Page.reload'];
-  assert.deepEqual(methods.filter((method) => order.includes(method)), order);
-  const added = socket.sent.find(({ method }) => method === 'Page.addScriptToEvaluateOnNewDocument');
-  assert.equal(added?.params['source'], PayloadInjector.bootstrap(PAYLOAD_URL));
-  assert.match(String(added?.params['source']), /^import\("http:\/\/127\.0\.0\.1:2\/loader\.js"\)/);
+  for (const method of ['Page.reload', 'Page.addScriptToEvaluateOnNewDocument', 'Page.setBypassCSP']) {
+    assert.ok(!methods.includes(method), method);
+  }
+  const imports = evaluations(socket).filter((expression) => expression.includes('import('));
+  assert.equal(imports.length, 1);
+  assert.match(imports[0] ?? '', /import\(new URL\("vivarcdi\/loader\.js", location\.href\)\.href\)/);
+  assert.doesNotMatch(imports[0] ?? '', /127\.0\.0\.1/);
+});
+
+test('the first launch waits for the interface before it starts the payload', async () => {
+  const { run, socket } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], {}, undefined, 2);
+
+  assert.equal(await run.run(), 0);
+
+  const kinds = evaluations(socket).map((expression) => (expression.includes('import(') ? 'import' : expression.startsWith('document.querySelector(') ? 'poll' : 'other'));
+  assert.deepEqual(kinds.filter((kind) => kind !== 'other').slice(0, 4), ['poll', 'poll', 'poll', 'import']);
+  assert.match(evaluations(socket).find((expression) => expression.startsWith('document.querySelector(')) ?? '', /#browser/);
+});
+
+test('the first launch fails at the stage interface when the window shows no interface', async () => {
+  const { run, socket, dir } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], { interfaceWaitMs: 300 }, undefined, Infinity);
+
+  assert.equal(await run.run(), 1);
+
+  assert.match(readFileSync(join(dir, 'report.md'), 'utf8'), /first launch failed at interface: the window showed no #browser within 0\.3 s/);
+  assert.ok(!evaluations(socket).some((expression) => expression.includes('import(')));
+  assert.doesNotMatch(readFileSync(join(dir, 'report.md'), 'utf8'), /\| selector browser \|/);
 });
 
 test('harness saves a dom dump on a failed check', async () => {
@@ -316,22 +341,19 @@ test('serves the page without intercepting or reading the origin', async () => {
   }
 });
 
-test('keeps the window payload on the http server', async () => {
-  let deployed = false;
-  const { run, socket } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])], {
-    deployPayload: async () => {
-      deployed = true;
-    },
-  });
+test('a run serves no payload over http', async () => {
+  const { run } = harness([check([{ name: 'selector browser', outcome: 'pass', detail: '' }])]);
 
-  await run.run();
+  assert.equal(await run.run(), 0);
 
-  const added = socket.sent.find(({ method }) => method === 'Page.addScriptToEvaluateOnNewDocument');
-  const source = String(added?.params['source']);
-  assert.ok(deployed);
-  assert.equal(source, PayloadInjector.bootstrap(PAYLOAD_URL));
-  assert.ok(!source.includes('vivarcdi/'), source);
-  assert.ok(!source.includes('/lab'), source);
+  const sources = liveSources(join(ROOT, 'scripts', 'live'));
+  assert.ok(sources.length > 0);
+  for (const path of sources) {
+    const text = readFileSync(path, 'utf8');
+    for (const word of ['node:http', 'createServer', 'servePayload', 'PayloadServer']) {
+      assert.ok(!text.includes(word), `${path} holds ${word}`);
+    }
+  }
 });
 
 test('harness keeps the browser output in the run folder', async () => {
@@ -374,7 +396,7 @@ test('harness stops at once when the lab browser exits', async () => {
   const summary = readFileSync(join(made.dir, 'report.md'), 'utf8');
   assert.match(summary, /the lab browser exited \(code null, signal SIGSEGV\)/);
   assert.ok(!summary.includes('got no answer'));
-  assert.deepEqual(made.events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+  assert.deepEqual(made.events, ['vivaldi stopped', 'profile removed']);
 });
 
 test('does not wait when the harness stopped the browser', async () => {
@@ -471,7 +493,7 @@ test('harness does not wait to stop a Vivaldi that already ended', async () => {
 
     assert.equal(await run.run(), 0);
     assert.ok(existsSync(join(dir, 'report.md')));
-    assert.deepEqual(events, ['profile removed', 'payload closed']);
+    assert.deepEqual(events, ['profile removed']);
     assert.deepEqual(child.signals, []);
   }
 });
@@ -535,7 +557,7 @@ test('a run without a restart launches one Vivaldi as before', async () => {
 
   assert.equal(launched.length, 1);
   assert.equal(typeof (asked[0] as { restart?: unknown }).restart, 'function');
-  assert.deepEqual(events, ['vivaldi stopped', 'profile removed', 'payload closed']);
+  assert.deepEqual(events, ['vivaldi stopped', 'profile removed']);
   assert.ok(!/restart/.test(readFileSync(join(dir, 'report.md'), 'utf8')));
   assert.equal(existsSync(join(dir, 'crashes')), false);
 });

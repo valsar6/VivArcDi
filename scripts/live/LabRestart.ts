@@ -35,7 +35,6 @@ export interface LabProcess {
 export interface RestartParts {
   executable: string;
   profile: string;
-  payloadUrl: string;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
   labWindow(driver: Driver): LabWindowControl;
@@ -55,6 +54,11 @@ export interface Opened {
 }
 
 type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T>;
+
+/**
+ * The stages of the first launch whose errors name their stage (spec 114 FR-4).
+ */
+const NAMED_FIRST_STAGES: readonly RestartStage[] = ['interface', 'inject'];
 
 /**
  * How long the lab waits for Vivaldi to end after `Browser.close` before it uses the signal stop.
@@ -105,7 +109,7 @@ export class LabRestart {
   /**
    * Starts the lab Vivaldi and restarts it on the same profile; both go through one attach path.
    *
-   * @param parts The executable, the profile, the served payload and the steps of a launch.
+   * @param parts The executable, the profile and the steps of a launch.
    */
   constructor(parts: RestartParts) {
     this.#parts = parts;
@@ -133,13 +137,24 @@ export class LabRestart {
   }
 
   /**
-   * Launches the first Vivaldi, injects the payload and pins the window; its errors are not wrapped.
+   * Launches the first Vivaldi, starts the payload and pins the window; the errors of `interface` and `inject`
+   * name their stage, the others are not wrapped.
    *
-   * @param catalog Loads the selectors once the payload is injected.
+   * @param catalog Loads the selectors before the lab waits for the interface.
    * @returns The driver and the console of the new window.
    */
   public async first(catalog: () => Promise<Record<string, string>>): Promise<Opened> {
-    return this.#bring((_stage, work) => work(), catalog);
+    const stage: StageRunner = async (name, work) => {
+      try {
+        return await work();
+      } catch (error) {
+        if (!NAMED_FIRST_STAGES.includes(name)) {
+          throw error;
+        }
+        throw new Error(`first launch failed at ${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      }
+    };
+    return this.#bring(stage, catalog);
   }
 
   /**
@@ -195,14 +210,9 @@ export class LabRestart {
     const opened = await stage('attach', () => this.#attach(vivaldi, record));
     const cdp = this.#cdp as CdpConnection;
     if (first) {
-      this.#selectors = await stage('inject', async () => {
-        await new PayloadInjector(cdp).inject(parts.payloadUrl);
-        return catalog();
-      });
-    } else {
-      await stage('interface', () => waitForInterface(cdp, this.#browserSelector(), parts.interfaceWaitMs));
-      await stage('inject', () => new PayloadInjector(cdp).start());
+      this.#selectors = await catalog();
     }
+    await this.#startPayload(stage, cdp);
     const driver = new Driver(cdp, this.#selectors, pageTabs(vivaldi.endpoint), (text) => parts.report.addNote(text));
     const window = parts.labWindow(driver);
     this.#window = window;
@@ -211,6 +221,11 @@ export class LabRestart {
     }
     await stage('pin', () => this.#pin(driver, window, first));
     return { driver, console: opened.console };
+  }
+
+  async #startPayload(stage: StageRunner, cdp: CdpConnection): Promise<void> {
+    await stage('interface', () => waitForInterface(cdp, this.#browserSelector(), this.#parts.interfaceWaitMs));
+    await stage('inject', () => new PayloadInjector(cdp).start());
   }
 
   #browserSelector(): string {
