@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-18; Q-1 to Q-4 answered "as recommended") |
 
 It says **how**; the spec says **what**. File references are those of `origin/main` `d085a608`.
