@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | Tooling |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-20 (in chat): Q-1 to Q-4 as recommended |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [108 Windows support](../108-windows-support/spec.md), [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) |
-| Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4 (what the signal stop stops), once approved |
+| Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4: the fallback stops every process of the lab Vivaldi, and a relaunch waits until the lab profile is free |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -68,17 +68,19 @@ and nothing more from pid 4548.
 | Quit does not end within the grace | The lab stops the whole lab Vivaldi, the main process and every process it started, and notes it |
 | Before the relaunch | The lab waits until no process runs on the lab profile, within a stated wait |
 | A process is still on the profile after the wait | The restart fails at `quit`, and the message lists the pids, types and start times |
-| The relaunch exits before the port file | The failure lists the processes on the lab profile at that moment (see Q-2 for a hand-over) |
+| The relaunch exits before the port file | The failure lists the processes on the lab profile at that moment; the lab does not follow a hand-over (Q-2) |
 | macOS and Debian | Same rules; the listing uses the platform's process table |
 
 ## Requirements
 
 ### Functional
 
-- **FR-1.** WHEN the quit of a restart does not end within the grace, THE lab SHALL stop the main lab Vivaldi
-  process and every process it started, and SHALL note in the report how many it stopped.
+- **FR-1.** WHEN the quit of a restart does not end within the grace of 15 s (Q-4), THE lab SHALL stop the main
+  lab Vivaldi process and every process it started, and SHALL note in the report how many it stopped. On
+  Windows the stop is `taskkill /T /F` on the main process; on macOS and Debian, `SIGTERM` then `SIGKILL` to
+  every process on the lab profile (Q-1).
 - **FR-2.** Before a relaunch, THE lab SHALL wait until no process whose command line names the lab profile is
-  running, for at most the stated wait (Q-3).
+  running, for at most 10 s, polled every 250 ms (Q-3).
 - **FR-3.** IF a process on the lab profile is still running after the wait of FR-2, THEN the restart SHALL fail
   at the stage `quit` with the pid, the process type and the start time of each such process.
 - **FR-4.** IF a relaunch exits before the debugging port is known, THEN the error SHALL list the processes on
@@ -120,17 +122,21 @@ and nothing more from pid 4548.
 
 ## Open questions
 
-- [ ] **Q-1. How to stop the whole lab Vivaldi.** **Recommendation:** on Windows `taskkill /T /F /PID <pid>`
+- [x] **Q-1. How to stop the whole lab Vivaldi.** **Recommendation:** on Windows `taskkill /T /F /PID <pid>`
   (built into Windows, stops the tree); on macOS and Debian, `SIGTERM` then `SIGKILL` to every process on the
   lab profile found by FR-5. Alternative: stop only the processes listed by FR-5 on every platform, no tree.
-- [ ] **Q-2. A relaunch that hands over.** **Recommendation:** (a) fail as today, with the listing of FR-4;
+  Answered (Tore, 2026-12-20): as recommended.
+- [x] **Q-2. A relaunch that hands over.** **Recommendation:** (a) fail as today, with the listing of FR-4;
   FR-2 should remove the cause. Alternative (b): when the relaunch exits with code 0, keep reading the port
   file until the start timeout and attach to the browser that wrote it, tracking it by the listing.
   (b) hides the hand-over and makes the exit and crash tracking of 112 FR-8 harder.
-- [ ] **Q-3. The wait of FR-2.** **Recommendation:** 10 s, polled every 250 ms, as the other lab waits.
-- [ ] **Q-4. The grace of the quit.** **Recommendation:** keep 15 s ([112](../112-restart-same-profile/spec.md)
+  Answered (Tore, 2026-12-20): (a).
+- [x] **Q-3. The wait of FR-2.** **Recommendation:** 10 s, polled every 250 ms, as the other lab waits.
+  Answered (Tore, 2026-12-20): as recommended.
+- [x] **Q-4. The grace of the quit.** **Recommendation:** keep 15 s ([112](../112-restart-same-profile/spec.md)
   Q-3); FR-1 makes the fallback safe. Alternative: 30 s, which would also measure whether the shutdown
   ends on its own after the full catalog.
+  Answered (Tore, 2026-12-20): keep 15 s.
 
 ## References
 
