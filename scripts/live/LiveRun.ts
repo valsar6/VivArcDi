@@ -22,15 +22,9 @@ export interface LabProfile {
 export { explainExit } from './LabRestart.js';
 export type { RunningVivaldi } from './LabRestart.js';
 
-export interface ServedPayload {
-  url: string;
-  close(): Promise<void>;
-}
-
 export interface LiveRunParts {
   prepareLab(): Promise<LabBuild>;
   deployPayload(build: LabBuild): Promise<void>;
-  servePayload(vivaldiVersion: string): Promise<ServedPayload>;
   createProfile(): Promise<LabProfile>;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
@@ -124,11 +118,9 @@ export class LiveRun {
     const lab = await parts.prepareLab();
     this.#facts.vivaldiVersion = lab.vivaldiVersion;
     await parts.deployPayload(lab);
-    const payload = await parts.servePayload(lab.vivaldiVersion);
-    this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();
     this.#cleanup.add(() => profile.remove());
-    const restarter = new LabRestart({ ...parts, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
+    const restarter = new LabRestart({ ...parts, executable: lab.executable, profile: profile.path, cleanup: this.#cleanup });
     this.#lab = restarter;
     this.#collectCrashReports(lab.executable, profile.path, restarter);
     const loaded: { catalog?: CatalogFile } = {};

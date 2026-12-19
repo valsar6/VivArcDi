@@ -8,6 +8,7 @@
 | Approved | 2026-12-18 |
 | Builds on | [110 Automate the manual acceptance criteria](../110-automate-manual/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [046 Live verification](../046-live-verification/spec.md) |
 | Amendment | 2026-12-19: a restart starts the payload in the restored window without reloading `window.html` ([FR-13 to FR-16, NFR-7, AC-14 to AC-16, Q-6 to Q-8](#amendment-of-2026-12-19-no-reload-after-a-restart)). Approved by Tore, 2026-12-19 (in chat); not yet implemented. |
+| Amended by | [114](../114-first-launch-no-reload/spec.md) (2026-12-19): FR-16 is superseded, the first launch starts the payload as a restart does; AC-3 names the deployed payload in place of the payload server. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -130,7 +131,7 @@ defers. It changes how criteria are checked, not what the product does.
 |---|---|---|
 | AC-1 | WHEN a scenario asks the live lab to restart Vivaldi, THE lab SHALL quit the lab Vivaldi, wait for its exit and launch the same executable with the same flags on the same profile directory. | auto: `a restart launches Vivaldi on the same profile with the same flags` |
 | AC-2 | WHEN the lab Vivaldi has relaunched, THE lab SHALL inject the served payload again, wait for the active line of the new process, pin the window and the extensions again and return a driver for the new window. | auto: `a restart injects the payload, waits for the new active line and returns a driver` |
-| AC-3 | WHEN the lab restarts Vivaldi, THE profile, the payload server, the report folder and the browser log SHALL stay the same of the run, and the log SHALL hold the output of every launch in order. | auto: `a restart keeps the profile, the server, the report and one browser log` |
+| AC-3 | WHEN the lab restarts Vivaldi, THE profile, the deployed payload, the report folder and the browser log SHALL stay the same of the run, and the log SHALL hold the output of every launch in order. | auto: `a restart keeps the profile, the deployed payload, the report and one browser log` |
 | AC-4 | WHEN the quit does not end within the grace, THE lab SHALL fall back to the current stop and note it in the report. | auto: `a quit that does not end within the grace falls back and adds a note` |
 | AC-5 | WHEN a run restarts Vivaldi more than once, THE lab SHALL follow the same steps each time and at the end stop the last process and remove the profile once. | auto: `a run restarts Vivaldi more than once and cleans up once` |
 | AC-6 | IF the quit, launch, attach, injection, active line or pinning fails, THEN the current check SHALL fail with the stage, the cause and the platform, the report SHALL be written with the results so far and the run SHALL exit non-zero. | auto: `a failed restart fails its check names the stage and the platform and writes the report` |
@@ -308,7 +309,7 @@ marker tab, which stayed `loading`. The flaw is in the helper of the diagnostic 
   fail with the stage `interface` and the cause, as FR-7 states; IF the import is refused, THEN it SHALL
   fail with the stage `inject` and the refusal.
 - **FR-16.** THE first launch SHALL keep the injection and the reload of
-  [046](../046-live-verification/spec.md) FR-3a.
+  [046](../046-live-verification/spec.md) FR-3a. Superseded by [114](../114-first-launch-no-reload/spec.md) (2026-12-19).
 - **NFR-7.** Before this amendment is marked implemented, the scenario of AC-9 SHALL pass in 8 independent
   Windows runs and 2 independent Debian runs of the lab workflow of 106, each its own dispatch; the
   pull request names the runs.

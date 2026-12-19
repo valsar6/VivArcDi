@@ -16,7 +16,6 @@ import { LabWindow } from './LabWindow.js';
 import { LiveOptions } from './LiveOptions.js';
 import type { Options } from './LiveOptions.js';
 import { LiveRun } from './LiveRun.js';
-import { PayloadServer } from './PayloadServer.js';
 import type { LiveRunParts, RunningVivaldi } from './LiveRun.js';
 import { ProbeRunner } from './probe/ProbeRunner.js';
 import { ProfileDirectory } from './ProfileDirectory.js';
@@ -69,8 +68,6 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
     prepareLab: () => lab.prepare(opts.lab),
     deployPayload: (build) =>
       lab.deploy(opts.lab.channel, build, { dist: join(ROOT, 'dist'), payloadVersion: version }),
-    servePayload: (vivaldiVersion) =>
-      PayloadServer.start(join(ROOT, 'dist'), { vivarcdiVersion: version, vivaldiVersion, payloadFingerprint: 'live' }),
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
     launch: (executable, profile) => launch(executable, profile, opts),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
