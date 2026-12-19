@@ -358,8 +358,8 @@ test('extension shortcut shows the icon and tooltip of each pinned extension', a
   assert.deepEqual(fieldExtensions(box), ['first', 'second']);
   assert.equal(first?.getAttribute('aria-label'), 'First tip');
   assert.equal(second?.getAttribute('aria-label'), 'Extension second');
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/0'));
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/0'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/2'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/2'));
   module.stop();
 });
 

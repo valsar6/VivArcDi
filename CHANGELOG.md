@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.111.1"></a>
+## [0.111.1] - 2026-12-19
+
+### Fixed
+- Extension icons in the site controls panel and in the pinned buttons of the address field: the icon is asked with the match type that accepts a bigger size, so an extension without an icon of exactly 16 or 32 px shows its closest icon and not the puzzle (#651).
+
 <a id="0.111.0"></a>
 ## [0.111.0] - 2026-12-17
 

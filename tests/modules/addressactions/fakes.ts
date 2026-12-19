@@ -194,7 +194,7 @@ export class FakeExtensions implements ExtensionsShape {
   }
 
   public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/0`;
+    return `chrome://extension-icon/${id}/${size}/2`;
   }
 
   public async execute(id: string, windowId: number): Promise<{ popupUrl?: string }> {
