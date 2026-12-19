@@ -8,6 +8,7 @@
 | Approved | 2026-11-23 |
 | Implemented | 2026-11-23, after Tore's checks (T14); follow-ups #263 (Little Arc placement) and #264 (pinned minus UI) |
 | Amendment | 2026-12-05 (FR-1, FR-21, AC-29 to AC-33, issue #414): approved by Tore, 2026-12-05 |
+| Amendment | 2026-12-19: the menu of a pinned tile ([FR-22 to FR-26, AC-34 to AC-42, Q-10 to Q-12](#amendment-of-2026-12-19-the-menu-of-a-pinned-tile)). Draft, awaiting Tore's approval. |
 | Amended | 2026-11-23: the 8.3 probe found no close button on a pinned row, so the minus is a VivArcDi control; the pinned-row menu is a VivArcDi custom menu (Tore's decision). |
 | Supersedes | [003](../003-pinned-tabs-and-folders/spec.md) FR-5, AC-9, AC-10 and AC-16 (fully; they cover Favorites and pinned tabs); the away-arrow parts of [058](../058-pinned-tabs-83/spec.md) AC-1 and AC-4 to AC-6, whose pinned-group layout and separator stay |
 
@@ -387,6 +388,102 @@ Risks:
   write per pinned tab, once.
 - [058](../058-pinned-tabs-83/spec.md): its live scenario waits for `complete` before pinning to avoid this
   gap; it may keep doing so, and a later change may pin at once (not part of this amendment).
+
+## Amendment of 2026-12-19: the menu of a pinned tile
+
+Draft, awaiting Tore's approval; not implemented. FR-7 and FR-8 give the menu to the pinned row. With the
+Favorites grid on, which is the default, a pinned tab that is not a Favorite is drawn as a tile and its
+row is hidden ([060](../060-clear-bar-and-pinned-unload/spec.md)), so neither requirement can be reached.
+
+### Measured
+
+Tore's Vivaldi, 2026-12-19, a build of the current `main`: a pinned tab opened by a browser extension is
+drawn as a pinned tile. The minus of the tile only unloads it, and a right click on the tile opens
+Vivaldi's generic tab bar menu, with no Close tab and no Unpin tab. The tab cannot be unpinned or closed
+with the mouse.
+
+### Today
+
+| Case | What happens today | Where |
+|---|---|---|
+| Right click on a pinned row | VivArcDi's menu: Edit Pinned Page, Close tab, Unpin tab | [PinnedRowMenu.ts](../../src/modules/pinned/PinnedRowMenu.ts) lines 53-65 and 81-88; it matches only the `pinnedTab` selector |
+| Right click on a pinned tile | No VivArcDi menu: the tile menu returns unless the tile is in the grid of the bookmark Favorites | [TileMenu.ts](../../src/modules/favorites/TileMenu.ts) lines 54-63, [GridDragging.ts](../../src/modules/favorites/GridDragging.ts) lines 76 and 108 |
+| What a pinned tile is | An element with `data-vivarcdi-tile` set to the tab id, in a grid marked `data-vivarcdi-tile-source="pinned"` | [PinnedFavorites.ts](../../src/modules/favorites/PinnedFavorites.ts) lines 78 and 185-189, [FavoritesView.ts](../../src/modules/favorites/FavoritesView.ts) line 132 |
+| Its row | Hidden from the list while the tile is drawn | [PinnedFavorites.ts](../../src/modules/favorites/PinnedFavorites.ts) line 166 |
+
+### After
+
+| Case | What happens after | Where |
+|---|---|---|
+| Right click on a pinned tile | The menu of a pinned row, acting on the tile's tab; Vivaldi's menu is cancelled | the `pinned-tabs` module; the tile attributes it needs move to `src/shared/`, as modules do not import each other |
+| Right click on a Favorite tile | Unchanged: the menu of 057, with 027 and 031 | `TileMenu.ts` (kept) |
+| Unpin tab on a tile | The tab stays open in Today, the tile goes away | the existing `tabs.update` of the row menu |
+| Close tab on a tile | The tab closes, the tile goes away | the existing `tabs.remove` of the row menu |
+
+### User story
+
+- **US-11.** As a user, I want the menu of a pinned row on the tile of that pinned tab, so that I can
+  unpin or close it while its row is hidden.
+
+### Requirements
+
+- **FR-22.** WHEN the user right-clicks a pinned tile, anywhere on it, its minus included, THE module
+  SHALL open the menu of a pinned row (`Edit Pinned Page ▸` with `Replace Pinned URL with Current` and
+  `Edit…`, a separator, `Close tab`, `Unpin tab`), acting on the tab of that tile, and SHALL cancel
+  Vivaldi's menu. This SHALL hold also when there is no Favorites folder or it has no links.
+- **FR-23.** THE module SHALL leave every other right click as it is today: a Favorite tile keeps its
+  menu, and a right click in the pinned grid outside a tile is left to Vivaldi.
+- **FR-24.** WHEN `Unpin tab` is chosen on a pinned tile, THE tab SHALL stay open, unpinned, and show
+  in the Today tabs of its workspace with its row visible, its tile SHALL go away and its pinned page
+  SHALL be forgotten (FR-1). The command SHALL NOT activate or load the tab.
+- **FR-25.** WHEN `Close tab` is chosen on a pinned tile, THE tab SHALL close and its tile SHALL go
+  away. An unloaded tab SHALL NOT be loaded first.
+- **FR-26.** `Edit Pinned Page ▸` on a pinned tile SHALL behave as FR-7 and FR-12 say for a row, also
+  when the tab is unloaded: `Replace Pinned URL with Current` takes the address the unloaded tab holds.
+
+NFR-1, NFR-5 and NFR-6 apply. The change adds no module, option or runtime dependency.
+
+### Acceptance criteria
+
+This amendment adds one live scenario, which the criteria of this spec did not have before.
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-34 | WHEN a pinned tile is right-clicked, THE module SHALL open `Edit Pinned Page`, `Close tab` and `Unpin tab` for its tab and SHALL cancel Vivaldi's menu. | auto: `opens the pinned menu on a pinned tile` |
+| AC-35 | WHEN a Favorite tile is right-clicked, or the pinned grid outside a tile, THE module SHALL open no pinned menu and SHALL NOT cancel the event. | auto: `leaves a Favorite tile and the gaps of the pinned grid alone` |
+| AC-36 | WHEN `Unpin tab` is chosen on a pinned tile, THE module SHALL unpin that tab and SHALL NOT close it. | auto: `unpins the tab of a pinned tile and keeps it open` |
+| AC-37 | WHEN `Close tab` is chosen on a pinned tile, THE module SHALL close that tab. | auto: `closes the tab of a pinned tile` |
+| AC-38 | WHEN `Unpin tab` or `Close tab` is chosen on an unloaded pinned tile, THE module SHALL NOT activate or load the tab. | auto: `unpins and closes an unloaded pinned tile without loading it` |
+| AC-39 | WHEN `Replace Pinned URL with Current` or `Edit…` is chosen on a pinned tile, THE pinned page of its tab SHALL change as on a row. | auto: `replaces and edits the pinned page from a pinned tile` |
+| AC-40 | WHEN the tab of a pinned tile is unpinned or closed, THE grid SHALL drop its tile and no longer hide its row. | auto: `drops the tile of a tab that is unpinned or closed` |
+| AC-41 | WHILE the Favorites grid is on, WHEN `Unpin tab` is chosen from the menu of one pinned tile and `Close tab` from another, THE first tab SHALL stay open and unpinned with a visible row, THE second SHALL close, and both tiles SHALL go away. | live: `the menu of a pinned tile unpins one tab and closes another` |
+| AC-42 | WHEN Tore right-clicks a pinned tile and then a Favorite tile, THE pinned tile SHALL show only VivArcDi's pinned menu, with no Vivaldi menu behind it, and the Favorite tile SHALL show the menu it had. | manual |
+
+### Out of scope
+
+- Workspace sync. An unpin or a close keeps today's handling ([030](../030-workspace-sync/spec.md)
+  AC-2), and not copying short-lived pinned tabs was not asked for.
+- The menus of pinned rows and Favorite tiles, and the tile minus.
+- This amendment replaces the out-of-scope line of 060 about a menu for the tile of a pinned tab; 060
+  Q-2 still holds for the unload, which stays on the minus, and the menu gets no `Unload tab` item. The
+  implementation adds an `Amended by` row to 060.
+
+### Open questions of this amendment
+
+- [ ] **Q-10. Tile tab and Pin tab on a pinned tile.** [031](../031-pin-and-tile-commands/spec.md) FR-4
+  speaks of the menu of a tile (`Untile tab`, `Pin tab`), which a pinned tile does not have today.
+  **Recommendation:** leave both out; the menu has the items of a pinned row only.
+- [ ] **Q-11. Change Icon and Rename on a pinned tile.** [027](../027-rename-pinned-tabs/spec.md) FR-10
+  and AC-13 ask for both on a tile made from a pinned tab. Its test wires the tile menu to the pinned
+  grid, which the product never does, so the items cannot be reached today. **Recommendation:** leave them
+  out of this amendment and fix 027's gap as its own defect. If Tore wants them in the same menu, this
+  amendment changes first.
+- [ ] **Q-12. Unpinning a tab that was not used for a long time.** Read from the code, not measured: the
+  archive sweep counts from the last activation
+  ([ActivityClock.ts](../../src/modules/today/ActivityClock.ts) lines 12-19), so a tab unpinned after
+  more than the archive limit of [004](../004-today-tabs-and-keyboard/spec.md) can go to the archive at
+  the next sweep, from a row as from a tile. **Recommendation:** accept it here, as the tab can be
+  restored from the archive; restarting the count on unpin would be a change of 004 for rows and tiles.
 
 ## References
 
