@@ -236,7 +236,7 @@ approved by Tore, 2026-12-19. Branch `fix/059-pinned-tile-menu` from `origin/mai
 a `fix/` branch, so a patch bump. T19 and T20 run in parallel, each in its own worktree from the same base
 commit; they touch different files. T21 and T22 run alone, in order.
 
-- [ ] **T19. The menu on a pinned tile** (implementer, parallel with T20). Tests first, with the verbatim
+- [x] **T19. The menu on a pinned tile** (implementer, parallel with T20). Tests first, with the verbatim
   names of AC-34 to AC-40, in `tests/modules/pinned/PinnedRowMenu.test.ts` and
   `tests/modules/favorites/PinnedFavorites.test.ts`; then the constants in `src/shared/tabs/TabBarMarks.ts`,
   their use in `FavoritesView.ts` and `PinnedFavorites.ts`, and the tile match in `PinnedRowMenu.ts`, with

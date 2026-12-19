@@ -9,8 +9,8 @@ import { PinnedRowMenu } from '../../../src/modules/pinned/PinnedRowMenu.js';
 import { TabPinnedStore } from '../../../src/modules/pinned/TabPinnedStore.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { LinkingTabs, own, silentLogger } from '../favorites/linked.js';
-import { event, MinusDocument } from './fakes.js';
-import type { FakeEvent, MinusNode } from './fakes.js';
+import { event, MinusDocument, MinusNode } from './fakes.js';
+import type { FakeEvent } from './fakes.js';
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -50,6 +50,25 @@ const pinnedRow = (document: MinusDocument, tabId: number): MinusNode => {
   row.setAttribute('data-pinned', '');
   return row;
 };
+
+const tileGrid = (document: MinusDocument, source: string | null): MinusNode => {
+  const grid = new MinusNode();
+  if (source !== null) {
+    grid.setAttribute('data-vivarcdi-tile-source', source);
+  }
+  document.browser.append(grid);
+  return grid;
+};
+
+const tileIn = (grid: MinusNode, id: number): { tile: MinusNode; icon: MinusNode } => {
+  const icon = new MinusNode();
+  const tile = new MinusNode([], [icon]);
+  tile.setAttribute('data-vivarcdi-tile', String(id));
+  grid.append(tile);
+  return { tile, icon };
+};
+
+const unloadedTab = (id: number): FolderTab => ({ id, pinned: true, discarded: true, url: 'https://c.example/away', vivExtData: own({}, undefined, 'https://a.example/') });
 
 function started(tab: FolderTab, answer: string | null = null): Setup {
   const document = new MinusDocument();
@@ -156,5 +175,80 @@ test('leaves the menu of anything but a pinned tab to Vivaldi', async () => {
   assert.equal(fired.defaultPrevented, false);
   assert.equal(fired.stopped, false);
   assert.equal(setup.menu.opened.length, 0);
+  setup.started.stop();
+});
+
+const openOnTile = async (setup: Setup, id: number): Promise<MenuItem[]> => {
+  setup.press(tileIn(tileGrid(setup.document, 'pinned'), id).tile);
+  await settle();
+  return setup.menu.opened.at(-1)?.items ?? [];
+};
+
+const tileCalls = (setup: Setup): unknown[][] => setup.tabs.calls.filter(([name]) => name !== 'query');
+
+test('opens the pinned menu on a pinned tile', async () => {
+  const setup = started({ id: 5, pinned: true, url: 'https://c.example/' });
+  const { icon } = tileIn(tileGrid(setup.document, 'pinned'), 5);
+  const fired = setup.press(icon);
+  await settle();
+  assert.deepEqual([fired.defaultPrevented, fired.stopped], [true, true]);
+  const items = setup.menu.opened[0]?.items ?? [];
+  assert.deepEqual(items.map((item) => item.label), ['Edit Pinned Page', undefined, 'Close tab', 'Unpin tab']);
+  command(items, 'Close tab').run();
+  await settle();
+  assert.deepEqual(tileCalls(setup), [['remove', 5]]);
+  setup.started.stop();
+});
+
+test('leaves a Favorite tile and the gaps of the pinned grid alone', async () => {
+  const setup = started({ id: 5, pinned: true, url: 'https://c.example/' });
+  const favorite = tileIn(tileGrid(setup.document, null), 5);
+  const pinnedGrid = tileGrid(setup.document, 'pinned');
+  const fired = [favorite.tile, favorite.icon, pinnedGrid].map((target) => setup.press(target));
+  await settle();
+  assert.ok(fired.every((press) => !press.defaultPrevented && !press.stopped));
+  assert.equal(setup.menu.opened.length, 0);
+  setup.started.stop();
+});
+
+test('unpins the tab of a pinned tile and keeps it open', async () => {
+  const setup = started({ id: 5, pinned: true, url: 'https://c.example/' });
+  command(await openOnTile(setup, 5), 'Unpin tab').run();
+  await settle();
+  assert.deepEqual(tileCalls(setup), [['update', 5, { pinned: false }]]);
+  assert.equal(setup.tabs.tabs.has(5), true);
+  setup.started.stop();
+});
+
+test('closes the tab of a pinned tile', async () => {
+  const setup = started({ id: 5, pinned: true, url: 'https://c.example/' });
+  command(await openOnTile(setup, 5), 'Close tab').run();
+  await settle();
+  assert.deepEqual(tileCalls(setup), [['remove', 5]]);
+  setup.started.stop();
+});
+
+test('unpins and closes an unloaded pinned tile without loading it', async () => {
+  const setup = started(unloadedTab(5));
+  const items = await openOnTile(setup, 5);
+  command(items, 'Unpin tab').run();
+  await settle();
+  command(items, 'Close tab').run();
+  await settle();
+  assert.deepEqual(tileCalls(setup), [['update', 5, { pinned: false }], ['remove', 5]]);
+  setup.started.stop();
+});
+
+test('replaces and edits the pinned page from a pinned tile', async () => {
+  const setup = started(unloadedTab(5), 'https://b.example/page');
+  await openOnTile(setup, 5);
+  command(setup.submenu().items, 'Replace Pinned URL with Current').run();
+  await settle();
+  assert.deepEqual(setup.tabs.extData(5), { vivarcdi: { pinnedUrl: 'https://c.example/away' } });
+  await openOnTile(setup, 5);
+  command(setup.submenu().items, 'Edit…').run();
+  await settle();
+  assert.equal(setup.asked[0]?.value, 'https://c.example/away');
+  assert.deepEqual(setup.tabs.extData(5), { vivarcdi: { pinnedUrl: 'https://b.example/page' } });
   setup.started.stop();
 });
