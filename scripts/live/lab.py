@@ -171,7 +171,7 @@ class LabBuilder:
         if not copy.exists():
             self._copier(source_root / layout.folder, copy)
         if isinstance(self._source, WindowsPlatform):
-            removed = strip_updates(copy / "Application", installation.version)
+            removed = strip_updates((copy / layout.executable).parent, installation.version)
             if [name for name in removed if name not in UPDATER_FILES]:
                 notes.append(f"removed a staged update from the lab copy: {', '.join(removed)}")
         target = self._lab_installation(lab_dir, channel, version)
