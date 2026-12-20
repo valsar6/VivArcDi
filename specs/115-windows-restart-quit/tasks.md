@@ -23,9 +23,10 @@ and never `npm run live` on Tore's Mac.
   to FR-3). Done when `node --import tsx --test tests/live/LabRestart.test.ts tests/live/LiveRun.test.ts
   tests/live/VivaldiProcess.test.ts tests/live/ProfileProcesses.test.ts tests/structure/*.test.ts` passes
   and `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean.
-- [ ] **T4.** The lab runs of NFR-4: 8 Windows and 2 Debian full-catalog dispatches of the commit of T8, with Tore's agreement. A first round on T3's commit (50553495721 to 50553567211) failed the restart in
+- [x] **T4.** The lab runs of NFR-4: 8 Windows and 2 Debian full-catalog dispatches of the commit of T8, with Tore's agreement. A first round on T3's commit (50553495721 to 50553567211) failed the restart in
   all 8 Windows runs, which led to the amendment. Satisfies AC-7 and NFR-4. Done when the restart scenario passes in all 10, no check fails that
-  passes on `main`, and the pull request names the runs.
+  passes on `main`, and the pull request names the runs. Second round on 2669a741 (50642996531 to
+  50643152312): the restart passed in all 10.
 - [ ] **T5.** Mark the spec `Implemented` in its header and in `specs/README.md`. Done when T1 to T4 and T6
   to T8 are merged. This spec has no `manual` criterion, so no manual checklist.
 
@@ -38,11 +39,11 @@ Same branch and pull request (#660). T6 first: it decided that T9 does not run. 
   when the warnings of run A and the kill of run B are written in the pull request and in the spec section
   (FR-11 kept, or AC-12 struck out). The branch is deleted afterwards. Runs 50613473426 (A) and 50615122158
   (B): AC-12 struck out.
-- [ ] **T7.** `lab.py`: `file_version`, the version check before the copy, the naming after the executable's
+- [x] **T7.** `lab.py`: `file_version`, the version check before the copy, the naming after the executable's
   version, `strip_updates`, the notes in the result; the tests of AC-8 to AC-10 red first in
   `tests/live/test_lab.py`. Satisfies AC-8 to AC-10 (FR-7 to FR-9, NFR-5). Done when
   `python3 -m unittest discover -s tests/live -p 'test_lab.py'` passes.
-- [ ] **T8.** `StagedUpdate.ts`, `LabBuild.notes`, the end-of-run check in `LiveRun.ts` and its wiring in
+- [x] **T8.** `StagedUpdate.ts`, `LabBuild.notes`, the end-of-run check in `LiveRun.ts` and its wiring in
   `cli.ts`; the test of AC-11 red first. Satisfies AC-11 (FR-10). Done when
   `node --import tsx --test tests/live/LiveRun.test.ts tests/live/StagedUpdate.test.ts` passes and
   `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean.
