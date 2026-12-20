@@ -8,7 +8,7 @@
 | Approved | Tore, 2026-12-20 (in chat): Q-1 to Q-4 as recommended |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [108 Windows support](../108-windows-support/spec.md), [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) |
 | Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4: the fallback stops every process of the lab Vivaldi, and a relaunch waits until the lab profile is free |
-| Amendment | 2026-12-20: the Windows lab copy does not update itself during a run ([FR-7 to FR-11, NFR-5, AC-8 to AC-12, Q-5 to Q-7](#amendment-of-2026-12-20-no-update-of-the-lab-copy)). Approved by Tore, 2026-12-20 (in chat): Q-5 to Q-7 as recommended, with the warning check of FR-11 and the fail-fast of Q-6; not yet implemented. |
+| Amendment | 2026-12-20: the Windows lab copy does not update itself during a run ([FR-7 to FR-10, NFR-5, AC-8 to AC-11, Q-5 to Q-7](#amendment-of-2026-12-20-no-update-of-the-lab-copy)). Approved by Tore, 2026-12-20 (in chat): Q-5 to Q-7 as recommended, with the warning check of FR-11 and the fail-fast of Q-6. FR-11 and AC-12 struck out by Tore, 2026-12-20 (in chat), after the probe: ending the updater by its pid comes too late. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -181,7 +181,7 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
 | A staged update in the copy | Applied at the next quit or launch | Removed by prepare (FR-8) |
 | Version of the copy | Named after a version it may not run | The version `vivaldi.exe` runs; prepare fails on a copy that holds another (FR-9) |
 | During a run | Nothing watches the copy | A new version folder or `new_vivaldi.exe` fails the run at its end with the files named (FR-10) |
-| Vivaldi warns about the missing updater | Not known | The warning is noted; the lab keeps the file and ends the updater by its pid instead (FR-11) |
+| Vivaldi warns about the missing updater | Not known | Error lines in `vivaldi.log` only, expected and harmless; the updater stays out of the copy ([probe](#probe-of-the-updater)) |
 
 ### Requirements
 
@@ -196,9 +196,10 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
   and name both versions (Q-6).
 - **FR-10.** IF a Windows lab copy gains a version folder or a `new_vivaldi.exe` during a run, THEN the report
   SHALL say so with the files, and the run SHALL exit non-zero.
-- **FR-11.** IF the lab Vivaldi warns that its updater is missing (a line of its log or a notice in the
+- ~~**FR-11.** IF the lab Vivaldi warns that its updater is missing (a line of its log or a notice in the
   window), THEN THE lab SHALL keep `update_notifier.exe` in the copy and SHALL end the updater process of the
-  copy by its pid as soon as it appears, before it can stage an update (Q-5).
+  copy by its pid as soon as it appears, before it can stage an update (Q-5).~~ Struck out: see the
+  [probe](#probe-of-the-updater).
 - **NFR-5.** Only the lab copy changes; the Vivaldi that Chocolatey installed, and any Vivaldi of the user, keep
   their updater (046 NFR-5).
 
@@ -210,11 +211,29 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
 | AC-9 | WHEN a Windows lab copy holds a staged update, THE prepare SHALL remove it and note it. | auto: `test_prepare_removes_a_staged_update_from_the_windows_copy` |
 | AC-10 | IF the installed `vivaldi.exe` runs a version that has no version folder, THEN prepare SHALL fail before it copies anything and name both versions. | auto: `test_prepare_refuses_a_copy_that_runs_another_version` |
 | AC-11 | IF a Windows lab copy gains a version folder or `new_vivaldi.exe` during a run, THEN the run SHALL fail at its end and name the files. | auto: `a run fails when the lab copy staged an update` |
-| AC-12 | IF the lab Vivaldi warns about the missing updater, THEN THE lab SHALL end the updater process of the copy by its pid. | auto: `a running updater of the lab copy is ended by its pid` |
+| ~~AC-12~~ | ~~IF the lab Vivaldi warns about the missing updater, THEN THE lab SHALL end the updater process of the copy by its pid.~~ Struck out: see the [probe](#probe-of-the-updater). | none |
 
 AC-7 and NFR-4 apply to the amendment: the restart scenario passes in 8 Windows and 2 Debian full-catalog runs.
-FR-11 and AC-12 apply only if the probe of the design measures a warning; otherwise this section records the
-run that showed none, and AC-12 is struck out.
+FR-11 and AC-12 applied only if the probe of the design measured a warning and the kill by pid worked. The
+probe measured a warning in the log, but the kill came too late, so both are struck out.
+
+### Probe of the updater
+
+Two full-catalog Windows runs of 2026-12-20 on the throwaway branch `test/115-updater-probe`:
+
+| | Run A, 50613473426: updater deleted | Run B, 50615122158: updater kept, ended by its pid every 2 s |
+|---|---|---|
+| Restart scenario | Passes (21.7 s) | Fails: Vivaldi exits with code 0 before the debugging port |
+| Staged update | None: the `Application` folder holds only `8.3.4191.57` | `Installer\setup.exe` and `vivaldi.7z` at 6 s after the launch, then `8.3.4191.64` and `new_vivaldi.exe` |
+| Notices in the window | 0 after the first launch, 0 before the quit | 0 |
+| `vivaldi.log` | 28 `ERROR` lines: `Failed to launch process ... update_notifier.exe` with `--is-enabled` or `--launch-if-enabled`, and `Failed to query update notifier for enabled status, exit_code=-1` | No updater line |
+
+- The warning is only in the log: nothing shows to the user, and run A passed. These lines are expected
+  while the updater is out of the copy.
+- In run B the update was staged before the first poll saw an updater. A later `update_notifier.exe
+  --from-scheduler` came from the Windows task scheduler, not from the browser: `taskkill` ended it, but the
+  copy already held the next build. The kill by pid cannot stop an update that is staged within seconds of
+  the launch, so the deletion of FR-7 stays.
 
 ### Open questions of this amendment
 
@@ -233,4 +252,5 @@ run that showed none, and AC-12 is struck out.
 - Probe run 50549839577 and restart-only run 50549639110 of 2026-12-19 (GitHub Actions, `live-lab`).
 - [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md), FR-6, FR-8, Q-3.
 - Runs 50553495721 to 50553567211 (T4 of #660) and probe run 50557725438 of 2026-12-20.
+- Probe runs 50613473426 (A) and 50615122158 (B) of 2026-12-20, branch `test/115-updater-probe`.
 - [114 Start the lab payload on the first launch without a reload](https://github.com/valsar6/VivArcDi/pull/656), T2 runs.

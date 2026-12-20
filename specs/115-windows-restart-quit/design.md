@@ -102,6 +102,11 @@ A throwaway branch `test/115-updater-probe` from the head of #660, never merged,
 If run A shows no warning, FR-11 is not needed: the spec records run A and strikes AC-12, and T9 is skipped.
 If it shows one, run B says whether the kill by pid works, and T9 implements it instead of the deletion.
 
+Outcome, 2026-12-20 (runs 50613473426 and 50615122158): run A passed the restart with error lines about the
+missing updater in `vivaldi.log` only; in run B the update was staged 6 s after the launch, before the kill
+could reach it. FR-11 and AC-12 are struck out, T9 is skipped, and the deletion stays (spec, [Probe of the
+updater](spec.md#probe-of-the-updater)).
+
 ### `scripts/live/lab.py` (FR-7 to FR-9)
 
 | Part | Change |
@@ -124,7 +129,7 @@ If `lab.py` grows past the size the style allows, the Windows parts (`file_versi
 | `scripts/live/LiveRun.ts` | After `prepareLab`, every note of the build goes to `report.addNote`. `LiveRunParts.stagedUpdate?: (build: LabBuild) => Promise<string[]>`: called once before the report is written, on a passed run and a failed one; a non-empty list adds the result `{ name: 'the lab copy staged no update', outcome: 'fail', detail: 'staged during the run: <names>' }`, so the report fails and the run exits non-zero. Nothing is added when the list is empty, so the check counts of a clean run do not change. |
 | `scripts/live/cli.ts` | Passes `stagedUpdate` only on `win32`, with the folder of `build.executable`. |
 
-### Kill by pid (FR-11, only if the probe measures a warning)
+### Kill by pid (FR-11, struck out: not built)
 
 `lab.py` keeps `update_notifier.exe`. A new `UpdaterStop` lists the processes named `update_notifier.exe`
 whose executable path is under the lab copy (the PowerShell of `ProfileProcesses` with that filter), and
@@ -139,7 +144,7 @@ second until the run ends. Test of AC-12 with `fakeProcessTable`.
 | AC-9 | `test_prepare_removes_a_staged_update_from_the_windows_copy` (`tests/live/test_lab.py`) | The installed tree with `new_vivaldi.exe` and a second version folder; asserts both are gone from the copy and the note names them |
 | AC-10 | `test_prepare_refuses_a_copy_that_runs_another_version` (`tests/live/test_lab.py`) | `version_reader` answering a version with no folder; asserts the `LabError` names both versions and the copier was never called |
 | AC-11 | `a run fails when the lab copy staged an update` (`tests/live/LiveRun.test.ts`) | `stagedUpdate` answering `['8.3.4191.64', 'new_vivaldi.exe']`; asserts the failed result with both names and a non-zero code; a second case answering `[]` adds no result |
-| AC-12 | `a running updater of the lab copy is ended by its pid` (`tests/live/UpdaterStop.test.ts`) | Only with T9 |
+| ~~AC-12~~ | Struck out with FR-11: no test | |
 
 Also: the plan's version note (`test_windows_copy_takes_the_version_its_executable_runs`), and a
 `stagedUpdate` unit test in `tests/live/StagedUpdate.test.ts`.
@@ -148,7 +153,7 @@ Also: the plan's version note (`test_windows_copy_takes_the_version_its_executab
 
 | Risk | Mitigation |
 |---|---|
-| Vivaldi warns, or retries, without its updater | The probe measures it first; FR-11 is the fallback Tore chose |
+| Vivaldi warns, or retries, without its updater | Measured by the probe: error lines in `vivaldi.log` only, no notice, the run passes |
 | `vivaldi.exe` reports a file version that differs from its folder name | Prepare fails fast with both values (Q-6); the probe run shows the real values |
 | The restart still fails with no update in the copy | FR-4 lists the processes; T4 runs show it, and it becomes a new analysis |
 | The Debian feed's version and Chocolatey's drift further | Only a note on Windows (Q-7); a move of the pinned version is a change of 108 |
