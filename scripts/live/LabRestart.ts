@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- temporary probe branch, never merged */
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
@@ -11,6 +12,7 @@ import { PROFILE_WAIT_MS, waitForFreeProfile } from './ProfileWait.js';
 import type { ProfileWatch } from './ProfileWait.js';
 import type { Report } from './Report.js';
 import { waitForInterface } from './RestoredInterface.js';
+import { windowsProbe } from './WindowsProbe.js';
 import type { Session } from './Session.js';
 import type { ExitListener } from './VivaldiProcess.js';
 
@@ -146,7 +148,9 @@ export class LabRestart {
    * @returns The driver and the console of the new window.
    */
   public async first(catalog: () => Promise<Record<string, string>>): Promise<Opened> {
-    return this.#bring((_stage, work) => work(), catalog);
+    const opened = await this.#bring((_stage, work) => work(), catalog);
+    windowsProbe(this.#parts.executable, 'after the first launch', (text) => this.#parts.report.addNote(text));
+    return opened;
   }
 
   /**
@@ -166,8 +170,17 @@ export class LabRestart {
         throw new RestartError(name, error, platform);
       }
     };
+    const probe = (when: string): void => windowsProbe(this.#parts.executable, `restart ${number} ${when}`, (text) => this.#parts.report.addNote(text));
+    probe('before quit');
     await stage('quit', () => this.#quit(number));
-    const opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
+    probe('after quit');
+    let opened: Opened;
+    try {
+      opened = await this.#bring(stage, () => Promise.resolve(this.#selectors));
+    } catch (error) {
+      probe('after the failure');
+      throw error;
+    }
     session.driver = opened.driver;
     session.console = opened.console;
     this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
