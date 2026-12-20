@@ -8,7 +8,7 @@
 | Approved | Tore, 2026-12-20 (in chat): Q-1 to Q-4 as recommended |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [108 Windows support](../108-windows-support/spec.md), [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) |
 | Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4: the fallback stops every process of the lab Vivaldi, and a relaunch waits until the lab profile is free |
-| Amendment | 2026-12-20: the Windows lab copy does not update itself during a run ([FR-7 to FR-10, NFR-5, AC-8 to AC-11, Q-5 to Q-7](#amendment-of-2026-12-20-no-update-of-the-lab-copy)). Draft, awaiting Tore's approval. |
+| Amendment | 2026-12-20: the Windows lab copy does not update itself during a run ([FR-7 to FR-11, NFR-5, AC-8 to AC-12, Q-5 to Q-7](#amendment-of-2026-12-20-no-update-of-the-lab-copy)). Approved by Tore, 2026-12-20 (in chat): Q-5 to Q-7 as recommended, with the warning check of FR-11 and the fail-fast of Q-6; not yet implemented. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -167,8 +167,10 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
   starts itself again, and exits with code 0: the hand-over of the 7 runs.
 - When the swap happens at the quit, the relaunch runs the new version, whose `resources` folder never received
   the deployed payload: the `inject` refusals, here and in #658.
-- The copy is named after a version (8.3.4191.64) that it does not run at the first launch (8.3.4191.57). Where
-  prepare reads that version is not known.
+- The copy is named after a version (8.3.4191.64) that it does not run at the first launch (8.3.4191.57).
+  Measured in the job log: Chocolatey's install holds only `8.3.4191.57`; the lab plan reads the version of
+  the stable channel from Vivaldi's Debian feed (`LabPlanner`, `upstreamVersion`) and passes it as `--version`
+  to every runner, and `lab.py prepare` names the copy after it.
 - Debian has no updater; macOS has one, turned off by `-SUEnableAutomaticChecks NO` (046).
 
 ### What changes
@@ -179,6 +181,7 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
 | A staged update in the copy | Applied at the next quit or launch | Removed by prepare (FR-8) |
 | Version of the copy | Named after a version it may not run | The version `vivaldi.exe` runs; prepare fails on a copy that holds another (FR-9) |
 | During a run | Nothing watches the copy | A new version folder or `new_vivaldi.exe` fails the run at its end with the files named (FR-10) |
+| Vivaldi warns about the missing updater | Not known | The warning is noted; the lab keeps the file and ends the updater by its pid instead (FR-11) |
 
 ### Requirements
 
@@ -187,11 +190,15 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
 - **FR-8.** WHEN prepare finds a staged update in a Windows lab copy (`new_vivaldi.exe`, `new_vivaldi_proxy.exe`,
   or a version folder other than the one `vivaldi.exe` runs), THE lab SHALL remove it before the first launch
   and SHALL note it.
-- **FR-9.** THE version that prepare reports, and that names the lab folder, SHALL be the version that the copy's
-  `vivaldi.exe` runs. IF the copy holds no version folder for it, THEN prepare SHALL fail and name both versions
-  (Q-6).
+- **FR-9.** THE version that prepare reports, and that names the lab folder, SHALL be the version that
+  `vivaldi.exe` runs, also when the lab plan names another; the plan's version is then noted (Q-7). IF the
+  installed Vivaldi holds no version folder for it, THEN prepare SHALL fail at once, before it copies anything,
+  and name both versions (Q-6).
 - **FR-10.** IF a Windows lab copy gains a version folder or a `new_vivaldi.exe` during a run, THEN the report
   SHALL say so with the files, and the run SHALL exit non-zero.
+- **FR-11.** IF the lab Vivaldi warns that its updater is missing (a line of its log or a notice in the
+  window), THEN THE lab SHALL keep `update_notifier.exe` in the copy and SHALL end the updater process of the
+  copy by its pid as soon as it appears, before it can stage an update (Q-5).
 - **NFR-5.** Only the lab copy changes; the Vivaldi that Chocolatey installed, and any Vivaldi of the user, keep
   their updater (046 NFR-5).
 
@@ -201,24 +208,25 @@ Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-
 |---|---|---|
 | AC-8 | WHEN prepare makes a Windows lab copy, THE copy SHALL hold no updater. | auto: `test_windows_lab_copy_holds_no_updater` |
 | AC-9 | WHEN a Windows lab copy holds a staged update, THE prepare SHALL remove it and note it. | auto: `test_prepare_removes_a_staged_update_from_the_windows_copy` |
-| AC-10 | IF the copy's `vivaldi.exe` runs a version that has no version folder, THEN prepare SHALL fail and name both versions. | auto: `test_prepare_refuses_a_copy_that_runs_another_version` |
+| AC-10 | IF the installed `vivaldi.exe` runs a version that has no version folder, THEN prepare SHALL fail before it copies anything and name both versions. | auto: `test_prepare_refuses_a_copy_that_runs_another_version` |
 | AC-11 | IF a Windows lab copy gains a version folder or `new_vivaldi.exe` during a run, THEN the run SHALL fail at its end and name the files. | auto: `a run fails when the lab copy staged an update` |
+| AC-12 | IF the lab Vivaldi warns about the missing updater, THEN THE lab SHALL end the updater process of the copy by its pid. | auto: `a running updater of the lab copy is ended by its pid` |
 
 AC-7 and NFR-4 apply to the amendment: the restart scenario passes in 8 Windows and 2 Debian full-catalog runs.
+FR-11 and AC-12 apply only if the probe of the design measures a warning; otherwise this section records the
+run that showed none, and AC-12 is struck out.
 
 ### Open questions of this amendment
 
-- [ ] **Q-5. How the updater is taken out.** **Recommendation:** prepare deletes `update_notifier.exe` from the
-  copy's `Application` folder: the copy is the lab's own, and a missing notifier stops the staging whatever
-  setting the profile holds. Alternatives: rename it (`update_notifier.exe.off`), which keeps the file for a
-  diff; or a preference in the lab profile fixture, if Vivaldi has one that stops the notifier (not found yet).
-- [ ] **Q-6. A copy that runs another version than its name.** **Recommendation:** prepare reads the version of
-  `vivaldi.exe` from the single version folder left after FR-8 (the one whose `vivaldi.dll` `vivaldi.exe` loads,
-  the folder that existed before the staged one) and names the lab folder after it; it fails only when no folder
-  matches. Alternative: always fail, and delete and copy again.
-- [ ] **Q-7. The workflow's Vivaldi.** **Recommendation:** keep Chocolatey's pinned 8.3.4191.57 on Windows, so
-  that a run tests the version the workflow names; moving to 8.3.4191.64 is a separate change of 108.
-  Alternative: install the current stable, which is what the updater reached in every run.
+- [x] **Q-5. How the updater is taken out.** Answered by Tore, 2026-12-20: prepare deletes
+  `update_notifier.exe` from the copy's `Application` folder. Watch for warnings about the missing updater; when
+  in doubt, check that the updater process can be ended by its pid, as in the Task Manager (FR-11).
+- [x] **Q-6. A copy that runs another version than its name.** Answered by Tore, 2026-12-20: the copy takes
+  the version that `vivaldi.exe` runs; with no folder of that version prepare fails fast, before the copy, so
+  that a run does not spend time on a copy that cannot work.
+- [x] **Q-7. The workflow's Vivaldi.** Answered by Tore, 2026-12-20: Chocolatey wins. The preferred path is
+  CLI-guided, because the end users get their Vivaldi versions through winget or Chocolatey; the lab tests the
+  version that the package manager installed, and the Debian feed's version is only noted on Windows.
 
 ## References
 
