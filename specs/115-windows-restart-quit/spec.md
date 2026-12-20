@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-12-20 (in chat): Q-1 to Q-4 as recommended |
 | Builds on | [046 Live verification](../046-live-verification/spec.md), [108 Windows support](../108-windows-support/spec.md), [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md) |
 | Changes | [112](../112-restart-same-profile/spec.md) FR-6 and AC-4: the fallback stops every process of the lab Vivaldi, and a relaunch waits until the lab profile is free |
+| Amendment | 2026-12-20: the Windows lab copy does not update itself during a run ([FR-7 to FR-10, NFR-5, AC-8 to AC-11, Q-5 to Q-7](#amendment-of-2026-12-20-no-update-of-the-lab-copy)). Draft, awaiting Tore's approval. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -138,8 +139,90 @@ and nothing more from pid 4548.
   ends on its own after the full catalog.
   Answered (Tore, 2026-12-20): keep 15 s.
 
+## Amendment of 2026-12-20: no update of the lab copy
+
+FR-1 to FR-6 shipped in #660 and did not make the restart pass on Windows: in 8 full-catalog runs
+(50553495721 to 50553553009) the quit fallback stopped 6 processes, the profile was free before the relaunch,
+and the relaunch still exited with code 0 (7 runs) or failed at `inject` (1 run). A probe run listed the
+files of the lab copy's `Application` folder and found the cause.
+
+### What was measured
+
+Run 50557725438 (branch `test/115-windows-update-probe`, full catalog, `windows-latest`). The workflow installs
+8.3.4191.57 with Chocolatey; the lab copy is named `stable-8.3.4191.64`.
+
+| When (UTC) | `Application` folder of the lab copy |
+|---|---|
+| 00:11:53, first launch | `vivaldi.exe` of 8.3.4191.57 and one version folder, `8.3.4191.57` |
+| 00:12:00 to 00:12:43 | A folder `8.3.4191.64` with `Installer\setup.exe` and `vivaldi.7z`, `new_vivaldi.exe` and `new_vivaldi_proxy.exe` appear; `update_notifier.exe` is replaced |
+| 00:19:27, before the quit | As above: the update is staged, `vivaldi.exe` is still 8.3.4191.57 |
+| 00:19:43, after the quit | `old_vivaldi.exe` and `old_vivaldi_proxy.exe` appear; `vivaldi.exe` is now the 8.3.4191.64 build |
+| 00:19:47, after the relaunch | The relaunched 8.3.4191.64 refused `vivarcdi/loader.js`: `Failed to fetch dynamically imported module` |
+
+### Inferred, not measured
+
+- The lab Vivaldi starts its own updater (`update_notifier.exe`) at launch. It stages the newer stable build in
+  the copy within a minute; the restart of a run of a few minutes comes after that, the scenario alone before.
+- When the quit is stopped before the swap, the relaunched `vivaldi.exe` finds `new_vivaldi.exe`, swaps and
+  starts itself again, and exits with code 0: the hand-over of the 7 runs.
+- When the swap happens at the quit, the relaunch runs the new version, whose `resources` folder never received
+  the deployed payload: the `inject` refusals, here and in #658.
+- The copy is named after a version (8.3.4191.64) that it does not run at the first launch (8.3.4191.57). Where
+  prepare reads that version is not known.
+- Debian has no updater; macOS has one, turned off by `-SUEnableAutomaticChecks NO` (046).
+
+### What changes
+
+| | Today | After |
+|---|---|---|
+| Updater of the Windows lab copy | Starts with the lab Vivaldi and stages the next build | Cannot run: prepare takes it out of the copy (FR-7) |
+| A staged update in the copy | Applied at the next quit or launch | Removed by prepare (FR-8) |
+| Version of the copy | Named after a version it may not run | The version `vivaldi.exe` runs; prepare fails on a copy that holds another (FR-9) |
+| During a run | Nothing watches the copy | A new version folder or `new_vivaldi.exe` fails the run at its end with the files named (FR-10) |
+
+### Requirements
+
+- **FR-7.** WHEN prepare makes or reuses a Windows lab copy, THE lab SHALL take the updater out of the copy, so
+  that the lab Vivaldi cannot stage an update (Q-5).
+- **FR-8.** WHEN prepare finds a staged update in a Windows lab copy (`new_vivaldi.exe`, `new_vivaldi_proxy.exe`,
+  or a version folder other than the one `vivaldi.exe` runs), THE lab SHALL remove it before the first launch
+  and SHALL note it.
+- **FR-9.** THE version that prepare reports, and that names the lab folder, SHALL be the version that the copy's
+  `vivaldi.exe` runs. IF the copy holds no version folder for it, THEN prepare SHALL fail and name both versions
+  (Q-6).
+- **FR-10.** IF a Windows lab copy gains a version folder or a `new_vivaldi.exe` during a run, THEN the report
+  SHALL say so with the files, and the run SHALL exit non-zero.
+- **NFR-5.** Only the lab copy changes; the Vivaldi that Chocolatey installed, and any Vivaldi of the user, keep
+  their updater (046 NFR-5).
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-8 | WHEN prepare makes a Windows lab copy, THE copy SHALL hold no updater. | auto: `test_windows_lab_copy_holds_no_updater` |
+| AC-9 | WHEN a Windows lab copy holds a staged update, THE prepare SHALL remove it and note it. | auto: `test_prepare_removes_a_staged_update_from_the_windows_copy` |
+| AC-10 | IF the copy's `vivaldi.exe` runs a version that has no version folder, THEN prepare SHALL fail and name both versions. | auto: `test_prepare_refuses_a_copy_that_runs_another_version` |
+| AC-11 | IF a Windows lab copy gains a version folder or `new_vivaldi.exe` during a run, THEN the run SHALL fail at its end and name the files. | auto: `a run fails when the lab copy staged an update` |
+
+AC-7 and NFR-4 apply to the amendment: the restart scenario passes in 8 Windows and 2 Debian full-catalog runs.
+
+### Open questions of this amendment
+
+- [ ] **Q-5. How the updater is taken out.** **Recommendation:** prepare deletes `update_notifier.exe` from the
+  copy's `Application` folder: the copy is the lab's own, and a missing notifier stops the staging whatever
+  setting the profile holds. Alternatives: rename it (`update_notifier.exe.off`), which keeps the file for a
+  diff; or a preference in the lab profile fixture, if Vivaldi has one that stops the notifier (not found yet).
+- [ ] **Q-6. A copy that runs another version than its name.** **Recommendation:** prepare reads the version of
+  `vivaldi.exe` from the single version folder left after FR-8 (the one whose `vivaldi.dll` `vivaldi.exe` loads,
+  the folder that existed before the staged one) and names the lab folder after it; it fails only when no folder
+  matches. Alternative: always fail, and delete and copy again.
+- [ ] **Q-7. The workflow's Vivaldi.** **Recommendation:** keep Chocolatey's pinned 8.3.4191.57 on Windows, so
+  that a run tests the version the workflow names; moving to 8.3.4191.64 is a separate change of 108.
+  Alternative: install the current stable, which is what the updater reached in every run.
+
 ## References
 
 - Probe run 50549839577 and restart-only run 50549639110 of 2026-12-19 (GitHub Actions, `live-lab`).
 - [112 Restart Vivaldi on the same lab profile](../112-restart-same-profile/spec.md), FR-6, FR-8, Q-3.
+- Runs 50553495721 to 50553567211 (T4 of #660) and probe run 50557725438 of 2026-12-20.
 - [114 Start the lab payload on the first launch without a reload](https://github.com/valsar6/VivArcDi/pull/656), T2 runs.
