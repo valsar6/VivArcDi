@@ -539,3 +539,35 @@ test('a run without a restart launches one Vivaldi as before', async () => {
   assert.ok(!/restart/.test(readFileSync(join(dir, 'report.md'), 'utf8')));
   assert.equal(existsSync(join(dir, 'crashes')), false);
 });
+
+test('a run fails when the lab copy staged an update', async () => {
+  const { run, dir } = harness([check([{ name: 'ok', outcome: 'pass', detail: '' }])], { stagedUpdate: async () => ['8.3.4191.64', 'new_vivaldi.exe'] });
+
+  const code = await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  const staged = report.results.find((result) => result.name === 'the lab copy staged no update');
+  assert.equal(staged?.outcome, 'fail');
+  assert.match(staged?.detail ?? '', /8\.3\.4191\.64, new_vivaldi\.exe/);
+  assert.equal(code, 1);
+});
+
+test('a run adds no result when the lab copy staged nothing', async () => {
+  const { run, dir } = harness([check([{ name: 'ok', outcome: 'pass', detail: '' }])], { stagedUpdate: async () => [] });
+
+  const code = await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  assert.deepEqual(report.results.map((result) => result.name), ['ok']);
+  assert.equal(code, 0);
+});
+
+test('the notes of the lab build go to the report', async () => {
+  const build: LabBuild = { executable: '/lab/Vivaldi', vivaldiVersion: '8.3.4191.44', resourcesDir: '/lab/r', labDir: '/lab', notes: ['removed new_vivaldi.exe'] };
+  const { run, dir } = harness([check([])], { prepareLab: async () => build });
+
+  await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { notes: string[] };
+  assert.ok(report.notes.includes('removed new_vivaldi.exe'));
+});

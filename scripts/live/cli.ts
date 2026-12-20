@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -14,6 +14,7 @@ import type { StateMap } from './checks/SelectorStates.js';
 import { Cleanup } from './Cleanup.js';
 import { ExtensionPinner } from './ExtensionPinner.js';
 import { LabVivaldi } from './LabVivaldi.js';
+import type { LabBuild } from './LabVivaldi.js';
 import { LabWindow } from './LabWindow.js';
 import { LiveOptions } from './LiveOptions.js';
 import type { Options } from './LiveOptions.js';
@@ -25,6 +26,7 @@ import { ProfileDirectory } from './ProfileDirectory.js';
 import { ProfileProcesses } from './ProfileProcesses.js';
 import { EXTENSION_POPUP_DEPENDENTS } from '../../tests/live/EXTENSION_POPUP_DEPENDENTS.js';
 import { Report } from './Report.js';
+import { stagedUpdate } from './StagedUpdate.js';
 import type { Check } from './Session.js';
 import { ScenarioCatalog } from './scenarios/ScenarioCatalog.js';
 import type { Scenario } from './scenarios/ScenarioCatalog.js';
@@ -77,7 +79,9 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
   const lab = new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py'));
   const report = new Report(join(ROOT, 'build', 'live'));
   const pinner = new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions), undefined, undefined, (text) => report.addNote(text));
+  const staged = process.platform === 'win32' ? { stagedUpdate: (build: LabBuild): Promise<string[]> => stagedUpdate(dirname(build.executable), build.vivaldiVersion, readdir) } : {};
   return {
+    ...staged,
     prepareLab: () => lab.prepare(opts.lab),
     deployPayload: (build) =>
       lab.deploy(opts.lab.channel, build, { dist: join(ROOT, 'dist'), payloadVersion: version }),
