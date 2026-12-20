@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,50 @@ def verify_signature(copy: Path) -> None:
         raise LabError(f"The lab copy {copy} fails its code signature ({reason}); delete it and run again")
 
 
+UPDATER_FILES = ("update_notifier.exe",)
+STAGED_FILES = ("new_vivaldi.exe", "new_vivaldi_proxy.exe", "old_vivaldi.exe", "old_vivaldi_proxy.exe")
+
+
+def file_version(executable: Path) -> str:
+    """The file version a.b.c.d of a Windows executable, read from its version resource.
+
+    Raises LabError when the resource cannot be read.
+    """
+    if sys.platform != "win32":
+        raise LabError(f"The file version of {executable} can only be read on Windows")
+    import ctypes
+    from ctypes import wintypes
+
+    reader = ctypes.WinDLL("version", use_last_error=True)
+    path = str(executable)
+    size = reader.GetFileVersionInfoSizeW(path, None)
+    if not size:
+        raise LabError(f"The file version of {executable} cannot be read: no version resource")
+    data = ctypes.create_string_buffer(size)
+    block = ctypes.c_void_p()
+    length = wintypes.UINT()
+    if not reader.GetFileVersionInfoW(path, 0, size, data) or not reader.VerQueryValueW(
+        data, "\\", ctypes.byref(block), ctypes.byref(length)
+    ):
+        raise LabError(f"The file version of {executable} cannot be read")
+    fixed = ctypes.cast(block, ctypes.POINTER(wintypes.DWORD * 4)).contents
+    return f"{fixed[2] >> 16}.{fixed[2] & 0xFFFF}.{fixed[3] >> 16}.{fixed[3] & 0xFFFF}"
+
+
+def strip_updates(application: Path, version: str) -> list[str]:
+    """Delete the updater, the staged update files and every version folder but `version`; return their names."""
+    removed = []
+    for entry in sorted(application.iterdir()):
+        is_version_folder = entry.is_dir() and WindowsPlatform.VERSION_FOLDER.fullmatch(entry.name)
+        if entry.name in UPDATER_FILES + STAGED_FILES or (is_version_folder and entry.name != version):
+            if entry.is_dir():
+                shutil.rmtree(entry)
+            else:
+                os.remove(entry)
+            removed.append(entry.name)
+    return removed
+
+
 class LabBuilder:
     """Copies one Vivaldi build into the lab folder and prepares it for the harness."""
 
@@ -94,12 +139,14 @@ class LabBuilder:
         lab_root: Path,
         copier: Callable[[Path, Path], None] = copy_tree,
         verifier: Callable[[Path], None] = verify_signature,
+        version_reader: Callable[[Path], str] = file_version,
     ):
         self._source = source
         self._platform_at = platform_at
         self._lab_root = lab_root
         self._copier = copier
         self._verifier = verifier
+        self._version_reader = version_reader
 
     def prepare(self, channel: str, source_root: Path, version: str | None = None) -> dict:
         """Make sure the lab copy exists and carries no VivArcDi patch inherited from the installed build.
@@ -109,12 +156,24 @@ class LabBuilder:
         Raises LabError when no build of the channel is installed, the target is not in the lab,
         or the copy fails its code signature.
         """
-        installation = self._installed(channel, version)
         layout = LAYOUTS[self._source.name][channel]
+        notes: list[str] = []
+        if isinstance(self._source, WindowsPlatform):
+            running = self._running_version(source_root / layout.folder / layout.executable)
+            if version is not None and version != running:
+                notes.append(
+                    f"the lab plan named {version}; the copy runs {running} as the package manager installed it"
+                )
+            version = running
+        installation = self._installed(channel, version)
         lab_dir = self._lab_root / f"{channel}-{installation.version}"
         copy = lab_dir / layout.folder
         if not copy.exists():
             self._copier(source_root / layout.folder, copy)
+        if isinstance(self._source, WindowsPlatform):
+            removed = strip_updates(copy / "Application", installation.version)
+            if [name for name in removed if name not in UPDATER_FILES]:
+                notes.append(f"removed a staged update from the lab copy: {', '.join(removed)}")
         target = self._lab_installation(lab_dir, channel, version)
         self._unpatch(target)
         self._verifier(copy)
@@ -123,7 +182,19 @@ class LabBuilder:
             "vivaldiVersion": target.version,
             "resourcesDir": str(target.resources_dir),
             "labDir": str(lab_dir),
+            "notes": notes,
         }
+
+    def _running_version(self, executable: Path) -> str:
+        running = self._version_reader(executable)
+        application = executable.parent
+        if not (application / running / "resources" / "vivaldi" / "window.html").is_file():
+            found = sorted(item.name for item in application.iterdir() if item.is_dir())
+            raise LabError(
+                f"The Vivaldi at {executable} runs {running}, but {application} holds no {running} folder "
+                f"(found: {', '.join(found)})"
+            )
+        return running
 
     def deploy(self, lab_dir: Path, channel: str, version: str, dist: Path, payload_version: str) -> dict:
         """Deploy the built payload into the prepared copy; only inside the lab root.

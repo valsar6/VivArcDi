@@ -9,14 +9,14 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tests" / "installer"))
 sys.path.insert(0, str(REPO / "scripts" / "live"))
 
-from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source
+from support import WINDOW_HTML, FakeRunner, make_debian_vivaldi, make_macos_vivaldi, make_payload_source, make_windows_vivaldi
 from vivarcdi.installation import VivaldiInstallation
 from vivarcdi.payload import PayloadDeployer
-from vivarcdi.platforms import DebianPlatform, MacOSPlatform
+from vivarcdi.platforms import DebianPlatform, MacOSPlatform, WindowsPlatform
 from vivarcdi.system import CommandResult
 from vivarcdi.window_patch import WindowHtmlPatcher
 
-from lab import LabBuilder, LabError, platform_at
+from lab import LabBuilder, LabError, platform_at, platform_for
 
 VERSION = "8.3.4191.44"
 PAYLOAD_VERSION = "0.16.0"
@@ -225,6 +225,83 @@ class LabBuilderTest(unittest.TestCase):
         deployed = Path(build["resourcesDir"]) / "vivarcdi"
         for relative in SETTINGS_FILES:
             self.assertEqual((deployed / relative).read_bytes(), (dist / relative).read_bytes(), relative)
+
+
+class WindowsLabBuilderTest(unittest.TestCase):
+    OLD_VERSION = "8.3.4191.64"
+
+    def setUp(self):
+        self._temp = tempfile.TemporaryDirectory()
+        self.root = Path(self._temp.name)
+        self.real = self.root / "real"
+        self.lab = self.root / "lab"
+        self.application = self.real / "Vivaldi" / "Application"
+        make_windows_vivaldi(self.real, VERSION)
+        (self.application / "update_notifier.exe").write_bytes(b"MZ")
+        (self.application / "vivaldi.exe").write_bytes(b"MZ")
+        self.copies = []
+
+    def tearDown(self):
+        self._temp.cleanup()
+
+    def builder(self, running=VERSION):
+        def counting_copy(source, target):
+            self.copies.append(source)
+            copy_with_links(source, target)
+
+        return LabBuilder(
+            platform_for(WindowsPlatform, self.real),
+            platform_at(WindowsPlatform),
+            self.lab,
+            counting_copy,
+            lambda copy: None,
+            lambda executable: running,
+        )
+
+    def lab_application(self, version=VERSION):
+        return self.lab / f"stable-{version}" / "Vivaldi" / "Application"
+
+    def test_windows_lab_copy_holds_no_updater(self):
+        result = self.builder().prepare("stable", self.real)
+
+        self.assertFalse((self.lab_application() / "update_notifier.exe").exists())
+        self.assertTrue((self.lab_application() / "vivaldi.exe").is_file())
+        self.assertTrue((self.application / "update_notifier.exe").is_file())
+        self.assertEqual(result["notes"], [])
+
+    def test_prepare_removes_a_staged_update_from_the_windows_copy(self):
+        make_windows_vivaldi(self.real, "8.3.4191.99")
+        (self.application / "new_vivaldi.exe").write_bytes(b"MZ")
+
+        result = self.builder().prepare("stable", self.real)
+
+        self.assertFalse((self.lab_application() / "new_vivaldi.exe").exists())
+        self.assertFalse((self.lab_application() / "8.3.4191.99").exists())
+        self.assertTrue((self.lab_application() / VERSION).is_dir())
+        self.assertTrue((self.application / "new_vivaldi.exe").is_file())
+        self.assertEqual(len(result["notes"]), 1)
+        self.assertIn("removed a staged update from the lab copy", result["notes"][0])
+        self.assertIn("new_vivaldi.exe", result["notes"][0])
+        self.assertIn("8.3.4191.99", result["notes"][0])
+        self.assertEqual(result["vivaldiVersion"], VERSION)
+
+    def test_prepare_refuses_a_copy_that_runs_another_version(self):
+        with self.assertRaises(LabError) as raised:
+            self.builder(self.OLD_VERSION).prepare("stable", self.real)
+
+        self.assertIn(self.OLD_VERSION, str(raised.exception))
+        self.assertIn(VERSION, str(raised.exception))
+        self.assertEqual(self.copies, [])
+
+    def test_windows_copy_takes_the_version_its_executable_runs(self):
+        result = self.builder().prepare("stable", self.real, self.OLD_VERSION)
+
+        self.assertEqual(result["vivaldiVersion"], VERSION)
+        self.assertEqual(result["labDir"], str(self.lab / f"stable-{VERSION}"))
+        self.assertEqual(
+            result["notes"],
+            [f"the lab plan named {self.OLD_VERSION}; the copy runs {VERSION} as the package manager installed it"],
+        )
 
 
 if __name__ == "__main__":
