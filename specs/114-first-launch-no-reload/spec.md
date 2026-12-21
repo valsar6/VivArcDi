@@ -88,11 +88,12 @@ payload has no user left. It changes how the lab starts the payload, not what th
 - **NFR-2.** No new runtime dependency.
 - **NFR-3.** THE first launch SHALL wait on conditions with stated timeouts and no fixed pause (046 NFR-7).
 - **NFR-4.** Before this spec is marked implemented, the full catalog SHALL run with no broken first launch
-  in 8 Windows and 2 Debian dispatches of the lab workflow of 106, each its own dispatch, and in one local
-  macOS run with Tore's agreement; a check that fails in those runs and passes on `main` with the same
-  Vivaldi build is a regression of this spec. The pull request names the runs. The runs look for regressions
-  of the later start (Q-1); they cannot prove the rate of a failure seen in 1 Windows run in 17, which AC-1
-  removes by construction: with no reload left, the measured cause cannot occur.
+  in 8 Windows and 2 Debian dispatches of the lab workflow of 106, each its own dispatch (the local macOS run
+  is struck out, Tore, 2026-12-21: lab runs go to GitHub only); a check that fails in those runs and passes
+  on `main` with the same Vivaldi build is a regression of this spec. The pull request names the runs. The
+  runs look for regressions of the later start (Q-1); they cannot prove the rate of a failure seen in 1
+  Windows run in 17, which AC-1 removes by construction: with no reload left, the measured cause cannot
+  occur.
 
 ## Acceptance criteria
 
