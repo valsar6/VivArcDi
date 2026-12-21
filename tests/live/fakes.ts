@@ -120,6 +120,35 @@ export function fakePage(vivaldi: object): FakePage {
   };
 }
 
+/**
+ * Answers what the lab asks window.html before the payload starts (spec 114): the poll for the interface finds
+ * `#browser` after `missingPolls` misses, and the import of the deployed loader succeeds.
+ *
+ * @param params The parameters of a `Runtime.evaluate`.
+ * @param polls The count of polls so far, kept by the caller for one window.
+ * @param missingPolls Polls that find no interface before it appears; Infinity for never.
+ * @returns The reply, or undefined for any other expression.
+ */
+export function answerLabWindow(params: CdpParams, polls: { count: number }, missingPolls = 0): CdpParams | undefined {
+  const expression = String(params['expression']);
+  if (expression.includes('import(')) {
+    return { result: { type: 'string', value: 'loaded' } };
+  }
+  if (expression.startsWith('document.querySelector(')) {
+    polls.count++;
+    return { result: { type: 'boolean', value: polls.count > missingPolls } };
+  }
+  return undefined;
+}
+
+/**
+ * @param socket A fake connection to window.html.
+ * @returns The expressions it evaluated, in order.
+ */
+export function evaluations(socket: FakeSocket): string[] {
+  return socket.sent.filter((message) => message.method === 'Runtime.evaluate').map((message) => String(message.params['expression']));
+}
+
 export const NO_LAB: LabControl = {
   restart: () => Promise.reject(new Error('this test cannot restart Vivaldi')),
 };

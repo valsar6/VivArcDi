@@ -80,8 +80,9 @@ Tests that change with the criteria they prove (FR-8):
 Dispatches of the lab workflow of 106 with `full` true, one per run, each with its own `ref` spelling so that
 the concurrency group cancels none: 8 on `windows-latest`, 2 on `ubuntu-latest`. A check that fails in one is
 dispatched again on `main` with the same runner and `only` set to that check (`compare` true), so that a
-failure of `main` as well is told apart from a regression. One local `npm run live` on macOS, with Tore's
-agreement. The pull request names every run.
+failure of `main` as well is told apart from a regression. No local macOS run (Tore, 2026-12-21): lab runs
+go to GitHub only; a macOS run, if one is needed, goes to the self-hosted macOS runner as `package-macos`
+does. The pull request names every run.
 
 ## Risks
 
