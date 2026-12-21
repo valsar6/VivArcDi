@@ -8,6 +8,7 @@ import { TOP_PLACE, TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { TabData } from '../../core/tabs/TabData.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
 import { OwnPage } from '../../shared/tabs/OwnPage.js';
+import { PINNED_TILE_SOURCE, TILE_SOURCE_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
 import { GRID_ORDER } from './BookmarkFavorites.js';
 import { FavoriteLabels } from './FavoriteLabels.js';
 import type { FavoriteLabelStore } from './FavoriteLabels.js';
@@ -19,7 +20,7 @@ import { TabChanges } from './TabChanges.js';
 import type { TileSource } from './TileSource.js';
 import { UnloadedTabs } from '../../shared/tabs/UnloadedTabs.js';
 
-export const TILE_SOURCE_ATTRIBUTE = 'data-vivarcdi-tile-source';
+export { TILE_SOURCE_ATTRIBUTE };
 const HIDDEN_OWNER = 'pinned-favorites';
 export const PINNED_GRID_ORDER = GRID_ORDER + 1;
 
@@ -75,7 +76,7 @@ export class PinnedFavorites implements TileSource {
       },
       () => document.querySelector(selectors.get('browser')) ?? document.body,
     );
-    this.#view.element.setAttribute(TILE_SOURCE_ATTRIBUTE, 'pinned');
+    this.#view.element.setAttribute(TILE_SOURCE_ATTRIBUTE, PINNED_TILE_SOURCE);
     this.#tileMinus = new PinnedTileMinus({
       document,
       grid: (): HTMLElement => this.#view.element,

@@ -3,6 +3,8 @@ import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { ProfileProcesses } from './ProfileProcesses.js';
+import { stopLab } from './ProfileStop.js';
 
 export const DEBUG_HOST = '127.0.0.1';
 
@@ -10,7 +12,6 @@ const PORT_FILE = 'DevToolsActivePort';
 const POLL_MS = 100;
 const STALE_PROFILE_FILES = [PORT_FILE, /^Singleton/];
 const START_TIMEOUT_MS = 30_000;
-const STOP_GRACE_MS = 5_000;
 const MS_PER_SECOND = 1000;
 
 /**
@@ -22,6 +23,7 @@ export const FIRST_LAUNCH_TIMEOUT_MS = 150_000;
 export interface StartOptions {
   flags?: string[];
   timeoutMs?: number;
+  processes?: ProfileProcesses | undefined;
 }
 
 export type ExitListener = (code: number | null, signal: NodeJS.Signals | null) => void;
@@ -55,12 +57,14 @@ export function spawnVivaldi(logPath: string): Spawner {
 export class VivaldiProcess {
   #child: ChildHandle;
   #endpoint: string;
+  #processes: ProfileProcesses | undefined;
   #stopping = false;
   #exitListeners: ExitListener[] = [];
 
-  private constructor(child: ChildHandle, endpoint: string) {
+  private constructor(child: ChildHandle, endpoint: string, processes?: ProfileProcesses) {
     this.#child = child;
     this.#endpoint = endpoint;
+    this.#processes = processes;
     child.once('exit', (code, signal) => {
       if (!this.#stopping) {
         this.#exitListeners.forEach((listener) => listener(code, signal));
@@ -106,17 +110,17 @@ export class VivaldiProcess {
     spawner: Spawner,
     options: StartOptions = {},
   ): Promise<VivaldiProcess> {
-    const { flags = [], timeoutMs = START_TIMEOUT_MS } = options;
+    const { flags = [], timeoutMs = START_TIMEOUT_MS, processes } = options;
     await removeStaleFiles(profile);
     const child = spawner(executable, VivaldiProcess.flags(profile, flags));
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       if (child.exitCode !== null) {
-        throw new Error(`Vivaldi exited with code ${child.exitCode} before opening the debugging port`);
+        throw new Error(await exitMessage(child.exitCode, processes));
       }
       const port = await readPort(profile);
       if (port !== null) {
-        return new VivaldiProcess(child, `http://${DEBUG_HOST}:${port}`);
+        return new VivaldiProcess(child, `http://${DEBUG_HOST}:${port}`, processes);
       }
       await sleep(POLL_MS);
     }
@@ -169,24 +173,23 @@ export class VivaldiProcess {
   }
 
   /**
-   * Stops the Vivaldi this harness started, and only that one: asks it to quit, then kills it.
+   * Stops the Vivaldi this harness started: asks it to quit, then kills it; with the processes of the
+   * lab profile known, it stops every process left on that profile too.
+   *
+   * @returns The number of processes stopped.
    */
-  public async stop(): Promise<void> {
+  public async stop(): Promise<number> {
     this.#stopping = true;
-    if (this.#child.exitCode !== null || this.#child.signalCode !== null) {
-      return;
-    }
-    const exited = new Promise<void>((resolve) => this.#child.once('exit', () => resolve()));
-    this.#child.kill('SIGTERM');
-    const grace = new AbortController();
-    const late = sleep(STOP_GRACE_MS, 'late', { signal: grace.signal }).catch(() => 'cancelled');
-    const outcome = await Promise.race([exited.then(() => 'exited'), late]);
-    grace.abort();
-    if (outcome === 'late') {
-      this.#child.kill('SIGKILL');
-      await exited;
-    }
+    return stopLab(this.#child, this.#processes);
   }
+}
+
+async function exitMessage(code: number, processes: ProfileProcesses | undefined): Promise<string> {
+  const message = `Vivaldi exited with code ${code} before opening the debugging port`;
+  if (processes === undefined) {
+    return message;
+  }
+  return `${message}; processes on the lab profile: ${processes.describe(await processes.list())}`;
 }
 
 /**

@@ -7,12 +7,19 @@ import { Driver } from './Driver.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
 import { PayloadInjector } from './PayloadInjector.js';
+import { PROFILE_WAIT_MS, waitForFreeProfile } from './ProfileWait.js';
+import type { ProfileWatch } from './ProfileWait.js';
 import type { Report } from './Report.js';
+import { explainExit, RestartError } from './RestartError.js';
+import type { RestartStage } from './RestartError.js';
 import { waitForInterface } from './RestoredInterface.js';
 import type { Session } from './Session.js';
 import type { ExitListener } from './VivaldiProcess.js';
 
-export type RestartStage = 'quit' | 'launch' | 'attach' | 'interface' | 'inject' | 'active' | 'pin';
+export { PROFILE_POLL_MS, PROFILE_WAIT_MS } from './ProfileWait.js';
+export type { ProfileWatch } from './ProfileWait.js';
+export { explainExit, RestartError } from './RestartError.js';
+export type { RestartStage } from './RestartError.js';
 
 export interface LabControl {
   restart(): Promise<Driver>;
@@ -23,7 +30,7 @@ export interface RunningVivaldi {
   readonly pid?: number | undefined;
   onExit(listener: ExitListener): void;
   quit(close: () => Promise<unknown>, graceMs: number): Promise<boolean>;
-  stop(): Promise<void>;
+  stop(): Promise<number>;
 }
 
 export interface LabProcess {
@@ -46,6 +53,8 @@ export interface RestartParts {
   quitGraceMs?: number | undefined;
   activeWaitMs?: number | undefined;
   interfaceWaitMs?: number | undefined;
+  profileProcesses?: ProfileWatch | undefined;
+  profileWaitMs?: number | undefined;
 }
 
 export interface Opened {
@@ -66,36 +75,6 @@ const NAMED_FIRST_STAGES: readonly RestartStage[] = ['interface', 'inject'];
 export const QUIT_GRACE_MS = 15_000;
 
 const MS_PER_SECOND = 1000;
-
-/**
- * Words the exit of the lab browser for the report.
- *
- * @param code The exit code, null when a signal ended the process.
- * @param signal The signal that ended it, if any.
- * @returns The reason handed to the connection.
- */
-export function explainExit(code: number | null, signal: NodeJS.Signals | null): string {
-  return `the lab browser exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`;
-}
-
-export class RestartError extends Error {
-  public readonly stage: RestartStage;
-  public readonly platform: NodeJS.Platform;
-
-  /**
-   * A restart that stopped at one of its stages.
-   *
-   * @param stage The stage that failed.
-   * @param cause What failed.
-   * @param platform The platform of the lab, for the reader of the report.
-   */
-  constructor(stage: RestartStage, cause: unknown, platform: NodeJS.Platform) {
-    super(`restart failed at ${stage} on ${platform}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
-    this.name = 'RestartError';
-    this.stage = stage;
-    this.platform = platform;
-  }
-}
 
 export class LabRestart {
   #parts: RestartParts;
@@ -188,11 +167,15 @@ export class LabRestart {
     const cdp = this.#cdp as CdpConnection;
     const ended = await vivaldi.quit(() => cdp.send('Browser.close'), quitGraceMs);
     if (!ended) {
-      report.addNote(`restart ${number}: quit did not end within ${quitGraceMs / MS_PER_SECOND} s, used the signal stop`);
-      await vivaldi.stop();
+      const stopped = await vivaldi.stop();
+      report.addNote(`restart ${number}: quit did not end within ${quitGraceMs / MS_PER_SECOND} s, used the signal stop on ${stopped} processes`);
     }
     (this.#processes.at(-1) as LabProcess).exitedAt = this.#now();
     cdp.close();
+    const { profileProcesses, profileWaitMs = PROFILE_WAIT_MS } = this.#parts;
+    if (profileProcesses !== undefined) {
+      await waitForFreeProfile(profileProcesses, profileWaitMs);
+    }
   }
 
   async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>): Promise<Opened> {
@@ -204,7 +187,7 @@ export class LabRestart {
     record.pid = vivaldi.pid;
     this.#vivaldi = vivaldi;
     if (first) {
-      parts.cleanup.add(() => this.#vivaldi?.stop());
+      parts.cleanup.add(async () => void (await this.#vivaldi?.stop()));
       parts.cleanup.add(() => this.#cdp?.close());
     }
     const opened = await stage('attach', () => this.#attach(vivaldi, record));

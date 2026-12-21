@@ -6,6 +6,7 @@ export interface LabBuild {
   vivaldiVersion: string;
   resourcesDir: string;
   labDir: string;
+  notes?: string[];
 }
 
 export interface LabOptions {

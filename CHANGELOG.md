@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.111.2"></a>
+## [0.111.2] - 2026-12-19
+
+### Fixed
+- A pinned tab drawn as a tile can be unpinned or closed with the mouse: a right click on the tile opens the menu of a pinned row (Edit Pinned Page, Close tab, Unpin tab) instead of Vivaldi's tab bar menu (spec 059).
+
 <a id="0.111.1"></a>
 ## [0.111.1] - 2026-12-19
 

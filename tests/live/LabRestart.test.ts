@@ -9,7 +9,7 @@ import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import type { Check } from '../../scripts/live/Session.js';
-import type { LabControl } from '../../scripts/live/LabRestart.js';
+import type { LabControl, ProfileWatch } from '../../scripts/live/LabRestart.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { answerLabWindow, consoleEvent, evaluations, FakeChild, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
@@ -43,10 +43,13 @@ interface RigOptions {
   /** Polls of the restored window that find no #browser before it appears; Infinity for never. */
   missingPolls?: number;
   interfaceWaitMs?: number;
+  stopCount?: number;
+  profileProcesses?: ProfileWatch;
+  profileWaitMs?: number;
 }
 
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
-  const { quitEnds = true, failAttachAt, platform, missingPolls = 0, interfaceWaitMs } = options;
+  const { quitEnds = true, failAttachAt, platform, missingPolls = 0, interfaceWaitMs, stopCount, profileProcesses, profileWaitMs } = options;
   const dir = tempDir();
   const profile = tempDir();
   const log = join(dir, 'vivaldi.log');
@@ -69,7 +72,23 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       events.push('profile created');
       return { path: profile, remove: async () => void events.push('profile removed') };
     },
-    launch: (executable, path) => VivaldiProcess.start(executable, path, spawner, { flags: ['--no-sandbox'] }),
+    launch: async (executable, path) => {
+      events.push('launch');
+      const process = await VivaldiProcess.start(executable, path, spawner, { flags: ['--no-sandbox'] });
+      if (stopCount === undefined) {
+        return process;
+      }
+      return {
+        endpoint: process.endpoint,
+        pid: process.pid,
+        onExit: (listener): void => process.onExit(listener),
+        quit: (close, graceMs) => process.quit(close, graceMs),
+        stop: async (): Promise<number> => {
+          await process.stop();
+          return stopCount;
+        },
+      };
+    },
     attach: async (): Promise<CdpConnection> => {
       if (failAttachAt === sockets.length + 1) {
         throw new Error('No window.html target');
@@ -112,6 +131,8 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     quitGraceMs: GRACE_MS,
     ...(platform === undefined ? {} : { platform }),
     ...(interfaceWaitMs === undefined ? {} : { interfaceWaitMs }),
+    ...(profileProcesses === undefined ? {} : { profileProcesses: () => profileProcesses }),
+    ...(profileWaitMs === undefined ? {} : { profileWaitMs }),
   };
   return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, clock };
 }
@@ -183,7 +204,7 @@ test('a quit that does not end within the grace falls back and adds a note', asy
 
   const [first] = made.launches as [Launch, Launch];
   assert.deepEqual(first.child.signals, ['SIGTERM']);
-  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: quit did not end within [\d.]+ s, used the signal stop/);
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: quit did not end within [\d.]+ s, used the signal stop on \d+ processes/);
 });
 
 test('a run restarts Vivaldi more than once and cleans up once', async () => {
@@ -281,4 +302,49 @@ test('a restart fails at the stage interface when the window shows no interface'
   assert.match(report.results[0]?.detail ?? '', /restart failed at interface on win32: the window showed no #browser within 0\.3 s/);
   const [, second] = made.sockets as [FakeSocket, FakeSocket];
   assert.ok(!evaluations(second).some((expression) => expression.includes('import(')));
+});
+
+test('a quit past the grace stops every process of the lab Vivaldi and notes it', async () => {
+  const made = rig(restarting(1), { quitEnds: false, stopCount: 3 });
+
+  assert.equal(await made.run.run(), 0);
+
+  assert.equal(made.launches.length, 2);
+  assert.match(readFileSync(join(made.dir, 'report.md'), 'utf8'), /restart 1: quit did not end within [\d.]+ s, used the signal stop on 3 processes/);
+});
+
+test('a restart waits until no process runs on the lab profile', async () => {
+  const calls: Array<[number, number]> = [];
+  let events: string[] = [];
+  const watch: ProfileWatch = {
+    waitUntilFree: async (waitMs, pollMs) => {
+      calls.push([waitMs, pollMs]);
+      events.push(`waited ${calls.length}`);
+      return [];
+    },
+    describe: () => '',
+  };
+  const made = rig(restarting(1), { profileProcesses: watch });
+  events = made.events;
+
+  assert.equal(await made.run.run(), 0);
+
+  assert.deepEqual(calls[0], [10_000, 250]);
+  const order = made.events.filter((event) => event === 'launch' || event === 'waited 1');
+  assert.deepEqual(order, ['launch', 'waited 1', 'launch']);
+});
+
+test('a restart fails at quit and lists the processes left on the profile', async () => {
+  const left = { pid: 1356, type: 'renderer', started: '22:50:22' };
+  const watch: ProfileWatch = {
+    waitUntilFree: async () => [left],
+    describe: (processes) => processes.map(({ pid, type, started }) => `${pid} ${type} started ${started}`).join('; '),
+  };
+  const made = rig(restarting(1), { platform: 'win32', profileProcesses: watch, profileWaitMs: 10_000 });
+
+  assert.equal(await made.run.run(), 1);
+
+  const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { results: Array<{ detail: string }> };
+  assert.match(report.results[0]?.detail ?? '', /restart failed at quit on win32: processes still on the lab profile after 10 s: 1356 renderer started 22:50:22/);
+  assert.equal(made.launches.length, 1);
 });

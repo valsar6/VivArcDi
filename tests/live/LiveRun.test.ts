@@ -65,7 +65,7 @@ function harness(
       endpoint: 'http://127.0.0.1:1',
       onExit: (listener) => void exitListeners.push(listener),
       quit: async () => true,
-      stop: async () => void events.push('vivaldi stopped'),
+      stop: async () => (events.push('vivaldi stopped'), 1),
     }),
     attach: async () => cdp,
     labWindow: () => ({ pin: async () => true, inner: async () => ({ width: 1260, height: 1004 }), describe: async () => WINDOW_WORDS }),
@@ -549,7 +549,7 @@ test('a run without a restart launches one Vivaldi as before', async () => {
   const { run, events, dir } = harness([{ run: async (_session, lab): Promise<CheckResult[]> => (asked.push(lab), []) }], {
     launch: async () => {
       launched.push('launch');
-      return { endpoint: 'http://127.0.0.1:1', onExit: (): void => undefined, quit: (): Promise<boolean> => Promise.resolve(true), stop: async (): Promise<void> => void events.push('vivaldi stopped') };
+      return { endpoint: 'http://127.0.0.1:1', onExit: (): void => undefined, quit: (): Promise<boolean> => Promise.resolve(true), stop: async (): Promise<number> => (events.push('vivaldi stopped'), 1) };
     },
   });
 
@@ -560,4 +560,36 @@ test('a run without a restart launches one Vivaldi as before', async () => {
   assert.deepEqual(events, ['vivaldi stopped', 'profile removed']);
   assert.ok(!/restart/.test(readFileSync(join(dir, 'report.md'), 'utf8')));
   assert.equal(existsSync(join(dir, 'crashes')), false);
+});
+
+test('a run fails when the lab copy staged an update', async () => {
+  const { run, dir } = harness([check([{ name: 'ok', outcome: 'pass', detail: '' }])], { stagedUpdate: async () => ['8.3.4191.64', 'new_vivaldi.exe'] });
+
+  const code = await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  const staged = report.results.find((result) => result.name === 'the lab copy staged no update');
+  assert.equal(staged?.outcome, 'fail');
+  assert.match(staged?.detail ?? '', /8\.3\.4191\.64, new_vivaldi\.exe/);
+  assert.equal(code, 1);
+});
+
+test('a run adds no result when the lab copy staged nothing', async () => {
+  const { run, dir } = harness([check([{ name: 'ok', outcome: 'pass', detail: '' }])], { stagedUpdate: async () => [] });
+
+  const code = await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { results: CheckResult[] };
+  assert.deepEqual(report.results.map((result) => result.name), ['ok']);
+  assert.equal(code, 0);
+});
+
+test('the notes of the lab build go to the report', async () => {
+  const build: LabBuild = { executable: '/lab/Vivaldi', vivaldiVersion: '8.3.4191.44', resourcesDir: '/lab/r', labDir: '/lab', notes: ['removed new_vivaldi.exe'] };
+  const { run, dir } = harness([check([])], { prepareLab: async () => build });
+
+  await run.run();
+
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { notes: string[] };
+  assert.ok(report.notes.includes('removed new_vivaldi.exe'));
 });
