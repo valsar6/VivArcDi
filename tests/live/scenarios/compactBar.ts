@@ -282,7 +282,7 @@ export async function getPref<T>(driver: Driver, path: string): Promise<T> {
  * @param value The value to store; the scenario puts the original back.
  */
 export async function setPref(driver: Driver, path: string, value: boolean | number | string): Promise<void> {
-  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: ${JSON.stringify(value)} }); return true; })()`);
+  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(value))}) }); return true; })()`);
 }
 
 /**

@@ -29,7 +29,7 @@ function fakeDriver(bar: Bar, notes: string[]): Driver {
   let target = 0;
   const answer = (expression: string): unknown => {
     if (expression.includes('vivaldi.prefs.get')) return bar.pref;
-    const stored = /value: (\d+)/.exec(expression);
+    const stored = /value: JSON\.parse\("(\d+)"\)/.exec(expression);
     if (stored) {
       bar.pref = Number(stored[1]);
       return true;
