@@ -8,6 +8,7 @@
 | Approved | 2026-12-18 |
 | Builds on | [110 Automate the manual acceptance criteria](../110-automate-manual/spec.md), [106 Live lab on demand in GitHub Actions](../106-live-lab-on-demand/spec.md), [046 Live verification](../046-live-verification/spec.md) |
 | Amendment | 2026-12-19: a restart starts the payload in the restored window without reloading `window.html` ([FR-13 to FR-16, NFR-7, AC-14 to AC-16, Q-6 to Q-8](#amendment-of-2026-12-19-no-reload-after-a-restart)). Approved by Tore, 2026-12-19 (in chat); not yet implemented. |
+| Amended by | [115](../115-windows-restart-quit/spec.md) (2026-12-20): FR-6 and AC-4: the fallback stops every process of the lab Vivaldi, and a relaunch waits until the lab profile is free. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 

@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProfileDirectory } from '../../scripts/live/ProfileDirectory.js';
 import { FIRST_LAUNCH_TIMEOUT_MS, removeStaleFiles, spawnVivaldi, VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
-import { FakeChild, tempDir, writeJson } from './fakes.js';
+import { ProfileProcesses } from '../../scripts/live/ProfileProcesses.js';
+import { FakeChild, fakeProcessTable, tempDir, writeJson } from './fakes.js';
+import type { FakeProcessRow } from './fakes.js';
 
 const PORT = 53211;
 
@@ -179,4 +181,80 @@ test('reports the wait of a start that never opens the port', async () => {
   await assert.rejects(VivaldiProcess.start('/lab/Vivaldi', profile, () => child, { timeoutMs: 300 }), /within 0 seconds/);
   assert.deepEqual(child.signals, ['SIGKILL']);
   assert.ok(FIRST_LAUNCH_TIMEOUT_MS >= 120_000);
+});
+
+function profileRows(profile: string, pid: number): FakeProcessRow[] {
+  return [
+    { pid, parent: 1, started: '22:59:18', command: `vivaldi --user-data-dir=${profile}` },
+    { pid: pid + 1, parent: pid, started: '22:59:19', command: `vivaldi --type=crashpad-handler --database=${profile}/Crashpad` },
+    { pid: pid + 2, parent: pid, started: '22:59:20', command: `vivaldi --type=renderer --user-data-dir=${profile}` },
+    { pid: 9000, parent: 1, started: '21:00:00', command: 'vivaldi --user-data-dir=/elsewhere' },
+  ];
+}
+
+async function startedOn(profile: string, child: FakeChild, processes: ProfileProcesses): Promise<VivaldiProcess> {
+  return VivaldiProcess.start(
+    '/lab/Vivaldi',
+    profile,
+    () => {
+      writeFileSync(join(profile, 'DevToolsActivePort'), `${PORT}\n`);
+      return child;
+    },
+    { processes },
+  );
+}
+
+test('a relaunch that exits early lists the processes on the profile', async () => {
+  const profile = tempDir();
+  const child = new FakeChild();
+  child.exitCode = 0;
+  const table = fakeProcessTable([
+    { pid: 2744, parent: 1, started: '22:59:18', command: `vivaldi --user-data-dir=${profile}` },
+    { pid: 3000, parent: 1, started: '22:00:00', command: 'vivaldi --user-data-dir=/elsewhere' },
+  ]);
+
+  await assert.rejects(
+    VivaldiProcess.start('/lab/Vivaldi', profile, () => child, { processes: new ProfileProcesses(profile, 'linux', table.run, table.signal) }),
+    new Error('Vivaldi exited with code 0 before opening the debugging port; processes on the lab profile: 2744 browser started 22:59:18'),
+  );
+});
+
+test('the end of a run stops every process of the lab Vivaldi', async () => {
+  const profile = tempDir();
+  const windowsChild = new FakeChild();
+  const windowsTable = fakeProcessTable(profileRows(profile, windowsChild.pid ?? 0));
+  const order: string[] = [];
+  const windowsRun: typeof windowsTable.run = async (command, args) => {
+    const output = await windowsTable.run(command, args);
+    if (command === 'taskkill') {
+      order.push(`taskkill after ${windowsChild.signals.length} signals`);
+      windowsChild.exitCode = 0;
+      windowsChild.exit(0, null);
+    }
+    return output;
+  };
+  const onWindows = await startedOn(profile, windowsChild, new ProfileProcesses(profile, 'win32', windowsRun, windowsTable.signal));
+
+  const windowsCount = await onWindows.stop();
+
+  assert.deepEqual(order, ['taskkill after 0 signals']);
+  assert.deepEqual(windowsChild.signals, []);
+  assert.equal(windowsTable.rows.filter((row) => row.pid !== 9000).length, 0);
+  assert.equal(windowsCount, 3);
+
+  const linuxChild = new FakeChild();
+  const linuxTable = fakeProcessTable(profileRows(profile, linuxChild.pid ?? 0));
+  const signalled: string[] = [];
+  const signal = (pid: number, name: NodeJS.Signals): void => {
+    signalled.push(`${pid} ${name}`);
+    linuxTable.signal(pid, name);
+  };
+  const onLinux = await startedOn(profile, linuxChild, new ProfileProcesses(profile, 'linux', linuxTable.run, signal));
+
+  const linuxCount = await onLinux.stop();
+
+  assert.deepEqual(linuxChild.signals, ['SIGTERM']);
+  assert.deepEqual(signalled, ['4242 SIGTERM', '4243 SIGTERM', '4244 SIGTERM']);
+  assert.deepEqual(linuxTable.rows.map((row) => row.pid), [9000]);
+  assert.equal(linuxCount, 3);
 });

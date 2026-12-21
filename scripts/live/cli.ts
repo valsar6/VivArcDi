@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 import { createDefaultRegistry } from '../../src/modules/index.js';
 import { CdpConnection } from './cdp/CdpConnection.js';
@@ -12,6 +14,7 @@ import type { StateMap } from './checks/SelectorStates.js';
 import { Cleanup } from './Cleanup.js';
 import { ExtensionPinner } from './ExtensionPinner.js';
 import { LabVivaldi } from './LabVivaldi.js';
+import type { LabBuild } from './LabVivaldi.js';
 import { LabWindow } from './LabWindow.js';
 import { LiveOptions } from './LiveOptions.js';
 import type { Options } from './LiveOptions.js';
@@ -20,8 +23,10 @@ import { PayloadServer } from './PayloadServer.js';
 import type { LiveRunParts, RunningVivaldi } from './LiveRun.js';
 import { ProbeRunner } from './probe/ProbeRunner.js';
 import { ProfileDirectory } from './ProfileDirectory.js';
+import { ProfileProcesses } from './ProfileProcesses.js';
 import { EXTENSION_POPUP_DEPENDENTS } from '../../tests/live/EXTENSION_POPUP_DEPENDENTS.js';
 import { Report } from './Report.js';
+import { stagedUpdate } from './StagedUpdate.js';
 import type { Check } from './Session.js';
 import { ScenarioCatalog } from './scenarios/ScenarioCatalog.js';
 import type { Scenario } from './scenarios/ScenarioCatalog.js';
@@ -40,18 +45,27 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 }
 
+const COMMAND_TIMEOUT_MS = 20_000;
+const run = promisify(execFile);
+
+async function runCommand(command: string, args: string[]): Promise<string> {
+  const { stdout } = await run(command, args, { encoding: 'utf8', timeout: COMMAND_TIMEOUT_MS, windowsHide: true });
+  return stdout;
+}
+
 async function launch(executable: string, profile: string, opts: Options): Promise<RunningVivaldi> {
+  const processes = new ProfileProcesses(profile, process.platform, runCommand);
   if (opts.noSandbox) {
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS, processes });
   }
   try {
-    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, false), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS });
+    return await VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, false), timeoutMs: FIRST_LAUNCH_TIMEOUT_MS, processes });
   } catch (error) {
     if (process.platform !== 'linux') {
       throw error;
     }
     console.warn('Vivaldi did not start with its sandbox; retrying the lab copy with --no-sandbox');
-    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true) });
+    return VivaldiProcess.start(executable, profile, spawnVivaldi(VIVALDI_LOG), { flags: LiveOptions.launchFlags(opts, true), processes });
   }
 }
 
@@ -65,7 +79,9 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
   const lab = new LabVivaldi(join(ROOT, 'scripts', 'live', 'lab.py'));
   const report = new Report(join(ROOT, 'build', 'live'));
   const pinner = new ExtensionPinner(ExtensionPinner.namesOf(opts.extensions), undefined, undefined, (text) => report.addNote(text));
+  const staged = process.platform === 'win32' ? { stagedUpdate: (build: LabBuild): Promise<string[]> => stagedUpdate(dirname(build.executable), build.vivaldiVersion, readdir) } : {};
   return {
+    ...staged,
     prepareLab: () => lab.prepare(opts.lab),
     deployPayload: (build) =>
       lab.deploy(opts.lab.channel, build, { dist: join(ROOT, 'dist'), payloadVersion: version }),
@@ -73,6 +89,7 @@ function parts(opts: Options, scenarios: Scenario[]): LiveRunParts {
       PayloadServer.start(join(ROOT, 'dist'), { vivarcdiVersion: version, vivaldiVersion, payloadFingerprint: 'live' }),
     createProfile: () => ProfileDirectory.temporary(join(LIVE_TESTS, 'profile', 'Preferences.json')),
     launch: (executable, profile) => launch(executable, profile, opts),
+    profileProcesses: (profile) => new ProfileProcesses(profile, process.platform, runCommand),
     attach: async (endpoint) => CdpConnection.connect(await WindowTarget.find(endpoint)),
     catalog: (version) => SelectorCheck.catalogFor(join(ROOT, 'src', 'selectors'), version),
     labWindow: (driver) => new LabWindow(driver),

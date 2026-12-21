@@ -7,10 +7,15 @@ import { Driver } from './Driver.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
 import { PayloadInjector } from './PayloadInjector.js';
+import { PROFILE_WAIT_MS, waitForFreeProfile } from './ProfileWait.js';
+import type { ProfileWatch } from './ProfileWait.js';
 import type { Report } from './Report.js';
 import { waitForInterface } from './RestoredInterface.js';
 import type { Session } from './Session.js';
 import type { ExitListener } from './VivaldiProcess.js';
+
+export { PROFILE_POLL_MS, PROFILE_WAIT_MS } from './ProfileWait.js';
+export type { ProfileWatch } from './ProfileWait.js';
 
 export type RestartStage = 'quit' | 'launch' | 'attach' | 'interface' | 'inject' | 'active' | 'pin';
 
@@ -23,7 +28,7 @@ export interface RunningVivaldi {
   readonly pid?: number | undefined;
   onExit(listener: ExitListener): void;
   quit(close: () => Promise<unknown>, graceMs: number): Promise<boolean>;
-  stop(): Promise<void>;
+  stop(): Promise<number>;
 }
 
 export interface LabProcess {
@@ -47,6 +52,8 @@ export interface RestartParts {
   quitGraceMs?: number | undefined;
   activeWaitMs?: number | undefined;
   interfaceWaitMs?: number | undefined;
+  profileProcesses?: ProfileWatch | undefined;
+  profileWaitMs?: number | undefined;
 }
 
 export interface Opened {
@@ -173,11 +180,15 @@ export class LabRestart {
     const cdp = this.#cdp as CdpConnection;
     const ended = await vivaldi.quit(() => cdp.send('Browser.close'), quitGraceMs);
     if (!ended) {
-      report.addNote(`restart ${number}: quit did not end within ${quitGraceMs / MS_PER_SECOND} s, used the signal stop`);
-      await vivaldi.stop();
+      const stopped = await vivaldi.stop();
+      report.addNote(`restart ${number}: quit did not end within ${quitGraceMs / MS_PER_SECOND} s, used the signal stop on ${stopped} processes`);
     }
     (this.#processes.at(-1) as LabProcess).exitedAt = this.#now();
     cdp.close();
+    const { profileProcesses, profileWaitMs = PROFILE_WAIT_MS } = this.#parts;
+    if (profileProcesses !== undefined) {
+      await waitForFreeProfile(profileProcesses, profileWaitMs);
+    }
   }
 
   async #bring(stage: StageRunner, catalog: () => Promise<Record<string, string>>): Promise<Opened> {
@@ -189,7 +200,7 @@ export class LabRestart {
     record.pid = vivaldi.pid;
     this.#vivaldi = vivaldi;
     if (first) {
-      parts.cleanup.add(() => this.#vivaldi?.stop());
+      parts.cleanup.add(async () => void (await this.#vivaldi?.stop()));
       parts.cleanup.add(() => this.#cdp?.close());
     }
     const opened = await stage('attach', () => this.#attach(vivaldi, record));
