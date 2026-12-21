@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -27,7 +27,7 @@ and never `npm run live` on Tore's Mac.
   all 8 Windows runs, which led to the amendment. Satisfies AC-7 and NFR-4. Done when the restart scenario passes in all 10, no check fails that
   passes on `main`, and the pull request names the runs. Second round on 2669a741 (50642996531 to
   50643152312): the restart passed in all 10.
-- [ ] **T5.** Mark the spec `Implemented` in its header and in `specs/README.md`. Done when T1 to T4 and T6
+- [x] **T5.** Mark the spec `Implemented` in its header and in `specs/README.md`. Done when T1 to T4 and T6
   to T8 are merged. This spec has no `manual` criterion, so no manual checklist.
 
 ### Amendment of 2026-12-20

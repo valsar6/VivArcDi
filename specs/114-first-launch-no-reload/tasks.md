@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -27,5 +27,5 @@ with Tore's agreement.
   Runs on d1b861ac (50769711677 to 50769945686): no broken first launch, the restart passed in all 10; every
   check that failed also fails in the full runs of `main` (50523816148, 50523822385, 50523829223); the
   reruns on `main` 50773381451 (Windows) and 50773409541 (Debian), 3 each, fail dragging a tile 3 of 3.
-- [ ] **T3.** Mark the spec `Implemented` in its header and in `specs/README.md`. Done when T1 and T2 are
+- [x] **T3.** Mark the spec `Implemented` in its header and in `specs/README.md`. Done when T1 and T2 are
   merged. This spec has no `manual` criterion, so no manual checklist.

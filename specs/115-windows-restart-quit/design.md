@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-20; Q-1 to Q-4 as recommended; amendment of 2026-12-20, Q-5 to Q-7, approved the same day) |
 
 It says **how**; the spec says **what**. File references are those of `origin/main` `06d59da6`. The product
