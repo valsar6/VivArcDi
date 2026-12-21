@@ -5,7 +5,7 @@ import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import type { CrashWait } from './CrashReports.js';
 import { LabRestart } from './LabRestart.js';
-import type { LabControl, RunningVivaldi } from './LabRestart.js';
+import type { LabControl, ProfileWatch, RunningVivaldi } from './LabRestart.js';
 import type { Driver } from './Driver.js';
 import { collectProcessReports } from './ProcessCrashReports.js';
 import { isNoElementFailure } from './LabWindow.js';
@@ -46,6 +46,8 @@ export interface LiveRunParts {
   platform?: NodeJS.Platform;
   quitGraceMs?: number;
   interfaceWaitMs?: number;
+  stagedUpdate?: (build: LabBuild) => Promise<string[]>;
+  profileProcesses?: ((profile: string) => ProfileWatch) | undefined;
 }
 
 /**
@@ -58,6 +60,7 @@ export class LiveRun {
   #cleanup: Cleanup;
   #facts: RunFacts;
   #lab: LabRestart | null = null;
+  #build: LabBuild | null = null;
 
   /**
    * One live verification run: prepare the lab, start Vivaldi, run the checks, report, clean up.
@@ -100,6 +103,7 @@ export class LiveRun {
     } finally {
       report.setConsole(session?.console.lines ?? []);
       await this.#cleanup.run();
+      await this.#checkStagedUpdate();
       await report.write(this.#facts);
     }
     return report.failed ? 1 : 0;
@@ -122,13 +126,17 @@ export class LiveRun {
   async #open(): Promise<{ session: Session; catalog: CatalogFile }> {
     const parts = this.#parts;
     const lab = await parts.prepareLab();
+    this.#build = lab;
+    lab.notes?.forEach((note) => parts.report.addNote(note));
     this.#facts.vivaldiVersion = lab.vivaldiVersion;
     await parts.deployPayload(lab);
     const payload = await parts.servePayload(lab.vivaldiVersion);
     this.#cleanup.add(() => payload.close());
     const profile = await parts.createProfile();
     this.#cleanup.add(() => profile.remove());
-    const restarter = new LabRestart({ ...parts, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
+    const { profileProcesses, ...rest } = parts;
+    const watch = profileProcesses === undefined ? {} : { profileProcesses: profileProcesses(profile.path) };
+    const restarter = new LabRestart({ ...rest, ...watch, executable: lab.executable, profile: profile.path, payloadUrl: payload.url, cleanup: this.#cleanup });
     this.#lab = restarter;
     this.#collectCrashReports(lab.executable, profile.path, restarter);
     const loaded: { catalog?: CatalogFile } = {};
@@ -139,6 +147,22 @@ export class LiveRun {
       return catalog.selectors;
     });
     return { session: { driver, console }, catalog: loaded.catalog as CatalogFile };
+  }
+
+  async #checkStagedUpdate(): Promise<void> {
+    const { stagedUpdate, report } = this.#parts;
+    if (stagedUpdate === undefined || this.#build === null) {
+      return;
+    }
+    const name = 'the lab copy staged no update';
+    try {
+      const staged = await stagedUpdate(this.#build);
+      if (staged.length > 0) {
+        report.add([{ name, outcome: 'fail', detail: `staged during the run: ${staged.join(', ')}` }]);
+      }
+    } catch (error) {
+      report.add([{ name, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }]);
+    }
   }
 
   #collectCrashReports(executable: string, profileDir: string, lab: LabRestart): void {

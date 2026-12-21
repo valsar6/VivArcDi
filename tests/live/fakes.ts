@@ -7,6 +7,7 @@ import type { CdpParams, CdpSocket } from '../../scripts/live/cdp/CdpConnection.
 import type { LabControl } from '../../scripts/live/LabRestart.js';
 import type { PageEvaluator } from '../../scripts/live/ExtensionPinner.js';
 import type { ChildHandle, ExitListener } from '../../scripts/live/VivaldiProcess.js';
+import type { CommandRunner, Signaller } from '../../scripts/live/ProfileProcesses.js';
 
 export type Responder = (method: string, params: CdpParams) => CdpParams | { error: string };
 
@@ -122,3 +123,57 @@ export function fakePage(vivaldi: object): FakePage {
 export const NO_LAB: LabControl = {
   restart: () => Promise.reject(new Error('this test cannot restart Vivaldi')),
 };
+
+export interface FakeProcessRow {
+  pid: number;
+  parent: number;
+  started: string;
+  command: string;
+}
+
+export interface FakeProcessTable {
+  run: CommandRunner;
+  signal: Signaller;
+  rows: FakeProcessRow[];
+  commands: string[];
+}
+
+function descendantsOf(rows: readonly FakeProcessRow[], pid: number): Set<number> {
+  const found = new Set<number>([pid]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const row of rows) {
+      if (found.has(row.parent) && !found.has(row.pid)) {
+        found.add(row.pid);
+        grew = true;
+      }
+    }
+  }
+  return found;
+}
+
+export function fakeProcessTable(initial: FakeProcessRow[]): FakeProcessTable {
+  const table: FakeProcessTable = {
+    rows: [...initial],
+    commands: [],
+    run: async (command, args) => {
+      table.commands.push(`${command} ${args.join(' ')}`);
+      if (command === 'powershell.exe') {
+        return table.rows.map((row) => `${row.pid}|${row.started}|${row.command}\r\n`).join('');
+      }
+      if (command === 'ps') {
+        return table.rows.map((row) => `  ${row.pid} Sat Dec 20 ${row.started} 2026 ${row.command}\n`).join('');
+      }
+      if (command === 'taskkill') {
+        const gone = descendantsOf(table.rows, Number(args[args.indexOf('/PID') + 1]));
+        table.rows = table.rows.filter((row) => !gone.has(row.pid));
+      }
+      return '';
+    },
+    signal: (pid) => {
+      table.rows = table.rows.filter((row) => row.pid !== pid);
+    },
+  };
+  return table;
+}
