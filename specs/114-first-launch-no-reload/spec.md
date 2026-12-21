@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | Tooling |
 | Owner | Tore |
 | Approved | Tore, 2026-12-19 (in chat): Q-1 and Q-2 accepted, Q-3 (a) |
