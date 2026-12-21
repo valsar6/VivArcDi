@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { AFTER, BEFORE, Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const USER_LIKE: ToolbarLists = {
   before: ['WorkspaceButton', 'TabButton', 'Extensions', 'FlexibleSpacer', 'AddressField', 'Spacer'],
@@ -43,8 +44,8 @@ const MEASURE = `(() => {
 })()`;
 
 async function writeUserLike(driver: Driver, toolbars: Toolbars): Promise<void> {
-  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${JSON.stringify(BEFORE)}, value: ${JSON.stringify(USER_LIKE.before)} }); return true; })()`);
-  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${JSON.stringify(AFTER)}, value: ${JSON.stringify(USER_LIKE.after)} }); return true; })()`);
+  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(BEFORE)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(USER_LIKE.before))}) }); return true; })()`);
+  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(AFTER)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(USER_LIKE.after))}) }); return true; })()`);
   const read = await toolbars.read();
   if (JSON.stringify(read) !== JSON.stringify(USER_LIKE)) {
     throw new Error(`the user-like lists were not stored: ${JSON.stringify(read)}`);

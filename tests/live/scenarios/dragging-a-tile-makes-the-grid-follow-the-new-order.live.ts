@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import type { SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const URLS = ['https://example.com/#001-order-one', 'https://example.com/#001-order-two', 'https://example.com/#001-order-three'];
 const GRID = '[data-vivarcdi-tiles]:not([data-vivarcdi-tile-source="pinned"])';
@@ -33,9 +34,9 @@ const scenario: Scenario = {
       }
       const before = await drawnOrder(driver);
       await driver.drag(last.row, first.row);
-      await driver.waitFor(`chrome.bookmarks.get(${JSON.stringify(last.bookmarkId)}).then(([node]) => chrome.bookmarks.getChildren(node.parentId)).then((children) => children.map((child) => child.id).join() !== ${JSON.stringify(before.join())})`);
+      await driver.waitFor(`chrome.bookmarks.get(${quoteForJavaScriptSource(last.bookmarkId)}).then(([node]) => chrome.bookmarks.getChildren(node.parentId)).then((children) => children.map((child) => child.id).join() !== ${quoteForJavaScriptSource(before.join())})`);
       const saved = await savedOrder(driver, last.bookmarkId);
-      await driver.waitFor(`[...document.querySelectorAll(${JSON.stringify(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getAttribute('data-vivarcdi-tile')).join() === ${JSON.stringify(saved.join())}`);
+      await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getAttribute('data-vivarcdi-tile')).join() === ${quoteForJavaScriptSource(saved.join())}`);
       const drawn = await drawnOrder(driver);
       if (drawn.indexOf(last.bookmarkId) >= before.indexOf(last.bookmarkId)) {
         throw new Error(`the dragged tile is still at place ${drawn.indexOf(last.bookmarkId)}, it was at ${before.indexOf(last.bookmarkId)}`);

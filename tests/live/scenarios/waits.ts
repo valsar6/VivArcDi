@@ -1,6 +1,7 @@
 import type { GiveUpCause } from '../../../scripts/live/checks/RootGate.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { POPUP_WAIT_MS } from '../../../src/modules/addressactions/popups/PopupGiveUp.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export interface WaitClock {
   now(): number;
@@ -155,7 +156,7 @@ export async function waitForPopupOpen(readOpacity: () => Promise<number>, clock
  * @throws {Error} When the layout keeps moving for 3 seconds.
  */
 export async function settleLayout(driver: Driver, extra: readonly string[] = [], collectReadings = true): Promise<void> {
-  const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer'), ...extra].map((css) => JSON.stringify(css)).join(', ');
+  const areas = [driver.selector('tabStrip'), driver.selector('webviewContainer'), ...extra].map((css) => quoteForJavaScriptSource(css)).join(', ');
   const readFrame = (): Promise<string> =>
     driver.evaluate<string>(`new Promise((resolve) => requestAnimationFrame(() => resolve(JSON.stringify([${areas}].map((css) => document.querySelector(css)?.getBoundingClientRect())))))`);
   await waitForStable(readFrame, systemClock, STABLE_LIMIT_MS, {

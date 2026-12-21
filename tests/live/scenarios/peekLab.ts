@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { waitUntil, WAIT_MS } from './savedTab.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const PEEK_SPEC = '002';
 const SOURCE_PATH = '/peek-source.html';
@@ -72,7 +73,7 @@ export async function withPeek(driver: Driver, check: (peek: OpenPeek) => Promis
   const tabsBefore = await windowTabIds(driver);
   const sourceId = await driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(sourceAddress)}, active: true }).then((tab) => tab.id)`);
   try {
-    await driver.waitFor(`chrome.tabs.get(${sourceId}).then((tab) => tab.status === 'complete' && tab.url.startsWith(${JSON.stringify(sourceAddress)}))`, WAIT_MS);
+    await driver.waitFor(`chrome.tabs.get(${sourceId}).then((tab) => tab.status === 'complete' && tab.url.startsWith(${quoteForJavaScriptSource(sourceAddress)}))`, WAIT_MS);
     await shiftClickUntilOpen(driver, linkAddress);
     await driver.waitForElement('.vivarcdi-peek-panel');
     await check({ sourceId, tabsBefore, linkAddress });

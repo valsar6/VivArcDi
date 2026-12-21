@@ -301,7 +301,7 @@ async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
 export async function hoverNarrowBar(driver: Driver): Promise<void> {
   const bar = driver.selector('tabBar');
   const collapsed = await driver.evaluate<boolean>(
-    `(() => { const list = document.querySelector(${JSON.stringify(bar)}).classList; return list.contains('narrow') && list.contains('tabs-hover-collapsed'); })()`,
+    `(() => { const list = document.querySelector(${quoteForJavaScriptSource(bar)}).classList; return list.contains('narrow') && list.contains('tabs-hover-collapsed'); })()`,
   );
   if (collapsed) {
     await driver.hover(bar);

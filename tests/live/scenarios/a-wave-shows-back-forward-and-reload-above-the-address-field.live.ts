@@ -3,6 +3,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { BLANK_PAGE, SECOND_BLANK_PAGE } from './fixturePages.js';
 import { AFTER, BEFORE, Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const ADDRESS_BAR_VISIBLE = 'vivaldi.address_bar.visible';
 const NAVIGATION = ['Back', 'Forward', 'Reload'];
@@ -65,11 +66,11 @@ const MEASURE = `(() => {
 const shown = (box: Box | null, display: string | null): boolean => box !== null && display !== 'none' && box.width > 0 && box.height > 0;
 
 async function readVisibility(driver: Driver): Promise<unknown> {
-  return driver.evaluate(`new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(ADDRESS_BAR_VISIBLE)}, (result) => resolve(result.value)))`);
+  return driver.evaluate(`new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(ADDRESS_BAR_VISIBLE)}, (result) => resolve(result.value)))`);
 }
 
 async function setPref(driver: Driver, path: string, value: unknown): Promise<void> {
-  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${JSON.stringify(path)}, value: ${JSON.stringify(value)} }); return true; })()`);
+  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(value))}) }); return true; })()`);
 }
 
 async function writeUserLike(driver: Driver, toolbars: Toolbars): Promise<void> {

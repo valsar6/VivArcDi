@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const SPLIT_ITEM = 'Open in Split View';
 export const WAIT_MS = 15_000;
@@ -39,7 +40,7 @@ export async function chooseSplitView(driver: Driver, saved: SavedTab): Promise<
     document.querySelector(${JSON.stringify(saved.row)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
   })()`);
   const item = '[data-vivarcdi-menu] [role="menuitem"]';
-  await driver.waitFor(`[...document.querySelectorAll(${JSON.stringify(item)})].some((element) => element.textContent === ${JSON.stringify(SPLIT_ITEM)})`);
+  await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(item)})].some((element) => element.textContent === ${quoteForJavaScriptSource(SPLIT_ITEM)})`);
   await driver.click(item, SPLIT_ITEM);
 }
 

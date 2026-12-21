@@ -1,6 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { areaOrder, clearAreaDrop, droppedLink, dropBetweenFirstTwoRows, inTodaysList, releaseOutside, seedAreaDrop } from './areaDrop.js';
 import type { AreaDrop } from './areaDrop.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const SAMPLE_MS = 250;
 const SAMPLES = 4;
@@ -25,7 +26,7 @@ const scenario: Scenario = {
         throw new Error('the dropped tab has no link');
       }
       const expected = [first.bookmarkId, added, second.bookmarkId, third.bookmarkId];
-      await driver.waitFor(`JSON.stringify([...document.querySelectorAll('[data-vivarcdi-folders] [data-vivarcdi-link-id]')].map((row) => row.getAttribute('data-vivarcdi-link-id'))) === ${JSON.stringify(JSON.stringify(expected))}`);
+      await driver.waitFor(`JSON.stringify([...document.querySelectorAll('[data-vivarcdi-folders] [data-vivarcdi-link-id]')].map((row) => row.getAttribute('data-vivarcdi-link-id'))) === ${quoteForJavaScriptSource(JSON.stringify(expected))}`);
       await driver.waitFor(`document.querySelector(${JSON.stringify(seeded.wrapper)})?.closest('[data-vivarcdi-hidden]') !== null`);
       for (let sample = 0; sample < SAMPLES; sample++) {
         await pause(SAMPLE_MS);

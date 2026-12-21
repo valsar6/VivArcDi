@@ -2,6 +2,7 @@ import type { Driver, Point } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import type { SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const PAGE = 'https://example.com/#379-preview';
 const TILE_URLS = ['https://example.com/#379-tile-one', 'https://example.com/#379-tile-two', 'https://example.com/#379-tile-three'];
@@ -87,7 +88,7 @@ const scenario: Scenario = {
       }
       const id = await driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(PAGE)}, active: true }).then((tab) => tab.id)`);
       tabId = id;
-      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${JSON.stringify(PAGE)})`);
+      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(PAGE)})`);
       const wrapper = `${driver.selector('tabWrapper')}[data-id="tab-${id}"]`;
       await driver.waitForElement(wrapper);
       const start = await driver.centre(wrapper);

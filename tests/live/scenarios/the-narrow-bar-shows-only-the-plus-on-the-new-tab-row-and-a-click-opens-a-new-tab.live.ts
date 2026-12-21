@@ -1,5 +1,6 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { NarrowBar, NEW_TAB_ROW } from './narrowBar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const TABS = 'chrome.tabs.query({ currentWindow: true }).then((tabs) => tabs.map((tab) => tab.id))';
 
@@ -17,7 +18,7 @@ const scenario: Scenario = {
       try {
         await driver.waitFor(`${TABS}.then((ids) => ids.length > ${before.length})`);
       } finally {
-        await driver.evaluate(`${TABS}.then((ids) => chrome.tabs.remove(ids.filter((id) => !${JSON.stringify(before)}.includes(id))))`);
+        await driver.evaluate(`${TABS}.then((ids) => chrome.tabs.remove(ids.filter((id) => !JSON.parse(${quoteForJavaScriptSource(JSON.stringify(before))}).includes(id))))`);
       }
     }),
 };

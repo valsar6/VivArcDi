@@ -11,6 +11,7 @@ import { openSiteInfo } from './siteInfo.js';
 import { armFixture, findFixture } from './siteControls.js';
 import { systemClock, waitForPopupWindow } from './waits.js';
 import type { PopupReading } from './waits.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export type Kind = 'site' | 'extension';
 
@@ -394,7 +395,7 @@ export async function readBounds(driver: Driver): Promise<Bounds> {
 export async function writeBounds(driver: Driver, bounds: Bounds): Promise<void> {
   const normal = bounds.state === 'normal';
   const update = normal ? { state: 'normal', width: bounds.width, height: bounds.height } : { state: bounds.state };
-  await driver.evaluate(`new Promise((resolve) => chrome.windows.getCurrent((win) => chrome.windows.update(win.id, ${JSON.stringify(update)}, () => resolve(true))))`);
+  await driver.evaluate(`new Promise((resolve) => chrome.windows.getCurrent((win) => chrome.windows.update(win.id, JSON.parse(${quoteForJavaScriptSource(JSON.stringify(update))}), () => resolve(true))))`);
   if (normal) {
     await driver.waitFor(`innerWidth <= ${bounds.width} && innerHeight <= ${bounds.height}`);
   }
