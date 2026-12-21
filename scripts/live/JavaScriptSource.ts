@@ -1,11 +1,15 @@
-const BACKSLASH = '\\';
-const LINE_SEPARATOR = JSON.parse('"\\u2028"') as string;
-const PARAGRAPH_SEPARATOR = JSON.parse('"\\u2029"') as string;
-
 const UNSAFE_JS_SOURCE_CHARS: Record<string, string> = {
-  '<': `${BACKSLASH}u003C`,
-  '>': `${BACKSLASH}u003E`,
-  '/': `${BACKSLASH}u002F`,
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\b': '\\b',
+  '\f': '\\f',
+  '\n': '\\n',
+  '\r': '\\r',
+  '\t': '\\t',
+  '\0': '\\0',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
 };
 
 /**
@@ -17,9 +21,4 @@ const UNSAFE_JS_SOURCE_CHARS: Record<string, string> = {
  * @returns The quoted literal.
  */
 export const quoteForJavaScriptSource = (value: string): string =>
-  JSON.stringify(value)
-    .replace(/[<>/]/g, (char) => UNSAFE_JS_SOURCE_CHARS[char] ?? char)
-    .split(LINE_SEPARATOR)
-    .join(`${BACKSLASH}u2028`)
-    .split(PARAGRAPH_SEPARATOR)
-    .join(`${BACKSLASH}u2029`);
+  JSON.stringify(value).replace(/[<>/\b\f\n\r\t\0\u2028\u2029]/g, (char) => UNSAFE_JS_SOURCE_CHARS[char] ?? char);
