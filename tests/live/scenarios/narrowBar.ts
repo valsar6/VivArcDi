@@ -17,7 +17,7 @@ const POLL_MS = 100;
 const WORKSPACE = 'Lab One';
 const OUTSIDE_NAME = 'Tabs';
 
-const ACTIVE_WORKSPACE = `(async () => {
+export const ACTIVE_WORKSPACE = `(async () => {
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   const id = JSON.parse(active?.vivExtData || '{}').workspaceId;
   if (id === undefined || id === null) return null;
@@ -27,7 +27,7 @@ const ACTIVE_WORKSPACE = `(async () => {
 
 const headerShows = (name: string): string => `document.querySelector(${JSON.stringify(HEADER)})?.textContent.includes(${JSON.stringify(name)})`;
 
-async function selectWorkspace(driver: Driver, name: string | null): Promise<void> {
+export async function selectWorkspace(driver: Driver, name: string | null): Promise<void> {
   const popup = driver.selector('workspacePopup');
   await driver.click(name === null ? driver.selector('workspaceMenuButton') : driver.selector('workspaceButton'));
   await driver.waitForElement(popup);
