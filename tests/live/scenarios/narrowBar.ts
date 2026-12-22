@@ -37,7 +37,14 @@ async function selectWorkspace(driver: Driver, name: string | null): Promise<voi
     await driver.click(driver.selector('workspaceRow'), name);
   }
   await driver.waitFor(`!document.querySelector(${JSON.stringify(popup)})`, 1500).catch(() => undefined);
-  await driver.waitFor(headerShows(name ?? OUTSIDE_NAME));
+  const shown = name ?? OUTSIDE_NAME;
+  try {
+    await driver.waitFor(headerShows(shown));
+  } catch (error) {
+    const header = await driver.evaluate<string>(`JSON.stringify({ text: document.querySelector(${JSON.stringify(HEADER)})?.textContent ?? null, title: document.querySelector(${JSON.stringify(HEADER)})?.title ?? null })`);
+    const active = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
+    throw new Error(`the header does not show "${shown}": header ${header}, active workspace ${String(active)}`, { cause: error });
+  }
 }
 
 export interface HeaderReading {
