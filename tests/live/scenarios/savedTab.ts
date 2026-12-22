@@ -75,13 +75,7 @@ export async function sideBySide(driver: Driver, left: number, right: number): P
 }
 
 export async function waitUntil(driver: Driver, expression: string): Promise<void> {
-  const deadline = Date.now() + WAIT_MS;
-  while (!(await driver.evaluate<unknown>(expression))) {
-    if (Date.now() > deadline) {
-      throw new Error(`timed out waiting for ${expression.slice(0, 120)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-  }
+  await driver.waitFor(expression, WAIT_MS);
 }
 
 export function waitForSplit(driver: Driver, saved: SavedTab): Promise<void> {
