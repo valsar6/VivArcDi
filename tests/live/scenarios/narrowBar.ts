@@ -39,11 +39,19 @@ async function selectWorkspace(driver: Driver, name: string | null): Promise<voi
   await driver.waitFor(`!document.querySelector(${JSON.stringify(popup)})`, 1500).catch(() => undefined);
   const shown = name ?? OUTSIDE_NAME;
   try {
-    await driver.waitFor(headerShows(shown));
-  } catch (error) {
-    const header = await driver.evaluate<string>(`JSON.stringify({ text: document.querySelector(${JSON.stringify(HEADER)})?.textContent ?? null, title: document.querySelector(${JSON.stringify(HEADER)})?.title ?? null })`);
-    const active = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
-    throw new Error(`the header does not show "${shown}": header ${header}, active workspace ${String(active)}`, { cause: error });
+    await driver.waitFor(headerShows(shown), HEADER_WAIT_MS);
+  } catch {
+    driver.note(`the header did not show "${shown}": the workspace is chosen once more`);
+    await driver.click(name === null ? driver.selector('workspaceMenuButton') : driver.selector('workspaceButton'));
+    await driver.waitForElement(popup);
+    await (name === null ? driver.click(`${popup} ${OUTSIDE_WORKSPACES}`) : driver.click(driver.selector('workspaceRow'), name));
+    try {
+      await driver.waitFor(headerShows(shown));
+    } catch (error) {
+      const header = await driver.evaluate<string>(`JSON.stringify({ text: document.querySelector(${JSON.stringify(HEADER)})?.textContent ?? null, title: document.querySelector(${JSON.stringify(HEADER)})?.title ?? null })`);
+      const active = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
+      throw new Error(`the header does not show "${shown}": header ${header}, active workspace ${String(active)}`, { cause: error });
+    }
   }
 }
 
