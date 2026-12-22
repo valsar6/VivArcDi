@@ -76,7 +76,7 @@ export async function sideBySide(driver: Driver, left: number, right: number): P
 
 export async function waitUntil(driver: Driver, expression: string): Promise<void> {
   const deadline = Date.now() + WAIT_MS;
-  while (!(await driver.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
+  while (!(await driver.evaluate<unknown>(expression))) {
     if (Date.now() > deadline) {
       throw new Error(`timed out waiting for ${expression.slice(0, 120)}`);
     }
