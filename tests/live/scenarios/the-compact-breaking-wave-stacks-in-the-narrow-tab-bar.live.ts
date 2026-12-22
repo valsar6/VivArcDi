@@ -1,5 +1,6 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { arrangementOf, describeButtons, buttonsOf, CompactBar, getPref, MIN_BUTTON, NARROW_PREF, outsideTheBar, setPref } from './compactBar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const SETTLED_WIDTH = 48;
 const NARROW = '#tabs-tabbar-container.narrow';
@@ -12,8 +13,8 @@ const scenario: Scenario = {
       const original = await getPref<boolean>(driver, NARROW_PREF);
       try {
         await setPref(driver, NARROW_PREF, true);
-        await bar.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) !== null`);
-        await bar.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${SETTLED_WIDTH}`);
+        await bar.waitFor(`document.querySelector(${quoteForJavaScriptSource(NARROW)}) !== null`);
+        await bar.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${SETTLED_WIDTH}`);
         const layout = await bar.layout();
         const arrangement = arrangementOf(layout);
         const smallest = Math.min(...buttonsOf(layout).flatMap((box) => [box.width, box.height]));

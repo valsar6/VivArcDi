@@ -285,7 +285,7 @@ export async function hiddenReason(driver: Driver, css: string): Promise<string 
 
 async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
   try {
-    await driver.waitFor(`document.querySelector(${JSON.stringify(css)})`, POPUP_WAIT_MS);
+    await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(css)})`, POPUP_WAIT_MS);
     return true;
   } catch {
     return false;
@@ -305,7 +305,7 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
   );
   if (collapsed) {
     await driver.hover(bar);
-    await driver.waitFor(`!document.querySelector(${JSON.stringify(bar)}).classList.contains('narrow')`);
+    await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(bar)}).classList.contains('narrow')`);
     await settleLayout(driver);
   }
 }
@@ -425,7 +425,7 @@ export const FOCUS_POPUP = `(() => {
  */
 export async function closePopup(driver: Driver): Promise<CloseOutcome> {
   const gone = (): Promise<boolean> =>
-    driver.waitFor(`!document.querySelector(${JSON.stringify(ANY_POPUP)})`, POPUP_WAIT_MS).then(() => true, () => false);
+    driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(ANY_POPUP)})`, POPUP_WAIT_MS).then(() => true, () => false);
   const stayed = async (): Promise<StayedOpen> => ({
     kind: 'address popup',
     rect: await rectOf(driver, ANY_POPUP).catch(() => null),
@@ -475,7 +475,7 @@ export async function scrollColumn(driver: Driver, offset: number): Promise<numb
 
 async function applyPosition(driver: Driver, position: string): Promise<void> {
   await setPref(driver, POSITION_PREF, position);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)}) || document.querySelector(${JSON.stringify(driver.selector('tabBar'))})?.classList.contains(${JSON.stringify(position)})`);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabsContainer'))})?.classList.contains(${quoteForJavaScriptSource(position)}) || document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))})?.classList.contains(${quoteForJavaScriptSource(position)})`);
 }
 
 async function pointerOffBar(driver: Driver): Promise<void> {
@@ -496,11 +496,11 @@ async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Pro
     await leaveBar(driver);
     await toolbars.choose(COMPACT_WAVE);
     await toolbars.write(COMPACT_LISTS);
-    await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(COMPACT_WAVE)}`);
+    await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(COMPACT_WAVE)}`);
     await setPref(driver, NARROW_PREF, true);
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
     await pointerOffBar(driver);
-    await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
+    await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
     await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON]);
     await settle(driver);
     await check();

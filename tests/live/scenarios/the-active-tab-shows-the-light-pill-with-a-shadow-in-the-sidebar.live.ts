@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { settleLayout } from './waits.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const ROW = '.tab-wrapper';
 const TILE = '[data-vivarcdi-favorite]';
@@ -27,7 +28,7 @@ async function openTab(driver: Driver): Promise<number> {
     return created.id;
   })()`);
   try {
-    await driver.waitFor(`document.querySelectorAll(${JSON.stringify(`${driver.selector('tabStrip')} .tab-position`)}).length >= 2`);
+    await driver.waitFor(`document.querySelectorAll(${quoteForJavaScriptSource(`${driver.selector('tabStrip')} .tab-position`)}).length >= 2`);
   } catch (error) {
     const state = await driver.evaluate<string>(`(async () => JSON.stringify({
       strip: document.querySelectorAll(${JSON.stringify(`${driver.selector('tabStrip')} .tab-position`)}).length,

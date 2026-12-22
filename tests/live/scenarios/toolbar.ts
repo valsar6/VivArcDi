@@ -111,7 +111,7 @@ export class Toolbars {
    */
   public async waitFor(lists: ToolbarLists): Promise<void> {
     const want = JSON.stringify([lists.before, lists.after]);
-    await this.#driver.waitFor(`JSON.stringify([${namesIn('before')}, ${namesIn('after')}]) === ${JSON.stringify(want)}`);
+    await this.#driver.waitFor(`JSON.stringify([${namesIn('before')}, ${namesIn('after')}]) === ${quoteForJavaScriptSource(want)}`);
   }
 
   /**

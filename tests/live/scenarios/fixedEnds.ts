@@ -9,6 +9,7 @@ import { removeSavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import { QUIET_MS, STABLE_LIMIT_MS, systemClock, waitForStable } from './waits.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const WAVES = ['still-water', 'ripple', 'swell', 'breaking-wave'];
 
@@ -286,7 +287,7 @@ export async function inEachWave(driver: Driver, check: () => Promise<void>): Pr
   await keepingToolbars(toolbars, async () => {
     for (const wave of WAVES) {
       await toolbars.choose(wave);
-      await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(wave)}`);
+      await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);
       await settle(driver);
       try {
         await check();

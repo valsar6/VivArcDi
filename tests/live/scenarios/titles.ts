@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { settleLayout } from './waits.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const LINK_ROW = '[data-live-link]';
 
@@ -26,7 +27,7 @@ export async function addLinkRow(driver: Driver): Promise<void> {
     row.append(icon, title);
     section.append(row);
   })()`);
-  await driver.waitFor(`getComputedStyle(document.querySelector(${JSON.stringify(LINK_ROW)})).display === 'flex'`);
+  await driver.waitFor(`getComputedStyle(document.querySelector(${quoteForJavaScriptSource(LINK_ROW)})).display === 'flex'`);
 }
 
 export const READ_TITLES = `(() => {

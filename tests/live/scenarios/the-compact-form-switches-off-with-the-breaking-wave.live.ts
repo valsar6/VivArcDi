@@ -3,6 +3,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { BOTTOM_FOOTER, WAVE, CompactBar } from './compactBar.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const MANUAL: ToolbarLists = { before: ['TabButton'], after: ['NewTab'] };
 
@@ -37,12 +38,12 @@ const scenario: Scenario = {
       await bar.expectOneRow();
       const toolbars = new Toolbars(driver);
       await toolbars.choose('still-water');
-      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') !== ${JSON.stringify(WAVE)}`);
+      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') !== ${quoteForJavaScriptSource(WAVE)}`);
       await expectVivaldisRows(driver, 'after Still water');
       await toolbars.choose(WAVE);
-      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') === ${JSON.stringify(WAVE)}`);
+      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') === ${quoteForJavaScriptSource(WAVE)}`);
       await toolbars.write(MANUAL);
-      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') !== ${JSON.stringify(WAVE)}`);
+      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') !== ${quoteForJavaScriptSource(WAVE)}`);
       await expectVivaldisRows(driver, 'after a manual edit');
     }),
 };

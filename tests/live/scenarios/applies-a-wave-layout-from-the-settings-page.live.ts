@@ -1,6 +1,7 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { closeSettingsTabs, pressSettingsShortcut, SETTINGS_KEY, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
 import { Toolbars } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const WAVE = 'swell';
 const CARD_NAME = 'Swell';
@@ -30,7 +31,7 @@ const scenario: Scenario = {
       if (!clicked) {
         throw new Error(`the settings page has no card named ${CARD_NAME} to click`);
       }
-      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') === ${JSON.stringify(WAVE)}`);
+      await driver.waitFor(`document.body.getAttribute('data-vivarcdi-wave') === ${quoteForJavaScriptSource(WAVE)}`);
       const marker = await toolbars.marker();
       if (marker !== WAVE) {
         throw new Error(`the body marker is ${JSON.stringify(marker)}, not ${JSON.stringify(WAVE)}`);

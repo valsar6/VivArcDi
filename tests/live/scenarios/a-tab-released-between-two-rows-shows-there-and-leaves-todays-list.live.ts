@@ -27,7 +27,7 @@ const scenario: Scenario = {
       }
       const expected = [first.bookmarkId, added, second.bookmarkId, third.bookmarkId];
       await driver.waitFor(`JSON.stringify([...document.querySelectorAll('[data-vivarcdi-folders] [data-vivarcdi-link-id]')].map((row) => row.getAttribute('data-vivarcdi-link-id'))) === ${quoteForJavaScriptSource(JSON.stringify(expected))}`);
-      await driver.waitFor(`document.querySelector(${JSON.stringify(seeded.wrapper)})?.closest('[data-vivarcdi-hidden]') !== null`);
+      await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(seeded.wrapper)})?.closest('[data-vivarcdi-hidden]') !== null`);
       for (let sample = 0; sample < SAMPLES; sample++) {
         await pause(SAMPLE_MS);
         const order = await areaOrder(driver);

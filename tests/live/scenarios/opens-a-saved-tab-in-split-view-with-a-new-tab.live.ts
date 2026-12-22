@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { chooseSplitView, createSavedTab, markAsTile, removeSavedTab, sideBySide, tiledTabs, waitForSplit, waitForTiledWebviews, WAIT_MS, type SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 async function checkSplitWithNewTab(driver: Driver, saved: SavedTab, tileTab: number): Promise<void> {
   await chooseSplitView(driver, saved);
@@ -22,7 +23,7 @@ async function checkSplitWithNewTab(driver: Driver, saved: SavedTab, tileTab: nu
   if (!(await sideBySide(driver, row.id, blank.id))) {
     throw new Error('the row and the new tab are tiled but not side by side');
   }
-  await driver.waitFor(`document.activeElement?.matches(${JSON.stringify(driver.selector('addressField'))})`, WAIT_MS);
+  await driver.waitFor(`document.activeElement?.matches(${quoteForJavaScriptSource(driver.selector('addressField'))})`, WAIT_MS);
 }
 
 async function withTileTabSelected(driver: Driver, tile: SavedTab, check: (tileTab: number) => Promise<void>): Promise<void> {
