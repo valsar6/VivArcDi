@@ -1,6 +1,7 @@
 import type { Driver, Point } from '../../../scripts/live/Driver.js';
 import { createSavedTab, removeSavedTab, WAIT_MS } from './savedTab.js';
 import type { SavedTab } from './savedTab.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const SECTION = '[data-vivarcdi-folders]';
 const LINK = '[data-vivarcdi-link-id]';
@@ -29,7 +30,7 @@ export async function seedAreaDrop(driver: Driver): Promise<AreaDrop> {
   const tabId = await driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(DROPPED_URL)}, active: false }).then((tab) => tab.id)`);
   const wrapper = `${driver.selector('tabWrapper')}[data-id="tab-${tabId}"]`;
   await driver.waitForElement(wrapper);
-  await driver.waitFor(`chrome.tabs.get(${tabId}).then((tab) => tab.url === ${JSON.stringify(DROPPED_URL)})`, WAIT_MS);
+  await driver.waitFor(`chrome.tabs.get(${tabId}).then((tab) => tab.url === ${quoteForJavaScriptSource(DROPPED_URL)})`, WAIT_MS);
   return { rows, tabId, wrapper };
 }
 

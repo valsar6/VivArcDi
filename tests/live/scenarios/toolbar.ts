@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const BEFORE = 'vivaldi.toolbars.tabbar_before';
 export const AFTER = 'vivaldi.toolbars.tabbar_after';
@@ -159,12 +160,12 @@ export class Toolbars {
    */
   async #readList(path: string): Promise<string[]> {
     return this.#driver.evaluate<string[]>(
-      `new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(path)}, (result) => resolve(result.value)))`,
+      `new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(path)}, (result) => resolve(result.value)))`,
     );
   }
 
   #setExpression(path: string, value: string[]): string {
-    return `(() => { vivaldi.prefs.set({ path: ${JSON.stringify(path)}, value: ${JSON.stringify(value)} }); return true; })()`;
+    return `(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(value))}) }); return true; })()`;
   }
 }
 

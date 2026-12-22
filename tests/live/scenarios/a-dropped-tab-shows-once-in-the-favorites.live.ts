@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { removeSavedTab, WAIT_MS, type SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const ADDRESS = 'https://example.com/#087-dropped';
 const EXISTING_TILE = 'https://example.com/#087-favorites';
@@ -68,7 +69,7 @@ const scenario: Scenario = {
       tile = await createTile(driver, EXISTING_TILE);
       id = await driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(ADDRESS)}, active: false }).then((tab) => tab.id)`);
       await driver.waitForElement(tabRow(driver, id));
-      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${JSON.stringify(ADDRESS)})`, WAIT_MS);
+      await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(ADDRESS)})`, WAIT_MS);
       const before = await tileCount(driver);
       await dragTabToFavorites(driver, id);
       await driver.waitFor(`document.querySelector(${JSON.stringify(FAVORITES)})?.querySelectorAll(${JSON.stringify(TILE)}).length > ${before}`, WAIT_MS);

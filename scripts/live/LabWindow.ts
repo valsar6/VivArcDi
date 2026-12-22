@@ -1,5 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Driver } from './Driver.js';
+import { quoteForJavaScriptSource } from './JavaScriptSource.js';
+
+const objectSource = (change: Record<string, string | number>): string =>
+  `{${Object.entries(change)
+    .map(([key, value]) => `${quoteForJavaScriptSource(key)}:${typeof value === 'string' ? quoteForJavaScriptSource(value) : String(value)}`)
+    .join(',')}}`;
 
 export interface WindowSize {
   width: number;
@@ -137,15 +143,15 @@ export class LabWindow implements LabWindowControl {
     }
   }
 
-  async #update(change: object): Promise<void> {
+  async #update(change: Record<string, string | number>): Promise<void> {
     await this.#driver.evaluate(
-      `new Promise((resolve) => chrome.windows.getCurrent((win) => chrome.windows.update(win.id, ${JSON.stringify(change)}, () => resolve(true))))`,
+      `new Promise((resolve) => chrome.windows.getCurrent((win) => chrome.windows.update(win.id, ${objectSource(change)}, () => resolve(true))))`,
     );
   }
 
   async #read(): Promise<WindowGeometry> {
     return this.#driver.evaluate<WindowGeometry>(`(() => {
-      const box = document.querySelector(${JSON.stringify(this.#driver.selector('browser'))})?.getBoundingClientRect();
+      const box = document.querySelector(${quoteForJavaScriptSource(this.#driver.selector('browser'))})?.getBoundingClientRect();
       return {
         inner: { width: innerWidth, height: innerHeight },
         outer: { width: outerWidth, height: outerHeight },

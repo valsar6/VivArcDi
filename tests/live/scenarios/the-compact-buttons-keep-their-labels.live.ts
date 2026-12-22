@@ -2,6 +2,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { CompactBar, WAVE } from './compactBar.js';
 import type { ButtonLabels } from './compactBar.js';
 import { WAVE_ATTRIBUTE } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const FRAMES = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`;
 
@@ -13,7 +14,7 @@ const scenario: Scenario = {
       await bar.expectOneRow();
       const compact = await bar.labels();
       try {
-        await driver.evaluate(`(async () => { document.body.removeAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}); await ${FRAMES}; return true; })()`);
+        await driver.evaluate(`(async () => { document.body.removeAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}); await ${FRAMES}; return true; })()`);
         const plain = await bar.labels();
         if (JSON.stringify(compact) !== JSON.stringify(plain)) {
           throw new Error(`the labels are ${JSON.stringify(compact)} in the compact form and ${JSON.stringify(plain)} without it`);

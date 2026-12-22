@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { removeSavedTab } from './savedTab.js';
 import { createTile, openTileMenu } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const CHANGE_ICON = 'Change Icon…';
 const ITEM = '[data-vivarcdi-menu] [role="menuitem"]';
@@ -99,7 +100,7 @@ const scenario: Scenario = {
     const tile = await createTile(driver, 'https://example.com/#027-picker');
     try {
       await openTileMenu(driver, tile);
-      await driver.waitFor(`[...document.querySelectorAll(${JSON.stringify(ITEM)})].some((element) => element.textContent.includes(${JSON.stringify(CHANGE_ICON)}))`);
+      await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(ITEM)})].some((element) => element.textContent.includes(${quoteForJavaScriptSource(CHANGE_ICON)}))`);
       await driver.click(ITEM, CHANGE_ICON);
       await driver.waitForElement(PICKER);
       await driver.waitForElement(`${PICKER} ${EMOJI_GRID}`);

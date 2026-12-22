@@ -288,7 +288,7 @@ export class Driver {
    * @returns Its value, or undefined.
    */
   public async storage<T>(key: string): Promise<T | undefined> {
-    const name = JSON.stringify(key);
+    const name = quoteForJavaScriptSource(key);
     return this.evaluate<T | undefined>(`chrome.storage.local.get(${name}).then((items) => items[${name}])`);
   }
 

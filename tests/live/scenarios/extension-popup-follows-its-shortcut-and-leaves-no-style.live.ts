@@ -23,7 +23,7 @@ function drift(before: { x: number; y: number }, after: { x: number; y: number }
 }
 
 async function transformOfPopup(driver: Driver): Promise<string> {
-  return driver.evaluate<string>(`(() => { const node = document.querySelector(${JSON.stringify(popupCss(driver, 'extension'))}); return node ? node.style.transform : 'no node'; })()`);
+  return driver.evaluate<string>(`(() => { const node = document.querySelector(${quoteForJavaScriptSource(popupCss(driver, 'extension'))}); return node ? node.style.transform : 'no node'; })()`);
 }
 
 async function followsResize(driver: Driver, before: { x: number; y: number }, transform: string): Promise<string[]> {
@@ -39,7 +39,7 @@ async function followsResize(driver: Driver, before: { x: number; y: number }, t
 }
 
 async function followsRewrite(driver: Driver, before: { x: number; y: number }): Promise<string[]> {
-  await driver.evaluate(`(() => { const node = document.querySelector(${JSON.stringify(popupCss(driver, 'extension'))}); node.style.left = '10px'; return true; })()`);
+  await driver.evaluate(`(() => { const node = document.querySelector(${quoteForJavaScriptSource(popupCss(driver, 'extension'))}); node.style.left = '10px'; return true; })()`);
   await afterOpen(driver);
   return drift(before, await offset(driver), 'after Vivaldi rewrote the position');
 }

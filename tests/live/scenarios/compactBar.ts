@@ -3,6 +3,7 @@ import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePane
 import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import { settleLayout } from './waits.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const WAVE = 'breaking-wave';
 export const WIDTH_PREF = 'vivaldi.tabs.bar.width';
@@ -272,7 +273,7 @@ export class CompactBar {
  * @returns The stored value.
  */
 export async function getPref<T>(driver: Driver, path: string): Promise<T> {
-  return driver.evaluate<T>(`new Promise((resolve) => vivaldi.prefs.get(${JSON.stringify(path)}, (result) => resolve(result.value)))`);
+  return driver.evaluate<T>(`new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(path)}, (result) => resolve(result.value)))`);
 }
 
 /**
@@ -281,7 +282,7 @@ export async function getPref<T>(driver: Driver, path: string): Promise<T> {
  * @param value The value to store; the scenario puts the original back.
  */
 export async function setPref(driver: Driver, path: string, value: boolean | number | string): Promise<void> {
-  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${JSON.stringify(path)}, value: ${JSON.stringify(value)} }); return true; })()`);
+  await driver.evaluate(`(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(value))}) }); return true; })()`);
 }
 
 /**
