@@ -171,7 +171,7 @@ export class Driver {
    */
   public async waitFor(expression: string, waitMs = WAIT_MS): Promise<void> {
     const deadline = Date.now() + waitMs;
-    while (!(await this.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
+    while (!(await this.evaluate<unknown>(expression))) {
       if (Date.now() > deadline) {
         throw await this.failureShot.timeout(`Timed out waiting for ${expression}`, () => this.screenshot());
       }

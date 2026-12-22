@@ -180,7 +180,7 @@ test('harness saves the screenshot taken when a wait times out, before the check
   const { run, dir, socket } = harness([timedOut], {}, (method, params) => {
     if (method === 'Runtime.evaluate') {
       const expression = String(params['expression']);
-      return { result: { value: expression.startsWith('(async () => Boolean(await') ? false : DOM } };
+      return { result: { value: expression === 'false' ? false : DOM } };
     }
     if (method === 'Page.captureScreenshot') {
       return { data: Buffer.from(shot).toString('base64') };
