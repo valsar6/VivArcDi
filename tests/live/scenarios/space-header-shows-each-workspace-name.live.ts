@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { ACTIVE_WORKSPACE, selectWorkspace } from './narrowBar.js';
 
 const HEADER = '[data-vivarcdi-space-header]';
 const WORKSPACES = ['Lab Two', 'Lab One'];
@@ -15,8 +16,13 @@ const scenario: Scenario = {
   name: 'space header shows each workspace name',
   spec: '011',
   run: async (driver) => {
-    for (const name of WORKSPACES) {
-      await switchTo(driver, name);
+    const previous = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
+    try {
+      for (const name of WORKSPACES) {
+        await switchTo(driver, name);
+      }
+    } finally {
+      await selectWorkspace(driver, previous).catch((error: unknown) => driver.note(`could not put the workspace back: ${String(error)}`));
     }
   },
 };

@@ -11,8 +11,31 @@ interface Looks {
 }
 
 async function openTab(driver: Driver): Promise<number> {
-  const id = await driver.evaluate<number>(`(async () => (await chrome.tabs.create({ url: 'about:blank#pill-rest', active: false })).id)()`);
-  await driver.waitFor(`document.querySelectorAll(${JSON.stringify(`${driver.selector('tabStrip')} .tab-position`)}).length >= 2`);
+  const id = await driver.evaluate<number>(`(async () => {
+    const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const workspaceId = JSON.parse(active?.vivExtData || '{}').workspaceId ?? null;
+    const created = await chrome.tabs.create({ url: 'about:blank#pill-rest', active: false });
+    const data = JSON.parse(created.vivExtData || '{}');
+    if ((data.workspaceId ?? null) !== workspaceId) {
+      if (workspaceId === null) {
+        delete data.workspaceId;
+      } else {
+        data.workspaceId = workspaceId;
+      }
+      await chrome.tabs.update(created.id, { vivExtData: JSON.stringify(data) });
+    }
+    return created.id;
+  })()`);
+  try {
+    await driver.waitFor(`document.querySelectorAll(${JSON.stringify(`${driver.selector('tabStrip')} .tab-position`)}).length >= 2`);
+  } catch (error) {
+    const state = await driver.evaluate<string>(`(async () => JSON.stringify({
+      strip: document.querySelectorAll(${JSON.stringify(`${driver.selector('tabStrip')} .tab-position`)}).length,
+      tabs: (await chrome.tabs.query({ currentWindow: true })).map((tab) => ({ id: tab.id, active: tab.active, data: tab.vivExtData })),
+    }))()`);
+    await driver.evaluate(`chrome.tabs.remove(${JSON.stringify(id)})`).catch(() => undefined);
+    throw new Error(`the new tab did not appear in the strip: ${state}`, { cause: error });
+  }
   await settleLayout(driver);
   return id;
 }
