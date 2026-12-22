@@ -122,6 +122,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [113 Verify the snapshot watch issues after triage](113-watch-verify/spec.md) | Tooling | Approved |
 | [114 Start the lab payload on the first launch without a reload](114-first-launch-no-reload/spec.md) | Tooling | Implemented |
 | [115 Restart the lab Vivaldi on Windows after a full run](115-windows-restart-quit/spec.md) | Tooling | Implemented |
+| [116 Unread dot on Favorite tiles](116-unread-dot/spec.md) | 5 | Draft |
 
 ## Layout
 
