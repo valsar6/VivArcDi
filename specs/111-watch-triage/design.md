@@ -62,6 +62,7 @@ records the difference and keeps its own definition).
 | `scripts/watch/GhTriageGateway.ts` | `IssueSource` and `ArtifactStore` over `gh`; the only class of the triage that runs `gh` | Gateway |
 | `scripts/watch/GitSourceTree.ts` | `SourceTree` over `git fetch` and `git archive` into the cache | Adapter |
 | `scripts/watch/TriageLock.ts` | One run at a time: lock file with pid in the cache directory, stale lock taken over | |
+| `scripts/watch/CommandRunner.ts` | Runs `claude`, `gh`, `git` and `tar` with an argument list and standard input; injected in the adapters | Function type |
 | `scripts/watch/cli.ts` | The `triage` subcommand: options, composition, output, exit code | Composition root |
 | `tests/watch/*.test.ts` | One test file per unit, fakes in `tests/watch/fakes.ts` | |
 
@@ -178,6 +179,10 @@ A time limit per issue is an `AbortSignal.timeout(TRIAGE_TIMEOUT_MS)` passed to 
 | `--add-dir` | the artifact directory, the commit directory, the `origin/main` directory |
 | `--max-budget-usd` | `TRIAGE_BUDGET_USD` (default 1.00) |
 | cwd | the commit directory |
+
+Added at implementation: `--tools Read Grep Glob Bash` removes every other built-in tool, and
+`--strict-mcp-config` loads no MCP server, so that allow rules in the operator's settings cannot give the
+pass an editing tool or a server that writes to GitHub.
 
 No `Edit`, `Write`, `NotebookEdit`, `WebFetch` or other `Bash` is allowed, so the agent cannot change the
 repository, create a branch or write to GitHub (AC-7). The installed `claude --help` lists

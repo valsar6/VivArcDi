@@ -32,7 +32,7 @@ They write different files and share only `TriageTypes.ts` from T1, which they d
   60000, local paths replaced). Satisfies AC-1 to AC-7, AC-9 to AC-11. T2 imports `ClaudeAgent.args` for
   the AC-7 test: it uses a stub of `ClaudeAgent.ts` that T3 replaces; the lead merges T3 before T2 or
   resolves that one file. Done when the named tests pass.
-- [ ] **T3.** `TriagePrompt.ts` with `TriagePrompt.test.ts` (the AC-12 test), `ClaudeAgent.ts` with
+- [x] **T3.** `TriagePrompt.ts` with `TriagePrompt.test.ts` (the AC-12 test), `ClaudeAgent.ts` with
   `ClaudeAgent.test.ts` (`args()`, stdin prompt, timeout abort, empty reply is an error, the spawn behind an
   injected runner so no `claude` runs). Satisfies AC-12 and the agent half of AC-7. Done when the tests
   pass.
