@@ -14,6 +14,9 @@ Order and parallelism: **T1 then T2 then T3** are one chain (one implementer, in
 need only the mark name `data-vivarcdi-unread` and run in parallel with the chain, each in its own worktree.
 **T6** runs alone after T1 to T5 are merged. **T7** is the lead's. **T8** is last.
 
+Amendment of 2026-12-23, branch `test/116-automate-checklist` (no version change): **T9 then T10**, one
+implementer, in order; **T11** is the lead's.
+
 - [x] **T1.** `src/modules/unreaddot/UnreadRule.ts` and `UnreadTiles.ts`, with
   `tests/modules/unreaddot/UnreadRule.test.ts` and `UnreadTiles.test.ts`. Satisfies AC-3, AC-7, AC-12
   (FR-2, FR-5, FR-6, FR-10). Done when `node --import tsx --test tests/modules/unreaddot/*.test.ts` passes.
@@ -61,7 +64,15 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   dot and the restart note), `docs/architecture.md` (module list), remove the 116 row of `docs/not-yet.md`,
   and set the spec and design to `Implemented` in the headers and in `specs/README.md` once T1 to T6 are
   merged. Done when `make check` passes.
-- [ ] **T8.** Write the manual verification checklist for Tore, in Italian, from AC-19 (finestra privata con
-  il modulo acceso: nessun pallino sui tile) and AC-20 (aspetto del pallino: dimensione, colore su tema
-  chiaro e scuro, accanto al meno del tile fissato), with an optional smoke test on a real X or WhatsApp
-  Web tab. Done when Tore has checked it on macOS and Debian.
+- [x] **T8.** Superseded on 2026-12-23: Tore asked to automate the checklist on the live lab instead (the
+  amendment of the spec). T9 to T11 replace it; no manual checklist remains.
+- [ ] **T9.** The private window of the lab: `PrivateWindow` and `privateWindow()` in `LabControl` and
+  `LabRestart`, passed through by `LiveRun`, with tests in `tests/live/LabRestart.test.ts`:
+  `a private window opens a new window target and starts the payload there`,
+  `a private window names the stage that failed and the targets it saw`,
+  `a private window left open is closed once at the end of the run`. Done when the tests pass.
+- [ ] **T10.** The four scenarios of AC-19 to AC-22 (design, amendment) and the move of `layoutOf`,
+  `overlaps` and `describe` to `unreadDot.ts`. Done when `tests/live/LiveChecks.test.ts` and the structure
+  tests pass.
+- [ ] **T11.** Lead: GitHub lab runs of spec 116 on Debian and Windows, 3 each. Done when the eight scenarios
+  pass 3 of 3 on both.
