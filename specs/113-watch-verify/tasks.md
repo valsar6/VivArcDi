@@ -48,7 +48,7 @@ that task is merged; T1 here does not depend on it.
   clock cover the arguments of the dispatch, the timeout, a failed workflow and a partial artifact
   set. Done when the tests pass and no command is run through a shell.
 
-- [ ] **T5.** `scripts/watch/Verifier.ts`: the orchestration of T3 over the gateways of T4, with the
+- [x] **T5.** `scripts/watch/Verifier.ts`: the orchestration of T3 over the gateways of T4, with the
   re-read before writing, the continued list of failed issues and the exit status. Tests in
   `tests/watch/Verifier.test.ts` named `refuses to verify a check that names no scenario` (AC-6),
   `leaves the issue untouched when a verification run does not finish` (AC-9),
