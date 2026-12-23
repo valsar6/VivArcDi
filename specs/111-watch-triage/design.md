@@ -62,6 +62,7 @@ records the difference and keeps its own definition).
 | `scripts/watch/GhTriageGateway.ts` | `IssueSource` and `ArtifactStore` over `gh`; the only class of the triage that runs `gh` | Gateway |
 | `scripts/watch/GitSourceTree.ts` | `SourceTree` over `git fetch` and `git archive` into the cache | Adapter |
 | `scripts/watch/TriageLock.ts` | One run at a time: lock file with pid in the cache directory, stale lock taken over | |
+| `scripts/watch/TriageCommand.ts` | The options of `triage`, the composition of the real parts, the lock around the run and the exit code, testable apart from `cli.ts` | |
 | `scripts/watch/TriageCache.ts` | The cache directory and the removal of old downloads | Static |
 | `scripts/watch/CommandRunner.ts` | Runs `claude`, `gh`, `git` and `tar` with an argument list and standard input; injected in the adapters | Function type |
 | `scripts/watch/cli.ts` | The `triage` subcommand: options, composition, output, exit code | Composition root |

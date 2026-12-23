@@ -1,14 +1,17 @@
 import { appendFile, readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { CheckResult } from '../live/Report.js';
 import { AptIndex } from './AptIndex.js';
 import type { Fetch } from './AptIndex.js';
+import { runCommand } from './CommandRunner.js';
 import type { Channel } from './IssueText.js';
 import { IssueTracker } from './IssueTracker.js';
 import { LiveHarness } from './LiveHarness.js';
 import { dpkgUnpacker, PackageFetcher } from './PackageFetcher.js';
+import { TriageCommand } from './TriageCommand.js';
 import { WatchRun } from './WatchRun.js';
 import type { WatchParts } from './WatchRun.js';
 
@@ -61,7 +64,15 @@ async function dependencies(channel: Channel): Promise<string> {
   return entry.depends;
 }
 
+function triage(args: string[]): Promise<number> {
+  const log = (line: string): void => console.log(line);
+  return TriageCommand.run(args, { run: runCommand, log, env: process.env, home: homedir(), root: ROOT });
+}
+
 async function main(argv: string[]): Promise<number> {
+  if (argv[0] === 'triage') {
+    return triage(argv.slice(1));
+  }
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -81,7 +92,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Vivaldi ${channel} ${result.version}: ${result.outcome}, ${action}`);
     return 0;
   }
-  console.error('Usage: watch deps|run --channel snapshot|stable [--no-issues]; deps prints the Depends field for apt-get satisfy');
+  console.error('Usage: watch deps|run --channel snapshot|stable [--no-issues] | triage [--issue <n>] [--limit <n>] [--dry-run]; deps prints the Depends field for apt-get satisfy');
   return 2;
 }
 
