@@ -240,7 +240,8 @@ home directory of the operator with `<artifact>` and `<repo>` so that no local p
   --json headSha`. It uses `execFile` with an argument list, never a shell string.
 - `GitSourceTree.extract(ref)` runs `git fetch origin <ref>` when `ref` is a sha, then `git archive <ref> |
   tar -x -C <dir>` for the checkout the command runs from. `git archive` leaves branches, worktrees and the
-  index alone.
+  index alone. At implementation the pipe became an archive file next to the folder, removed after `tar`, and
+  `origin/main` is fetched too, so that a timer does not read a stale ref.
 
 ## Texts and output
 

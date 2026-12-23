@@ -36,7 +36,7 @@ They write different files and share only `TriageTypes.ts` from T1, which they d
   `ClaudeAgent.test.ts` (`args()`, stdin prompt, timeout abort, empty reply is an error, the spawn behind an
   injected runner so no `claude` runs). Satisfies AC-12 and the agent half of AC-7. Done when the tests
   pass.
-- [ ] **T4.** `GhTriageGateway.ts` (`IssueSource`, `ArtifactStore`) and `GitSourceTree.ts`, each behind an
+- [x] **T4.** `GhTriageGateway.ts` (`IssueSource`, `ArtifactStore`) and `GitSourceTree.ts`, each behind an
   injected command runner, tested with a fake runner (the exact `gh` and `git` argument lists, no shell
   string, `null` head sha on error, the cache layout). Done when the tests pass.
 - [ ] **T5.** `TriageLock.ts` and `TriageLock.test.ts` (second acquire fails with the pid, a stale pid is
