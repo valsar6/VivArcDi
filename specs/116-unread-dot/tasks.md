@@ -14,9 +14,11 @@ Order and parallelism: **T1 then T2 then T3** are one chain (one implementer, in
 need only the mark name `data-vivarcdi-unread` and run in parallel with the chain, each in its own worktree.
 **T6** runs alone after T1 to T5 are merged. **T7** is the lead's. **T8** is last.
 
-- [ ] **T1.** `src/modules/unreaddot/UnreadRule.ts` and `UnreadTiles.ts`, with
+- [x] **T1.** `src/modules/unreaddot/UnreadRule.ts` and `UnreadTiles.ts`, with
   `tests/modules/unreaddot/UnreadRule.test.ts` and `UnreadTiles.test.ts`. Satisfies AC-3, AC-7, AC-12
   (FR-2, FR-5, FR-6, FR-10). Done when `node --import tsx --test tests/modules/unreaddot/*.test.ts` passes.
+  Done: written red (modules missing), then green: 6 tests pass in the two files; `npx tsc --noEmit` and
+  `npx eslint src/modules/unreaddot tests/modules/unreaddot` are clean.
 - [ ] **T2.** `src/modules/unreaddot/UnreadDot.ts`, `DotMarks.ts`, `TileRedraws.ts`, `TabEvents.ts` and
   `tests/modules/unreaddot/fakes.ts`, `UnreadDot.test.ts` (AC-2, AC-4, AC-8, AC-11, AC-13, AC-14, AC-15,
   AC-18). Satisfies those criteria (FR-3, FR-4, FR-7, FR-9, FR-11, FR-12, NFR-1, NFR-2). Done when the
