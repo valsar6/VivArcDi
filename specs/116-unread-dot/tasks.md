@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -56,7 +56,7 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   scenarios pass 3 of 3; AC-10 passes with the design's tokens (8 px dot, 2 px and 4 px insets), so they
   stay. On the 44 px tile the free band under the 24 px minus is 10 px: a `tileHeight` below 44 px can make
   the dot touch the minus on hover (inferred, not measured). Q-8 (title of a discarded tab) not measured.
-- [ ] **T7.** Lead: bump `package.json` and `installer/vivarcdi/__init__.py` one minor above the version on
+- [x] **T7.** Lead: bump `package.json` and `installer/vivarcdi/__init__.py` one minor above the version on
   `main` read right before (0.111.2 today), `docs/manual/tab-bar.md` and `docs/manual/settings.md` (the
   dot and the restart note), `docs/architecture.md` (module list), remove the 116 row of `docs/not-yet.md`,
   and set the spec and design to `Implemented` in the headers and in `specs/README.md` once T1 to T6 are
