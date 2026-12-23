@@ -27,7 +27,7 @@ the version rule of [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-versions-an
 
 They write different files and share only `TriageTypes.ts` from T1, which they do not change.
 
-- [ ] **T2.** `Triage.ts` and `Triage.test.ts` with the tests of AC-1 to AC-7 (the Triage side), AC-9, AC-10
+- [x] **T2.** `Triage.ts` and `Triage.test.ts` with the tests of AC-1 to AC-7 (the Triage side), AC-9, AC-10
   and AC-11, with fake parts, red first. `TriageComment.ts` and its test (marker first line, footer, cut at
   60000, local paths replaced). Satisfies AC-1 to AC-7, AC-9 to AC-11. T2 imports `ClaudeAgent.args` for
   the AC-7 test: it uses a stub of `ClaudeAgent.ts` that T3 replaces; the lead merges T3 before T2 or
