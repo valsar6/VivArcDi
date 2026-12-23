@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const HEADER = '[data-vivarcdi-space-header]';
 const PINNED_TILES = '[data-vivarcdi-tile-source="pinned"] > [data-vivarcdi-tile]';
@@ -10,7 +11,7 @@ async function switchTo(driver: Driver, name: string): Promise<void> {
   await driver.click(driver.selector('workspaceButton'));
   await driver.waitForElement(driver.selector('workspacePopup'));
   await driver.click(driver.selector('workspaceRow'), name);
-  await driver.waitFor(`document.querySelector('${HEADER}')?.textContent.includes(${JSON.stringify(name)})`);
+  await driver.waitFor(`document.querySelector('${HEADER}')?.textContent.includes(${quoteForJavaScriptSource(name)})`);
 }
 
 function tileExpression(id: number, present: boolean): string {

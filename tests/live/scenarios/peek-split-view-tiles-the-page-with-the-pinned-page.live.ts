@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { sideBySide, tiledTabs, waitForTiledWebviews, WAIT_MS } from './savedTab.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const LINK = '#peek-link';
 const OPEN_PEEK = '#webview-container[data-vivarcdi-peek]';
@@ -16,7 +17,7 @@ function pageOn(host: string, port: number, path: string): string {
 
 async function opened(driver: Driver): Promise<boolean> {
   try {
-    await driver.waitFor(`document.querySelector(${JSON.stringify(OPEN_PEEK)}) !== null`, PEEK_WAIT_MS);
+    await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(OPEN_PEEK)}) !== null`, PEEK_WAIT_MS);
     return true;
   } catch {
     return false;
@@ -50,7 +51,7 @@ const scenario: Scenario = {
       await driver.waitFor(`chrome.tabs.get(${created}).then((tab) => tab.status === 'complete' && tab.pinned)`, WAIT_MS);
       await openPeekFromLink(driver, start);
       await driver.click(SPLIT_BUTTON);
-      await driver.waitFor(`document.querySelector(${JSON.stringify(OPEN_PEEK)}) === null`);
+      await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(OPEN_PEEK)}) === null`);
       await driver.waitFor(`chrome.tabs.get(${created}).then((tab) => JSON.parse(tab.vivExtData || '{}').tiling?.id)`, WAIT_MS);
       const tabs = await tiledTabs(driver);
       const source = tabs.find((tab) => tab.id === created);

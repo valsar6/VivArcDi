@@ -5,6 +5,7 @@ import { leaveBar, settle } from './addressPopups.js';
 import { getPref, NARROW_PREF, setPref } from './compactBar.js';
 import { atPosition } from './popupWindows.js';
 import { OUTSIDE_WORKSPACES } from './seededWorkspace.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const NARROW = '#tabs-tabbar-container.narrow';
 export const HEADER = '[data-vivarcdi-space-header]';
@@ -36,7 +37,7 @@ export async function selectWorkspace(driver: Driver, name: string | null): Prom
   } else {
     await driver.click(driver.selector('workspaceRow'), name);
   }
-  await driver.waitFor(`!document.querySelector(${JSON.stringify(popup)})`, 1500).catch(() => undefined);
+  await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(popup)})`, 1500).catch(() => undefined);
   const shown = name ?? OUTSIDE_NAME;
   try {
     await driver.waitFor(headerShows(shown), HEADER_WAIT_MS);
@@ -181,7 +182,7 @@ export class NarrowBar {
    */
   public async waitNarrow(): Promise<void> {
     await leaveBar(this.#driver);
-    await this.#driver.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) !== null`).catch(async (error: unknown) => {
+    await this.#driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(NARROW)}) !== null`).catch(async (error: unknown) => {
       throw new Error(`the bar did not become narrow: ${JSON.stringify(await this.bar())}`, { cause: error });
     });
     await this.#driver.waitForElement(HEADER);
@@ -194,7 +195,7 @@ export class NarrowBar {
    * Waits until the bar is no longer narrow, whatever made it widen.
    */
   public async waitWide(): Promise<void> {
-    await this.#driver.waitFor(`document.querySelector(${JSON.stringify(NARROW)}) === null && document.querySelector(${JSON.stringify(this.#driver.selector('tabBar'))}).getBoundingClientRect().width > ${WIDE_BAR}`);
+    await this.#driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(NARROW)}) === null && document.querySelector(${quoteForJavaScriptSource(this.#driver.selector('tabBar'))}).getBoundingClientRect().width > ${WIDE_BAR}`);
     await settle(this.#driver);
   }
 

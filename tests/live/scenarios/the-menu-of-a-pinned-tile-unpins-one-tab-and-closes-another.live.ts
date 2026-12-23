@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { openTileMenu } from './tile.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const ITEM = '[data-vivarcdi-menu] [role="menuitem"]';
 
@@ -20,7 +21,7 @@ async function chooseOnTile(driver: Driver, id: number, label: string): Promise<
 }
 
 async function waitForNoTile(driver: Driver, id: number): Promise<void> {
-  await driver.waitFor(`document.querySelector(${JSON.stringify(tileOf(id))}) === null`);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(tileOf(id))}) === null`);
 }
 
 async function checkUnpinned(driver: Driver, id: number): Promise<void> {

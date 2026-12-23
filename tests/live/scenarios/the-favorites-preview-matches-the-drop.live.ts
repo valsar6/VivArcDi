@@ -37,7 +37,7 @@ async function removePageBookmarks(driver: Driver): Promise<void> {
 }
 
 async function settledPreview(driver: Driver): Promise<string> {
-  await driver.waitFor(`${columnsExpression()} === ${JSON.stringify(PREVIEW)}`);
+  await driver.waitFor(`${columnsExpression()} === ${quoteForJavaScriptSource(PREVIEW)}`);
   await driver.waitFor(gapExpression());
   const preview = await driver.evaluate<string>(columnsExpression());
   if (preview !== PREVIEW) {
@@ -62,7 +62,7 @@ async function crossTiles(driver: Driver, points: Point[], preview: string): Pro
 
 async function dropAndCompare(driver: Driver, point: Point, preview: string): Promise<void> {
   await mouseEvent(driver, 'mouseup', point);
-  await driver.waitFor(`chrome.bookmarks.search({ url: ${JSON.stringify(PAGE)} }).then((found) => found.length === 1)`);
+  await driver.waitFor(`chrome.bookmarks.search({ url: ${quoteForJavaScriptSource(PAGE)} }).then((found) => found.length === 1)`);
   const added = await driver.evaluate<string>(`chrome.bookmarks.search({ url: ${JSON.stringify(PAGE)} }).then((found) => found[0].id)`);
   await driver.waitForElement(`[data-vivarcdi-tile="${added}"]`);
   await driver.evaluate(FRAMES);

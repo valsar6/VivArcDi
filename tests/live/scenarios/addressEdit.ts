@@ -3,6 +3,7 @@ import { TAB_BAR_FIELD } from './addressActions.js';
 import { hoverNarrowBar, rectOf } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
 import { TOLERANCE } from './column.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const PANEL = '[data-vivarcdi-popup="address"]';
 export const INFO = '[data-vivarcdi-address-edit-info]';
@@ -26,7 +27,7 @@ const REFOCUS_GAP_MS = 300;
 
 async function focusField(driver: Driver, waitMs: number): Promise<void> {
   await driver.evaluate(FOCUS_FIELD);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(PANEL)})`, waitMs);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(PANEL)})`, waitMs);
 }
 
 export interface PanelPlace {
@@ -219,7 +220,7 @@ export function rectProblems(label: string, before: Rect, after: Rect): string[]
  */
 export async function closePanel(driver: Driver): Promise<void> {
   await driver.press('Escape').catch(() => undefined);
-  await driver.waitFor(`!document.querySelector(${JSON.stringify(PANEL)})`, GONE_WAIT_MS).catch(() => undefined);
+  await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(PANEL)})`, GONE_WAIT_MS).catch(() => undefined);
   await pause(ANIMATION_MS);
 }
 
@@ -231,7 +232,7 @@ export async function closePanel(driver: Driver): Promise<void> {
  */
 export async function waitPanelGone(driver: Driver): Promise<void> {
   try {
-    await driver.waitFor(`!document.querySelector(${JSON.stringify(PANEL)})`, GONE_WAIT_MS);
+    await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(PANEL)})`, GONE_WAIT_MS);
   } catch {
     throw new Error('the address edit panel did not close');
   }

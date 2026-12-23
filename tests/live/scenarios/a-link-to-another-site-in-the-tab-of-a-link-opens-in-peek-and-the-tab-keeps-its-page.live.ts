@@ -4,6 +4,7 @@ import { OPEN_ATTRIBUTE } from '../../../src/modules/peek/Peek.js';
 import { closeLinkTabs, openLinkTab, tabsOfBookmark } from './linkTabs.js';
 import { startLinkSite } from './linkSite.js';
 import { createSavedTab, removeSavedTab, WAIT_MS } from './savedTab.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const PEEK_PAGE = '.vivarcdi-peek-page';
 const ATTEMPTS = 40;
@@ -40,7 +41,7 @@ const scenario: Scenario = {
       await openLinkTab(driver, saved, `${site.origin}/links`);
       const before = await driver.evaluate<number>(`chrome.tabs.query({ currentWindow: true }).then((tabs) => tabs.length)`);
       await clickElsewhereUntilOpen(driver);
-      await driver.waitFor(`document.querySelector('[${OPEN_ATTRIBUTE}]') !== null && document.querySelector(${JSON.stringify(PEEK_PAGE)}) !== null`, WAIT_MS);
+      await driver.waitFor(`document.querySelector('[${OPEN_ATTRIBUTE}]') !== null && document.querySelector(${quoteForJavaScriptSource(PEEK_PAGE)}) !== null`, WAIT_MS);
       const peeked = await driver.evaluate<string>(`document.querySelector(${JSON.stringify(PEEK_PAGE)}).src`);
       if (peeked !== `${site.elsewhere}/elsewhere`) {
         throw new Error(`Peek shows ${peeked}, not the page the link points to`);
