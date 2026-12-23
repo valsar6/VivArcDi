@@ -1,4 +1,5 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { GestureLog } from './gestureLog.js';
 import { applyWaveFromCaret, expectIcon, expectSettingsButton, withPanelBarShown } from './settingsButton.js';
 import { Toolbars } from './toolbar.js';
 
@@ -17,7 +18,8 @@ const scenario: Scenario = {
         await expectSettingsButton(driver);
         await toolbars.choose(START_WAVE);
         await expectIcon(driver, START_WAVE);
-        await applyWaveFromCaret(driver, APPLIED_WAVE);
+        const log = new GestureLog(driver);
+        await log.explain(() => applyWaveFromCaret(driver, APPLIED_WAVE, log));
       } finally {
         await toolbars.restore(original);
       }

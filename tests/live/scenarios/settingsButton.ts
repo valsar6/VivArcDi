@@ -2,6 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { inPlacement, rectOf } from './addressPopups.js';
 import type { Placement, Rect } from './addressPopups.js';
 import { getPref } from './compactBar.js';
+import type { GestureLog } from './gestureLog.js';
 import { atPosition, insideProblems, windowSize } from './popupWindows.js';
 import { waitForSettingsTab, waitForTitle } from './settingsPage.js';
 import type { PageTab } from './settingsPage.js';
@@ -142,14 +143,18 @@ async function expectPopoverPlace(driver: Driver): Promise<void> {
  *
  * @param driver The lab driver.
  * @param wave The wave id to choose.
+ * @param log Records each click, when given.
  */
-export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<void> {
+export async function applyWaveFromCaret(driver: Driver, wave: string, log?: GestureLog): Promise<void> {
   await driver.waitForElement(SETTINGS_CARET);
+  await log?.before('click caret', SETTINGS_CARET);
   await driver.click(SETTINGS_CARET);
   await driver.waitForElement(WAVE_POPOVER);
   await expectPopoverPlace(driver);
+  await log?.before('click wave row', waveRow(wave));
   await driver.click(waveRow(wave));
   if (await driver.exists(WAVE_CONFIRM)) {
+    await log?.before('click confirm', WAVE_CONFIRM);
     await driver.click(WAVE_CONFIRM);
   }
   await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);

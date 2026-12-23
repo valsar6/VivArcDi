@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { GestureLog } from './gestureLog.js';
 import type { SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
@@ -32,15 +33,19 @@ const scenario: Scenario = {
       if (first === undefined || last === undefined) {
         throw new Error('the Favorites has no tiles');
       }
-      const before = await drawnOrder(driver);
-      await driver.drag(last.row, first.row);
-      await driver.waitFor(`chrome.bookmarks.get(${quoteForJavaScriptSource(last.bookmarkId)}).then(([node]) => chrome.bookmarks.getChildren(node.parentId)).then((children) => children.map((child) => child.id).join() !== ${quoteForJavaScriptSource(before.join())})`);
-      const saved = await savedOrder(driver, last.bookmarkId);
-      await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getAttribute('data-vivarcdi-tile')).join() === ${quoteForJavaScriptSource(saved.join())}`);
-      const drawn = await drawnOrder(driver);
-      if (drawn.indexOf(last.bookmarkId) >= before.indexOf(last.bookmarkId)) {
-        throw new Error(`the dragged tile is still at place ${drawn.indexOf(last.bookmarkId)}, it was at ${before.indexOf(last.bookmarkId)}`);
-      }
+      const log = new GestureLog(driver);
+      await log.explain(async () => {
+        const before = await drawnOrder(driver);
+        await log.before('drag last tile onto first', last.row, first.row);
+        await driver.drag(last.row, first.row);
+        await driver.waitFor(`chrome.bookmarks.get(${quoteForJavaScriptSource(last.bookmarkId)}).then(([node]) => chrome.bookmarks.getChildren(node.parentId)).then((children) => children.map((child) => child.id).join() !== ${quoteForJavaScriptSource(before.join())})`);
+        const saved = await savedOrder(driver, last.bookmarkId);
+        await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getAttribute('data-vivarcdi-tile')).join() === ${quoteForJavaScriptSource(saved.join())}`);
+        const drawn = await drawnOrder(driver);
+        if (drawn.indexOf(last.bookmarkId) >= before.indexOf(last.bookmarkId)) {
+          throw new Error(`the dragged tile is still at place ${drawn.indexOf(last.bookmarkId)}, it was at ${before.indexOf(last.bookmarkId)}`);
+        }
+      });
     } finally {
       for (const tile of tiles) {
         await driver.evaluate(`chrome.bookmarks.remove(${JSON.stringify(tile.bookmarkId)})`);
