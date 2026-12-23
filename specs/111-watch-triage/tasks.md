@@ -39,7 +39,7 @@ They write different files and share only `TriageTypes.ts` from T1, which they d
 - [x] **T4.** `GhTriageGateway.ts` (`IssueSource`, `ArtifactStore`) and `GitSourceTree.ts`, each behind an
   injected command runner, tested with a fake runner (the exact `gh` and `git` argument lists, no shell
   string, `null` head sha on error, the cache layout). Done when the tests pass.
-- [ ] **T5.** `TriageLock.ts` and `TriageLock.test.ts` (second acquire fails with the pid, a stale pid is
+- [x] **T5.** `TriageLock.ts` and `TriageLock.test.ts` (second acquire fails with the pid, a stale pid is
   taken over, release also after an error), and the cache cleanup of directories older than 14 days. Done
   when the tests pass.
 
