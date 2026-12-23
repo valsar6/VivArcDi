@@ -9,6 +9,7 @@ const MODULE_ID = 'unread-dot';
 const DEFAULT_WAVES = 'still-water';
 const MARK = 'data-vivarcdi-unread';
 const DATA_MEMBER = 'vivarcdi:data';
+export const MINUS = '[data-vivarcdi-tile-minus]';
 const POLL_MS = 100;
 export const COUNT_TITLE = '(3) Lab';
 export const PLAIN_TITLE = 'Lab';
@@ -148,4 +149,61 @@ export function closePageTabs(driver: Driver, page: string): Promise<void> {
 export function waitForDot(driver: Driver, tile: string, shown: boolean): Promise<void> {
   const expression = `document.querySelector(${quoteForJavaScriptSource(tile)})?.hasAttribute('${MARK}') === ${shown}`;
   return driver.waitFor(expression, TILE_WAIT_MS).catch(() => Promise.reject(new Error(`the tile ${tile} ${shown ? 'shows no dot' : 'still shows the dot'} while its page title is "${shown ? COUNT_TITLE : PLAIN_TITLE}"`)));
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface Layout {
+  tile: { width: number; height: number };
+  dot: Box;
+  others: Array<{ name: string; box: Box }>;
+}
+
+/**
+ * @param driver The lab driver.
+ * @param tile The selector of the tile.
+ * @returns The size of the tile, the box of the dot and the boxes of the icon and the minus, relative to the tile.
+ */
+export function layoutOf(driver: Driver, tile: string): Promise<Layout> {
+  return driver.evaluate<Layout>(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tile)});
+    const style = getComputedStyle(tile, '::after');
+    const width = tile.clientWidth;
+    const height = tile.clientHeight;
+    const size = { width: parseFloat(style.width), height: parseFloat(style.height) };
+    const right = parseFloat(style.right);
+    const bottom = parseFloat(style.bottom);
+    const dot = { left: width - right - size.width, top: height - bottom - size.height, right: width - right, bottom: height - bottom };
+    const origin = tile.getBoundingClientRect();
+    const relative = (element) => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left - origin.left - tile.clientLeft, top: box.top - origin.top - tile.clientTop, right: box.right - origin.left - tile.clientLeft, bottom: box.bottom - origin.top - tile.clientTop };
+    };
+    const others = [...tile.querySelectorAll('img, span')]
+      .filter((element) => element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0)
+      .map((element) => ({ name: element.matches(${JSON.stringify(MINUS)}) ? 'the pinned minus' : 'the icon', box: relative(element) }));
+    return { tile: { width, height }, dot, others };
+  })()`);
+}
+
+/**
+ * @param box A box.
+ * @returns Its corners in words.
+ */
+export function describe(box: Box): string {
+  return `${box.left},${box.top} to ${box.right},${box.bottom}`;
+}
+
+/**
+ * @param first A box.
+ * @param second Another box.
+ * @returns Whether they share an area.
+ */
+export function overlaps(first: Box, second: Box): boolean {
+  return first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
 }
