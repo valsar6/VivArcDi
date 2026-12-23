@@ -16,14 +16,14 @@ export async function createSavedTab(driver: Driver, url: string): Promise<Saved
     const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
     const workspaceId = JSON.parse(active.vivExtData || '{}').workspaceId;
     const list = await new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => resolve(result.value ?? result)));
-    const name = list.find((entry) => String(entry.id) === String(workspaceId))?.name ?? ${JSON.stringify(OUTSIDE)};
+    const name = list.find((entry) => String(entry.id) === String(workspaceId))?.name ?? ${quoteForJavaScriptSource(OUTSIDE)};
     let parentId;
-    for (const title of [${JSON.stringify(BASE)}, name]) {
+    for (const title of [${quoteForJavaScriptSource(BASE)}, name]) {
       const children = parentId === undefined ? (await chrome.bookmarks.getTree())[0].children.flatMap((node) => node.children ?? []) : await chrome.bookmarks.getChildren(parentId);
       const found = children.find((node) => node.url === undefined && node.title === title);
       parentId = (found ?? (await chrome.bookmarks.create({ parentId, title }))).id;
     }
-    return (await chrome.bookmarks.create({ parentId, title: 'Saved by the live check', url: ${JSON.stringify(url)} })).id;
+    return (await chrome.bookmarks.create({ parentId, title: 'Saved by the live check', url: ${quoteForJavaScriptSource(url)} })).id;
   })()`);
   const row = `[data-vivarcdi-link-id="${bookmarkId}"]`;
   await driver.waitForElement(row);
@@ -31,13 +31,13 @@ export async function createSavedTab(driver: Driver, url: string): Promise<Saved
 }
 
 export async function removeSavedTab(driver: Driver, saved: SavedTab): Promise<void> {
-  await driver.evaluate(`chrome.bookmarks.remove(${JSON.stringify(saved.bookmarkId)})`);
+  await driver.evaluate(`chrome.bookmarks.remove(${quoteForJavaScriptSource(saved.bookmarkId)})`);
 }
 
 export async function chooseSplitView(driver: Driver, saved: SavedTab): Promise<void> {
   await driver.evaluate(`(() => {
-    const box = document.querySelector(${JSON.stringify(saved.row)}).getBoundingClientRect();
-    document.querySelector(${JSON.stringify(saved.row)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
+    const box = document.querySelector(${quoteForJavaScriptSource(saved.row)}).getBoundingClientRect();
+    document.querySelector(${quoteForJavaScriptSource(saved.row)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
   })()`);
   const item = '[data-vivarcdi-menu] [role="menuitem"]';
   await driver.waitFor(`[...document.querySelectorAll(${quoteForJavaScriptSource(item)})].some((element) => element.textContent === ${quoteForJavaScriptSource(SPLIT_ITEM)})`);
@@ -61,12 +61,12 @@ export function tiledTabs(driver: Driver): Promise<Tiled[]> {
 }
 
 export async function waitForTiledWebviews(driver: Driver, ids: number[]): Promise<void> {
-  const webview = (id: number): string => `document.querySelector(${JSON.stringify(`${driver.selector('tabWebview')}`.replace('[tab_id]', `[tab_id="${id}"]`))})`;
+  const webview = (id: number): string => `document.querySelector(${quoteForJavaScriptSource(`${driver.selector('tabWebview')}`.replace('[tab_id]', `[tab_id="${id}"]`))})`;
   await driver.waitFor(`${ids.map((id) => `${webview(id)}?.closest('.webpageview')?.classList.contains('tiled')`).join(' && ')}`, WAIT_MS);
 }
 
 export async function sideBySide(driver: Driver, left: number, right: number): Promise<boolean> {
-  const webview = (id: number): string => `document.querySelector(${JSON.stringify(driver.selector('tabWebview').replace('[tab_id]', `[tab_id="${id}"]`))}).getBoundingClientRect()`;
+  const webview = (id: number): string => `document.querySelector(${quoteForJavaScriptSource(driver.selector('tabWebview').replace('[tab_id]', `[tab_id="${id}"]`))}).getBoundingClientRect()`;
   return driver.evaluate<boolean>(`(() => {
     const first = ${webview(left)};
     const second = ${webview(right)};
@@ -75,19 +75,13 @@ export async function sideBySide(driver: Driver, left: number, right: number): P
 }
 
 export async function waitUntil(driver: Driver, expression: string): Promise<void> {
-  const deadline = Date.now() + WAIT_MS;
-  while (!(await driver.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
-    if (Date.now() > deadline) {
-      throw new Error(`timed out waiting for ${expression.slice(0, 120)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-  }
+  await driver.waitFor(expression, WAIT_MS);
 }
 
 export function waitForSplit(driver: Driver, saved: SavedTab): Promise<void> {
   return waitUntil(driver, `chrome.tabs.query({ currentWindow: true }).then((tabs) => {
     const tiled = tabs.map((tab) => JSON.parse(tab.vivExtData || '{}')).filter((data) => data.tiling);
-    return tiled.length === 2 && tabs.some((tab) => JSON.parse(tab.vivExtData || '{}').vivarcdi?.bookmarkId === ${JSON.stringify(saved.bookmarkId)} && JSON.parse(tab.vivExtData || '{}').tiling);
+    return tiled.length === 2 && tabs.some((tab) => JSON.parse(tab.vivExtData || '{}').vivarcdi?.bookmarkId === ${quoteForJavaScriptSource(saved.bookmarkId)} && JSON.parse(tab.vivExtData || '{}').tiling);
   })`);
 }
 
@@ -95,10 +89,10 @@ export async function markAsTile(driver: Driver, tabId: number, favoriteId: stri
   await waitUntil(driver, `(async () => {
     const tab = await chrome.tabs.get(${tabId});
     const data = JSON.parse(tab.vivExtData || '{}');
-    if (data.vivarcdi?.favoriteId === ${JSON.stringify(favoriteId)}) {
+    if (data.vivarcdi?.favoriteId === ${quoteForJavaScriptSource(favoriteId)}) {
       return true;
     }
-    await chrome.tabs.update(${tabId}, { vivExtData: JSON.stringify({ ...data, vivarcdi: { ...data.vivarcdi, favoriteId: ${JSON.stringify(favoriteId)} } }) });
+    await chrome.tabs.update(${tabId}, { vivExtData: JSON.stringify({ ...data, vivarcdi: { ...data.vivarcdi, favoriteId: ${quoteForJavaScriptSource(favoriteId)} } }) });
     return false;
   })()`);
 }

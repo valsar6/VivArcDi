@@ -186,7 +186,7 @@ export class CompactBar {
     try {
       await toolbars.choose(WAVE);
       await toolbars.waitFor(BREAKING_WAVE);
-      await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(WAVE)}`);
+      await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(WAVE)}`);
       await driver.waitForElement(BOTTOM_FOOTER);
       await body(new CompactBar(driver));
     } finally {

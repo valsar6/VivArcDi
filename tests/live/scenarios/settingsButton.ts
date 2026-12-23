@@ -6,6 +6,7 @@ import { atPosition, insideProblems, windowSize } from './popupWindows.js';
 import { waitForSettingsTab, waitForTitle } from './settingsPage.js';
 import type { PageTab } from './settingsPage.js';
 import { Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const PANELS = '#panels';
 export const PANEL_TOOLBAR = '#panels #switch .toolbar-panel';
@@ -151,7 +152,7 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
   if (await driver.exists(WAVE_CONFIRM)) {
     await driver.click(WAVE_CONFIRM);
   }
-  await driver.waitFor(`document.body.getAttribute(${JSON.stringify(WAVE_ATTRIBUTE)}) === ${JSON.stringify(wave)}`);
+  await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);
   await expectIcon(driver, wave);
 }
 

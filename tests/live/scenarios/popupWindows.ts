@@ -160,7 +160,7 @@ export async function expectGone(driver: Driver, kind: Kind, how: string): Promi
   const css = popupCss(driver, kind);
   const outcome = await closeBy(
     [{ gesture: how, run: async (): Promise<void> => undefined }],
-    () => driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false),
+    () => driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(css)})`, GONE_WAIT_MS).then(() => true, () => false),
     async (): Promise<StayedOpen> => ({
       kind: `${kind} window`,
       rect: await rectOf(driver, css).catch(() => null),
@@ -200,7 +200,7 @@ const PRESS = (css: string): string => `(() => {
 export async function closeWindow(driver: Driver, kind: Kind): Promise<CloseOutcome> {
   const css = popupCss(driver, kind);
   const gone = (): Promise<boolean> =>
-    driver.waitFor(`!document.querySelector(${JSON.stringify(css)})`, GONE_WAIT_MS).then(() => true, () => false);
+    driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(css)})`, GONE_WAIT_MS).then(() => true, () => false);
   const stayed = async (): Promise<StayedOpen> => ({ kind: `${kind} window`, rect: await rectOf(driver, css).catch(() => null) });
   const outcome = await closeBy(
     [
@@ -411,7 +411,7 @@ export async function writeBounds(driver: Driver, bounds: Bounds): Promise<void>
  */
 export async function movePosition(driver: Driver, position: string): Promise<void> {
   await setPref(driver, POSITION_PREF, position);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))})?.classList.contains(${JSON.stringify(position)}) || document.querySelector(${JSON.stringify(driver.selector('tabBar'))})?.classList.contains(${JSON.stringify(position)})`);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabsContainer'))})?.classList.contains(${quoteForJavaScriptSource(position)}) || document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))})?.classList.contains(${quoteForJavaScriptSource(position)})`);
   await settle(driver);
 }
 

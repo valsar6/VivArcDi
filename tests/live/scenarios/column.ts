@@ -16,7 +16,7 @@ export async function openTabs(driver: Driver, count = LONG_LIST.length): Promis
       await chrome.tabs.create({ url, active: false });
     }
   })()`);
-  await driver.waitFor(`document.querySelectorAll(${JSON.stringify(driver.selector('tabStrip'))} + ' .tab-position').length >= ${count}`);
+  await driver.waitFor(`document.querySelectorAll(${quoteForJavaScriptSource(driver.selector('tabStrip'))} + ' .tab-position').length >= ${count}`);
   await settleLayout(driver);
 }
 
@@ -25,7 +25,7 @@ export async function pinOneTab(driver: Driver): Promise<void> {
     const tab = await chrome.tabs.create({ url: 'about:blank#pinned', active: false });
     await chrome.tabs.update(tab.id, { pinned: true });
   })()`);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(driver.selector('pinnedTab'))}) !== null`);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('pinnedTab'))}) !== null`);
 }
 
 export async function openLongFolder(driver: Driver, rows = LONG_LIST.length): Promise<void> {

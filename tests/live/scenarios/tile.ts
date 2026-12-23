@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { SavedTab } from './savedTab.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 const FOLDER = 'Favorites';
 const MENU = '[data-vivarcdi-menu][role="menu"]';
@@ -40,7 +41,7 @@ export async function openTileMenu(driver: Driver, tile: Pick<SavedTab, 'row'>):
     const box = element.getBoundingClientRect();
     element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
   })()`);
-  await driver.waitFor(`document.querySelector(${JSON.stringify(MENU)}) !== null`);
+  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(MENU)}) !== null`);
 }
 
 /**

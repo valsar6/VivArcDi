@@ -72,7 +72,7 @@ const scenario: Scenario = {
       await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(ADDRESS)})`, WAIT_MS);
       const before = await tileCount(driver);
       await dragTabToFavorites(driver, id);
-      await driver.waitFor(`document.querySelector(${JSON.stringify(FAVORITES)})?.querySelectorAll(${JSON.stringify(TILE)}).length > ${before}`, WAIT_MS);
+      await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(FAVORITES)})?.querySelectorAll(${quoteForJavaScriptSource(TILE)}).length > ${before}`, WAIT_MS);
       await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.pinned === true)`, WAIT_MS);
       const dropped = await droppedTab(driver, id);
       if (!dropped.pinned) {
