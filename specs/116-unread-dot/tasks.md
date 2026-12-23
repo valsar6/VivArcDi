@@ -47,11 +47,15 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   AC-5, AC-6, AC-9, AC-10 (written red against `main`, green only after T1 to T4). Done when
   `npx tsc --noEmit` and `npx eslint tests/live` are clean and `tests/structure/*.test.ts` passes. Runs in
   parallel with T1 to T4. Done: tsc and eslint clean, the structure tests pass (82); not yet run in the lab.
-- [ ] **T6.** The lab run of the four scenarios (`npm run live -- <name>` or the lab workflow of 106 with
+- [x] **T6.** The lab run of the four scenarios (`npm run live -- <name>` or the lab workflow of 106 with
   `only`), on the merged T1 to T5, with Tore's agreement; fix the three style tokens from the measured
   boxes and report the tile height below which the dot touches the minus. Satisfies AC-5, AC-6, AC-9, AC-10
   and the open inferences (Q-8 title on discard, compact mode). Done when the four pass on Debian and
   Windows, or each failure is classified as product, scenario or lab.
+  Done on 2b274b28: GitHub lab runs 51218035113 (Debian) and 51218506676 (Windows), 3 each, all four
+  scenarios pass 3 of 3; AC-10 passes with the design's tokens (8 px dot, 2 px and 4 px insets), so they
+  stay. On the 44 px tile the free band under the 24 px minus is 10 px: a `tileHeight` below 44 px can make
+  the dot touch the minus on hover (inferred, not measured). Q-8 (title of a discarded tab) not measured.
 - [ ] **T7.** Lead: bump `package.json` and `installer/vivarcdi/__init__.py` one minor above the version on
   `main` read right before (0.111.2 today), `docs/manual/tab-bar.md` and `docs/manual/settings.md` (the
   dot and the restart note), `docs/architecture.md` (module list), remove the 116 row of `docs/not-yet.md`,
