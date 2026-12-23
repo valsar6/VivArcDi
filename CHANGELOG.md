@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.112.0"></a>
+## [0.112.0] - 2026-12-23
+
+### Added
+- Unread dot: a Favorite tile or a pinned tile whose tab title carries an unread count, such as `(3) Home / X`, shows a small dot at its bottom right in the theme's accent colour. Off by default; turn it on in the Features section of the settings page (spec 116).
+
 <a id="0.111.2"></a>
 ## [0.111.2] - 2026-12-19
 

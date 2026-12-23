@@ -24,7 +24,8 @@
     "styles/address-actions.css",
     "styles/site-controls.css",
     "styles/settings-button.css",
-    "styles/single-column.css"
+    "styles/single-column.css",
+    "styles/unread-dot.css"
   ],
   "modules": {
     "activation-marker": {
@@ -39,6 +40,9 @@
       "tileHeight": 44,
       "gap": 8,
       "unloadOnMiddleClick": true
+    },
+    "unread-dot": {
+      "enabled": false
     },
     "peek": {
       "enabled": true,
