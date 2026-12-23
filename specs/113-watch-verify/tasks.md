@@ -28,7 +28,7 @@ that task is merged; T1 here does not depend on it.
   fingerprint marker` for AC-11, and tests that each outcome is read back and that a triage marker is
   not taken for a verification marker. Satisfies AC-11. Done when the tests pass.
 
-- [ ] **T3.** Pure verification rules in `scripts/watch/Verification.ts` and
+- [x] **T3.** Pure verification rules in `scripts/watch/Verification.ts` and
   `scripts/watch/VerificationText.ts`: skip reasons, the lab request, the verdict from
   `RunOutcome[]`, the stale re-read comparison and the two verdict comments with their markers.
   Tests in `tests/watch/Verification.test.ts` named `dispatches a lab run on the failing checks of a
