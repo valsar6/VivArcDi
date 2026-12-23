@@ -9,10 +9,12 @@ import type { LiveRunParts } from '../../scripts/live/LiveRun.js';
 import { Report } from '../../scripts/live/Report.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
 import type { Check } from '../../scripts/live/Session.js';
-import type { LabControl, ProfileWatch } from '../../scripts/live/LabRestart.js';
+import type { LabControl, PrivateWindow, ProfileWatch } from '../../scripts/live/LabRestart.js';
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { answerLabWindow, consoleEvent, evaluations, FakeChild, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
+import { FakePrivateWindow, PRIVATE_ID, PRIVATE_SOCKET } from './privateWindowFakes.js';
+import type { PrivateWindowOptions } from './privateWindowFakes.js';
 
 const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
 const WINDOW_WORDS = 'inner 1260x1004, outer 1260x1004, #browser x=0 y=0 1260x1004';
@@ -32,6 +34,7 @@ interface Rig {
   profile: string;
   launches: Launch[];
   sockets: FakeSocket[];
+  privateSockets: FakeSocket[];
   events: string[];
   clock: { now: number };
 }
@@ -46,6 +49,7 @@ interface RigOptions {
   stopCount?: number;
   profileProcesses?: ProfileWatch;
   profileWaitMs?: number;
+  privateWindow?: PrivateWindowOptions;
 }
 
 function rig(checks: () => Check[], options: RigOptions = {}): Rig {
@@ -56,6 +60,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
   const launches: Launch[] = [];
   const sockets: FakeSocket[] = [];
   const events: string[] = [];
+  const privateWindow = new FakePrivateWindow(options.privateWindow, events);
   const clock = { now: BASE };
   const spawner = (command: string, args: string[]): FakeChild => {
     const child = new FakeChild();
@@ -97,7 +102,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       const polls = { count: 0 };
       const made = fakeCdp((method, params) => {
         if (method === 'Runtime.evaluate') {
-          return answerLabWindow(params, polls, owner === 1 ? 0 : missingPolls) ?? {};
+          return privateWindow.answerNormal(String(params['expression']), () => answerLabWindow(params, polls, owner === 1 ? 0 : missingPolls));
         }
         if (method === 'Runtime.enable') {
           events.push(`active line ${owner}`);
@@ -113,6 +118,9 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
       sockets.push(made.socket);
       return made.cdp;
     },
+    listTargets: privateWindow.listTargets,
+    connect: privateWindow.connect,
+    targetWaitMs: 400,
     labWindow: () => ({
       pin: async (): Promise<boolean> => {
         events.push(`pin ${launches.length}`);
@@ -134,7 +142,7 @@ function rig(checks: () => Check[], options: RigOptions = {}): Rig {
     ...(profileProcesses === undefined ? {} : { profileProcesses: () => profileProcesses }),
     ...(profileWaitMs === undefined ? {} : { profileWaitMs }),
   };
-  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, events, clock };
+  return { run: new LiveRun(parts, new Cleanup()), dir, profile, launches, sockets, privateSockets: privateWindow.sockets, events, clock };
 }
 
 function restarting(times: number, seen: unknown[] = []): () => Check[] {
@@ -347,4 +355,80 @@ test('a restart fails at quit and lists the processes left on the profile', asyn
   const report = JSON.parse(readFileSync(join(made.dir, 'report.json'), 'utf8')) as { results: Array<{ detail: string }> };
   assert.match(report.results[0]?.detail ?? '', /restart failed at quit on win32: processes still on the lab profile after 10 s: 1356 renderer started 22:50:22/);
   assert.equal(made.launches.length, 1);
+});
+
+function privateChecks(use: (window: PrivateWindow) => Promise<void>, failures: string[] = []): () => Check[] {
+  return () => [
+    {
+      run: async (_session, control): Promise<CheckResult[]> => {
+        try {
+          await use(await (control as LabControl).privateWindow());
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : String(error));
+        }
+        return [{ name: 'with a private window', outcome: 'pass', detail: '' }];
+      },
+    },
+  ];
+}
+
+test('a private window opens a new window target and starts the payload there', async () => {
+  const made = rig(
+    privateChecks(async (window) => {
+      await window.driver.evaluate('1 + 1');
+      await window.close();
+      await window.close();
+    }),
+  );
+
+  assert.equal(await made.run.run(), 0);
+
+  const [normal] = made.sockets as [FakeSocket];
+  const [inPrivate] = made.privateSockets as [FakeSocket];
+  assert.equal(made.privateSockets.length, 1);
+  const create = evaluations(normal).filter((expression) => expression.includes('chrome.windows.create'));
+  assert.equal(create.length, 1);
+  assert.match(create[0] ?? '', /\{ incognito: true, focused: true \}/);
+  assert.ok(made.events.indexOf('targets listed') < made.events.indexOf('window create'));
+  assert.ok(made.events.indexOf('window create') < made.events.indexOf(`connect ${PRIVATE_SOCKET}`));
+  const imports = evaluations(inPrivate).filter((expression) => expression.includes('import('));
+  assert.equal(imports.length, 1);
+  assert.match(imports[0] ?? '', /import\(new URL\("vivarcdi\/loader\.js", location\.href\)\.href\)/);
+  assert.ok(evaluations(inPrivate).findIndex((expression) => expression.includes('querySelector')) < evaluations(inPrivate).findIndex((expression) => expression.includes('import(')));
+  assert.ok(evaluations(inPrivate).includes('1 + 1'));
+  assert.ok(!evaluations(normal).includes('1 + 1'));
+  assert.equal(inPrivate.closed, true);
+  assert.deepEqual(made.events.filter((event) => event.startsWith('window remove')), [`window remove ${PRIVATE_ID}`]);
+  assert.ok(evaluations(normal).some((expression) => expression === `chrome.windows.remove(${PRIVATE_ID})`));
+});
+
+test('a private window names the stage that failed and the targets it saw', async () => {
+  const stages: Array<[string, PrivateWindowOptions, RegExp]> = [
+    ['open', { createFails: true }, /^private window: open: windows\.create refused/],
+    ['target', { appears: false }, /^private window: target: No window\.html target at http:\/\/127\.0\.0\.1:1001; the targets seen are \["chrome-extension:\/\/abc\/window\.html","http:\/\/127\.0\.0\.1:3000\/page"\]/],
+    ['interface', { missingPolls: Infinity }, /^private window: interface: the window showed no #browser within 0\.3 s/],
+    ['inject', { refuseImport: true }, /^private window: inject: the payload import was refused: blocked/],
+  ];
+  for (const [stage, privateWindow, pattern] of stages) {
+    const failures: string[] = [];
+    const made = rig(privateChecks(async () => undefined, failures), { privateWindow, interfaceWaitMs: 300 });
+
+    assert.equal(await made.run.run(), 0, stage);
+
+    assert.equal(failures.length, 1, stage);
+    assert.match(failures[0] ?? '', pattern, stage);
+    const removed = made.events.filter((event) => event.startsWith('window remove'));
+    assert.deepEqual(removed, stage === 'open' ? [] : [`window remove ${PRIVATE_ID}`], stage);
+  }
+});
+
+test('a private window left open is closed once at the end of the run', async () => {
+  const made = rig(privateChecks(async () => undefined));
+
+  assert.equal(await made.run.run(), 0);
+
+  assert.deepEqual(made.events.filter((event) => event.startsWith('window remove')), [`window remove ${PRIVATE_ID}`]);
+  assert.equal(made.privateSockets[0]?.closed, true);
+  const removeIndex = made.events.indexOf(`window remove ${PRIVATE_ID}`);
+  assert.ok(removeIndex > made.events.indexOf('window create'));
 });

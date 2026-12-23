@@ -1,65 +1,30 @@
 import type { CdpConnection } from './cdp/CdpConnection.js';
 import { pageTabs } from './cdp/PageTabs.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
-import type { Cleanup } from './Cleanup.js';
 import { ConsoleLog } from './ConsoleLog.js';
 import { Driver } from './Driver.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
+import { PrivateWindows } from './PrivateWindows.js';
+import type { PrivateWindow } from './PrivateWindows.js';
+import type { LabProcess, Opened, RestartParts, RunningVivaldi } from './RestartParts.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import { PROFILE_WAIT_MS, waitForFreeProfile } from './ProfileWait.js';
-import type { ProfileWatch } from './ProfileWait.js';
-import type { Report } from './Report.js';
 import { explainExit, RestartError } from './RestartError.js';
 import type { RestartStage } from './RestartError.js';
 import { waitForInterface } from './RestoredInterface.js';
 import type { Session } from './Session.js';
-import type { ExitListener } from './VivaldiProcess.js';
 
 export { PROFILE_POLL_MS, PROFILE_WAIT_MS } from './ProfileWait.js';
 export type { ProfileWatch } from './ProfileWait.js';
 export { explainExit, RestartError } from './RestartError.js';
 export type { RestartStage } from './RestartError.js';
+export type { PrivateWindow } from './PrivateWindows.js';
+export type { LabProcess, Opened, RestartParts, RunningVivaldi } from './RestartParts.js';
 
 export interface LabControl {
   restart(): Promise<Driver>;
-}
-
-export interface RunningVivaldi {
-  endpoint: string;
-  readonly pid?: number | undefined;
-  onExit(listener: ExitListener): void;
-  quit(close: () => Promise<unknown>, graceMs: number): Promise<boolean>;
-  stop(): Promise<number>;
-}
-
-export interface LabProcess {
-  pid: number | undefined;
-  startedAt: number;
-  exitedAt: number | null;
-}
-
-export interface RestartParts {
-  executable: string;
-  profile: string;
-  launch(executable: string, profile: string): Promise<RunningVivaldi>;
-  attach(endpoint: string): Promise<CdpConnection>;
-  labWindow(driver: Driver): LabWindowControl;
-  pinExtensions(driver: Driver): Promise<void>;
-  report: Report;
-  cleanup: Cleanup;
-  now?: (() => number) | undefined;
-  platform?: NodeJS.Platform | undefined;
-  quitGraceMs?: number | undefined;
-  activeWaitMs?: number | undefined;
-  interfaceWaitMs?: number | undefined;
-  profileProcesses?: ProfileWatch | undefined;
-  profileWaitMs?: number | undefined;
-}
-
-export interface Opened {
-  driver: Driver;
-  console: ConsoleLog;
+  privateWindow(): Promise<PrivateWindow>;
 }
 
 type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T>;
@@ -159,6 +124,22 @@ export class LabRestart {
     session.console = opened.console;
     this.#parts.report.addNote(`restart ${number}: Vivaldi relaunched on the same profile`);
     return opened.driver;
+  }
+
+  /**
+   * Opens a private window in the running Vivaldi, starts the payload in it as in the normal window and
+   * returns a driver on it (spec 116 AC-19).
+   *
+   * @returns The driver of the private window and the way to close it.
+   * @throws {Error} Starting `private window: <stage>:` when a stage fails.
+   */
+  public privateWindow(): Promise<PrivateWindow> {
+    return new PrivateWindows({
+      endpoint: (this.#vivaldi as RunningVivaldi).endpoint,
+      selectors: this.#selectors,
+      normal: () => this.#cdp as CdpConnection,
+      settings: this.#parts,
+    }).open();
   }
 
   async #quit(number: number): Promise<void> {

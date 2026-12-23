@@ -66,11 +66,15 @@ implementer, in order; **T11** is the lead's.
   merged. Done when `make check` passes.
 - [x] **T8.** Superseded on 2026-12-23: Tore asked to automate the checklist on the live lab instead (the
   amendment of the spec). T9 to T11 replace it; no manual checklist remains.
-- [ ] **T9.** The private window of the lab: `PrivateWindow` and `privateWindow()` in `LabControl` and
+- [x] **T9.** The private window of the lab: `PrivateWindow` and `privateWindow()` in `LabControl` and
   `LabRestart`, passed through by `LiveRun`, with tests in `tests/live/LabRestart.test.ts`:
   `a private window opens a new window target and starts the payload there`,
   `a private window names the stage that failed and the targets it saw`,
   `a private window left open is closed once at the end of the run`. Done when the tests pass.
+  Done on 37f73c2e plus this commit: the three tests pass in `tests/live/LabRestart.test.ts` (16 in the file);
+  `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean. The tests were written after the code
+  (no red run). The opening lives in `scripts/live/PrivateWindows.ts`; `RestartParts` moved to
+  `scripts/live/RestartParts.ts` (re-exported) to keep `LabRestart.ts` under 200 lines. Not run on a real Vivaldi.
 - [ ] **T10.** The four scenarios of AC-19 to AC-22 (design, amendment) and the move of `layoutOf`,
   `overlaps` and `describe` to `unreadDot.ts`. Done when `tests/live/LiveChecks.test.ts` and the structure
   tests pass.
