@@ -23,15 +23,16 @@ export interface CommandContext {
 export class TriageCommand {
   /**
    * @param args The arguments after `triage`.
+   * @param defaultLimit The limit without `--limit`.
    * @returns The options of the run, or null on a usage error.
    */
-  public static options(args: string[]): TriageOptions | null {
+  public static options(args: string[], defaultLimit = DEFAULT_LIMIT): TriageOptions | null {
     try {
       const { values } = parseArgs({
         args,
         options: { issue: { type: 'string' }, limit: { type: 'string' }, 'dry-run': { type: 'boolean', default: false } },
       });
-      const limit = values.limit === undefined ? DEFAULT_LIMIT : Number(values.limit);
+      const limit = values.limit === undefined ? defaultLimit : Number(values.limit);
       const issue = values.issue === undefined ? undefined : Number(values.issue);
       const valid = [limit, issue ?? 1].every((number) => Number.isInteger(number) && number > 0);
       const options = { limit, dryRun: values['dry-run'] };

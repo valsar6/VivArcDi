@@ -55,6 +55,8 @@ verification marker, so the two commands cannot drift.
 | `scripts/watch/Verifier.ts` | The orchestration of one invocation over the selected issues: read, gate, dispatch, wait, verdict, re-read, comment, close, collect failures and exit status |
 | `scripts/watch/GhVerification.ts` | The `gh` implementations of the Verifier's gateways: issue reads and writes, run `headSha`, workflow dispatch, wait and artifact download |
 | `scripts/watch/LockDirectory.ts` | The cache-directory lock that stops two timer runs at once (NFR-2), with a stale-pid check like the current triage script |
+| `scripts/watch/VerificationTypes.ts`, `GhApi.ts`, `GhVerificationLab.ts`, `VerifyCommand.ts` | Added by the implementation: the lab request and gateway interfaces, the `gh api` calls with JSON on standard input, the `VerificationLab` side of the gateways, and the wiring of the `verify` subcommand |
+| `tests/watch/GhVerification.test.ts`, `VerifyCommand.test.ts`, `verificationFakes.ts` | Added by the implementation: gateway, lock and command tests and their shared values |
 | `scripts/watch/cli.ts` | The `verify` subcommand and its options `--issue`, `--limit`, `--dry-run`; the existing `deps` and `run` stay unchanged |
 | `tests/lab/LabInputs.test.ts`, `LabPlanner.test.ts`, `LabWorkflow.test.ts`, `tests/watch/AptIndex.test.ts` | Updated for the pinned version input and lookup |
 | `tests/watch/Verification.test.ts`, `Verifier.test.ts`, `VerificationMarker.test.ts` | The automated checks of the acceptance criteria, named verbatim |

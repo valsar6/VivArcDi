@@ -12,6 +12,7 @@ import { IssueTracker } from './IssueTracker.js';
 import { LiveHarness } from './LiveHarness.js';
 import { dpkgUnpacker, PackageFetcher } from './PackageFetcher.js';
 import { TriageCommand } from './TriageCommand.js';
+import { VerifyCommand } from './VerifyCommand.js';
 import { WatchRun } from './WatchRun.js';
 import type { WatchParts } from './WatchRun.js';
 
@@ -69,7 +70,15 @@ function triage(args: string[]): Promise<number> {
   return TriageCommand.run(args, { run: runCommand, log, env: process.env, home: homedir(), root: ROOT });
 }
 
+function verify(args: string[]): Promise<number> {
+  const log = (line: string): void => console.log(line);
+  return VerifyCommand.run(args, { run: runCommand, log, env: process.env, home: homedir() });
+}
+
 async function main(argv: string[]): Promise<number> {
+  if (argv[0] === 'verify') {
+    return verify(argv.slice(1));
+  }
   if (argv[0] === 'triage') {
     return triage(argv.slice(1));
   }
@@ -92,7 +101,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Vivaldi ${channel} ${result.version}: ${result.outcome}, ${action}`);
     return 0;
   }
-  console.error('Usage: watch deps|run --channel snapshot|stable [--no-issues] | triage [--issue <n>] [--limit <n>] [--dry-run]; deps prints the Depends field for apt-get satisfy');
+  console.error('Usage: watch deps|run --channel snapshot|stable [--no-issues] | triage|verify [--issue <n>] [--limit <n>] [--dry-run]; deps prints the Depends field for apt-get satisfy');
   return 2;
 }
 

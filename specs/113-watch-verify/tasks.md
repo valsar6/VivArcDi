@@ -57,7 +57,7 @@ that task is merged; T1 here does not depend on it.
   `continues after a failed issue and exits non-zero` (AC-16). Satisfies AC-6, AC-9, AC-14 to AC-16.
   Done when the tests pass and a skipped issue makes no gateway call beyond the reads.
 
-- [ ] **T6.** Wire `npm run watch -- verify [--issue n] [--limit n] [--dry-run]` in
+- [x] **T6.** Wire `npm run watch -- verify [--issue n] [--limit n] [--dry-run]` in
   `scripts/watch/cli.ts` (leaving `deps`, `run` and the `triage` route of 111 as they are) and add
   the command to the tooling table of `CONTRIBUTING.md`. Done when `npm run watch -- verify
   --unknown-option` prints the usage and exits 2, `npm run watch -- verify --dry-run` on a checkout
