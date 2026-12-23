@@ -27,8 +27,8 @@ a wrong option.
 - Each pass stops after 10 minutes and spends at most 1 USD; `TRIAGE_BUDGET_USD` changes the amount.
 
 The pass loads no user, project or local settings, has no editing tool and no MCP server, reads only the
-downloaded artifact and the unpacked sources, and may run `gh issue view`, `gh issue list` and
-`gh run view`. Managed settings still apply.
+downloaded artifact and the unpacked sources, and has no shell, so it cannot run `gh`: the command hands it
+the watch issues of the same Vivaldi version. Managed settings still apply.
 
 ## Cache
 

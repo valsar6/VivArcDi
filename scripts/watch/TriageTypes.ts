@@ -33,11 +33,13 @@ export interface TriageRequest {
   artifactDir: string;
   commit: { sha: string; dir: string; fallback: boolean };
   mainDir: string;
+  related: TriageIssue[];
 }
 
 export interface IssueSource {
   open(): Promise<TriageIssue[]>;
   one(number: number): Promise<TriageIssue | null>;
+  all(): Promise<TriageIssue[]>;
   comment(number: number, body: string): Promise<void>;
 }
 

@@ -59,6 +59,13 @@ test('lists the open watch issues', async () => {
   assert.equal(commands[0]?.cwd, '/repo');
 });
 
+test('lists the watch issues of any state', async () => {
+  assert.deepEqual(await gateway(JSON.stringify([RAW])).all(), [ISSUE]);
+  assert.deepEqual(commands[0]?.line, [
+    'gh', 'issue', 'list', '--label', 'snapshot-watch', '--state', 'all', '--limit', '100', '--json', FIELDS,
+  ]);
+});
+
 test('views one issue, null when it does not exist', async () => {
   assert.equal((await gateway(JSON.stringify(RAW)).one(640))?.number, 640);
   assert.deepEqual(commands[0]?.line, ['gh', 'issue', 'view', '640', '--json', FIELDS]);

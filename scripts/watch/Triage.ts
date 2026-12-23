@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { Fingerprint } from './Fingerprint.js';
 import { ReportReader } from './ReportReader.js';
-import { WATCH_LABEL } from './IssueText.js';
+import { IssueText, WATCH_LABEL } from './IssueText.js';
 import { TriageComment } from './TriageComment.js';
 import type { PrivatePath } from './TriageComment.js';
 import type {
@@ -139,11 +139,17 @@ export class Triage {
     const artifactDir = join(this.#parts.cacheDir, `${issue}-${report.runId}`);
     await Triage.#step('download', () => this.#parts.artifacts.download(report.runId, report.artifact, artifactDir));
     const sha = await this.#parts.artifacts.headSha(report.runId).catch(() => null);
+    const related = await Triage.#step('related', () => this.#related(report));
     return Triage.#step('source', async () => {
       const commit = sha === null ? null : { sha, dir: await this.#extract(sha, `src-${sha}`), fallback: false };
       const mainDir = await this.#extract(MAIN_REF, 'src-main');
-      return { issue, report, artifactDir, mainDir, commit: commit ?? { sha: MAIN_REF, dir: mainDir, fallback: true } };
+      return { issue, report, artifactDir, mainDir, related, commit: commit ?? { sha: MAIN_REF, dir: mainDir, fallback: true } };
     });
+  }
+
+  async #related({ channel, version }: WatchReport): Promise<TriageIssue[]> {
+    const watched = await this.#parts.issues.all();
+    return watched.filter((issue) => IssueText.versionIn(issue.title, channel) === version);
   }
 
   async #extract(ref: string, folder: string): Promise<string> {
