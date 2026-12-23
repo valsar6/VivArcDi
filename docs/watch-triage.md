@@ -22,12 +22,13 @@ a wrong option.
 
 - A checkout of this repository with an `origin` remote, Node 24 and `npm ci`.
 - `git`, `tar` and an authenticated `gh` that can comment on issues.
-- `claude` with a non-interactive credential: `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or the user
-  settings. Never add it to the repository.
+- `claude` 2.1.248 or later, with a login or with `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`. A
+  credential set in the user settings is not read. Never add it to the repository.
 - Each pass stops after 10 minutes and spends at most 1 USD; `TRIAGE_BUDGET_USD` changes the amount.
 
-The pass has no editing tool and no MCP server. Allow rules for `Bash` in the user settings of `claude`
-still apply to it, so run the timer as a user whose settings allow no command that writes.
+The pass loads no user, project or local settings, has no editing tool and no MCP server, reads only the
+downloaded artifact and the unpacked sources, and may run `gh issue view`, `gh issue list` and
+`gh run view`. Managed settings still apply.
 
 ## Cache
 

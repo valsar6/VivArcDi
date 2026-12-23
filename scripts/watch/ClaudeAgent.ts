@@ -5,7 +5,7 @@ import type { TriageAgent, TriageRequest } from './TriageTypes.js';
 
 const MODEL = 'sonnet';
 const BUILT_IN_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
-const ALLOWED_TOOLS = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)'];
+const ALLOWED_TOOLS = ['Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)'];
 
 export const DEFAULT_BUDGET_USD = 1;
 
@@ -32,6 +32,8 @@ export class ClaudeAgent implements TriageAgent {
       '-p',
       '--model',
       MODEL,
+      '--restricted',
+      '--safe-mode',
       '--permission-mode',
       'dontAsk',
       '--strict-mcp-config',

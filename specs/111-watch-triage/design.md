@@ -177,20 +177,28 @@ A time limit per issue is an `AbortSignal.timeout(TRIAGE_TIMEOUT_MS)` passed to 
 | `-p` | print mode, the prompt on stdin |
 | `--model` | `sonnet` |
 | `--permission-mode` | `dontAsk`, so no tool outside the list is ever asked or run |
-| `--allowedTools` | `Read Grep Glob` and `Bash(gh issue view:*) Bash(gh issue list:*) Bash(gh run view:*)` |
+| `--restricted`, `--safe-mode` | no user, project or local settings and no customization of the operator; the file tools stay in the working directories |
+| `--allowedTools` | `Bash(gh issue view:*) Bash(gh issue list:*) Bash(gh run view:*)` |
 | `--add-dir` | the artifact directory, the commit directory, the `origin/main` directory |
 | `--max-budget-usd` | `TRIAGE_BUDGET_USD` (default 1.00) |
 | cwd | the commit directory |
 
-Added at implementation: `--tools Read Grep Glob Bash` removes every other built-in tool, and
-`--strict-mcp-config` loads no MCP server, so that allow rules in the operator's settings cannot give the
-pass an editing tool or a server that writes to GitHub.
+Added at implementation: `--tools Read Grep Glob Bash` removes every other built-in tool and
+`--strict-mcp-config` loads no MCP server. `--restricted` (Claude Code 2.1.248 or later) loads only managed
+settings, so no allow rule of the operator reaches the pass, and confines `Read`, `Grep` and `Glob` to the
+commit directory and the `--add-dir` ones. `Read Grep Glob` left `--allowedTools`: a bare name there
+pre-approves paths outside those directories, and reads inside them need no approval. `--safe-mode` keeps the
+operator's `CLAUDE.md` and memory out of a reply that becomes a public comment (NFR-1). Measured on 2.1.352
+with dummy files: before, `Read` and `Grep` returned a file outside; after, both are refused, as are `cat`,
+`ls`, `find` and `touch` outside, `env`, `echo $VAR`, a symlink leading out and an input redirect. Ignoring
+allow rules of the user settings is documented, not measured. The settings of the user are no longer a source
+of the credential (Q-2): it comes from the login, `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`.
 
 No `Edit`, `Write`, `NotebookEdit`, `WebFetch` or other `Bash` is allowed, so the agent cannot change the
 repository, create a branch or write to GitHub (AC-7). The installed `claude --help` lists
 `--max-budget-usd`, `--allowedTools`, `--add-dir` and `--permission-mode dontAsk`; it lists no `--max-turns`,
 so the turn limit is in the instruction (NFR-3) and the hard limits are the timeout and the budget.
-Credentials come from the environment and user settings of the operator (Q-2). The prompt goes in on stdin,
+Credentials come from the environment and the login of the operator (Q-2). The prompt goes in on stdin,
 never as an argument, so it cannot be mistaken for an option.
 
 The report text and the issue come from GitHub and are data: the prompt says so and the allow list has no
@@ -287,8 +295,7 @@ How the tests prove the claims:
 
 - `runs the agent read-only with ...` asserts the request the fake agent receives (issue number, report,
   artifact path, commit sha and directory) and, on the real static `ClaudeAgent.args(request)`, that the
-  allow list holds `Read`, `Grep`, `Glob` and the three `gh` read patterns and none of `Edit`, `Write` or a
-  bare `Bash`, and that `--permission-mode` is `dontAsk`. `ClaudeAgent.test.ts` adds the other argument
+  offered tools are `Read`, `Grep`, `Glob` and `Bash`, the allow list holds only the three `gh` read patterns, and that `--permission-mode` is `dontAsk`. `ClaudeAgent.test.ts` adds the other argument
   tests (budget, directories, prompt on stdin) without an AC name.
 - `writes nothing to GitHub except the comment`: the fake `IssueSource` has only `comment`; the fake
   `ArtifactStore` and the fake gateway record a write list; the test asserts that it holds one entry for the

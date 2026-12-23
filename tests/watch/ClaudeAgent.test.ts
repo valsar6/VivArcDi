@@ -44,6 +44,21 @@ test('offers no editing tool and no tool of an MCP server', () => {
   assert.ok(args.includes('--strict-mcp-config'));
 });
 
+test('loads no settings, so that no allow rule of the operator reaches the pass', () => {
+  const args = ClaudeAgent.args(triageRequest());
+  assert.ok(args.includes('--restricted'));
+  assert.ok(args.includes('--safe-mode'));
+  assert.ok(!args.includes('--settings'));
+});
+
+test('pre-approves only the gh reads, so that the file tools stay in the three folders', () => {
+  assert.deepEqual(after(ClaudeAgent.args(triageRequest()), '--allowedTools'), [
+    'Bash(gh issue view:*)',
+    'Bash(gh issue list:*)',
+    'Bash(gh run view:*)',
+  ]);
+});
+
 test('sends the prompt on stdin from the commit folder', async () => {
   const { runs, run } = recording('the triage');
   const signal = new AbortController().signal;
