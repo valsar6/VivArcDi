@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-23 (in chat): go-ahead to complete spec 116 without further questions |
 

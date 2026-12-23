@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 5 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-23 (in chat): Q-1 to Q-10 as proposed; Q-4 after three mockups (A Favorites only, B Favorites and pinned tiles, C also the list rows): B |
