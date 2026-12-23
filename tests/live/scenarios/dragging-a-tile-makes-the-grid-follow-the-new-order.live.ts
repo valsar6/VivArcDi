@@ -35,6 +35,7 @@ const scenario: Scenario = {
       }
       const log = new GestureLog(driver);
       await log.explain(async () => {
+        await driver.waitFor(`new Set([...document.querySelectorAll(${quoteForJavaScriptSource(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getBoundingClientRect().top)).size === 1`);
         const before = await drawnOrder(driver);
         await log.before('drag last tile onto first', last.row, first.row);
         await driver.drag(last.row, first.row);
