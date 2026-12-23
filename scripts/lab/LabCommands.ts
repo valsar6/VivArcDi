@@ -34,7 +34,11 @@ function planSummary(plan: LabPlan): string {
   return [`### Lab plan: ${plan.ref}, Vivaldi ${plan.channel} ${plan.vivaldiVersion}`, '', ...jobs, ''].join('\n');
 }
 
-async function outcomesIn(runs: string): Promise<RunOutcome[]> {
+/**
+ * @param runs A folder of downloaded run artifacts.
+ * @returns Every `outcome.json` found under it.
+ */
+export async function outcomesIn(runs: string): Promise<RunOutcome[]> {
   async function outcomeFiles(folder: string): Promise<string[]> {
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
     const paths = await Promise.all(entries.map(async (entry) => {

@@ -41,7 +41,7 @@ that task is merged; T1 here does not depend on it.
   the failing checks` (AC-10). Satisfies AC-1 to AC-5, AC-7, AC-8, AC-10, AC-12. Done when the tests
   pass and every comment carries the marker of FR-12.
 
-- [ ] **T4.** The `gh` gateways in `scripts/watch/GhVerification.ts` and the cache lock in
+- [x] **T4.** The `gh` gateways in `scripts/watch/GhVerification.ts` and the cache lock in
   `scripts/watch/LockDirectory.ts`: issue list, read, comment and close; failing run `head_sha`;
   dispatch `live-lab.yml` with the request; wait within the time limit; download and read the
   `lab-ref-*` outcomes. Tests in `tests/watch/GhVerification.test.ts` with a fake command and fake
