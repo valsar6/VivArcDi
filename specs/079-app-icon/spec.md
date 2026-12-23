@@ -7,6 +7,8 @@
 | Owner | Tore |
 | Decision | Tore, 2026-11-29 |
 | Approved | – |
+| Related | [098](../098-public-beta/spec.md) (the VivArcDi mark; README, avatar and VivArcDi's own icons), [075](../075-settings-page/spec.md) (the Icon section) |
+| Amended | 2026-12-23: aligned with 098 Q-1 (the mark is `default`; README, avatar and VivArcDi's own icons belong to 098) and with 075's Icon section (Q-10) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -19,9 +21,9 @@ cannot change the icon of the application, so the installer does it, on the comm
 and `vivarcdi icon status` says which one is current. The command is standard library only, like the rest
 of the installer.
 
-[075](../075-settings-page/spec.md) plans an Icon section on the settings page that only shows the icon
-cards and the command to run. This spec makes the command real and defines the icon ids that the cards
-show. The page still never runs the command (Q-7).
+[075](../075-settings-page/spec.md) already ships an Icon section on the settings page that only shows the
+icon cards and a placeholder command (`src/settings/AppIcons.ts`). This spec makes the command real and
+defines the icon ids that the cards show (Q-10). The page still never runs the command (Q-7).
 
 The two systems differ. On macOS the icon of the bundle is part of a signed application that Vivaldi's
 updater replaces (Q-1, Q-2). On Debian a per-user `.desktop` file and hicolor icons are enough and survive
@@ -47,13 +49,14 @@ updates (Q-3).
 | macOS bundles | `Applications/Vivaldi.app` and `Applications/Vivaldi Snapshot.app` | `installer/vivarcdi/platforms.py` lines 78-82 |
 | Debian packages | `opt/vivaldi` and `opt/vivaldi-snapshot` | `installer/vivarcdi/platforms.py` lines 153-156 |
 | Update hook | A launchd agent (macOS) and an apt hook (Debian) run `reapply` after Vivaldi changes | `installer/vivarcdi/hooks.py` |
-| Settings page | No Icon section yet; 075 plans one, display only | [075](../075-settings-page/spec.md) |
+| Settings page | The Icon section lists ids `vivarcdi` and `vivarcdi-dark` with `icons/vivarcdi.svg` and `icons/vivarcdi-dark.svg`, and the placeholder command `vivarcdi icon apply <id>`; display only | `src/settings/AppIcons.ts`, [075](../075-settings-page/spec.md) |
+| The VivArcDi mark | A band-aid over a white V on a red disc, a sextant on its pad, two waves below; used for the README, the repository avatar and VivArcDi's own app and package icon | `docs/assets/vivarcdi-icon.svg`, `docs/assets/vivarcdi-icon.png` (1024x1024), [098](../098-public-beta/spec.md) |
 
 ### After
 
 | Case | What happens |
 |---|---|
-| `vivarcdi icon apply --icon <id>` | Sets the chosen VivArcDi icon on the Vivaldi of the channel found, remembers the id, prints what it did and how to undo it |
+| `vivarcdi icon apply --icon <id>` (form proposed in Q-10) | Sets the chosen VivArcDi icon on the Vivaldi of the channel found, remembers the id, prints what it did and how to undo it |
 | `vivarcdi icon restore` | Puts Vivaldi's icon back, removes what `apply` added and forgets the id |
 | `vivarcdi icon status` | Prints the current id (or "Vivaldi's own icon"), the channel and whether the icon is still in place |
 | `vivarcdi icon list` | Prints the ids and names of the icons the package ships |
@@ -61,20 +64,21 @@ updates (Q-3).
 | After a Vivaldi update | The existing update hook runs `reapply`, which puts the remembered icon back if the update removed it. With no remembered icon it does nothing about icons |
 | Not run | `install` and `reapply` never choose or apply an icon on their own, and `uninstall` restores one that `apply` set |
 | macOS method | Proposed in Q-1: a custom Finder icon on the bundle, nothing inside the signed bundle changed |
+| Settings page | Its Icon section shows the ids of the icon index and this command; `AppIcons.ts` (list and `ICON_COMMAND`) is replaced in one place (Q-10) |
 | Debian method | A user `.desktop` override plus hicolor icons in the user's data folder; nothing under `opt/` changed |
 
 ### The icon set
 
 Each icon has an `id` (lowercase letters and hyphens), a display name and one source image. Ids and
 names are listed in `installer/vivarcdi/icons/index.json` with the images beside it. The first release
-ships a placeholder set, drawn by us, to prove the mechanism; Tore replaces it with the real artwork
-without code changes (Q-4).
+ships the VivArcDi mark as `default` and two placeholders for `light` and `dark`, to prove the mechanism;
+Tore replaces the placeholders with the real artwork without code changes (Q-4).
 
 | Id | Name | Note |
 |---|---|---|
-| `default` | VivArcDi | The main icon |
-| `light` | Light | Light background variant |
-| `dark` | Dark | Dark background variant |
+| `default` | VivArcDi | The VivArcDi mark of [098](../098-public-beta/spec.md), source `docs/assets/vivarcdi-icon.png` |
+| `light` | Light | Light background variant; placeholder until Tore draws it |
+| `dark` | Dark | Dark background variant; placeholder until Tore draws it |
 
 The set is open to more variants (Q-4).
 
@@ -84,8 +88,8 @@ The set is open to more variants (Q-4).
 
 - **FR-1.** The installer SHALL have an `icon` command with the actions `apply`, `restore`, `status`
   and `list`, built like `theme` and `shortcuts` (an `action` argument, `--dry-run`, `--quiet`).
-- **FR-2.** `apply` SHALL take `--icon <id>`, where the id is one listed in the icon index, and SHALL
-  fail with a `VivArcDiError` that names the valid ids when the id is unknown or missing.
+- **FR-2.** `apply` SHALL take `--icon <id>` (the form of Q-10), where the id is one listed in the icon
+  index, and SHALL fail with a `VivArcDiError` that names the valid ids when the id is unknown or missing.
 - **FR-3.** `apply` SHALL work on the Vivaldi installations the platform finds (stable and snapshot),
   and SHALL change only what the platform method below names.
 - **FR-4.** On macOS, `apply` SHALL set the icon with the method chosen in Q-1, and SHALL NOT edit any
@@ -162,6 +166,8 @@ Finder cannot be read from the DOM or from a test, and the effect of a real Viva
 
 ## Out of scope
 
+- The README, the repository avatar and the icon of VivArcDi's own application and package: done by
+  [098](../098-public-beta/spec.md) with the same mark.
 - Changing the icon from the settings page: 075 shows the cards and the command and does not run it (Q-7).
 - Changing the icon of web apps, of Vivaldi's window frame, of the tab bar or of the toolbar buttons.
 - Editing the signed contents of `Vivaldi.app` or anything under `/opt` or `/usr`, unless Q-1 is answered
@@ -190,24 +196,29 @@ Each question has a proposed answer. The spec stays `Draft` until Tore answers t
   - **C.** Only change the Dock icon at runtime: not possible, for a web page or for the installer.
   - **Proposed: B.** It is reversible with `NSWorkspace` too (`setIcon:nil`), keeps the signature valid
     in normal use, and fits the rule that VivArcDi never edits inside a signed app. Before the
-    implementation, a spike on Tore's Mac confirms that the signature stays valid
+    implementation, a spike confirms that the signature stays valid
     (`codesign --verify --deep --strict`), that the Dock and Cmd-Tab show the icon, and that it works under
-    App Management. If the spike fails, fall back to A on explicit confirmation by Tore.
+    App Management. If the spike fails, fall back to A on explicit confirmation by Tore. The
+    spike cannot run on Tore's Mac through `npm run live`: lab runs go to GitHub only, and GitHub has no
+    macOS runner. It runs on the self-hosted macOS runner (as `package-macos` does) or as a manual check by Tore.
 - [ ] **Q-2. macOS: what happens after a Vivaldi update.** The updater replaces the bundle, and the
   custom icon with it. **Proposed:** the launchd hook that already runs `reapply` after a change of the
   bundle puts the remembered icon back (FR-8); until then `status` says the icon is not in place (FR-13).
-  No separate watcher.
+  No separate watcher. The after-update behaviour is measured in the same spike as Q-1, with the same limit
+  (self-hosted macOS runner or a manual check by Tore).
 - [ ] **Q-3. Debian: which method and which files.** **Proposed:** copy
   `/usr/share/applications/vivaldi-stable.desktop` (or `vivaldi-snapshot.desktop`) to
   `~/.local/share/applications/` with `Icon=` set to the absolute path of the chosen PNG, and install the
   PNG at 16, 32, 48, 64, 128, 256 px under `~/.local/share/icons/hicolor/<size>x<size>/apps/`. The user
   folder wins over `/usr/share`, so the override survives `apt upgrade`. Run `update-desktop-database`
   and `gtk-update-icon-cache` when present. The window icon of a running Vivaldi may stay Vivaldi's own on
-  some desktops; to be confirmed in a spike, and written as a limit if so.
+  some desktops; to be confirmed in a spike, and written as a limit if so. The spike runs in the Debian
+  container used for earlier issues or in the GitHub ubuntu lab.
 - [ ] **Q-4. Who provides the artwork and the variants.** **Proposed:** Tore designs the final set. The
-  first release ships three placeholder icons (`default`, `light`, `dark`) generated by us from one
-  source, listed in `installer/vivarcdi/icons/index.json`, so the mechanism and the settings cards work;
-  Tore swaps the PNGs and the names later, with no code change. Source is a 1024 x 1024 PNG per icon; the
+  first release ships `default`, which is the VivArcDi mark of 098 (source `docs/assets/vivarcdi-icon.png`,
+  no placeholder), and two placeholders, `light` and `dark`, generated by us from that source, listed in
+  `installer/vivarcdi/icons/index.json`, so the mechanism and the settings cards work; Tore swaps the
+  placeholder PNGs and names later, with no code change. Source is a 1024 x 1024 PNG per icon; the
   installer makes the sizes it needs (`sips` and `iconutil` on macOS; Python writes the Debian sizes from
   PNGs prepared at build time, since the standard library has no image scaling).
 - [ ] **Q-5. The user's own image.** **Proposed:** not in this spec; `apply --icon` takes only ids of the
@@ -222,11 +233,20 @@ Each question has a proposed answer. The spec stays `Draft` until Tore answers t
   snapshot), and takes `--channel stable|snapshot` to act on one, as the other commands do where they have it.
 - [ ] **Q-9. Where the record lives.** **Proposed:** `icon.json` in the installer's data folder next to
   the other state of the installer, never in the Vivaldi profile.
+- [ ] **Q-10. Icon ids and command form: 075 or 079.** [075](../075-settings-page/spec.md) ships ids
+  `vivarcdi` and `vivarcdi-dark` (images `icons/vivarcdi.svg`, `icons/vivarcdi-dark.svg`) and the
+  placeholder command `vivarcdi icon apply <id>` with a positional id (`src/settings/AppIcons.ts`). This
+  spec says ids `default`, `light`, `dark` and `vivarcdi icon apply --icon <id>`. In `cli.py`, `theme`
+  takes `--theme <id>` as an option and `shortcuts` takes no id, so no command takes a positional id.
+  **Proposed:** the 079 ids and the option form `--icon <id>`, consistent with `--theme`. The
+  implementation of 079 replaces the list and `ICON_COMMAND` in `AppIcons.ts` in one place, as 075 Q-10
+  planned, and the settings images follow the icon index. Test names stay as they are.
 
 ## References
 
 - Decision of Tore, 2026-11-29.
 - [075 VivArcDi Settings](../075-settings-page/spec.md): the Icon section that shows the cards and the command.
+- [098 Public beta](../098-public-beta/spec.md): the VivArcDi mark (Q-1), the README, the avatar and VivArcDi's own icons.
 - [016 Plug-and-play installer](../016-plug-and-play-installer/spec.md): install, reapply and the update hooks.
 - [051 More themes](../051-more-themes/spec.md): the `theme` command, whose `action` and `--dry-run` pattern `icon` follows.
 - Code: `installer/vivarcdi/cli.py`, `installer/vivarcdi/commands.py`, `installer/vivarcdi/platforms.py`,
