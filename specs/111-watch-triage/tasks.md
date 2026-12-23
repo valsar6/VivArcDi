@@ -16,7 +16,7 @@ the version rule of [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-versions-an
 
 ## The base (run alone, first)
 
-- [ ] **T1.** `TriageTypes.ts`, `ReportReader.ts`, `Fingerprint.ts` and `tests/watch/fakes.ts` with
+- [x] **T1.** `TriageTypes.ts`, `ReportReader.ts`, `Fingerprint.ts` and `tests/watch/fakes.ts` with
   `ReportReader.test.ts` (round trip through `IssueText.report`: failures before skipped, a pipe in a
   detail, no failures, bot author spellings, newest report wins, body only, non-bot comment ignored) and
   `Fingerprint.test.ts` with the AC-8 test. Also check that `Fingerprint.of` reproduces the fingerprint of
