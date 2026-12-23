@@ -150,12 +150,11 @@ test('runs the agent read-only with the issue, report, artifact and commit', asy
   assert.deepEqual(request.commit, { sha: SHA, dir: join(CACHE, `src-${SHA}`), fallback: false });
   assert.equal(request.mainDir, join(CACHE, 'src-main'));
   const args = ClaudeAgent.args(request);
-  for (const tool of ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)']) {
-    assert.ok(args.includes(tool), tool);
-  }
-  for (const tool of ['Edit', 'Write', 'Bash']) {
-    assert.ok(!args.slice(args.indexOf('--allowedTools'), args.indexOf('--add-dir')).includes(tool), tool);
-  }
+  const offered = args.slice(args.indexOf('--tools') + 1, args.indexOf('--allowedTools'));
+  assert.deepEqual(offered, ['Read', 'Grep', 'Glob', 'Bash']);
+  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--add-dir'));
+  assert.deepEqual(allowed, ['Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)']);
+  assert.ok(args.includes('--restricted'));
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
 });
 
