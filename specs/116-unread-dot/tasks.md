@@ -75,8 +75,12 @@ implementer, in order; **T11** is the lead's.
   `npx tsc --noEmit` and `npx eslint scripts/live tests/live` are clean. The tests were written after the code
   (no red run). The opening lives in `scripts/live/PrivateWindows.ts`; `RestartParts` moved to
   `scripts/live/RestartParts.ts` (re-exported) to keep `LabRestart.ts` under 200 lines. Not run on a real Vivaldi.
-- [ ] **T10.** The four scenarios of AC-19 to AC-22 (design, amendment) and the move of `layoutOf`,
+- [x] **T10.** The four scenarios of AC-19 to AC-22 (design, amendment) and the move of `layoutOf`,
   `overlaps` and `describe` to `unreadDot.ts`. Done when `tests/live/LiveChecks.test.ts` and the structure
   tests pass.
+  Done on 8d4852da plus this commit: `tests/live/LiveChecks.test.ts`, `ScenarioPauses.test.ts`, `LabRestart.test.ts`
+  and the structure tests pass (137); `npx tsc --noEmit` and `npx eslint tests/live scripts/live` are clean. The
+  theme and colour helpers are in `tests/live/scenarios/dotTheme.ts`. AC-19 watches the private window for one
+  second with a 100 ms poll in the page (no fixed pause over 500 ms). Not run in the lab.
 - [ ] **T11.** Lead: GitHub lab runs of spec 116 on Debian and Windows, 3 each. Done when the eight scenarios
   pass 3 of 3 on both.
