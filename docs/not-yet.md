@@ -31,7 +31,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Reader Mode and Translate in the address pill | The first two icons of the address pill are Vivaldi's Reader Mode and Translate, and they stay in a narrow bar. | [104 Reader Mode and Translate first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
 | Fixed sidebar ends | The address field and the Favorites stay at the top of the sidebar and the bottom row stays at the bottom; only the folders and the tabs in between scroll. | [105 Fixed sidebar ends](../specs/105-fixed-sidebar-ends/spec.md) | Approved | 105/AC-1, 105/AC-2 |
 | Arc integrations | Calendars, mail, notes, badges, Picture in Picture, a Spotify player and previews of Notion, Confluence, Linear, GitHub and Figma, 16 in all besides Google Meet. | [107 Arc integrations](../specs/107-arc-integrations/spec.md) | Draft | 107/AC-1, 107/AC-10 |
-| Unread dot on Favorite tiles | A small dot at the bottom right of a Favorite tile shows that the site has something unread, as on X and WhatsApp. | [116 Unread dot on Favorite tiles](../specs/116-unread-dot/spec.md) | Draft | 116/AC-4, 116/AC-5 |
+| Unread dot on Favorite tiles | A small dot at the bottom right of a Favorite tile shows that the site has something unread, as on X and WhatsApp. | [116 Unread dot on Favorite tiles](../specs/116-unread-dot/spec.md) | Approved | 116/AC-4, 116/AC-5 |
 
 ## Not an Arc feature
 

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 5 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-23 (in chat): Q-1 to Q-10 as proposed; Q-4 after three mockups (A Favorites only, B Favorites and pinned tiles, C also the list rows): B |
 | Builds on | [107 Arc integrations](../107-arc-integrations/spec.md) (pattern P2, integrations 10 and 11: FR-1, FR-2, FR-3, FR-6, FR-10, NFR-1, NFR-2, AC-7), [001 Favorites grid](../001-favorites-grid/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -191,31 +191,41 @@ human judgement of how it looks (one `manual` per visible behavior).
 
 Each has a proposal; Tore decides at approval.
 
-- [ ] **Q-1.** Rule: only X and WhatsApp, or any Favorite? **Proposed:** generic, Vivaldi's own pattern
+- [x] **Q-1.** Rule: only X and WhatsApp, or any Favorite? **Proposed:** generic, Vivaldi's own pattern
   (a title that starts with "(N)"), no per-site list. It covers X, WhatsApp and other sites for the same
   code, and gives the same answer as the native badge. A leading "(2) Steps" or "(1080p) video" is a rare false positive: Vivaldi's pattern accepts non-digits before the closing parenthesis, so "(1080p) " matches.
-- [ ] **Q-2.** Dot or count? **Proposed:** a dot, as in Arc. The number stays on Vivaldi's tab rows.
-- [ ] **Q-3.** Place and colour? **Proposed:** bottom right of the tile, in a theme accent colour token
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-2.** Dot or count? **Proposed:** a dot, as in Arc. The number stays on Vivaldi's tab rows.
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-3.** Place and colour? **Proposed:** bottom right of the tile, in a theme accent colour token
   (not Arc's dark for X and red for WhatsApp, since one rule serves all sites); the exact inset is
   measured in the lab.
-- [ ] **Q-4.** Which tiles? **Proposed:** the bookmark Favorites and the pinned tiles under them (the
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-4.** Which tiles? **Proposed:** the bookmark Favorites and the pinned tiles under them (the
   same view); the pinned rows of the list keep Vivaldi's own number.
-- [ ] **Q-5.** What clears the dot? **Proposed:** only the title losing its count; no clearing on click,
+  Answered (Tore, 2026-12-23): B, after the mockups.
+- [x] **Q-5.** What clears the dot? **Proposed:** only the title losing its count; no clearing on click,
   because it would hide a real unread state.
-- [ ] **Q-6.** Workspaces? **Proposed:** only the tab of the active workspace, like the linked tab of a
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-6.** Workspaces? **Proposed:** only the tab of the active workspace, like the linked tab of a
   tile today.
-- [ ] **Q-7.** Vivaldi's `vivaldi.tabs.counter_detection`? **Proposed:** follow it; off there, no dot.
-- [ ] **Q-8.** Discarded tab? **Proposed:** no dot, because its title may be stale. To confirm with a lab
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-7.** Vivaldi's `vivaldi.tabs.counter_detection`? **Proposed:** follow it; off there, no dot.
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-8.** Discarded tab? **Proposed:** no dot, because its title may be stale. To confirm with a lab
   probe whether Vivaldi keeps the title on discard (inferred, not measured).
-- [ ] **Q-9.** Default and switching? **Proposed:** off until turned on in VivArcDi Settings
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-9.** Default and switching? **Proposed:** off until turned on in VivArcDi Settings
   ([107 FR-1](../107-arc-integrations/spec.md#functional)), the first module off by default. Whether the
   switch applies at once or at the next start of the window is inferred, not measured: the overrides are
   applied before the modules start, so the proposal is to accept a restart of the window and say so in
   the explanation text, unless [075](../075-settings-page/spec.md) already gives a live switch
   (to check at design time).
-- [ ] **Q-10.** Gmail? **Proposed:** no special case. Gmail is a P1 popover in 107; a Gmail title that
+  Answered (Tore, 2026-12-23): as proposed.
+- [x] **Q-10.** Gmail? **Proposed:** no special case. Gmail is a P1 popover in 107; a Gmail title that
   matches the generic pattern shows the dot like any site, and Vivaldi's own Gmail exception is not
   copied.
+  Answered (Tore, 2026-12-23): as proposed.
 
 ## References
 
