@@ -5,10 +5,12 @@ const MARKER = /<!-- vivarcdi-triage: fingerprint=([0-9a-f]{64}) -->/g;
 export class Fingerprint {
   /**
    * @param names The names of the failing checks, in any order.
-   * @returns The SHA-256 of the sorted names, one per line.
+   * @returns The SHA-256 of the sorted names, each followed by a newline.
    */
   public static of(names: string[]): string {
-    return createHash('sha256').update([...names].sort().join('\n')).digest('hex');
+    return createHash('sha256')
+      .update([...names].sort().map((name) => `${name}\n`).join(''))
+      .digest('hex');
   }
 
   /**

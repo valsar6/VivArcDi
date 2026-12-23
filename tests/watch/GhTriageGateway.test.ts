@@ -16,7 +16,7 @@ const RAW = {
   labels: [{ name: 'snapshot-watch' }],
   body: 'a body',
   author: { login: 'app/github-actions' },
-  comments: [{ author: { login: 'valsar6' }, body: 'a comment', createdAt: '2026-12-02T00:00:00Z' }],
+  comments: [{ author: { login: 'valsar6' }, authorAssociation: 'OWNER', body: 'a comment', createdAt: '2026-12-02T00:00:00Z' }],
 };
 const ISSUE = {
   number: 640,
@@ -64,6 +64,18 @@ test('lists the watch issues of any state', async () => {
   assert.deepEqual(commands[0]?.line, [
     'gh', 'issue', 'list', '--label', 'snapshot-watch', '--state', 'all', '--limit', '100', '--json', FIELDS,
   ]);
+});
+
+test('drops the comments of people who are neither the watch nor members', async () => {
+  const from = (login: string, authorAssociation: string): object => ({
+    author: { login },
+    authorAssociation,
+    body: login,
+    createdAt: '2026-12-02T00:00:00Z',
+  });
+  const comments = [from('github-actions', 'NONE'), from('stranger', 'NONE'), from('valsar6', 'OWNER'), from('passer-by', 'CONTRIBUTOR')];
+  const issue = await gateway(JSON.stringify({ ...RAW, comments })).one(640);
+  assert.deepEqual(issue?.comments.map((comment) => comment.body), ['github-actions', 'valsar6']);
 });
 
 test('views one issue, null when it does not exist', async () => {

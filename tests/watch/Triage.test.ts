@@ -114,6 +114,12 @@ test('ignores closed issues and issues without the watch label', async () => {
   assert.ok(untouched(calls));
 });
 
+test('skips an issue that the watch did not open', async () => {
+  const { triage, calls } = setUp([watchIssue(640, { authorLogin: 'stranger' })]);
+  assert.deepEqual(await triage.run(ALL), [{ issue: 640, status: 'skipped', note: 'not opened by the watch' }]);
+  assert.ok(untouched(calls));
+});
+
 test('downloads the artifact of the latest report before the agent', async () => {
   const { triage, calls } = setUp([watchIssue(640)]);
   await triage.run(ALL);
@@ -164,6 +170,7 @@ test('hands the agent the watch issues of the same Vivaldi version, closed ones 
     watchIssue(600, { title: 'Vivaldi stable 8.2.1 breaks VivArcDi', state: 'CLOSED' }),
     watchIssue(601, { title: 'Vivaldi snapshot 8.3.4191.59 breaks VivArcDi', state: 'CLOSED' }),
   ];
+  source.closed.push(watchIssue(602, { authorLogin: 'stranger', state: 'CLOSED' }));
   await triage.run(ALL);
   assert.deepEqual(agent.requests[0]?.related.map((issue) => issue.number), [640, 627]);
 });

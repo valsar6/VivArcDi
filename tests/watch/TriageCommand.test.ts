@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CommandRunner } from '../../scripts/watch/CommandRunner.js';
+import { Fingerprint } from '../../scripts/watch/Fingerprint.js';
 import { TriageCommand } from '../../scripts/watch/TriageCommand.js';
 import type { CommandContext } from '../../scripts/watch/TriageCommand.js';
 import { reportText } from './fakes.js';
@@ -80,6 +81,17 @@ test('runs the whole pass on an issue and prints it in a dry run', async () => {
   assert.equal(await TriageCommand.run(['--dry-run'], context(replies)), 0);
   assert.ok(lines.join('\n').includes('see <repo>/a.ts'));
   assert.deepEqual(commands.map(([name]) => name), ['gh', 'gh', 'gh', 'gh', 'git', 'git', 'tar', 'claude']);
+});
+
+test('lets the marker of a member silence a triage, not that of a stranger', async () => {
+  const marker = Fingerprint.marker(Fingerprint.of(['first check']));
+  for (const [authorAssociation, expected] of [['OWNER', 'skipped (already triaged)'], ['NONE', 'triaged']] as const) {
+    const comments = [{ author: { login: 'someone' }, authorAssociation, body: marker, createdAt: '2026-12-02T00:00:00Z' }];
+    const replies = { 'gh issue list': JSON.stringify([{ ...RAW_ISSUE, comments }]), 'claude -p --model': 'a reading' };
+    lines = [];
+    await TriageCommand.run(['--dry-run'], context(replies));
+    assert.equal(lines[0], `#640 ${expected}`);
+  }
 });
 
 test('makes no GitHub call while another triage runs', async () => {

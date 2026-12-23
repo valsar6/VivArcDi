@@ -45,9 +45,9 @@ git state, FR-6; `git archive` does not).
 Issue #640 already carries one manual triage comment by the operator with the marker
 `<!-- vivarcdi-triage: fingerprint=<64 hex> -->` on its first line and a footer
 `_Run: <url> · fingerprint <hex>_`. The command adopts that marker format so the earlier manual comment
-counts as triaged when its fingerprint matches (the fingerprint is the SHA-256 of the failing names, sorted,
-joined by a newline; T1 confirms this reproduces the value of #640, `cb3311...5089`, and if it does not,
-records the difference and keeps its own definition).
+counts as triaged when its fingerprint matches. The fingerprint is the SHA-256 of the failing names,
+sorted, each followed by a newline: the form of the markers already on #640, #672 and #673. Changed at
+implementation from names joined by a newline, which matched none of them.
 
 ## Components
 
@@ -63,6 +63,7 @@ records the difference and keeps its own definition).
 | `scripts/watch/GhTriageGateway.ts` | `IssueSource` and `ArtifactStore` over `gh`; the only class of the triage that runs `gh` | Gateway |
 | `scripts/watch/GitSourceTree.ts` | `SourceTree` over `git fetch` and `git archive` into the cache | Adapter |
 | `scripts/watch/TriageLock.ts` | One run at a time: lock file with pid in the cache directory, stale lock taken over | |
+| `scripts/watch/WatchAuthors.ts` | Who the watch is and whose comments count | Static |
 | `scripts/watch/TriageCommand.ts` | The options of `triage`, the composition of the real parts, the lock around the run and the exit code, testable apart from `cli.ts` | |
 | `scripts/watch/TriageCache.ts` | The cache directory and the removal of old downloads | Static |
 | `scripts/watch/CommandRunner.ts` | Runs `claude`, `gh`, `git` and `tar` with an argument list and standard input; injected in the adapters | Function type |
@@ -116,6 +117,14 @@ export interface SourceTree { extract(ref: string, into: string): Promise<void> 
 export interface TriageAgent { run(request: TriageRequest, signal: AbortSignal): Promise<string> }
 ```
 
+### Trusted authors (NFR-1, FR-2, FR-7)
+
+Added at implementation, the rules of 113. An issue is triaged, and handed to the agent as related, only
+when the Actions bot opened it (`skipped (not opened by the watch)`). `GhTriageGateway` drops every comment
+whose author is neither the bot nor `OWNER`, `MEMBER` or `COLLABORATOR` of the repository
+(`authorAssociation`), so a stranger's marker does not silence a triage and a stranger's text does not reach
+the prompt.
+
 ### `ReportReader.latest(issue)` (FR-2, FR-4)
 
 Candidates: the issue body and every comment whose author is the Actions bot (`gh` reports it as
@@ -136,9 +145,9 @@ in the line ``Artifact `live-...` ``.
 
 ### `Fingerprint` (FR-3, FR-7, AC-8)
 
-`of(names)` is the SHA-256 hex of the names, sorted by code point, joined by `\n`. `marker(fp)` is
-`<!-- vivarcdi-triage: fingerprint=<fp> -->`. `isTriaged(issue, fp)` is true when any comment (any
-author: the operator's `gh` posts as Tore, not as the bot) contains the marker with `fp`. A passing
+`of(names)` is the SHA-256 hex of the names, sorted by code point, each followed by `\n`. `marker(fp)` is
+`<!-- vivarcdi-triage: fingerprint=<fp> -->`. `isTriaged(issue, fp)` is true when a comment of a trusted
+author (see below: the operator's `gh` posts as Tore, not as the bot) contains the marker with `fp`. A passing
 report, an infrastructure report and a failing report with no failing rows have no fingerprint.
 
 ### `Triage.run` (FR-2 to FR-6, FR-9 to FR-11)
@@ -323,4 +332,4 @@ How the tests prove the claims:
 | `gh` or `claude` flags change | Both calls sit in one adapter each; T3 and T4 run the real command once with `--dry-run` on #640 or #642 |
 | The agent loops or costs too much | Timeout, budget, a turn limit in the prompt, read-only tools, `--limit` 3 |
 | A skipped issue is never reconsidered | A new report with another failing set has another fingerprint (AC-3); the same set stays triaged by design |
-| The earlier manual comment on #640 has another fingerprint algorithm | T1 checks it; at worst one extra comment on #640, which is allowed |
+| A comment posted by hand hashes the names in another form | The command's form is that of the markers on #640, #672 and #673; a test holds their values |

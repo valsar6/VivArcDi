@@ -13,6 +13,7 @@ import type {
   TriageRequest,
   WatchReport,
 } from './TriageTypes.js';
+import { WatchAuthors } from './WatchAuthors.js';
 
 const TRIAGE_TIMEOUT_MS = 600_000;
 const MAIN_REF = 'origin/main';
@@ -88,6 +89,9 @@ export class Triage {
   }
 
   static #need(issue: TriageIssue): Need | string {
+    if (!WatchAuthors.isWatch(issue.authorLogin)) {
+      return 'not opened by the watch';
+    }
     const report = ReportReader.latest(issue);
     if (report === null) {
       return 'no watch report';
@@ -149,7 +153,9 @@ export class Triage {
 
   async #related({ channel, version }: WatchReport): Promise<TriageIssue[]> {
     const watched = await this.#parts.issues.all();
-    return watched.filter((issue) => IssueText.versionIn(issue.title, channel) === version);
+    return watched.filter(
+      (issue) => WatchAuthors.isWatch(issue.authorLogin) && IssueText.versionIn(issue.title, channel) === version,
+    );
   }
 
   async #extract(ref: string, folder: string): Promise<string> {
