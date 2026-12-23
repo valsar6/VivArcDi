@@ -79,7 +79,7 @@ test('runs the whole pass on an issue and prints it in a dry run', async () => {
   const replies = { 'gh issue list': JSON.stringify([RAW_ISSUE]), 'claude -p --model': `see ${folder}/repo/a.ts` };
   assert.equal(await TriageCommand.run(['--dry-run'], context(replies)), 0);
   assert.ok(lines.join('\n').includes('see <repo>/a.ts'));
-  assert.deepEqual(commands.map(([name]) => name), ['gh', 'gh', 'gh', 'git', 'git', 'tar', 'claude']);
+  assert.deepEqual(commands.map(([name]) => name), ['gh', 'gh', 'gh', 'gh', 'git', 'git', 'tar', 'claude']);
 });
 
 test('makes no GitHub call while another triage runs', async () => {

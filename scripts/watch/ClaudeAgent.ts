@@ -4,8 +4,7 @@ import { TriagePrompt } from './TriagePrompt.js';
 import type { TriageAgent, TriageRequest } from './TriageTypes.js';
 
 const MODEL = 'sonnet';
-const BUILT_IN_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
-const ALLOWED_TOOLS = ['Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)'];
+const TOOLS = ['Read', 'Grep', 'Glob'];
 
 export const DEFAULT_BUDGET_USD = 1;
 
@@ -38,9 +37,7 @@ export class ClaudeAgent implements TriageAgent {
       'dontAsk',
       '--strict-mcp-config',
       '--tools',
-      ...BUILT_IN_TOOLS,
-      '--allowedTools',
-      ...ALLOWED_TOOLS,
+      ...TOOLS,
       '--add-dir',
       request.artifactDir,
       request.commit.dir,

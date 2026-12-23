@@ -38,9 +38,9 @@ test('bounds the pass to sonnet, a budget and the three folders', () => {
   assert.deepEqual(after(ClaudeAgent.args(triageRequest(), 2.5), '--max-budget-usd'), ['2.5']);
 });
 
-test('offers no editing tool and no tool of an MCP server', () => {
+test('offers only the file tools: no shell, no editing tool, no tool of an MCP server', () => {
   const args = ClaudeAgent.args(triageRequest());
-  assert.deepEqual(after(args, '--tools'), ['Read', 'Grep', 'Glob', 'Bash']);
+  assert.deepEqual(after(args, '--tools'), ['Read', 'Grep', 'Glob']);
   assert.ok(args.includes('--strict-mcp-config'));
 });
 
@@ -51,12 +51,8 @@ test('loads no settings, so that no allow rule of the operator reaches the pass'
   assert.ok(!args.includes('--settings'));
 });
 
-test('pre-approves only the gh reads, so that the file tools stay in the three folders', () => {
-  assert.deepEqual(after(ClaudeAgent.args(triageRequest()), '--allowedTools'), [
-    'Bash(gh issue view:*)',
-    'Bash(gh issue list:*)',
-    'Bash(gh run view:*)',
-  ]);
+test('pre-approves nothing, so that the file tools stay in the three folders', () => {
+  assert.ok(!ClaudeAgent.args(triageRequest()).includes('--allowedTools'));
 });
 
 test('sends the prompt on stdin from the commit folder', async () => {

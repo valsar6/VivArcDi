@@ -51,6 +51,8 @@ export class Calls {
 export class FakeIssueSource implements IssueSource {
   readonly posted: Array<{ issue: number; body: string }> = [];
   failComment: number | null = null;
+  closed: TriageIssue[] = [];
+  failAll = false;
 
   constructor(
     readonly issues: TriageIssue[],
@@ -65,6 +67,14 @@ export class FakeIssueSource implements IssueSource {
   async one(number: number): Promise<TriageIssue | null> {
     this.calls.list.push(`one ${number}`);
     return this.issues.find((issue) => issue.number === number) ?? null;
+  }
+
+  async all(): Promise<TriageIssue[]> {
+    this.calls.list.push('all');
+    if (this.failAll) {
+      throw new Error('HTTP 500');
+    }
+    return [...this.issues, ...this.closed];
   }
 
   async comment(number: number, body: string): Promise<void> {
@@ -137,6 +147,7 @@ export function triageRequest(changes: Partial<TriageRequest> = {}): TriageReque
     artifactDir: '/cache/640-50278853519',
     commit: { sha: 'a'.repeat(40), dir: '/cache/src-a', fallback: false },
     mainDir: '/cache/src-main',
+    related: [],
     ...changes,
   };
 }

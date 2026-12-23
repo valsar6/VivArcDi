@@ -121,6 +121,7 @@ test('downloads the artifact of the latest report before the agent', async () =>
     'open',
     `download 50278853519 live-stable-8.3.4191.59 ${join(CACHE, '640-50278853519')}`,
     'headSha 50278853519',
+    'all',
     `extract ${SHA} ${join(CACHE, `src-${SHA}`)}`,
     `extract origin/main ${join(CACHE, 'src-main')}`,
     'agent 640',
@@ -150,12 +151,28 @@ test('runs the agent read-only with the issue, report, artifact and commit', asy
   assert.deepEqual(request.commit, { sha: SHA, dir: join(CACHE, `src-${SHA}`), fallback: false });
   assert.equal(request.mainDir, join(CACHE, 'src-main'));
   const args = ClaudeAgent.args(request);
-  const offered = args.slice(args.indexOf('--tools') + 1, args.indexOf('--allowedTools'));
-  assert.deepEqual(offered, ['Read', 'Grep', 'Glob', 'Bash']);
-  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--add-dir'));
-  assert.deepEqual(allowed, ['Bash(gh issue view:*)', 'Bash(gh issue list:*)', 'Bash(gh run view:*)']);
+  assert.deepEqual(args.slice(args.indexOf('--tools') + 1, args.indexOf('--add-dir')), ['Read', 'Grep', 'Glob']);
+  assert.ok(!args.some((arg) => arg.startsWith('Bash') || arg === '--allowedTools'));
   assert.ok(args.includes('--restricted'));
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
+});
+
+test('hands the agent the watch issues of the same Vivaldi version, closed ones too', async () => {
+  const { triage, agent, source } = setUp([watchIssue(640)]);
+  source.closed = [
+    watchIssue(627, { state: 'CLOSED' }),
+    watchIssue(600, { title: 'Vivaldi stable 8.2.1 breaks VivArcDi', state: 'CLOSED' }),
+    watchIssue(601, { title: 'Vivaldi snapshot 8.3.4191.59 breaks VivArcDi', state: 'CLOSED' }),
+  ];
+  await triage.run(ALL);
+  assert.deepEqual(agent.requests[0]?.related.map((issue) => issue.number), [640, 627]);
+});
+
+test('fails an issue whose related issues cannot be read', async () => {
+  const { triage, agent, source } = setUp([watchIssue(640)]);
+  source.failAll = true;
+  assert.deepEqual(await triage.run(ALL), [{ issue: 640, status: 'failed', note: '(related): HTTP 500' }]);
+  assert.equal(agent.requests.length, 0);
 });
 
 test('writes nothing to GitHub except the comment', async () => {

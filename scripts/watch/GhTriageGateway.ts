@@ -36,9 +36,12 @@ export class GhTriageGateway implements IssueSource, ArtifactStore {
     this.#cwd = cwd;
   }
 
-  public async open(): Promise<TriageIssue[]> {
-    const reply = await this.#gh(['issue', 'list', '--label', WATCH_LABEL, '--state', 'open', '--limit', LIST_LIMIT, '--json', FIELDS]);
-    return (JSON.parse(reply) as RawIssue[]).map((raw) => GhTriageGateway.#issue(raw));
+  public open(): Promise<TriageIssue[]> {
+    return this.#list('open');
+  }
+
+  public all(): Promise<TriageIssue[]> {
+    return this.#list('all');
   }
 
   public async one(number: number): Promise<TriageIssue | null> {
@@ -69,6 +72,11 @@ export class GhTriageGateway implements IssueSource, ArtifactStore {
     } catch {
       return null;
     }
+  }
+
+  async #list(state: 'open' | 'all'): Promise<TriageIssue[]> {
+    const reply = await this.#gh(['issue', 'list', '--label', WATCH_LABEL, '--state', state, '--limit', LIST_LIMIT, '--json', FIELDS]);
+    return (JSON.parse(reply) as RawIssue[]).map((raw) => GhTriageGateway.#issue(raw));
   }
 
   #gh(args: string[], input?: string): Promise<string> {
