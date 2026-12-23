@@ -128,13 +128,14 @@ test('waitFor sends an expression that awaits a promise before it is tested', as
   const { cdp } = fakeCdp((method, params) => {
     if (method === 'Runtime.evaluate') {
       sent.push(String(params['expression']));
+      assert.equal(params['awaitPromise'], true);
     }
     return { result: { value: true } };
   });
 
   await new Driver(cdp, {}).waitFor('chrome.tabs.get(7).then((tab) => tab.discarded)');
 
-  assert.deepEqual(sent, ['(async () => Boolean(await (chrome.tabs.get(7).then((tab) => tab.discarded))))()']);
+  assert.deepEqual(sent, ['chrome.tabs.get(7).then((tab) => tab.discarded)']);
 });
 
 test('evaluateInTab runs the expression in the tab and not in the window', async () => {

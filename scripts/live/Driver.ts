@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
+import { isRemoteTruthy, throwIfThrown } from './cdp/RemoteValue.js';
 import { FailureShot } from './FailureShot.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
 import { pressKey } from './KeyPress.js';
@@ -171,7 +172,7 @@ export class Driver {
    */
   public async waitFor(expression: string, waitMs = WAIT_MS): Promise<void> {
     const deadline = Date.now() + waitMs;
-    while (!(await this.evaluate<boolean>(`(async () => Boolean(await (${expression})))()`))) {
+    while (!isRemoteTruthy(await this.failureShot.onFailure(Driver.#runtimeEvaluate(this.#cdp, expression, false), () => this.screenshot()))) {
       if (Date.now() > deadline) {
         throw await this.failureShot.timeout(`Timed out waiting for ${expression}`, () => this.screenshot());
       }
@@ -312,13 +313,14 @@ export class Driver {
     return Buffer.from(String(data), 'base64');
   }
 
+  static async #runtimeEvaluate(cdp: CdpConnection, expression: string, returnByValue: boolean): Promise<unknown> {
+    const reply = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue });
+    throwIfThrown(reply);
+    return reply['result'];
+  }
+
   static async #evaluateOn<T>(cdp: CdpConnection, expression: string): Promise<T> {
-    const reply = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    const thrown = reply['exceptionDetails'] as { exception?: { description?: string }; text?: string } | undefined;
-    if (thrown !== undefined) {
-      throw new Error(thrown.exception?.description ?? thrown.text ?? 'The expression threw');
-    }
-    return (reply['result'] as { value?: T } | undefined)?.value as T;
+    return ((await Driver.#runtimeEvaluate(cdp, expression, true)) as { value?: T } | undefined)?.value as T;
   }
 
   async #settledCentre(css: string, text: string): Promise<Point> {
