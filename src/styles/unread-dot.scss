@@ -1,0 +1,13 @@
+@use 'tokens' as *;
+
+#{$root} #{$own-tile}#{$unread-mark}::after {
+  content: '';
+  position: absolute;
+  inset-block-end: $unread-dot-inset-block;
+  inset-inline-end: $unread-dot-inset-inline;
+  width: $unread-dot-size;
+  height: $unread-dot-size;
+  border-radius: 50%;
+  background-color: var(--colorHighlightBg, #{$accent-fallback});
+  pointer-events: none;
+}
