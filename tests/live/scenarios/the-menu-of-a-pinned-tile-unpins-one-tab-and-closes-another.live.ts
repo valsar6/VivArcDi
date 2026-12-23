@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { selectWorkspace } from './narrowBar.js';
 import { openTileMenu } from './tile.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
@@ -61,6 +62,7 @@ const scenario: Scenario = {
   run: async (driver) => {
     const ids: number[] = [];
     try {
+      await selectWorkspace(driver, null);
       const unpinned = await openPinnedTab(driver, 'unpin', ids);
       const closed = await openPinnedTab(driver, 'close', ids);
       await chooseOnTile(driver, unpinned, 'Unpin tab');
