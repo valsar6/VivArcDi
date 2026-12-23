@@ -112,6 +112,7 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 |---|---|---|---|
 | `activation-marker` | `ActivationMarker.ts` | Marks `#browser` with `data-vivarcdi-active`, so stylesheets apply only when VivArcDi runs | [000](../specs/000-foundations/spec.md) |
 | `favorites-grid` | `favorites/` | Favorites grid of the workspace, tile drag, unloading | [001](../specs/001-favorites-grid/spec.md), [020](../specs/020-drag-tab-to-favorites/spec.md) |
+| `unread-dot` | `unreaddot/` | Dot on a Favorite or pinned tile whose tab title carries an unread count; off by default | [116](../specs/116-unread-dot/spec.md) |
 | `peek` | `peek/` | Opens links in a floating panel and turns it into a tab | [002](../specs/002-peek/spec.md), [015](../specs/015-peek-new-tab-links/spec.md) |
 | `pinned-tabs` | `pinned/` | Pinned tabs: reset button, unloading on close, tab bar marks | [003](../specs/003-pinned-tabs-and-folders/spec.md) |
 | `reopen-pinned` | `reopen/` | Reopens a pinned tab on its own page and dates its last opening | [007](../specs/007-reopen-pinned-tabs/spec.md) |

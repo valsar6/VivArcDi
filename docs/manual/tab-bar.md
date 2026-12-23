@@ -84,6 +84,17 @@ every workspace.
 
 The active tile is a light pill; dimmed tiles are unloaded or not open yet in this workspace.
 
+### Unread dot
+
+Sites such as X, WhatsApp, Slack or Discord put a count in the page title, for example `(3) Home / X`.
+With **Unread dot** on, a Favorite tile or a pinned tile whose open tab has such a count shows a small dot
+at its bottom right, in the theme's accent colour. The dot goes away as soon as the count leaves the title;
+clicking the tile does not clear it. Only the tabs of the current workspace count, a tab that Vivaldi has
+unloaded shows no dot, and nothing shows if Vivaldi's own count detection is off. The rows of the tab list
+keep Vivaldi's own number. The option is off by default: turn it on in the Features section of the
+[settings page](settings.md#sections); it applies when the window starts again. In a private window no dot
+is shown.
+
 ## Space header
 
 A row between the Favorites and the folders shows the icon and name of the active workspace.
