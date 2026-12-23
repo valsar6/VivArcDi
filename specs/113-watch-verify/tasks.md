@@ -22,7 +22,7 @@ that task is merged; T1 here does not depend on it.
   tests/lab/LabPlanner.test.ts tests/lab/LabWorkflow.test.ts` passes and `npx tsc --noEmit` and
   `npx eslint scripts/watch scripts/lab tests/watch tests/lab` are clean.
 
-- [ ] **T2.** Verification marker: `scripts/watch/VerificationMarker.ts`, next to the
+- [x] **T2.** Verification marker: `scripts/watch/VerificationMarker.ts`, next to the
   `ReportReader.ts` and `Fingerprint.ts` of 111, which stay unchanged. Tests in
   `tests/watch/VerificationMarker.test.ts` with the name `finds a verification comment by its
   fingerprint marker` for AC-11, and tests that each outcome is read back and that a triage marker is
