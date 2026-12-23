@@ -37,16 +37,16 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   `npx tsc --noEmit` and `npx eslint` on `src/modules`, `src/settings`, `tests/settings`, `tests/modules/unreaddot`
   are clean. `styles/unread-dot.css` is listed; `tests/styles/WholeWindowInvalidations` and `StyleRecalcs`
   fail only until T4 adds `src/styles/unread-dot.scss`.
-- [ ] **T4.** `src/styles/unread-dot.scss`, the tokens in `src/styles/_tokens.scss`, and
+- [x] **T4.** `src/styles/unread-dot.scss`, the tokens in `src/styles/_tokens.scss`, and
   `tests/styles/UnreadDot.test.ts` (`the unread dot style applies only to a marked tile`). Satisfies FR-8 and
   NFR-4 (look measured in T6). Done when `node --import tsx --test tests/styles/*.test.ts` passes and
-  `npx stylelint src/styles/unread-dot.scss` is clean. Runs in parallel with T1 to T3.
-- [ ] **T5.** `tests/live/scenarios/unreadDot.ts` (`withUnreadDot`, `startTitleSite`) and the four scenarios
+  `npx stylelint src/styles/unread-dot.scss` is clean. Runs in parallel with T1 to T3. Done: the style tests pass (134), stylelint clean.
+- [x] **T5.** `tests/live/scenarios/unreadDot.ts` (`withUnreadDot`, `startTitleSite`) and the four scenarios
   `a tile shows a dot while its page title has a count`, `a pinned tile shows the dot like a Favorite`,
   `the dot stays after the favorites are rebuilt`, `the dot sits at the bottom right of the tile`. Satisfies
   AC-5, AC-6, AC-9, AC-10 (written red against `main`, green only after T1 to T4). Done when
   `npx tsc --noEmit` and `npx eslint tests/live` are clean and `tests/structure/*.test.ts` passes. Runs in
-  parallel with T1 to T4.
+  parallel with T1 to T4. Done: tsc and eslint clean, the structure tests pass (82); not yet run in the lab.
 - [ ] **T6.** The lab run of the four scenarios (`npm run live -- <name>` or the lab workflow of 106 with
   `only`), on the merged T1 to T5, with Tore's agreement; fix the three style tokens from the measured
   boxes and report the tile height below which the dot touches the minus. Satisfies AC-5, AC-6, AC-9, AC-10
