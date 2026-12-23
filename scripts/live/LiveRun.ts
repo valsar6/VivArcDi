@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import type { CdpConnection } from './cdp/CdpConnection.js';
+import type { TargetLister } from './cdp/WindowTarget.js';
 import { waitForActiveLine } from './checks/BootCheck.js';
 import type { CatalogFile } from './checks/SelectorCheck.js';
 import { Cleanup } from './Cleanup.js';
 import type { CrashWait } from './CrashReports.js';
 import { LabRestart } from './LabRestart.js';
-import type { LabControl, ProfileWatch, RunningVivaldi } from './LabRestart.js';
+import type { LabControl, PrivateWindow, ProfileWatch, RunningVivaldi } from './LabRestart.js';
 import type { Driver } from './Driver.js';
 import { collectProcessReports } from './ProcessCrashReports.js';
 import { isNoElementFailure } from './LabWindow.js';
@@ -28,6 +29,9 @@ export interface LiveRunParts {
   createProfile(): Promise<LabProfile>;
   launch(executable: string, profile: string): Promise<RunningVivaldi>;
   attach(endpoint: string): Promise<CdpConnection>;
+  connect?: (url: string) => Promise<CdpConnection>;
+  listTargets?: TargetLister;
+  targetWaitMs?: number;
   catalog(vivaldiVersion: string): Promise<CatalogFile>;
   labWindow(driver: Driver): LabWindowControl;
   pinExtensions(driver: Driver): Promise<void>;
@@ -166,7 +170,10 @@ export class LiveRun {
   }
 
   #control(session: Session): LabControl {
-    return { restart: (): Promise<Driver> => (this.#lab as LabRestart).restart(session) };
+    return {
+      restart: (): Promise<Driver> => (this.#lab as LabRestart).restart(session),
+      privateWindow: (): Promise<PrivateWindow> => (this.#lab as LabRestart).privateWindow(),
+    };
   }
 
   async #noteWindow(failed: CheckResult[]): Promise<void> {
