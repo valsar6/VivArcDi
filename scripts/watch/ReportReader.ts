@@ -1,7 +1,7 @@
 import type { Channel, WatchOutcome } from './IssueText.js';
 import type { TriageIssue, WatchReport } from './TriageTypes.js';
+import { WatchAuthors } from './WatchAuthors.js';
 
-const BOT_LOGINS = ['app/github-actions', 'github-actions[bot]', 'github-actions'];
 const HEADING = /^Vivaldi (snapshot|stable) (\S+) (passes the live checks|fails the live checks|could not be checked)/;
 const OUTCOMES: Record<string, WatchOutcome> = {
   'passes the live checks': 'pass',
@@ -23,7 +23,7 @@ export class ReportReader {
    */
   public static latest(issue: TriageIssue): WatchReport | null {
     const comments = issue.comments
-      .filter((comment) => BOT_LOGINS.includes(comment.authorLogin))
+      .filter((comment) => WatchAuthors.isWatch(comment.authorLogin))
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     const reports = [issue.body, ...comments.map((comment) => comment.body)].map((text) => ReportReader.#read(text));
     return reports.filter((report) => report !== null).at(-1) ?? null;

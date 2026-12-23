@@ -3,6 +3,7 @@ import { runCommand } from './CommandRunner.js';
 import type { CommandRunner } from './CommandRunner.js';
 import { WATCH_LABEL } from './IssueText.js';
 import type { ArtifactStore, IssueSource, TriageIssue } from './TriageTypes.js';
+import { WatchAuthors } from './WatchAuthors.js';
 
 const FIELDS = 'number,title,state,labels,body,author,comments';
 const LIST_LIMIT = '100';
@@ -20,7 +21,7 @@ interface RawIssue {
   labels: Array<{ name: string }>;
   body: string;
   author: Author;
-  comments: Array<{ author: Author; body: string; createdAt: string }>;
+  comments: Array<{ author: Author; authorAssociation: string; body: string; createdAt: string }>;
 }
 
 export class GhTriageGateway implements IssueSource, ArtifactStore {
@@ -91,7 +92,9 @@ export class GhTriageGateway implements IssueSource, ArtifactStore {
       labels: raw.labels.map((label) => label.name),
       body: raw.body,
       authorLogin: raw.author.login,
-      comments: raw.comments.map(({ author, body, createdAt }) => ({ authorLogin: author.login, body, createdAt })),
+      comments: raw.comments
+        .filter(({ author, authorAssociation }) => WatchAuthors.isTrusted(author.login, authorAssociation))
+        .map(({ author, body, createdAt }) => ({ authorLogin: author.login, body, createdAt })),
     };
   }
 }

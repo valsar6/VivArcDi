@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { Fingerprint } from '../../scripts/watch/Fingerprint.js';
 import { comment } from './fakes.js';
 
@@ -24,9 +23,14 @@ test('does not depend on the order of the failing checks', () => {
   assert.notEqual(Fingerprint.of(['a']), Fingerprint.of(['a', 'b']));
 });
 
-test('differs from the manual comment on issue 640, which hashed a trailing newline', () => {
-  const manual = 'cb3311408eaefa4569a4bac49d9ddcc1aaf3af45f25e7c08ea6b729fa25a5089';
-  const lines = [...NAMES_OF_ISSUE_640].sort().map((name) => `${name}\n`).join('');
-  assert.equal(createHash('sha256').update(lines).digest('hex'), manual);
-  assert.notEqual(Fingerprint.of(NAMES_OF_ISSUE_640), manual);
+test('reproduces the fingerprints of the triage comments already posted', () => {
+  assert.equal(Fingerprint.of([...NAMES_OF_ISSUE_640].reverse()), 'cb3311408eaefa4569a4bac49d9ddcc1aaf3af45f25e7c08ea6b729fa25a5089');
+  assert.equal(
+    Fingerprint.of(['the caret applies a wave from the panel bar']),
+    'e021c57b846c1c101986cfa298cdf5c76a2948dcc2e494f6f759fcde9fe5d42e',
+  );
+  assert.equal(
+    Fingerprint.of(['the menu of a pinned tile unpins one tab and closes another']),
+    '0e961bd15badce610d03a1294f7dc4e744a68fb6642e98b4fa10a28ac94fb09b',
+  );
 });
