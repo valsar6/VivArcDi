@@ -120,3 +120,23 @@ export class FakeAgent implements TriageAgent {
     return this.reply;
   }
 }
+
+export function triageRequest(changes: Partial<TriageRequest> = {}): TriageRequest {
+  return {
+    issue: 640,
+    report: {
+      channel: 'stable',
+      version: '8.3.4191.59',
+      outcome: 'fail',
+      failing: ['first check'],
+      runUrl: RUN_URL,
+      runId: '50278853519',
+      artifact: 'live-stable-8.3.4191.59',
+      text: reportText(['first check']),
+    },
+    artifactDir: '/cache/640-50278853519',
+    commit: { sha: 'a'.repeat(40), dir: '/cache/src-a', fallback: false },
+    mainDir: '/cache/src-main',
+    ...changes,
+  };
+}
