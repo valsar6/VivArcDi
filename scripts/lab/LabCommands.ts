@@ -127,7 +127,7 @@ export class LabCommands {
       throw new Error(`The lab plans a workflow_dispatch or a pull_request, not "${event ?? ''}"`);
     }
     const raw = {
-      ref: env['LAB_REF'], channel: env['LAB_CHANNEL'], only: env['LAB_ONLY'],
+      ref: env['LAB_REF'], channel: env['LAB_CHANNEL'], version: env['LAB_VERSION'], only: env['LAB_ONLY'],
       repeat: env['LAB_REPEAT'], full: env['LAB_FULL'], compare: env['LAB_COMPARE'],
     };
     return this.#planner.forDispatch(LabInputs.parse(raw));

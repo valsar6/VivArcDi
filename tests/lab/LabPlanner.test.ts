@@ -37,8 +37,13 @@ class FakeSources implements LabSources {
   public async helpers(): Promise<Map<string, string>> {
     return new Map();
   }
-  public async vivaldi(channel: Channel): Promise<PackageEntry> {
+  public pinned: Array<string | null> = [];
+  public async vivaldi(channel: Channel, version: string | null): Promise<PackageEntry> {
     this.vivaldiCalls.push(channel);
+    this.pinned.push(version);
+    if (version !== null) {
+      return { ...VIVALDI, version: `${version}-1` };
+    }
     return channel === 'snapshot' ? SNAPSHOT : VIVALDI;
   }
 }
@@ -153,4 +158,20 @@ test('a pull request repeats its selection five times', async () => {
     ['main-full-1', [1], []],
   ]);
   assert.deepEqual(sources.resolved, []);
+});
+
+test('uses the pinned Vivaldi version for a lab run', async () => {
+  const { sources, planned } = dispatch({ ref: 'fix/x', only: '080', version: '7.8.3925.1' });
+  const plan = await planned;
+
+  assert.deepEqual(sources.pinned, ['7.8.3925.1']);
+  assert.equal(plan.vivaldiVersion, '7.8.3925.1');
+});
+
+test('uses the newest Vivaldi version when none is pinned', async () => {
+  const { sources, planned } = dispatch({ ref: 'fix/x', only: '080' });
+  const plan = await planned;
+
+  assert.deepEqual(sources.pinned, [null]);
+  assert.equal(plan.vivaldiVersion, '7.8.3925.56');
 });

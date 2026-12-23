@@ -16,7 +16,7 @@ export interface LabSources {
   changedFiles(head: string): string[];
   scenarios(commit: string): Promise<ScenarioSource[]>;
   helpers(commit: string): Promise<Map<string, string>>;
-  vivaldi(channel: Channel): Promise<PackageEntry>;
+  vivaldi(channel: Channel, version: string | null): Promise<PackageEntry>;
 }
 
 export interface PullRequestEvent {
@@ -76,8 +76,8 @@ export class LabPlanner {
         throw new LabInputError(lines.join('\n'));
       }
     }
-    const { ref, channel, only: selection, repeat, full, compare } = inputs;
-    return this.#plan({ trigger: 'dispatch', ref, refCommit, channel, selection, repeat, full, compare, pullRequest: null });
+    const { ref, channel, version, only: selection, repeat, full, compare } = inputs;
+    return this.#plan({ trigger: 'dispatch', ref, refCommit, channel, selection, repeat, full, compare, pullRequest: null }, version);
   }
 
   /**
@@ -97,9 +97,9 @@ export class LabPlanner {
     });
   }
 
-  async #plan(request: Request): Promise<LabPlan> {
+  async #plan(request: Request, version: string | null = null): Promise<LabPlan> {
     const mainCommit = request.compare ? this.#sources.mainCommit() : null;
-    const vivaldi = await this.#sources.vivaldi(request.channel);
+    const vivaldi = await this.#sources.vivaldi(request.channel, version);
     const jobs = [...jobsOf(request, 'ref', request.refCommit), ...(mainCommit === null ? [] : jobsOf(request, 'main', mainCommit))];
     return { ...request, mainCommit, vivaldi, vivaldiVersion: upstreamVersion(vivaldi.version), jobs };
   }

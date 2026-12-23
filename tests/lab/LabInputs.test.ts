@@ -22,11 +22,11 @@ test('the selection is split at semicolons', () => {
 
 test('the inputs name the field that is wrong', () => {
   assert.deepEqual(LabInputs.parse({ ref: 'v0.93.4', channel: '', repeat: '', full: '' }), {
-    ref: 'v0.93.4', channel: 'stable', only: [], repeat: 1, full: false, compare: false,
+    ref: 'v0.93.4', channel: 'stable', version: null, only: [], repeat: 1, full: false, compare: false,
   });
   assert.deepEqual(
     LabInputs.parse({ ref: 'fix/x', channel: 'snapshot', only: '080', repeat: '10', full: 'true', compare: 'true' }),
-    { ref: 'fix/x', channel: 'snapshot', only: ['080'], repeat: 10, full: true, compare: true },
+    { ref: 'fix/x', channel: 'snapshot', version: null, only: ['080'], repeat: 10, full: true, compare: true },
   );
   assert.deepEqual(problems({ ref: 'fix/x', channel: 'beta' }), ['Input "channel" must be stable or snapshot, got "beta".']);
   for (const repeat of ['0', '11', 'two', '1.5', '01x']) {
@@ -40,4 +40,12 @@ test('the inputs name the field that is wrong', () => {
     problems({ channel: 'beta', repeat: '12', compare: 'no' }).map((line) => /^Input "(\w+)"/.exec(line)?.[1]),
     ['ref', 'channel', 'repeat', 'compare'],
   );
+});
+
+test('a pinned Vivaldi version is an upstream version number', () => {
+  assert.equal(LabInputs.parse({ ref: 'fix/x', version: '8.3.4191.59' }).version, '8.3.4191.59');
+  assert.equal(LabInputs.parse({ ref: 'fix/x', version: '' }).version, null);
+  for (const version of ['8', 'latest', '8.3.4191.59-1', '8.3;rm', ' 8.3']) {
+    assert.deepEqual(problems({ ref: 'fix/x', version }), [`Input "version" must be a Vivaldi version like 8.3.4191.59, got "${version}".`]);
+  }
 });

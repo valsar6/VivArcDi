@@ -3,6 +3,7 @@ import type { Channel } from '../watch/IssueText.js';
 export interface LabInputValues {
   ref: string;
   channel: Channel;
+  version: string | null;
   only: string[];
   repeat: number;
   full: boolean;
@@ -15,6 +16,8 @@ export class LabInputError extends Error {}
 
 const REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const WHOLE_NUMBER = /^\d+$/;
+const VERSION_PATTERN = /^\d+(\.\d+){1,4}$/;
+const VERSION_RULE = 'must be a Vivaldi version like 8.3.4191.59';
 const CHANNELS: readonly Channel[] = ['stable', 'snapshot'];
 const MAX_REPEAT = 10;
 const SEPARATOR = ';';
@@ -50,12 +53,17 @@ class Problems {
 
 const refOf: Check<string> = (text) => (REF_PATTERN.test(text) && !text.includes('..') ? text : null);
 const channelOf: Check<Channel> = (text) => CHANNELS.find((channel) => channel === text) ?? null;
+const versionOf: Check<string> = (text) => (VERSION_PATTERN.test(text) ? text : null);
 const booleanOf: Check<boolean> = (text) => (text === 'true' || text === 'false' ? text === 'true' : null);
 
 const repeatOf: Check<number> = (text) => {
   const value = WHOLE_NUMBER.test(text) ? Number(text) : 0;
   return value >= 1 && value <= MAX_REPEAT ? value : null;
 };
+
+function pinnedOf(problems: Problems, raw: RawInputs): string | null {
+  return raw['version'] ? problems.read({ name: 'version', fallback: '', check: versionOf, text: VERSION_RULE }) : null;
+}
 
 function selectionOf(text: string): string[] {
   const entries = text.split(SEPARATOR).map((entry) => entry.trim()).filter((entry) => entry !== '');
@@ -66,7 +74,7 @@ export class LabInputs {
   /**
    * Checks the inputs of a dispatched lab run, as the workflow passes them through the environment.
    *
-   * @param raw The inputs `ref`, `channel`, `only`, `repeat`, `full` and `compare` as strings; an empty or
+   * @param raw The inputs `ref`, `channel`, `version`, `only`, `repeat`, `full` and `compare` as strings; an empty or
    * missing value takes its default.
    * @returns The checked inputs; `only` split at semicolons into trimmed entries without duplicates.
    * @throws {LabInputError} With one line per wrong input, each naming the input.
@@ -78,9 +86,10 @@ export class LabInputs {
     const repeat = problems.read({ name: 'repeat', fallback: '1', check: repeatOf, text: REPEAT_RULE });
     const full = problems.read({ name: 'full', fallback: 'false', check: booleanOf, text: BOOLEAN_RULE });
     const compare = problems.read({ name: 'compare', fallback: 'false', check: booleanOf, text: BOOLEAN_RULE });
-    if (ref === null || channel === null || repeat === null || full === null || compare === null) {
+    const version = pinnedOf(problems, raw);
+    if (problems.lines.length > 0 || ref === null || channel === null || repeat === null || full === null || compare === null) {
       throw new LabInputError(problems.lines.join('\n'));
     }
-    return { ref, channel, only: selectionOf(raw['only'] ?? ''), repeat, full, compare };
+    return { ref, channel, version, only: selectionOf(raw['only'] ?? ''), repeat, full, compare };
   }
 }

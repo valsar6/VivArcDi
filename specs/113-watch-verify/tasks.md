@@ -11,7 +11,7 @@ The spec changes no product code, so `npm run live` is not part of these tasks. 
 `TriageTypes.ts`, `ReportReader.ts` and `Fingerprint.ts` of spec 111 (its T1), so they start after
 that task is merged; T1 here does not depend on it.
 
-- [ ] **T1.** Pinned Vivaldi version for the lab: add `AptIndex.exact(name, version)`, the optional
+- [x] **T1.** Pinned Vivaldi version for the lab: add `AptIndex.exact(name, version)`, the optional
   `version` field of `LabInputs` with validation, pass it through `LabCommands`, `LabPlanner` and
   `LabSources.vivaldi(channel, version)` / `GitSources`, and add the `version` input and `LAB_VERSION`
   environment variable to `.github/workflows/live-lab.yml`. Tests in `tests/watch/AptIndex.test.ts`
