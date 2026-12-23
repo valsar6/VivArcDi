@@ -1,0 +1,192 @@
+# 117 The sidebar follows the workspace Vivaldi shows
+
+| | |
+|---|---|
+| Status | Draft |
+| Phase | 3 |
+| Owner | Tore |
+| Approved | – |
+| Follow-up to | [064 Stable workspace view](../064-stable-workspace-view/spec.md), whose FR-2 it revises; GitHub issue #677 |
+
+Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
+
+## Summary
+
+After the last tab of a workspace is closed, Vivaldi keeps showing that workspace while the active
+tab belongs to no workspace. VivArcDi takes the workspace from the active tab, so the space header
+reads `Tabs`, and a tab pinned there gets no tile and stays in Vivaldi's tab strip. This spec makes
+the whole sidebar follow the workspace Vivaldi shows when the two disagree.
+
+This is a new spec and not an edit of 064: 064 is `Implemented`, and the change also reaches Clear
+([071](../071-clear-active-tab/spec.md)), the Favorites and the unread dot
+([116](../116-unread-dot/spec.md)), and needs its own measurements.
+
+## Measured
+
+Vivaldi 8.3.4191.64 (stable) and 8.4.4255.6 (snapshot), Linux lab, VivArcDi 0.112.0, reproduced 3 of
+3 times on each by a temporary scenario (branch `test/673-last-tab-probe`, commit bacda00a; runs
+[stable](https://github.com/valsar6/VivArcDi/actions/runs/51430730228) and
+[snapshot](https://github.com/valsar6/VivArcDi/actions/runs/51430124800)). The state below was read
+from the artifacts of the stable run.
+
+- The last tab of `Lab Two` is pinned and closed with **Close tab** in the menu of its tile.
+- Vivaldi's workspace button still reads `Lab Two`; its tab strip is empty.
+- The active tab is a start page with no `workspaceId`, and it is not in the strip.
+- The space header reads `Tabs`.
+- A tab then created in the background and pinned gets the `workspaceId` of `Lab Two`, shows in the
+  strip and gets no tile.
+- Outside any workspace the button reads `Workspaces` (seen in the window dump of the same run).
+
+Not measured: see Q-2 to Q-5 and Q-8.
+
+## User stories
+
+- **US-1.** As a user, I want the sidebar to name the same workspace as Vivaldi, so that I know where
+  I am after closing its last tab.
+- **US-2.** As a user, I want a tab I pin there to become a tile, as in any workspace.
+- **US-3.** As a user, I want Clear to touch only the workspace I see.
+
+## Expected behavior
+
+The **shown workspace** is the one Vivaldi's workspace button names. Every part of the sidebar that
+depends on a workspace uses it: the header and its collapsed state, the folders and live folders,
+the open-link rows, the Favorites and their state, the pinned tiles, the unread dot, Clear, and the
+tabs VivArcDi opens.
+
+When the button names no workspace Vivaldi lists, or there is no button, VivArcDi follows the active
+tab as today, with the rules of 064 for inspection pages and tab removals. Nothing else changes: no
+tab is opened, moved or activated to bring the two into line.
+
+### Today
+
+| Surface | Workspace it uses | Where |
+|---|---|---|
+| Shared state | Active tab's `vivExtData` | `ActiveWorkspace.ts:123-134` |
+| Header, collapse, hidden pinned tabs | Shared state | `SpaceHeader.ts:93,138,144` |
+| Folders, open-link rows, editing | Shared state | `FolderSection.ts:132-138` |
+| Live folders, folder preview, Little Arc | Shared state | `LiveFolders.ts:174,187`, `FolderPreview.ts:30`, `MainWindowRole.ts:123` |
+| Pinned tiles | Active tab, read on its own | `PinnedFavorites.ts:101-109` |
+| Favorites state and click | Active tab, read on its own | `LinkedTabs.ts:42-58`, `FavoriteOpener.ts:40-43` |
+| Unread dot | Active tab, read on its own | `UnreadTiles.ts:25-30` |
+| Clear | Active tab, read on its own | `ArchiveSweeper.ts:120-131` |
+| Tab of a saved link (menu, split, move) | Active tab, read on its own | `LinkedTab.ts:21-27` |
+| New tab of a folder link | Active tab, read on its own | `LinkActivator.ts:68-71` |
+
+Paths are under `src/`. From the code, not measured: in the state of the issue, Clear would archive
+the Today tabs outside any workspace, which the user does not see.
+
+### After
+
+| Surface | After |
+|---|---|
+| Shared state | The shown workspace; the active tab only as fallback |
+| Surfaces on the shared state | Unchanged code paths, now correct in the measured state |
+| Surfaces that read the active tab on their own | Use the shared state, and redraw when it changes |
+
+## Requirements
+
+### Functional
+
+- **FR-1.** WHILE Vivaldi's workspace button names a workspace Vivaldi lists, THE shown workspace
+  SHALL be that workspace, whatever the workspace of the active tab.
+- **FR-2.** IF the button is missing, cannot be read or names no listed workspace, or the list of
+  workspaces cannot be read, THEN the shown workspace SHALL be found from the active tab as in 064.
+  This revises 064/FR-2: a normal tab outside any workspace selects `Tabs` only while the button
+  names no workspace.
+- **FR-3.** IF several listed workspaces have the name on the button, THEN the workspace of the
+  active tab SHALL be chosen when it is one of them, else the first in Vivaldi's order.
+- **FR-4.** WHEN the button changes what it names, including a rename, THE shown workspace SHALL be
+  updated without waiting for a tab event, also after Vivaldi rebuilds the button or the tab bar.
+- **FR-5.** While a gesture holds the workspace state (064/FR-4 and FR-5), a change of the button
+  SHALL NOT move it.
+- **FR-6.** The header, the folders, the live folders, the open-link rows, the Favorites, the pinned
+  tiles and the unread dot SHALL use the one shown workspace and SHALL redraw when it changes.
+- **FR-7.** Clear SHALL archive Today tabs of the shown workspace only.
+- **FR-8.** A tab VivArcDi opens for a Favorite or a saved link SHALL get the shown workspace, and
+  the tab of a saved link or a Favorite SHALL be looked up there.
+
+### Non-functional
+
+- **NFR-1.** No polling: the button is followed with DOM observation coalesced to one read per frame
+  at most, and every observer is removed by `stop()`.
+- **NFR-2.** The button is found through the selector catalog; on a Vivaldi without it, FR-2 applies
+  and Vivaldi is never blocked.
+- **NFR-3.** No new module, option in `config.json`, stored data or runtime dependency.
+- **NFR-4.** Works on macOS, Debian and Windows.
+
+## Acceptance criteria
+
+Written in [EARS](../README.md#acceptance-criteria). Test names and live scenario names are exact.
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-1 | WHILE the button names a listed workspace and the active tab is outside it, THE shown workspace SHALL be the button's. | auto: `shows the workspace of the workspace button when the active tab is outside it` |
+| AC-2 | IF the button names no listed workspace, THEN the active tab SHALL decide. | auto: `follows the active tab when the button names no workspace` |
+| AC-3 | IF the button or the list of workspaces cannot be read, THEN the active tab SHALL decide. | auto: `follows the active tab when the workspace button cannot be read` |
+| AC-4 | WHEN two workspaces share the shown name, THE workspace of the active tab SHALL be preferred, else the first. | auto: `picks among workspaces with the same name` |
+| AC-5 | WHEN the button changes with no tab event, also after being rebuilt, THE listeners SHALL get the new workspace. | auto: `follows a change of the workspace button with no tab event` |
+| AC-6 | WHILE the state is held, THE shown workspace SHALL NOT follow the button. | auto: `does not follow the button while the workspace is held` |
+| AC-7 | THE pinned tiles SHALL be those of the shown workspace and SHALL change with it. | auto: `the pinned tiles follow the shown workspace` |
+| AC-8 | THE Favorites SHALL take their state from, and open their tab in, the shown workspace. | auto: `a Favorite opens in the shown workspace` |
+| AC-9 | THE unread dot SHALL count the tabs of the shown workspace. | auto: `the unread dot follows the shown workspace` |
+| AC-10 | WHEN Clear runs while the active tab is outside the shown workspace, THE module SHALL archive no tab outside it. | auto: `clear archives only the tabs of the shown workspace` |
+| AC-11 | THE tab of a saved link SHALL be looked up in the shown workspace. | auto: `a saved link finds its tab in the shown workspace` |
+| AC-12 | WHEN a folder link is opened while the active tab is outside the shown workspace, THE new tab SHALL get the shown workspace. | auto: `a link opened from an emptied workspace gets that workspace` |
+| AC-13 | WHEN the last tab of a workspace is closed from the menu of its tile, THE header SHALL keep the name on Vivaldi's button. | live: `closing the last tab of a workspace keeps the sidebar on that workspace` |
+| AC-14 | WHEN a tab is then pinned, IT SHALL get a tile and SHALL NOT show in the strip. | live: `a tab pinned in an emptied workspace becomes a tile` |
+| AC-15 | WHEN Clear runs in that state, THE tab outside any workspace SHALL stay open. | live: `Clear in an emptied workspace keeps the tabs outside it` |
+
+The existing scenario `space header shows each workspace name` (011/AC-13) and the test
+`selects the Tabs area for a tab outside any workspace` (064/AC-2, now with a button that names no
+workspace) keep guarding the ordinary cases. No `manual` criterion: the state is read from the DOM
+and `chrome.tabs`.
+
+## Out of scope
+
+- The page Vivaldi shows in the content area of an emptied workspace, a tab outside it.
+- Opening, moving or activating a tab to repair the disagreement (Q-7).
+- Auto-archive by age, reopening pinned tabs (007) and workspace sync (030): they go by the
+  workspace of each tab, not by the shown one.
+- Splitting with the active tab: it stays in the workspace of that tab.
+- Vivaldi's own inspection workspace (064).
+
+## Open questions
+
+- [ ] **Q-1. Should the sidebar follow the workspace Vivaldi shows?** Recommendation: yes. New tabs
+  already land there, and 064 states that the selected workspace is what the user sees.
+- [ ] **Q-2. How is the shown workspace read?** `chrome.tabs` does not say it, and no preference or
+  API for it is used or known here. Options: (a) the text of the workspace button
+  (`workspaceButtonName`, already in the catalogs), matched against `vivaldi.workspaces.list`;
+  (b) the workspace of the tabs in the strip, which fails in the measured case because the strip is
+  empty; (c) a data of the window or of React's internals, not measured. Recommendation: (a); the
+  design starts with a lab probe of (c), and takes it only if it gives the id directly.
+- [ ] **Q-3. What if the button names no listed workspace?** Recommendation: the active tab decides,
+  as today, so that only the measured disagreement changes. The reverse case (Vivaldi showing the
+  area outside workspaces while the active tab is in one) is not measured; if the probe finds it,
+  the design says how to tell the `Workspaces` label from an unreadable button before FR-2 changes.
+- [ ] **Q-4. Two workspaces with the same name?** Recommendation: FR-3. Matching the icon too would
+  narrow it but not settle it.
+- [ ] **Q-5. Layouts without a readable button.** Not measured: button removed from the toolbar,
+  top or bottom tab bar, compact sidebar and the compact waves (icon only), right side, private
+  windows, `vivaldi.workspaces.button.show_name` off. Recommendation: fall back to the active tab
+  (FR-2) without a warning, and have the design probe whether the name stays in the DOM in each.
+- [ ] **Q-6. Which surfaces change?** Recommendation: all those of the Today table, Clear and the
+  Favorites included; fixing only the header and tiles would leave two workspaces in one sidebar,
+  against 064/FR-3.
+- [ ] **Q-7. Should VivArcDi open a blank tab in the emptied workspace instead?** Recommendation:
+  no. It adds a tab the user did not ask for and covers only the close routes VivArcDi can see.
+- [ ] **Q-8. Other ways of emptying a workspace** (Vivaldi's close button, Cmd/Ctrl+W, moving the
+  last tab away) are not measured. Recommendation: do not measure each before approval; the fix
+  reads what Vivaldi shows, whatever the route. The live scenarios use the measured route.
+
+## References
+
+- GitHub issue #677; issue #673, where the same state made a live check fail.
+- [064 Stable workspace view](../064-stable-workspace-view/spec.md): one shared workspace state.
+- [010 Folders per workspace](../010-folders-per-workspace/spec.md) and
+  [011 Space header](../011-space-header/spec.md): the list of workspaces and the `Tabs` name.
+- [059 Pinned tabs and Favorites like Arc](../059-pinned-tabs-arc/spec.md): the pinned tiles.
+- [069 Clear like Arc](../069-clear-like-arc/spec.md) and
+  [071 Clear archives the active tab too](../071-clear-active-tab/spec.md).
+- [116 Unread dot](../116-unread-dot/spec.md): its design takes the workspace from the active tab,
+  to agree with the tiles; both change together here.
