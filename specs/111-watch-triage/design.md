@@ -62,6 +62,7 @@ records the difference and keeps its own definition).
 | `scripts/watch/GhTriageGateway.ts` | `IssueSource` and `ArtifactStore` over `gh`; the only class of the triage that runs `gh` | Gateway |
 | `scripts/watch/GitSourceTree.ts` | `SourceTree` over `git fetch` and `git archive` into the cache | Adapter |
 | `scripts/watch/TriageLock.ts` | One run at a time: lock file with pid in the cache directory, stale lock taken over | |
+| `scripts/watch/TriageCache.ts` | The cache directory and the removal of old downloads | Static |
 | `scripts/watch/CommandRunner.ts` | Runs `claude`, `gh`, `git` and `tar` with an argument list and standard input; injected in the adapters | Function type |
 | `scripts/watch/cli.ts` | The `triage` subcommand: options, composition, output, exit code | Composition root |
 | `tests/watch/*.test.ts` | One test file per unit, fakes in `tests/watch/fakes.ts` | |
@@ -230,7 +231,9 @@ home directory of the operator with `<artifact>` and `<repo>` so that no local p
 
 - The cache directory is `$XDG_CACHE_HOME/vivarcdi-triage`, else `~/.cache/vivarcdi-triage`. It holds
   `<issue>-<runId>/` (the artifact), `src-<sha>/` and `src-main/` (from `git archive`), and `lock`. Old
-  directories of closed issues are removed at the start of a run when older than 14 days.
+  directories of closed issues are removed at the start of a run when older than 14 days. At
+  implementation every directory older than 14 days is removed, whatever the state of its issue: each run
+  downloads again what it needs.
 - `TriageLock.acquire(dir)` creates `lock` with `wx` and writes the pid; when it exists and the pid is no
   longer alive, it takes it over; when alive, it throws `another triage is running (pid n)` and the command
   exits `1` with no GitHub call (NFR-2). `release()` removes it, also on a thrown error.
