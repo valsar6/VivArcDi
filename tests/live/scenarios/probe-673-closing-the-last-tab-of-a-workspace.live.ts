@@ -1,9 +1,11 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { ACTIVE_WORKSPACE, HEADER, selectWorkspace } from './narrowBar.js';
+import { openTileMenu } from './tile.js';
 
 const WORKSPACE = 'Lab Two';
 const SETTLE_AFTER_CLOSE_MS = 500;
+const MENU_ITEM = '[data-vivarcdi-menu] [role="menuitem"]';
 
 const IDS_IN_WORKSPACE = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => {
   const id = (result.value ?? result ?? []).find((entry) => entry.name === ${JSON.stringify(WORKSPACE)})?.id;
@@ -29,10 +31,12 @@ function windowState(driver: Driver): Promise<string> {
 }
 
 async function closeByHand(driver: Driver, id: number): Promise<void> {
-  const wrapper = `${driver.selector('tabWrapper')}[data-id="tab-${id}"]`;
-  await driver.waitForElement(wrapper);
-  await driver.hover(wrapper);
-  await driver.click(`${wrapper} ${driver.selector('tabClose')}`);
+  await driver.evaluate(`chrome.tabs.update(${id}, { pinned: true })`);
+  await driver.waitForElement(tileOf(id)).catch(async (error: unknown) => {
+    throw new Error(`the last tab of ${WORKSPACE} got no tile before the close; state: ${await windowState(driver)}`, { cause: error });
+  });
+  await openTileMenu(driver, { row: tileOf(id) });
+  await driver.click(MENU_ITEM, 'Close tab');
   await driver.waitFor(`chrome.tabs.query({}).then((tabs) => tabs.every((tab) => tab.id !== ${id}))`);
 }
 
