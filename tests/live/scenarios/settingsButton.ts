@@ -26,6 +26,8 @@ const FRAME_MS = 50;
 const NEAR = 2;
 const MAX_GAP = 16;
 const ALIVE = 1;
+const HOVER_WAIT_MS = 2_000;
+const HOVER_POLL_MS = 100;
 
 export function waveRow(wave: string): string {
   return `[data-vivarcdi-wave-row="${wave}"]`;
@@ -138,6 +140,19 @@ async function expectPopoverPlace(driver: Driver): Promise<void> {
   }
 }
 
+async function hoverUntilUnderPointer(driver: Driver, css: string): Promise<void> {
+  const hovered = `document.querySelector(${quoteForJavaScriptSource(css)})?.matches(':hover') === true`;
+  const deadline = Date.now() + HOVER_WAIT_MS;
+  await driver.hover(css);
+  while (!(await driver.evaluate<boolean>(hovered))) {
+    if (Date.now() > deadline) {
+      throw new Error(`${css} did not get the pointer within ${HOVER_WAIT_MS} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, HOVER_POLL_MS));
+    await driver.hover(css);
+  }
+}
+
 /**
  * Opens the caret, checks where the popover is, chooses a wave and waits for the button and the body to follow.
  *
@@ -152,6 +167,7 @@ export async function applyWaveFromCaret(driver: Driver, wave: string, log?: Ges
   await driver.waitForElement(WAVE_POPOVER);
   await expectPopoverPlace(driver);
   await log?.before('click wave row', waveRow(wave));
+  await hoverUntilUnderPointer(driver, waveRow(wave));
   await driver.click(waveRow(wave));
   if (await driver.exists(WAVE_CONFIRM)) {
     await log?.before('click confirm', WAVE_CONFIRM);
