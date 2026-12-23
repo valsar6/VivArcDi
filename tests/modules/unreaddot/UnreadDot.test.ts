@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { ModuleContext } from '../../../src/core/boot/Module.js';
 import { BrowserPrefs } from '../../../src/core/browser/BrowserPrefs.js';
 import { SelectorCatalog } from '../../../src/core/dom/SelectorCatalog.js';
@@ -7,6 +8,7 @@ import { Logger } from '../../../src/core/support/Logger.js';
 import { COUNTER_DETECTION_PREF, UnreadDot } from '../../../src/modules/unreaddot/UnreadDot.js';
 import { UNREAD_ATTRIBUTE } from '../../../src/modules/unreaddot/DotMarks.js';
 import { PINNED_TILE_SOURCE } from '../../../src/shared/tabs/TabBarMarks.js';
+import { createDefaultRegistry } from '../../../src/modules/index.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { FakePrefs } from '../toolbarwaves/fakes.js';
 import { FakeObserver, FakeTabs, TilesDocument, UNREAD_TITLE, asDocument, installObserver, tab } from './fakes.js';
@@ -63,9 +65,18 @@ async function started(extraTabs: chrome.tabs.Tab[] = []): Promise<Setup & { mod
 
 const marked = (tile: TileNode | undefined): boolean => tile?.hasAttribute(UNREAD_ATTRIBUTE) === true;
 const tileOf = (grid: TileNode): TileNode => grid.children[0] as TileNode;
+const SHIPPED = JSON.parse(readFileSync(new URL('../../../src/config.json', import.meta.url), 'utf8')) as { styles: string[]; modules: Record<string, { enabled?: boolean }> };
 const warnings = (sink: SilentSink): unknown[][] => sink.lines.filter((line) => line[0] === 'warn');
 
+test('unread-dot is off in config.json', () => {
+  assert.equal(SHIPPED.modules['unread-dot']?.enabled, false);
+  assert.ok(SHIPPED.styles.includes('styles/unread-dot.css'));
+});
+
 test('the module adds nothing while it is off', async () => {
+  const shipped = createDefaultRegistry().createEnabled(SHIPPED.modules);
+  assert.equal(shipped.modules.some(({ id }) => id === UnreadDot.id), false);
+  assert.equal(createDefaultRegistry().has(UnreadDot.id), true);
   const { document, tabs, favorites, pinned } = setUp([]);
   tabs.retitle(2, UNREAD_TITLE);
   tabs.retitle(3, UNREAD_TITLE);
@@ -163,6 +174,9 @@ test('a pinned row of the list gets no dot', async () => {
 
 test('the module does not start in a private window', () => {
   assert.equal(UnreadDot.privateWindows, 'never');
+  const created = createDefaultRegistry().createEnabled({ 'unread-dot': { enabled: true } }, true);
+  assert.deepEqual(created.modules, []);
+  assert.equal(created.skipped.window, 1);
 });
 
 test('the dots go when the module stops', async () => {

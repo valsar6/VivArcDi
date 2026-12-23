@@ -27,12 +27,16 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   Done: written red (`UnreadDot.js` missing), then green: 18 tests pass in the folder; `npx tsc --noEmit` and
   `npx eslint src/modules/unreaddot tests/modules/unreaddot` are clean. The registry half of AC-2 and AC-18
   comes with T3. `TileRedraws` takes `(root, onDrawn)`: the `document` of the design was unused.
-- [ ] **T3.** Register and list the module: `src/modules/index.ts`, `src/config.json` (`enabled: false` and the
+- [x] **T3.** Register and list the module: `src/modules/index.ts`, `src/config.json` (`enabled: false` and the
   style), `src/settings/sections/FeatureTexts.ts`, `src/settings/FeatureGroups.ts`,
   `tests/settings/FeatureCatalog.test.ts`, and the test of AC-1 and AC-18's registry half in
   `UnreadDot.test.ts`. Satisfies AC-1, AC-16, AC-17 (existing test), FR-1, FR-13. Done when
   `node --import tsx --test tests/settings/*.test.ts tests/core/boot/options/*.test.ts tests/loader/*.test.ts tests/structure/*.test.ts tests/modules/unreaddot/*.test.ts`
   passes.
+  Done: written red (4 tests failed before the registration), then green: the listed folders pass, 233 tests;
+  `npx tsc --noEmit` and `npx eslint` on `src/modules`, `src/settings`, `tests/settings`, `tests/modules/unreaddot`
+  are clean. `styles/unread-dot.css` is listed; `tests/styles/WholeWindowInvalidations` and `StyleRecalcs`
+  fail only until T4 adds `src/styles/unread-dot.scss`.
 - [ ] **T4.** `src/styles/unread-dot.scss`, the tokens in `src/styles/_tokens.scss`, and
   `tests/styles/UnreadDot.test.ts` (`the unread dot style applies only to a marked tile`). Satisfies FR-8 and
   NFR-4 (look measured in T6). Done when `node --import tsx --test tests/styles/*.test.ts` passes and
