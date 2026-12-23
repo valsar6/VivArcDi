@@ -76,7 +76,8 @@ Downloads panel.
   [Website appearance](#website-appearance).
 - **Features**: every feature of VivArcDi with a switch, in a card per group (sidebar, address bar,
   tabs, pages, system) and a small colored icon at the left of each row. A switch takes effect the
-  next time Vivaldi starts.
+  next time Vivaldi starts. **Unread dot** (sidebar group) is the only feature that starts off; see
+  [Unread dot](tab-bar.md#unread-dot).
 - **Icon**: the VivArcDi application icons as cards, and the command that applies the chosen one. The
   page only shows the command and lets you copy it; it changes nothing.
 - **Troubleshooting**: a diagnostic of the last start that you can copy into a report.

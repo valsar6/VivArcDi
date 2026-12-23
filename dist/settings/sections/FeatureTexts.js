@@ -1,6 +1,7 @@
 const FEATURE_TEXTS = {
   "activation-marker": "Marks the window so the other features can style it.",
   "favorites-grid": "Shows your favorites as a grid of tiles above the tabs.",
+  "unread-dot": "Shows a dot on a favorite or pinned tile when its page has unread items in the title. Applies when the window starts again.",
   peek: "Opens a link in a floating preview window.",
   "reopen-pinned": "Reopens a pinned tab at its saved address.",
   "bookmark-folders": "Keeps bookmark folders as folders of tabs in each workspace.",

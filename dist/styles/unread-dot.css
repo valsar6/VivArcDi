@@ -1,0 +1,11 @@
+#browser[data-vivarcdi-active] [data-vivarcdi-tile][data-vivarcdi-unread]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--colorHighlightBg, #3159ab);
+  pointer-events: none;
+}
