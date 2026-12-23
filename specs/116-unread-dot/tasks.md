@@ -19,11 +19,14 @@ need only the mark name `data-vivarcdi-unread` and run in parallel with the chai
   (FR-2, FR-5, FR-6, FR-10). Done when `node --import tsx --test tests/modules/unreaddot/*.test.ts` passes.
   Done: written red (modules missing), then green: 6 tests pass in the two files; `npx tsc --noEmit` and
   `npx eslint src/modules/unreaddot tests/modules/unreaddot` are clean.
-- [ ] **T2.** `src/modules/unreaddot/UnreadDot.ts`, `DotMarks.ts`, `TileRedraws.ts`, `TabEvents.ts` and
+- [x] **T2.** `src/modules/unreaddot/UnreadDot.ts`, `DotMarks.ts`, `TileRedraws.ts`, `TabEvents.ts` and
   `tests/modules/unreaddot/fakes.ts`, `UnreadDot.test.ts` (AC-2, AC-4, AC-8, AC-11, AC-13, AC-14, AC-15,
   AC-18). Satisfies those criteria (FR-3, FR-4, FR-7, FR-9, FR-11, FR-12, NFR-1, NFR-2). Done when the
   folder's tests pass and `npx tsc --noEmit` and `npx eslint src/modules/unreaddot tests/modules/unreaddot`
   are clean.
+  Done: written red (`UnreadDot.js` missing), then green: 18 tests pass in the folder; `npx tsc --noEmit` and
+  `npx eslint src/modules/unreaddot tests/modules/unreaddot` are clean. The registry half of AC-2 and AC-18
+  comes with T3. `TileRedraws` takes `(root, onDrawn)`: the `document` of the design was unused.
 - [ ] **T3.** Register and list the module: `src/modules/index.ts`, `src/config.json` (`enabled: false` and the
   style), `src/settings/sections/FeatureTexts.ts`, `src/settings/FeatureGroups.ts`,
   `tests/settings/FeatureCatalog.test.ts`, and the test of AC-1 and AC-18's registry half in
