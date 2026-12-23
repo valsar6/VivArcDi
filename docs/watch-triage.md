@@ -1,0 +1,80 @@
+# Triage of the snapshot watch issues
+
+[Spec 111](../specs/111-watch-triage/spec.md): after the nightly watch, `npm run watch -- triage` gives
+every open `snapshot-watch` issue with new failing checks one read-only Claude Code pass and posts its
+reading as one comment. It runs on the operator's machine, never in GitHub Actions.
+
+```bash
+npm run watch -- triage --dry-run
+npm run watch -- triage
+```
+
+| Option | Effect |
+|---|---|
+| `--issue <n>` | Consider only that issue |
+| `--limit <n>` | Triage at most `n` issues, newest first; 3 by default |
+| `--dry-run` | Print the comment and write nothing to GitHub; the agent still runs and costs |
+
+It exits `0` when every issue was triaged or skipped, `1` when one failed or another triage runs, `2` on
+a wrong option.
+
+## What the machine needs
+
+- A checkout of this repository with an `origin` remote, Node 24 and `npm ci`.
+- `git`, `tar` and an authenticated `gh` that can comment on issues.
+- `claude` with a non-interactive credential: `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or the user
+  settings. Never add it to the repository.
+- Each pass stops after 10 minutes and spends at most 1 USD; `TRIAGE_BUDGET_USD` changes the amount.
+
+The pass has no editing tool and no MCP server. Allow rules for `Bash` in the user settings of `claude`
+still apply to it, so run the timer as a user whose settings allow no command that writes.
+
+## Cache
+
+Artifacts, sources and the lock are in `$XDG_CACHE_HOME/vivarcdi-triage`, else `~/.cache/vivarcdi-triage`.
+Directories older than 14 days are removed at the start of a run. The record of what was triaged is the
+marker in the comment, so the cache may be deleted at any time.
+
+## Timer on Debian
+
+The watch starts at 04:30 UTC. Create the two user units, with the path of the checkout and of `npm`.
+
+`~/.config/systemd/user/vivarcdi-triage.service`:
+
+```ini
+[Unit]
+Description=Triage of the VivArcDi snapshot watch issues
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/VivArcDi
+EnvironmentFile=-%h/.config/vivarcdi-triage.env
+ExecStartPre=/usr/bin/git pull --ff-only --quiet
+ExecStartPre=/usr/bin/npm ci --silent
+ExecStart=/usr/bin/npm run watch -- triage
+```
+
+`~/.config/systemd/user/vivarcdi-triage.timer`:
+
+```ini
+[Unit]
+Description=Daily triage after the VivArcDi snapshot watch
+
+[Timer]
+OnCalendar=*-*-* 07:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now vivarcdi-triage.timer
+loginctl enable-linger "$USER"
+journalctl --user -u vivarcdi-triage
+```
+
+Put the credential, when it is a variable, in `~/.config/vivarcdi-triage.env` with mode `600`. When
+`claude`, `node` or `gh` are not in the default `PATH` of systemd, add a `PATH=` line to the same file.
+Keep that checkout for the timer only: it follows `main`.
