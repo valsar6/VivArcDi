@@ -27,6 +27,7 @@ cli.ts triage
        Fingerprint.of(report.failing)        skip when a comment carries it
        ArtifactStore.download(run, name)     gh run download, before the agent
        ArtifactStore.headSha(run)            gh run view, fallback origin/main
+       IssueSource.all()                     gh issue list --state all, same version only
        SourceTree.extract(sha), (origin/main)
        TriageAgent.run(request)              claude -p, read-only, bounded
        TriageComment.build(...)              marker + agent text
@@ -44,9 +45,9 @@ git state, FR-6; `git archive` does not).
 Issue #640 already carries one manual triage comment by the operator with the marker
 `<!-- vivarcdi-triage: fingerprint=<64 hex> -->` on its first line and a footer
 `_Run: <url> · fingerprint <hex>_`. The command adopts that marker format so the earlier manual comment
-counts as triaged when its fingerprint matches (the fingerprint is the SHA-256 of the failing names, sorted,
-joined by a newline; T1 confirms this reproduces the value of #640, `cb3311...5089`, and if it does not,
-records the difference and keeps its own definition).
+counts as triaged when its fingerprint matches. The fingerprint is the SHA-256 of the failing names,
+sorted, each followed by a newline: the form of the markers already on #640, #672 and #673. Changed at
+implementation from names joined by a newline, which matched none of them.
 
 ## Components
 
@@ -58,10 +59,14 @@ records the difference and keeps its own definition).
 | `scripts/watch/Triage.ts` | Selection, skip rules, order of steps, limit, failures, exit code | Orchestrator |
 | `scripts/watch/TriagePrompt.ts` | The instruction text for the agent from a `TriageRequest` | Static |
 | `scripts/watch/TriageComment.ts` | Marker, header and footer around the agent text; length limit | Static |
-| `scripts/watch/ClaudeAgent.ts` | `TriageAgent` over `claude -p`: arguments, tool allow list, time and spend limit | Adapter |
+| `scripts/watch/ClaudeAgent.ts` | `TriageAgent` over `claude -p`: arguments, the offered tools, time and spend limit | Adapter |
 | `scripts/watch/GhTriageGateway.ts` | `IssueSource` and `ArtifactStore` over `gh`; the only class of the triage that runs `gh` | Gateway |
 | `scripts/watch/GitSourceTree.ts` | `SourceTree` over `git fetch` and `git archive` into the cache | Adapter |
 | `scripts/watch/TriageLock.ts` | One run at a time: lock file with pid in the cache directory, stale lock taken over | |
+| `scripts/watch/WatchAuthors.ts` | Who the watch is and whose comments count | Static |
+| `scripts/watch/TriageCommand.ts` | The options of `triage`, the composition of the real parts, the lock around the run and the exit code, testable apart from `cli.ts` | |
+| `scripts/watch/TriageCache.ts` | The cache directory and the removal of old downloads | Static |
+| `scripts/watch/CommandRunner.ts` | Runs `claude`, `gh`, `git` and `tar` with an argument list and standard input; injected in the adapters | Function type |
 | `scripts/watch/cli.ts` | The `triage` subcommand: options, composition, output, exit code | Composition root |
 | `tests/watch/*.test.ts` | One test file per unit, fakes in `tests/watch/fakes.ts` | |
 
@@ -95,11 +100,13 @@ export interface TriageRequest {
   artifactDir: string;
   commit: { sha: string; dir: string; fallback: boolean };
   mainDir: string;       // origin/main, always given
+  related: TriageIssue[]; // watch issues of the same channel and version, any state
 }
 
 export interface IssueSource {
   open(): Promise<TriageIssue[]>;
   one(number: number): Promise<TriageIssue | null>;
+  all(): Promise<TriageIssue[]>;
   comment(number: number, body: string): Promise<void>;
 }
 export interface ArtifactStore {
@@ -109,6 +116,14 @@ export interface ArtifactStore {
 export interface SourceTree { extract(ref: string, into: string): Promise<void> }
 export interface TriageAgent { run(request: TriageRequest, signal: AbortSignal): Promise<string> }
 ```
+
+### Trusted authors (NFR-1, FR-2, FR-7)
+
+Added at implementation, the rules of 113. An issue is triaged, and handed to the agent as related, only
+when the Actions bot opened it (`skipped (not opened by the watch)`). `GhTriageGateway` drops every comment
+whose author is neither the bot nor `OWNER`, `MEMBER` or `COLLABORATOR` of the repository
+(`authorAssociation`), so a stranger's marker does not silence a triage and a stranger's text does not reach
+the prompt.
 
 ### `ReportReader.latest(issue)` (FR-2, FR-4)
 
@@ -130,9 +145,9 @@ in the line ``Artifact `live-...` ``.
 
 ### `Fingerprint` (FR-3, FR-7, AC-8)
 
-`of(names)` is the SHA-256 hex of the names, sorted by code point, joined by `\n`. `marker(fp)` is
-`<!-- vivarcdi-triage: fingerprint=<fp> -->`. `isTriaged(issue, fp)` is true when any comment (any
-author: the operator's `gh` posts as Tore, not as the bot) contains the marker with `fp`. A passing
+`of(names)` is the SHA-256 hex of the names, sorted by code point, each followed by `\n`. `marker(fp)` is
+`<!-- vivarcdi-triage: fingerprint=<fp> -->`. `isTriaged(issue, fp)` is true when a comment of a trusted
+author (see below: the operator's `gh` posts as Tore, not as the bot) contains the marker with `fp`. A passing
 report, an infrastructure report and a failing report with no failing rows have no fingerprint.
 
 ### `Triage.run` (FR-2 to FR-6, FR-9 to FR-11)
@@ -174,20 +189,37 @@ A time limit per issue is an `AbortSignal.timeout(TRIAGE_TIMEOUT_MS)` passed to 
 | `-p` | print mode, the prompt on stdin |
 | `--model` | `sonnet` |
 | `--permission-mode` | `dontAsk`, so no tool outside the list is ever asked or run |
-| `--allowedTools` | `Read Grep Glob` and `Bash(gh issue view:*) Bash(gh issue list:*) Bash(gh run view:*)` |
+| `--restricted`, `--safe-mode` | no user, project or local settings and no customization of the operator; the file tools stay in the working directories |
+| `--tools` | `Read Grep Glob`; no `--allowedTools` |
 | `--add-dir` | the artifact directory, the commit directory, the `origin/main` directory |
 | `--max-budget-usd` | `TRIAGE_BUDGET_USD` (default 1.00) |
 | cwd | the commit directory |
 
-No `Edit`, `Write`, `NotebookEdit`, `WebFetch` or other `Bash` is allowed, so the agent cannot change the
-repository, create a branch or write to GitHub (AC-7). The installed `claude --help` lists
+Changed at implementation: the pass has no `Bash`. No permission pattern keeps `gh` to this repository
+(`gh issue view:*` also matches `--repo`, `-R` and the URL of another repository's issue), and the commit
+directory has no `.git`, so `gh` could not name the repository there either. The command reads the related
+issues itself, with `gh issue list --label snapshot-watch --state all` (the last 100), keeps those whose
+title names the channel and version of the report, the issue itself included, and puts them in the
+instruction, cut at 100000 characters; a failed read ends the issue as `failed: related`.
+`--tools Read Grep Glob` offers no other built-in tool and `--strict-mcp-config` loads no MCP server.
+`--restricted` (Claude Code 2.1.248 or later) loads only managed settings, so no allow rule of the operator
+reaches the pass, and confines the three tools to the commit directory and the `--add-dir` ones. Nothing is
+in `--allowedTools`: a bare name there pre-approves paths outside those directories, and reads inside them
+need no approval. `--safe-mode` keeps the operator's `CLAUDE.md` and memory out of a reply that becomes a
+public comment (NFR-1). Measured on 2.1.352 with dummy files: with `--tools` naming the three file tools no
+`Bash` is offered, a read inside the directories works and a read outside is refused. The settings of the
+user are no longer a source of the credential (Q-2): it comes from the login, `ANTHROPIC_API_KEY` or
+`CLAUDE_CODE_OAUTH_TOKEN`.
+
+No `Bash`, `Edit`, `Write`, `NotebookEdit` or `WebFetch` is offered, so the agent cannot run a command,
+change the repository, create a branch or reach GitHub (AC-7). The installed `claude --help` lists
 `--max-budget-usd`, `--allowedTools`, `--add-dir` and `--permission-mode dontAsk`; it lists no `--max-turns`,
 so the turn limit is in the instruction (NFR-3) and the hard limits are the timeout and the budget.
-Credentials come from the environment and user settings of the operator (Q-2). The prompt goes in on stdin,
+Credentials come from the environment and the login of the operator (Q-2). The prompt goes in on stdin,
 never as an argument, so it cannot be mistaken for an option.
 
-The report text and the issue come from GitHub and are data: the prompt says so and the allow list has no
-tool that could act on an instruction found there.
+The report text and the issues come from GitHub and are data: the prompt says so and the pass has no tool
+that could act on an instruction found there.
 
 ### `TriagePrompt.build(request)` (FR-8, AC-12)
 
@@ -196,8 +228,8 @@ One English text with, in this order: the task (read-only, one reply, at most 25
 artifact, of the commit and of `origin/main`, the note `commit is a fallback` when it is); the method (for
 every failing check find its scenario by name under `tests/live/scenarios/` or its test, the spec in its
 `spec:` field, the selector in `src/selectors/` and the code, check `report.json`, the screenshot and
-`window.html` of the artifact; for an intermittent check read the related issues of the same Vivaldi
-version with `gh issue list` and `gh issue view`); the classes (`infrastructure`, `intermittent`, `scenario
+`window.html` of the artifact; for an intermittent check compare with the related issues of the same
+Vivaldi version given in the text); the classes (`infrastructure`, `intermittent`, `scenario
 defect`, `product defect`, `selector break`, `unexplained`); the claim marks (verified, hypothesis,
 unexplained); the reply format (per check: classification, scenario or test and spec or `no spec`, cause
 with `file:line` or the intermittent evidence, next step from the closed list; then what could not be
@@ -225,17 +257,21 @@ home directory of the operator with `<artifact>` and `<repo>` so that no local p
 
 - The cache directory is `$XDG_CACHE_HOME/vivarcdi-triage`, else `~/.cache/vivarcdi-triage`. It holds
   `<issue>-<runId>/` (the artifact), `src-<sha>/` and `src-main/` (from `git archive`), and `lock`. Old
-  directories of closed issues are removed at the start of a run when older than 14 days.
+  directories of closed issues are removed at the start of a run when older than 14 days. At
+  implementation every directory older than 14 days is removed, whatever the state of its issue: each run
+  downloads again what it needs.
 - `TriageLock.acquire(dir)` creates `lock` with `wx` and writes the pid; when it exists and the pid is no
   longer alive, it takes it over; when alive, it throws `another triage is running (pid n)` and the command
   exits `1` with no GitHub call (NFR-2). `release()` removes it, also on a thrown error.
 - `GhTriageGateway` runs: `gh issue list --label snapshot-watch --state open --limit 100 --json
-  number,title,state,labels,body,author,comments`; `gh issue view <n> --json ...` (same fields);
+  number,title,state,labels,body,author,comments`, the same with `--state all` for the related issues;
+  `gh issue view <n> --json ...` (same fields);
   `gh issue comment <n> --body-file -`; `gh run download <id> --name <artifact> --dir <dir>`; `gh run view <id>
   --json headSha`. It uses `execFile` with an argument list, never a shell string.
 - `GitSourceTree.extract(ref)` runs `git fetch origin <ref>` when `ref` is a sha, then `git archive <ref> |
   tar -x -C <dir>` for the checkout the command runs from. `git archive` leaves branches, worktrees and the
-  index alone.
+  index alone. At implementation the pipe became an archive file next to the folder, removed after `tar`, and
+  `origin/main` is fetched too, so that a timer does not read a stale ref.
 
 ## Texts and output
 
@@ -277,8 +313,8 @@ How the tests prove the claims:
 
 - `runs the agent read-only with ...` asserts the request the fake agent receives (issue number, report,
   artifact path, commit sha and directory) and, on the real static `ClaudeAgent.args(request)`, that the
-  allow list holds `Read`, `Grep`, `Glob` and the three `gh` read patterns and none of `Edit`, `Write` or a
-  bare `Bash`, and that `--permission-mode` is `dontAsk`. `ClaudeAgent.test.ts` adds the other argument
+  offered tools are only `Read`, `Grep` and `Glob`, that nothing is pre-approved and that `--permission-mode`
+  is `dontAsk`. `ClaudeAgent.test.ts` adds the other argument
   tests (budget, directories, prompt on stdin) without an AC name.
 - `writes nothing to GitHub except the comment`: the fake `IssueSource` has only `comment`; the fake
   `ArtifactStore` and the fake gateway record a write list; the test asserts that it holds one entry for the
@@ -296,4 +332,4 @@ How the tests prove the claims:
 | `gh` or `claude` flags change | Both calls sit in one adapter each; T3 and T4 run the real command once with `--dry-run` on #640 or #642 |
 | The agent loops or costs too much | Timeout, budget, a turn limit in the prompt, read-only tools, `--limit` 3 |
 | A skipped issue is never reconsidered | A new report with another failing set has another fingerprint (AC-3); the same set stays triaged by design |
-| The earlier manual comment on #640 has another fingerprint algorithm | T1 checks it; at worst one extra comment on #640, which is allowed |
+| A comment posted by hand hashes the names in another form | The command's form is that of the markers on #640, #672 and #673; a test holds their values |
