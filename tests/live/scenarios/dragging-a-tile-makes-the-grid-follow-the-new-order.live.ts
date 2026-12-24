@@ -32,6 +32,7 @@ const scenario: Scenario = {
       if (first === undefined || last === undefined) {
         throw new Error('the Favorites has no tiles');
       }
+      await driver.waitFor(`new Set([...document.querySelectorAll(${quoteForJavaScriptSource(`${GRID} > [data-vivarcdi-tile]`)})].map((tile) => tile.getBoundingClientRect().top)).size === 1`);
       const before = await drawnOrder(driver);
       await driver.drag(last.row, first.row);
       await driver.waitFor(`chrome.bookmarks.get(${quoteForJavaScriptSource(last.bookmarkId)}).then(([node]) => chrome.bookmarks.getChildren(node.parentId)).then((children) => children.map((child) => child.id).join() !== ${quoteForJavaScriptSource(before.join())})`);
