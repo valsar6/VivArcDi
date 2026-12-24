@@ -63,8 +63,10 @@ export class GitSources implements LabSources {
     return new Map(texts);
   }
 
-  public async vivaldi(channel: Channel): Promise<PackageEntry> {
-    return (await AptIndex.download()).newest(`vivaldi-${channel}`);
+  public async vivaldi(channel: Channel, version: string | null): Promise<PackageEntry> {
+    const index = await AptIndex.download();
+    const name = `vivaldi-${channel}`;
+    return version === null ? index.newest(name) : index.exact(name, version);
   }
 
   #checkout(commit: string): string {
