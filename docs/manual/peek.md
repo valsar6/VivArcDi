@@ -5,7 +5,7 @@
 Peek opens a link in a rounded panel over the page you are reading. The page behind stays where it
 was, dimmed. The panel holds the real page: you can scroll it, type in it and follow its links.
 
-![Shift+click opens Peek over the page, the page scrolls inside it, then its Expand button opens it as a tab](images/vivarcdi/peek.gif)
+![Shift+click on a link opens it in Peek over the article, the page scrolls inside the panel, then the close button returns to the article](images/vivarcdi/peek.webp)
 
 ## When a link opens in Peek
 

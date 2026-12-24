@@ -142,6 +142,8 @@ A [live folder](live-folders.md) is a folder too: its row shows a small **LIVE**
 so you can see at a glance that it fills itself, and a screen reader reads its name as
 `<name>, live folder`.
 
+![A folder link opens beside the current page with Open in Split View in its menu](images/vivarcdi/split-view.webp)
+
 Every change below is a real bookmark, so it shows in Vivaldi's Bookmarks panel:
 
 ![Clicking + on the space header, naming the folder, then dragging a tab onto it](images/vivarcdi/edit-folders.gif)

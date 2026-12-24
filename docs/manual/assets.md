@@ -11,16 +11,19 @@ a real Vivaldi, and the few that still have to be made.
 |---|---|---|---|
 | `images/diagrams/feature-map.svg` | Diagram | Available, in progress and proposed features | [Manual](README.md) |
 | `images/diagrams/how-it-works.svg` | Diagram | Install, files in Vivaldi, start, re-apply after updates | [Manual](README.md) |
-| `images/vivarcdi/before-after.gif` | Recording | A current stock Vivaldi, then VivArcDi with Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive and a Library that absorbs the panel bar, and a Picture-in-Picture window of a Meet-like page (shared screen and other participants); Vivaldi 8.3.4191.52 | [Manual](README.md), [README](../../README.md) |
+| `images/vivarcdi/before-after.webp` | Recording | The same window and tabs in stock Vivaldi, then with VivArcDi: a folder opened, a Favorite, Peek; Vivaldi 8.3.4191.64 | [Manual](README.md), [README](../../README.md) |
+| `images/vivarcdi/favorites.webp` | Recording | Four Favorites tiles clicked in turn; Vivaldi 8.3.4191.64 | [README](../../README.md) |
+| `images/vivarcdi/little-arc.webp` | Recording | The command bar, then the Little Arc window over the main window; Vivaldi 8.3.4191.64 | [README](../../README.md) |
+| `images/vivarcdi/split-view.webp` | Recording | A folder link opened with **Open in Split View**; Vivaldi 8.3.4191.64 | [README](../../README.md), [Tab bar](tab-bar.md#folders) |
 | `images/vivarcdi/tab-bar-tour.gif` | Recording | The tab bar at rest, then hovering a Favorite, a folder and a pinned tab | [Manual](README.md), [Tab bar](tab-bar.md) |
-| `images/vivarcdi/favorites.gif` | Recording | Three tiles clicked, one unloaded with a middle click, then loaded again | [README](../../README.md), [Tab bar](tab-bar.md#favorites) |
+| `images/vivarcdi/favorites.gif` | Recording | Three tiles clicked, one unloaded with a middle click, then loaded again | [Tab bar](tab-bar.md#favorites) |
 | `images/vivarcdi/folders.gif` | Recording | A folder opened, a link clicked, the folder closed with the link row below it | [Tab bar](tab-bar.md#folders) |
 | `images/vivarcdi/folder-panel.gif` | Recording | A closed folder shows its panel, search narrows it, Enter opens a link | [Tab bar](tab-bar.md#folder-panel) |
 | `images/vivarcdi/edit-folders.gif` | Recording | `+` on the space header, the folder named, a tab dragged onto it | [Tab bar](tab-bar.md#folders) |
 | `images/vivarcdi/copy-bookmarks.gif` | Recording | A folder dragged from the Bookmarks panel onto the folder rows | [Tab bar](tab-bar.md#folders) |
 | `images/vivarcdi/pinned-tab-unload.gif` | Recording | A pinned tab following a link, unloaded with the minus, reopened on its pinned page | [Tab bar](tab-bar.md#pinned-tabs) |
 | `images/vivarcdi/space-header.gif` | Recording | The header collapses and expands the folders; the workspace menu switches workspace | [Tab bar](tab-bar.md#space-header) |
-| `images/vivarcdi/peek.gif` | Recording | Shift+click opens Peek, the page scrolls inside it, then Expand | [Peek](peek.md) |
+| `images/vivarcdi/peek.webp` | Recording | Shift+click opens Peek, the page scrolls inside it, then the close button; Vivaldi 8.3.4191.64 | [README](../../README.md), [Peek](peek.md) |
 | `images/vivarcdi/peek-split.gif` | Recording | Peek from a pinned tab, then Split side by side | [Peek](peek.md) |
 | `images/vivarcdi/today-archive.gif` | Recording | Archive grouped by day, search, reopen an entry, Clear | [Today](today-and-keyboard.md#today-archive) |
 | `images/vivarcdi/copy-url.gif` | Recording | The "Copied" toast | [Today](today-and-keyboard.md#copy-url) |
@@ -49,6 +52,11 @@ can be swapped for it.
 | 1 | `vivarcdi/little-arc-external.gif` | Click a link in Mail or Notes: it opens in Little Arc | new |
 | 2 | `vivarcdi/installer.gif` | macOS: open VivArcDi.app, Install, tick the shortcuts box | new |
 | 3 | `vivarcdi/sidebar-look.gif` | Once spec 028 is done: the tab bar in two palettes | `sidebar-look.gif` |
+
+The `.webp` recordings follow
+[the 2026-12-24 amendment of spec 098](../../specs/098-public-beta/design.md#amendment-of-2026-12-24-the-readme-recordings):
+the whole window with a margin, a visible pointer, demo pages, 1400 px wide. New recordings use it; the
+`.gif` files are replaced the same way over time.
 
 Tips for the recordings:
 

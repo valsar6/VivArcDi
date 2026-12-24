@@ -701,3 +701,48 @@ before the pull request.
 | A Debian desktop keeps the old icon until its icon cache is refreshed | The `.deb` declares no icon trigger of its own (`packaging/debian/templates/triggers`, `postinst`); the check of AC-24 is read after a new login, and a stale icon is reported, not fixed here |
 | A single 256 entry looks soft in a Retina Dock at large sizes | Out of scope (the spec); a later change can add `ic09` and `ic10` to `IcnsWriter` |
 | `sips` writes a 16-bit or indexed PNG for another source | `PngImage.decode` refuses it with a message, and `file` is read before the commit |
+
+## Amendment of 2026-12-24 (the README recordings)
+
+Satisfies FR-10 and AC-20 as amended, and replaces the scene table, the conversion command and the texts
+of [the amendment of 2026-12-09](#amendment-of-2026-12-09-the-beforeafter-recording). It changes images and
+Markdown only; no code, test, selector or version is touched (NFR-1).
+
+### What was wrong
+
+`before-after.gif` was 800 x 498 at 5 frames a second. One palette of 128 colors, shared with the test
+bars of the fake Meet page, covered 32 seconds: backgrounds showed bands and icons changed color. The frame
+cut the status bar in half, the pointer was missing and Little Arc touched the edge.
+
+### How the recordings are made
+
+1. **Machine.** A macOS virtual machine made for this (Tart), screen 1440 x 900 at 2x, with nothing
+   personal on it. The stock part runs the official Vivaldi as downloaded; the other part a lab copy with
+   `dist/` deployed and `window.html` patched by the installer's `WindowHtmlPatcher`.
+2. **Profile.** A new temporary profile for each launch, from `tests/live/profile/Preferences.json`, and demo
+   pages on `.example` addresses served inside the machine.
+3. **Settings of the VivArcDi part.** Tab bar on the left, 264 px; `AddressField` in the tab bar and the
+   navigation buttons in the row above; status bar off; one workspace, `Travel`; `palette` `sky`; a Vivaldi
+   theme with the same color, `#a3cee0`. The stock part keeps the defaults.
+4. **Palette.** `sky` is a plain color. With a gradient palette, `arclight` included, the fixed top and
+   bottom of the sidebar are painted with the plain color of the space (`$fixed-fill` in
+   `src/styles/_tokens.scss`), so an edge shows against the gradient; that is a defect of its own, not
+   changed here.
+5. **Actions.** Real pointer and keyboard events sent to the machine; CDP only reads where things are and
+   prepares the profile. Pages are loaded once before the take, so no blank page shows; Little Arc loads
+   its page during the take.
+6. **Capture.** ScreenCaptureKit, with the pointer, on a region 30 px larger than the window on the sides:
+   1160 x 760 points, 2320 x 1520 pixels. `screencapture -v` is not used: it takes the focus from
+   Vivaldi, so the window looks inactive and the shortcuts are lost.
+7. **Conversion.** Frames at 15 a second, 1400 px wide (`ffmpeg`, `lanczos`), then
+   `img2webp -loop 0 -lossy -q 82 -m 6 -d 66` (`-q 78` for Peek).
+
+### The scenes
+
+| File | Actions |
+|---|---|
+| `before-after.webp` | Stock window, 3 s; cut; the folder `Lisbon` opens, the Calendar tile, back to the article, Shift+click on a link, close Peek |
+| `favorites.webp` | The tiles Mail, Calendar, Music and Design, one after the other |
+| `peek.webp` | Shift+click on a link, scroll down and up in the panel, close |
+| `little-arc.webp` | Cmd+Opt+N, `weather.example`, Enter; the small window stays over the main one |
+| `split-view.webp` | Right click on `Map` in the folder, **Open in Split View** |

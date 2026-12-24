@@ -12,6 +12,7 @@
 | Amended | Tore, 2026-12-09 (in chat): FR-10, AC-20 (Library absorbs the panel bar in the recording) |
 | Amended | Tore, 2026-12-10 (in chat): Q-1 (the mark) |
 | Amended | Tore, 2026-12-10 (in chat): Q-1, FR-11, NFR-1, AC-21 to AC-24 (the mark on the app and the package) |
+| Amended | Tore, 2026-12-24 (in chat): FR-10, AC-20, Q-11 (five README recordings instead of one, no cuts or color banding) |
 | Related | [079](../079-app-icon/spec.md) (Vivaldi's own icon only; the mark of Q-1 ships here); [047](../047-snapshot-watch/spec.md) (the nightly live checks); [091](../091-spec-index-test/spec.md) (the model of a docs consistency test); [017](../017-package-managers/spec.md) (the manual checklists of the package managers) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -150,17 +151,22 @@ Vivaldi's own icon only.
   as one test file with a parser in `tests/structure/support/`, and the parser SHALL have its own tests on
   fake text, so a wrong page is proved by a failing input. The checks SHALL read files only: no network,
   no `git`, no `gh`, in the same `node --test` command as [091](../091-spec-index-test/spec.md).
-- **FR-10. The before/after recording.** `docs/manual/images/vivarcdi/before-after.gif` SHALL be
-  replaced by a recording on a current Vivaldi (the stable build of the beta, 8.3, with its build
-  number read from the lab copy's `Info.plist` at recording time). It SHALL start from stock
-  Vivaldi (no VivArcDi, the default look), then show VivArcDi with every feature that is `Implemented`
-  in the index and visible in a window: the Favorites grid, pinned tabs, folders, the space header,
-  Peek, Little Arc, the Today list with the archive, the Library button that absorbs the panel bar (Bookmarks, Downloads, History, Notes; the stock part keeps the panel bar visible), and a Picture-in-Picture window of a Meet-like
-  page, kept visibly on screen. The PiP page SHALL be a local fake page, shown as a Document Picture-in-Picture with the shared screen and the camera tiles of other participants (generated test clips): no account,
-  no call, no personal data; every site and tab SHALL be neutral. The GIF SHALL be at most 1.5 MiB
-  (1,572,864 bytes), at least 800 px wide (the other recordings are 900), and its README and manual captions, the
-  alt text in `README.md` and `docs/manual/README.md`, and its row in `docs/manual/assets.md` SHALL
-  describe the new content. Scope: this one file; the other fourteen recordings stay.
+- **FR-10. The README recordings.** `README.md` SHALL show five recordings, stored in
+  `docs/manual/images/vivarcdi/` as animated WebP and made on the stable build of the beta (8.3, with the
+  build number read from `Info.plist` at recording time):
+  - `before-after.webp`, 12 to 18 seconds: the same window with the same tabs, first in stock Vivaldi (no
+    VivArcDi, the default look), then with VivArcDi, where a folder opens, a Favorite shows its page and a
+    link opens in Peek;
+  - `favorites.webp`, `peek.webp`, `little-arc.webp` and `split-view.webp`, at most 12 seconds each, one
+    feature per file: the Favorites tiles, Peek with its page scrolled, Little Arc as a small window over
+    the main one, and **Open in Split View** with the two pages side by side.
+
+  Each recording SHALL show the whole window with a margin around it and no edge cut, a visible pointer
+  and demo pages made for it (reserved `.example` addresses, invented content): no account, no real site,
+  no personal data. Each file SHALL be at least 1200 px wide and at most 2 MiB (2,097,152 bytes). The
+  caption of `before-after.webp` SHALL name the settings that differ from the default ones. The alt texts,
+  the captions and the rows of `docs/manual/assets.md` SHALL describe the content. The manual uses the
+  same files where it shows the same thing; its other recordings stay until they are made again.
 - **FR-11. The mark on the app and the package.** `packaging/assets/icon.png` SHALL be the mark of
   Q-1, `docs/assets/vivarcdi-icon.png` (1024x1024), reduced to 256x256 RGBA, the size the ICNS entry
   `ic08` and the hicolor `256x256` folder of the `.deb` take. `packaging/assets/icon.icns` SHALL be
@@ -206,7 +212,7 @@ Vivaldi's own icon only.
 | AC-17 | THE repository SHALL carry the description and topics of FR-6 and have the wiki disabled | manual: Settings read on github.com |
 | AC-18 | THE reduced exit check of FR-8 SHALL pass before the first beta release | manual: the checklists on macOS and Debian, the 8.3 smoke test, `make check` and AC-16 |
 | AC-19 | IF a row of `docs/not-yet.md` says `In progress` and the index does not say `Approved`, THEN THE parser SHALL report the row | auto: `a feature in progress needs an approved spec` |
-| AC-20 | THE `before-after.gif` SHALL start from stock Vivaldi, then show the Favorites grid, pinned tabs, folders, the space header, Peek, Little Arc, Today with the archive, Library opened from the single column (the panel bar of the stock part gone) and a Picture-in-Picture window of a fake Meet page kept on screen, on neutral tabs, and SHALL weigh at most 1.5 MiB | manual: the GIF viewed on github.com in the README and the manual, against FR-10 |
+| AC-20 | THE README SHALL show the five recordings of FR-10: stock Vivaldi and then the same window with VivArcDi, Favorites, Peek, Little Arc over the main window and the split view, each with the whole window in the frame, a visible pointer and demo pages only, at least 1200 px wide and at most 2 MiB | manual: the five recordings viewed on github.com in the README, against FR-10 |
 | AC-21 | THE `packaging/assets/icon.png` SHALL be the mark of `docs/assets/vivarcdi-icon.png` reduced to 256x256 | auto: `test_the_packaged_icon_is_the_vivarcdi_mark` |
 | AC-22 | IF the packaged icon is not the reduced mark, THEN THE check SHALL report it | auto: `test_an_icon_that_is_not_the_mark_is_reported` |
 | AC-23 | THE `packaging/assets/icon.icns` SHALL hold `icon.png` as `build_icns.py` writes it | auto: `test_the_committed_icon_is_the_png_in_an_icns_container` |
@@ -306,6 +312,12 @@ Vivaldi's own icon only.
     shorter ones, which changes the scope of FR-10.
   - **Q-11e. Platform.** Recommendation: record on macOS only (Tore's machine, 8.3 stable); Debian is
     not needed for one image.
+
+  - **Answered (Tore, 2026-12-24, in chat).** The recording of 2026-12-09 had banded colors, altered
+    icons and a window cut at the bottom, so it is replaced. Q-11a stands: the scripts stay outside the
+    repository. Q-11b no longer applies: Picture-in-Picture, Today and Library leave the README
+    recordings. Q-11c: Little Arc opens with its shortcut and is captured over the main window. Q-11d: five
+    short WebP files instead of one GIF. Q-11e: macOS, in a virtual machine made for the recordings.
 
 ## References
 
