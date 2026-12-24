@@ -36,6 +36,7 @@ function context(tabs: TodayTabs, storage: MemoryStorage, dom: TodayDocument, op
     runtime: new BrowserRuntime(undefined),
     payload: new FakeLoader({ 'page/archive-keys.js': 'code' }),
     notices: silentNotices(),
+    activeWorkspace: { current: null },
   } as unknown as ModuleContext<TodayArchiveOptions>;
 }
 

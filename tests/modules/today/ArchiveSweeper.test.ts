@@ -8,16 +8,17 @@ import { silentNotices, RecordingToast } from '../../loader/fakes.js';
 import { Notices } from '../../../src/core/dom/Notices.js';
 import { MemoryStorage, silentLogger } from '../reopen/fakes.js';
 import { HOUR, ManualTimer, NOW, OutcomeStorage, TodayTabs, stamped } from './fakes.js';
+import { workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 
 const ACTIVE: FolderTab = { id: 1, active: true, url: 'https://active.example/', vivExtData: stamped(NOW, { workspaceId: 7 }) };
 
-function setup(tabs: FolderTab[], clock = { now: NOW }): { tabs: TodayTabs; store: ArchiveStore; sweeper: ArchiveSweeper; stamps: ActivityStamps; timer: ManualTimer } {
+function setup(tabs: FolderTab[], clock = { now: NOW }, shown?: () => string | null): { tabs: TodayTabs; store: ArchiveStore; sweeper: ArchiveSweeper; stamps: ActivityStamps; timer: ManualTimer } {
   const fake = new TodayTabs(tabs);
   const store = new ArchiveStore(new MemoryStorage(), 500);
   const stamps = new ActivityStamps(fake, (): number => clock.now, silentLogger());
   const timer = new ManualTimer();
-  const sweeper = new ArchiveSweeper({ tabs: fake, store, stamps, limitMs: 12 * HOUR, now: (): number => clock.now, repeat: timer.repeat, notices: silentNotices(), logger: silentLogger(), blank: new WorkspaceTabs(fake, silentLogger()) });
+  const sweeper = new ArchiveSweeper({ tabs: fake, store, stamps, limitMs: 12 * HOUR, now: (): number => clock.now, repeat: timer.repeat, notices: silentNotices(), logger: silentLogger(), blank: new WorkspaceTabs(fake, silentLogger()), shown: shown ?? workspaceOfActiveTab(fake) });
   return { tabs: fake, store, sweeper, stamps, timer };
 }
 
@@ -99,7 +100,7 @@ function outcomeSetup(storage: OutcomeStorage, notices: Notices = silentNotices(
   const tabs = new TodayTabs([ACTIVE, OLD]);
   const store = new ArchiveStore(storage, 500);
   const stamps = new ActivityStamps(tabs, (): number => NOW, silentLogger());
-  const sweeper = new ArchiveSweeper({ tabs, store, stamps, limitMs: 12 * HOUR, now: (): number => NOW, repeat: new ManualTimer().repeat, notices, logger: silentLogger(), blank: new WorkspaceTabs(tabs, silentLogger()) });
+  const sweeper = new ArchiveSweeper({ tabs, store, stamps, limitMs: 12 * HOUR, now: (): number => NOW, repeat: new ManualTimer().repeat, notices, logger: silentLogger(), blank: new WorkspaceTabs(tabs, silentLogger()), shown: workspaceOfActiveTab(tabs) });
   return { tabs, store, sweeper };
 }
 
@@ -245,6 +246,36 @@ test('clear keeps the active tab and opens no blank tab when the archive cannot 
     assert.deepEqual(tabs.removedIds(), []);
     assert.deepEqual(creates(tabs), []);
   }
+});
+
+test('clear archives only the tabs of the shown workspace', async () => {
+  const { tabs, store, sweeper } = setup(
+    [
+      { id: 1, active: true, url: 'https://outside.example/', vivExtData: stamped(NOW) },
+      { id: 2, url: 'https://emptied.example/', vivExtData: stamped(NOW, { workspaceId: 7 }) },
+      { id: 3, url: 'https://other.example/', vivExtData: stamped(NOW, { workspaceId: 8 }) },
+    ],
+    { now: NOW },
+    (): string => '7',
+  );
+  await sweeper.clear();
+  assert.deepEqual(tabs.removedIds(), [2]);
+  assert.deepEqual(store.entries.map(({ url }) => url), ['https://emptied.example/']);
+});
+
+test('clear activates and opens no tab while the active tab is outside the shown workspace', async () => {
+  const { tabs, sweeper } = setup(
+    [
+      { id: 1, active: true, url: 'vivaldi://startpage/', vivExtData: stamped(NOW) },
+      { id: 2, url: 'https://emptied.example/', vivExtData: stamped(NOW, { workspaceId: 7 }) },
+      { id: 4, pinned: true, url: 'https://pinned.example/', vivExtData: JSON.stringify({ workspaceId: 7 }) },
+    ],
+    { now: NOW },
+    (): string => '7',
+  );
+  await sweeper.clear();
+  assert.deepEqual(tabs.removedIds(), [2]);
+  assert.deepEqual(tabs.calls.filter(([name]) => name === 'create' || name === 'update'), []);
 });
 
 test('sweeps once a minute until stopped', async () => {

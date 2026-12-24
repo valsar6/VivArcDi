@@ -29,7 +29,7 @@ the spec has no `manual` criterion.
 - [x] **T3.** Saved links: `TabData.visibleIn`, `LinkedTab`, `LinkActivator`, `LinkRemoval` and their
   call sites, with their tests. Satisfies AC-11, AC-12 (FR-8). Done when the tests of
   `tests/shared`, `tests/modules/folders`, `tests/modules/folderpreview`, `tsc` and eslint pass.
-- [ ] **T4.** Clear: `ArchiveSweeper` and `TodayArchive`, with `ArchiveSweeper.test.ts`; also a case
+- [x] **T4.** Clear: `ArchiveSweeper` and `TodayArchive`, with `ArchiveSweeper.test.ts`; also a case
   where the active tab is outside the shown workspace and no tab is activated or opened. Satisfies AC-10
   (FR-7). Done when `tests/modules/today`, `tsc` and eslint pass.
 - [ ] **T5.** Taken names in `SpaceSync`, with `WorkspaceSync.test.ts`, each case run for two passes; AC-19
