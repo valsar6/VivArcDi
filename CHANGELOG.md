@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.1"></a>
+## [0.114.1] - 2026-12-24
+
+### Fixed
+- Closing the last tab of a workspace no longer leaves the sidebar outside it: the header, the pinned tiles, the Favorites, the unread dot, saved links and Clear follow the workspace Vivaldi shows (spec 117, #677).
+- Workspace sync no longer creates or renames a workspace to a name another workspace here already has.
+
 <a id="0.114.0"></a>
 ## [0.114.0] - 2026-12-23
 
