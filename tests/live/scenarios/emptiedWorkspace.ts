@@ -22,7 +22,7 @@ export interface OpenedTab {
 
 export interface Emptied {
   /** Opens a background tab of the emptied workspace, closed again after the check. */
-  open: (name: string, pinned: boolean) => Promise<OpenedTab>;
+  open: (url: string, pinned: boolean) => Promise<OpenedTab>;
 }
 
 export const pinnedTile = (id: number): string => `[data-vivarcdi-tile-source="pinned"] > [data-vivarcdi-tile="${id}"]`;
@@ -74,13 +74,14 @@ interface Target {
   opened: number[];
 }
 
-async function openIn(driver: Driver, { workspace, opened }: Target, name: string, pinned: boolean): Promise<OpenedTab> {
-  const id = await driver.evaluate<number>(`chrome.tabs.create({ url: 'about:blank#117-${name}', active: false }).then((tab) => tab.id)`);
+async function openIn(driver: Driver, { workspace, opened }: Target, url: string, pinned: boolean): Promise<OpenedTab> {
+  const id = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quoteForJavaScriptSource(url)}, active: false }).then((tab) => tab.id)`);
   opened.push(id);
   await driver.evaluate(`chrome.tabs.get(${id}).then((tab) => chrome.tabs.update(${id}, {
     vivExtData: JSON.stringify({ ...JSON.parse(tab.vivExtData || '{}'), workspaceId: ${workspace} }),
     pinned: ${pinned},
   }))`);
+  await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(url)})`);
   return { id, wrapper: `${driver.selector('tabWrapper')}[data-id="tab-${id}"]` };
 }
 
@@ -101,7 +102,7 @@ export async function withEmptiedWorkspace(driver: Driver, check: (emptied: Empt
     await selectWorkspace(driver, EMPTIED);
     const workspace = await workspaceId(driver);
     await empty(driver, workspace);
-    await check({ open: (name, pinned) => openIn(driver, { workspace, opened }, name, pinned) });
+    await check({ open: (url, pinned) => openIn(driver, { workspace, opened }, url, pinned) });
   } finally {
     for (const id of opened) {
       await driver.evaluate(`chrome.tabs.remove(${id}).catch(() => undefined)`);

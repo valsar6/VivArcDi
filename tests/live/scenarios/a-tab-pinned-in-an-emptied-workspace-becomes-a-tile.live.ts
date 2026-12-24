@@ -7,7 +7,7 @@ const scenario: Scenario = {
   spec: '117',
   run: (driver) =>
     withEmptiedWorkspace(driver, async ({ open }) => {
-      const { id, wrapper } = await open('pinned', true);
+      const { id, wrapper } = await open('about:blank#117-pinned', true);
       await driver.waitForElement(pinnedTile(id));
       await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(wrapper)})?.getBoundingClientRect().height === 0`);
     }),
