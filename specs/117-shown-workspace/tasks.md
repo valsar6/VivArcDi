@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -38,11 +38,11 @@ the spec has no `manual` criterion.
 - [x] **T6.** `tests/live/scenarios/emptiedWorkspace.ts` and the three scenarios of AC-13 to AC-15, one
   file each, `spec: '117'` (design, "Live scenarios"). Written red against `main`. Done when `tsc`,
   `npx eslint tests/live` and `tests/structure/*.test.ts` pass.
-- [ ] **T7.** With Tore's agreement, run the three scenarios and `space header shows each workspace name`
+- [x] **T7.** With Tore's agreement, run the three scenarios and `space header shows each workspace name`
   on the GitHub lab, stable and snapshot; read `report.json`, and check that the console has no
   `Vivaldi UI shape` line. Satisfies AC-13 to AC-15. Done when they pass, or each failure is classified as
   product, scenario or lab.
-- [ ] **T8.** Lead: bump `package.json` and `installer/vivarcdi/__init__.py` one patch above the version on
+- [x] **T8.** Lead: bump `package.json` and `installer/vivarcdi/__init__.py` one patch above the version on
   `main` read right before; drop the row of 117 from `docs/not-yet.md` if the structure tests ask it for
   an implemented spec; update `docs/manual/` where it says how the sidebar picks the workspace or how sync
   treats names; set the spec, design, tasks and README to `Implemented`. Done when `make check` passes.
