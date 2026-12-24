@@ -1,4 +1,4 @@
-import { compareDebianVersions } from './DebianVersion.js';
+import { compareDebianVersions, upstreamVersion } from './DebianVersion.js';
 
 export const VIVALDI_REPOSITORY = 'https://repo.vivaldi.com/archive/deb/';
 const INDEX_PATH = 'dists/stable/main/binary-amd64/Packages';
@@ -58,6 +58,20 @@ export class AptIndex {
       throw new Error(`The apt index lists no ${name}`);
     }
     return newest;
+  }
+
+  /**
+   * @param name Package name, e.g. `vivaldi-stable`.
+   * @param version Upstream version, e.g. `8.3.4191.59`, without the Debian revision.
+   * @returns The entry of that version.
+   * @throws {Error} When the index does not list it.
+   */
+  public exact(name: string, version: string): PackageEntry {
+    const found = this.#entries.find((entry) => entry.package === name && upstreamVersion(entry.version) === version);
+    if (found === undefined) {
+      throw new Error(`The apt index lists no ${name} ${version}`);
+    }
+    return found;
   }
 }
 

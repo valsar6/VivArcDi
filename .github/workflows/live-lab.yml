@@ -5,6 +5,7 @@ on:
     inputs:
       ref: { description: 'Branch, tag or commit to test', type: string, required: true }
       channel: { description: Vivaldi channel, type: choice, options: [stable, snapshot], default: stable }
+      version: { description: 'Exact Vivaldi version of the channel; empty takes the newest', type: string, default: '' }
       only: { description: 'Scenario names or spec numbers, separated by semicolons', type: string, default: '' }
       repeat: { description: 'Runs of the selection, 1 to 10', type: string, default: '1' }
       full: { description: Also run the full catalog once, type: boolean, default: false }
@@ -56,6 +57,7 @@ jobs:
           LAB_EVENT: ${{ github.event_name }}
           LAB_REF: ${{ inputs.ref }}
           LAB_CHANNEL: ${{ inputs.channel }}
+          LAB_VERSION: ${{ inputs.version }}
           LAB_ONLY: ${{ inputs.only }}
           LAB_REPEAT: ${{ inputs.repeat }}
           LAB_FULL: ${{ inputs.full }}
