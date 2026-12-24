@@ -1,4 +1,5 @@
 import { Logger } from '../../src/core/support/Logger.js';
+import type { BrowserTabs } from '../../src/core/browser/BrowserTabs.js';
 import type { BrowserRuntime } from '../../src/core/browser/BrowserRuntime.js';
 import { Module } from '../../src/core/boot/Module.js';
 import type { ModuleContext, PrivateWindowPolicy } from '../../src/core/boot/Module.js';
@@ -95,9 +96,16 @@ export interface AppOptions {
   browser?: boolean;
   marker?: typeof Module;
   overrides?: ModuleOverrides;
+  tabs?: BrowserTabs;
+  selectors?: Record<string, string>;
 }
 
-function payloadFiles(vivaldiVersion: string, modules: Record<string, ModuleOptions> | undefined, missing: string[]): Record<string, unknown> {
+function payloadFiles(
+  vivaldiVersion: string,
+  modules: Record<string, ModuleOptions> | undefined,
+  missing: string[],
+  selectors: Record<string, string>,
+): Record<string, unknown> {
   const files: Record<string, unknown> = {
     'config.json': {
       styles: ['styles/base.css'],
@@ -105,7 +113,7 @@ function payloadFiles(vivaldiVersion: string, modules: Record<string, ModuleOpti
     },
     'build.json': { vivarcdiVersion: '0.1.0', vivaldiVersion },
     'selectors/index.json': { versions: ['8.1'] },
-    'selectors/8.1.json': { browser: '#browser' },
+    'selectors/8.1.json': { browser: '#browser', ...selectors },
   };
   missing.forEach((path) => delete files[path]);
   return files;
@@ -122,6 +130,9 @@ const persistentUnlessGiven = ({
 }: Pick<AppOptions, 'storage' | 'syncAreaStorage'>): Required<Pick<AppOptions, 'storage' | 'syncAreaStorage'>> =>
   ({ storage, syncAreaStorage });
 
+const givenApis = (apis: { runtime: BrowserRuntime | undefined; tabs: BrowserTabs | undefined }): { runtime?: BrowserRuntime; tabs?: BrowserTabs } =>
+  Object.fromEntries(Object.entries(apis).filter(([, api]) => api !== undefined));
+
 export function createApp({
   vivaldiVersion = '8.1.3740.12',
   modules,
@@ -130,6 +141,8 @@ export function createApp({
   browser: hasBrowser = true,
   marker = ActivationMarker,
   overrides,
+  tabs,
+  selectors = {},
   ...storages
 }: AppOptions = {}): {
   app: VivArcDi;
@@ -139,7 +152,7 @@ export function createApp({
 } {
   const { browser, document } = documentOf(hasBrowser);
   const sink = new SilentSink();
-  const loader = new FakeLoader(payloadFiles(vivaldiVersion, modules, missing));
+  const loader = new FakeLoader(payloadFiles(vivaldiVersion, modules, missing, selectors));
   const registry = new ModuleRegistry().register(marker).register(Broken).register(AlsoBroken).register(Hidden).register(Private).register(Configured).register(Follower).register(Asker).register(ReactUser).register(ProbeRecorder);
   const app = new VivArcDi({
     loader,
@@ -147,7 +160,7 @@ export function createApp({
     logger: new Logger('test', sink),
     document: document as unknown as Document,
     ...persistentUnlessGiven(storages),
-    ...(runtime === undefined ? {} : { runtime }),
+    ...givenApis({ runtime, tabs }),
     overrides,
   });
   return { app, browser, document, sink };

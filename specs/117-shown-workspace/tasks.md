@@ -16,7 +16,7 @@ commit. **T5** needs nothing and may run in parallel from the base. **T6** needs
 in parallel too. **T7** runs alone after T1 to T6 are merged. **T8** is the lead's. No manual checklist:
 the spec has no `manual` criterion.
 
-- [ ] **T1.** `ReactFiber.ts`, `ShownWorkspace.ts`, `ActiveWorkspace.attach`, the boot wiring and the
+- [x] **T1.** `ReactFiber.ts`, `ShownWorkspace.ts`, `ActiveWorkspace.attach`, the boot wiring and the
   comments of `ReactInternals` and `ReactProbe` (design, "The reader", "ActiveWorkspace", "Boot"), with
   `tests/core/workspaces/ShownWorkspace.test.ts` and `ActiveWorkspace.test.ts`. Satisfies AC-1 to AC-6,
   AC-20 (FR-1 to FR-5, NFR-1, NFR-2). Done when

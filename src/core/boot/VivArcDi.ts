@@ -12,6 +12,7 @@ import type { ChromeApi } from '../browser/BrowserTabs.js';
 import type { BrowserWindows } from '../browser/BrowserWindows.js';
 import { BrowserApis } from './BrowserApis.js';
 import { ActiveWorkspace } from '../workspaces/ActiveWorkspace.js';
+import { ShownWorkspace } from '../workspaces/ShownWorkspace.js';
 import { WorkspaceNames } from '../workspaces/WorkspaceNames.js';
 import { BootReport } from './BootReport.js';
 import { BootDiagnostic } from './BootDiagnostic.js';
@@ -209,6 +210,7 @@ export class VivArcDi {
     this.#notices = services.notices;
     if (this.#tabs.available) {
       await this.#workspaces.start();
+      this.#activeWorkspace.attach(ShownWorkspace.of(this.#document, selectors, services.shape));
       await this.#activeWorkspace.start().catch((error: unknown) => this.#logger.warn(WORKSPACE_TABS, error));
     }
 

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { ActiveWorkspace } from '../../src/core/workspaces/ActiveWorkspace.js';
 import { TOAST_ATTRIBUTE } from '../../src/core/dom/Toast.js';
 import { createApp, runtimeAnswering, savingStorage, seen } from './boot.js';
-import type { FakeElement, SilentSink } from './fakes.js';
+import { FakeElement } from './fakes.js';
+import type { SilentSink } from './fakes.js';
+import type { BrowserTabs } from '../../src/core/browser/BrowserTabs.js';
+import { FolderTabs } from '../modules/folders/fakes.js';
 import type { ModuleOptions } from '../../src/core/boot/types.js';
 
 test('start injects styles and starts enabled modules', async () => {
@@ -121,6 +124,17 @@ test('the module context carries the workspace state', async () => {
   await app.start();
   assert.ok(seen[0]?.activeWorkspace instanceof ActiveWorkspace);
   assert.equal(seen[0]?.activeWorkspace.current, null);
+  await app.stop();
+});
+
+test('the boot reads the workspace Vivaldi shows', async () => {
+  seen.length = 0;
+  const tabs = new FolderTabs([{ id: 1, active: true, url: 'https://a.example/' }]) as unknown as BrowserTabs;
+  Object.defineProperty(tabs, 'available', { value: true });
+  const { app, document } = createApp({ modules: { follower: { enabled: true } }, tabs, selectors: { tabBar: '#tabs' } });
+  document.elements['#tabs'] = Object.assign(new FakeElement(), { '__reactFiber$test': { stateNode: { state: { workspaceId: 7 } } } });
+  await app.start();
+  assert.equal(seen[0]?.activeWorkspace.current, '7');
   await app.stop();
 });
 
