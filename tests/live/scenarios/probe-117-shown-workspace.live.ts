@@ -1,7 +1,4 @@
 /* Temporary probe for spec 117 (Q-2, Q-3, Q-5): it measures, it asserts nothing. Never merge it. */
-import { readdir, readFile } from 'node:fs/promises';
-import { CdpConnection } from '../../../scripts/live/cdp/CdpConnection.js';
-import { listTargets } from '../../../scripts/live/cdp/WindowTarget.js';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
@@ -18,7 +15,6 @@ const POSITION_PREF = 'vivaldi.tabs.bar.position';
 const POLL_MS = 300;
 const STEADY_READINGS = 4;
 const SETTLE_POLLS = 20;
-const PRIVATE_POLLS = 50;
 const CHUNK = 6000;
 const MENU_ITEM = '[data-vivarcdi-menu] [role="menuitem"]';
 
@@ -166,6 +162,52 @@ const SEARCH = (driver: Driver, ids: Ids): string => `(async () => {
   return found;
 })()`;
 
+/* Every component state with a workspaceId of its own, found by the property, with the DOM anchor it was read from. */
+const COMPONENTS = (driver: Driver): string => `(() => {
+  const describe = (element) => element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + [...element.classList].slice(0, 4).map((name) => '.' + name).join('');
+  const nameOf = (type) => typeof type === 'string' ? type : type?.displayName || type?.name || type?.render?.name || 'anon';
+  const statesOf = (node) => [['memoizedState', node.memoizedState], ['stateNode.state', node.stateNode && !(node.stateNode instanceof Node) ? node.stateNode.state : null]];
+  const read = (element, visited) => {
+    const found = [];
+    const key = Object.keys(element).find((name) => name.startsWith('__reactFiber$') || name.startsWith('__reactInternalInstance$'));
+    let fiber = key ? element[key] : null;
+    for (let level = 0; fiber && level < 80 && !visited.has(fiber); level++, fiber = fiber.return) {
+      visited.add(fiber);
+      for (const [alternate, node] of [[false, fiber], [true, fiber.alternate]]) {
+        for (const [source, state] of node ? statesOf(node) : []) {
+          if (state && typeof state === 'object' && Object.prototype.hasOwnProperty.call(state, 'workspaceId')) {
+            found.push({ level, component: nameOf(node.type), alternate, source, value: state.workspaceId ?? null });
+          }
+        }
+      }
+    }
+    return found;
+  };
+  const selectors = {
+    divLeft: 'div.left',
+    tabBar: ${quoteForJavaScriptSource(driver.selector('tabBar'))},
+    tabStrip: ${quoteForJavaScriptSource(driver.selector('tabStrip'))},
+    workspaceMenuButton: ${quoteForJavaScriptSource(driver.selector('workspaceMenuButton'))},
+    workspaceButton: ${quoteForJavaScriptSource(driver.selector('workspaceButton'))},
+  };
+  const anchors = {};
+  for (const [name, css] of Object.entries(selectors)) {
+    const elements = [...document.querySelectorAll(css)];
+    anchors[name] = { matches: elements.length, readings: elements.slice(0, 3).map((element) => ({ element: describe(element), states: read(element, new Set()) })) };
+  }
+  const visited = new Set();
+  const anywhere = new Map();
+  for (const element of document.querySelectorAll('#browser, #browser *')) {
+    for (const hit of read(element, visited)) {
+      const id = [hit.component, hit.source, hit.alternate, hit.value].join('|');
+      const known = anywhere.get(id);
+      if (known) known.count++;
+      else anywhere.set(id, { ...hit, anchor: describe(element), count: 1 });
+    }
+  }
+  return { anchors, anywhere: [...anywhere.values()].slice(0, 30) };
+})()`;
+
 const LISTEN = `(() => {
   window.__probe117 = [];
   vivaldi.prefs.onChanged?.addListener((change) => window.__probe117.push(['pref', change.path, JSON.stringify(change.value)?.slice(0, 120)]));
@@ -182,6 +224,7 @@ async function workspaceIds(driver: Driver): Promise<Ids> {
 async function measure(driver: Driver, label: string, searches: Map<string, Search>): Promise<void> {
   await settled(driver);
   record(driver, `${label} snapshot`, await driver.evaluate(SNAPSHOT(driver)));
+  record(driver, `${label} component workspaceId`, await driver.evaluate(COMPONENTS(driver)));
   record(driver, `${label} changes since last state`, await driver.evaluate(`window.__probe117.splice(0).slice(0, 60)`));
   const search = await driver.evaluate<Search>(SEARCH(driver, await workspaceIds(driver)));
   searches.set(label, search);
@@ -221,6 +264,26 @@ async function closeByTile(driver: Driver, id: number): Promise<void> {
   await driver.waitFor(`chrome.tabs.query({}).then((tabs) => tabs.every((tab) => tab.id !== ${id}))`);
 }
 
+interface Reading {
+  names: Array<{ text: string; visible: boolean }>;
+  header: string | null;
+  activeWorkspace: unknown;
+  tabs: unknown[];
+  strip: string[];
+}
+
+/** Whether the window is in the state of issue 677: the button names Lab Two and the active tab is not in it. */
+async function bugState(driver: Driver): Promise<Reading & { reproduced: boolean; activeOutside: boolean; labTwo: string | undefined }> {
+  const reading = await driver.evaluate<Reading>(SNAPSHOT(driver));
+  const labTwo = (await workspaceIds(driver))[TWO];
+  return {
+    reproduced: reading.names.some((name) => name.text === TWO) && String(reading.activeWorkspace) !== labTwo,
+    activeOutside: reading.activeWorkspace === null,
+    labTwo,
+    ...reading,
+  };
+}
+
 /** The state of issue 677: the last tab of Lab Two closed with Close tab in the menu of its tile. */
 async function emptyTwo(driver: Driver): Promise<void> {
   await selectWorkspace(driver, null);
@@ -231,6 +294,8 @@ async function emptyTwo(driver: Driver): Promise<void> {
   if (last === undefined) throw new Error('Lab Two has no tab to close');
   for (const id of tabs) await driver.evaluate(`chrome.tabs.remove(${id})`);
   await closeByTile(driver, last);
+  await settled(driver);
+  record(driver, 'D reproduced', await bugState(driver));
 }
 
 async function keepingPrefs(driver: Driver, run: () => Promise<void>): Promise<void> {
@@ -288,8 +353,9 @@ async function measureLayout(driver: Driver, state: string, layout: Layout): Pro
     await settled(driver);
     for (const [path] of layout.prefs ?? []) stored[path] = await getPref<unknown>(driver, path);
     record(driver, `layout ${state} / ${layout.name}`, {
-      stored, wave: await toolbars.marker(), lists: await toolbars.read(), snapshot: await driver.evaluate(SNAPSHOT(driver)),
+      stored, wave: await toolbars.marker(), lists: await toolbars.read(), ...(await bugState(driver)),
     });
+    record(driver, `layout ${state} / ${layout.name} component workspaceId`, await driver.evaluate(COMPONENTS(driver)));
   }));
   await settled(driver);
 }
@@ -338,56 +404,6 @@ async function reverse(driver: Driver, errors: string[]): Promise<void> {
   });
 }
 
-/** The debugging endpoint of the lab Vivaldi, from the port file of its profile (Linux only). */
-async function endpoint(): Promise<string> {
-  for (const pid of (await readdir('/proc')).filter((name) => /^\d+$/.test(name))) {
-    const args = (await readFile(`/proc/${pid}/cmdline`, 'utf8').catch(() => '')).split(/[\0 ]/);
-    const profile = args.find((arg) => arg.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
-    if (profile === undefined || !args.includes('--remote-debugging-port=0')) continue;
-    const port = (await readFile(`${profile}/DevToolsActivePort`, 'utf8')).split('\n')[0];
-    return `http://127.0.0.1:${port}`;
-  }
-  throw new Error('no lab Vivaldi found in /proc: the private window cannot be read on this platform');
-}
-
-async function readTarget(driver: Driver, url: string): Promise<void> {
-    const cdp = await CdpConnection.connect(url);
-    try {
-      for (let poll = 0; poll < SETTLE_POLLS; poll++) {
-        const ready = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-vivarcdi-private]') !== null`, returnByValue: true });
-        if ((ready['result'] as { value?: boolean } | undefined)?.value === true) break;
-        await pause(POLL_MS);
-      }
-      const reply = await cdp.send('Runtime.evaluate', {
-        expression: `chrome.windows.getCurrent().then(async (window) => ({ incognito: window.incognito, snapshot: window.incognito ? await ${SNAPSHOT(driver)} : null }))`,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      record(driver, 'private window reading', reply);
-    } finally {
-      cdp.close();
-    }
-}
-
-async function privateWindow(driver: Driver): Promise<void> {
-  const id = await driver.evaluate<number>(`chrome.windows.create({ incognito: true }).then((window) => window.id)`);
-  try {
-    const base = await endpoint();
-    const windows = async (): Promise<Awaited<ReturnType<typeof listTargets>>> => (await listTargets(base)).filter((target) => target.url.endsWith('/window.html'));
-    let targets = await windows();
-    for (let poll = 0; poll < PRIVATE_POLLS && targets.length < 2; poll++) {
-      await pause(POLL_MS);
-      targets = await windows();
-    }
-    record(driver, 'private window.html targets', targets.length);
-    for (const target of targets) {
-      await readTarget(driver, target.webSocketDebuggerUrl ?? '');
-    }
-  } finally {
-    await driver.evaluate(`chrome.windows.remove(${id})`);
-  }
-}
-
 const scenario: Scenario = {
   name: 'probe 117 shown workspace',
   spec: '117',
@@ -402,6 +418,10 @@ const scenario: Scenario = {
       await step(driver, errors, `${label} reach`, reach);
       await measure(driver, label, searches);
     });
+    await state('D measured', () => emptyTwo(driver));
+    for (const layout of LAYOUTS) {
+      await step(driver, errors, `layout measured / ${layout.name}`, () => measureLayout(driver, 'measured', layout));
+    }
     await state('A in Lab One', () => selectWorkspace(driver, ONE));
     await state('B in Lab Two', () => selectWorkspace(driver, TWO));
     await state('C outside', () => selectWorkspace(driver, null));
@@ -412,15 +432,10 @@ const scenario: Scenario = {
     for (const layout of LAYOUTS) {
       await step(driver, errors, `layout normal / ${layout.name}`, () => measureLayout(driver, 'normal', layout));
     }
-    await state('D measured', () => emptyTwo(driver));
-    for (const layout of LAYOUTS) {
-      await step(driver, errors, `layout measured / ${layout.name}`, () => measureLayout(driver, 'measured', layout));
-    }
     await step(driver, errors, 'candidates', async () => {
       record(driver, 'candidate paths for the shown workspace id', candidates(searches, await workspaceIds(driver)));
     });
     await reverse(driver, errors);
-    await step(driver, errors, 'private window', () => privateWindow(driver));
     await selectWorkspace(driver, null).catch(() => undefined);
     record(driver, 'errors', errors);
     if (errors.length > 0) {
