@@ -14,6 +14,8 @@ export type LinkRemovalTabs = Pick<BrowserTabs, 'get' | 'query' | 'create' | 'mo
 
 export interface LinkRemovalDependencies {
   tabs: LinkRemovalTabs;
+  /** The workspace Vivaldi shows; null when it shows none. */
+  shown: () => string | null;
   writer: Pick<BookmarkWriter, 'get'>;
   /** Writes the link between a tab and a bookmark. */
   links: Pick<TabLinks, 'link' | 'unlink'>;
@@ -157,8 +159,8 @@ export class LinkRemoval {
 
   async #tabOf(linkId: string): Promise<number | undefined> {
     const tabs = await this.#deps.tabs.query({ currentWindow: true });
-    const active = tabs.find((tab) => tab.active);
-    const candidates = tabs.filter((tab) => TabData.ownOf(tab).bookmarkId === linkId && (active === undefined || TabData.shares(tab, active)));
+    const shown = this.#deps.shown();
+    const candidates = tabs.filter((tab) => TabData.ownOf(tab).bookmarkId === linkId && TabData.visibleIn(tab, shown));
     return candidates.sort((first, second) => (second.lastAccessed ?? 0) - (first.lastAccessed ?? 0))[0]?.id;
   }
 

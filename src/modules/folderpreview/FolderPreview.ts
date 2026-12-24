@@ -26,16 +26,15 @@ export class FolderPreview extends Module<FolderPreviewOptions> {
       logger.warn('chrome.bookmarks, chrome.tabs or the browser element is missing: the folder panel is off');
       return;
     }
-    const openLinks = new OpenLinks(tabs, (): void => undefined, logger, {
-      shownWorkspace: (): string | null => context.activeWorkspace.current,
-    });
+    const shownWorkspace = (): string | null => context.activeWorkspace.current;
+    const openLinks = new OpenLinks(tabs, (): void => undefined, logger, { shownWorkspace });
     this.#controller = new PreviewController({
       document,
       parent,
       bar: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabBar')),
       bookmarks,
       openLinks,
-      activator: new LinkActivator(tabs, openLinks, logger),
+      activator: new LinkActivator(tabs, openLinks, logger, shownWorkspace),
       storage: context.storage,
       locale: document.defaultView?.navigator.language ?? 'en',
       delayMs: options.hoverDelayMs,

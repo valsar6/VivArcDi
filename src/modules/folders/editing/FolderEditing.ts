@@ -171,6 +171,7 @@ export class FolderEditing {
       menu: new ContextMenu({ document, parent: (): Element => document.querySelector(selectors.get('browser')) ?? document.body }),
       section: (): HTMLElement => this.#view.element,
       header: (): HTMLElement | null => document.querySelector<HTMLElement>(HEADER_SELECTOR),
+      shown: (): string | null => this.#context.activeWorkspace.current,
       linkActions: this.#saved.create(notify),
       folderActions: FolderActionsFactory.create({ context: this.#context, view: this.#view, sources: this.#sources, favorites: this.#favorites, notify }),
       tabs,

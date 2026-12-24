@@ -26,7 +26,7 @@ the spec has no `manual` criterion.
   `BookmarkFavorites`, `FavoritesGrid`, `GridDragging`, `TileLinkCommands`, `UnreadTiles`, `UnreadDot`,
   with their tests and fakes. Satisfies AC-7, AC-8, AC-9 (FR-6, FR-8). Done when the tests of
   `tests/modules/favorites` and `tests/modules/unreaddot`, `tsc` and eslint pass.
-- [ ] **T3.** Saved links: `TabData.visibleIn`, `LinkedTab`, `LinkActivator`, `LinkRemoval` and their
+- [x] **T3.** Saved links: `TabData.visibleIn`, `LinkedTab`, `LinkActivator`, `LinkRemoval` and their
   call sites, with their tests. Satisfies AC-11, AC-12 (FR-8). Done when the tests of
   `tests/shared`, `tests/modules/folders`, `tests/modules/folderpreview`, `tsc` and eslint pass.
 - [ ] **T4.** Clear: `ArchiveSweeper` and `TodayArchive`, with `ArchiveSweeper.test.ts`; also a case

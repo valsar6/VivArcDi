@@ -1,6 +1,5 @@
 import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 import type { Logger } from '../../core/support/Logger.js';
-import { TabData } from '../../core/tabs/TabData.js';
 import { WorkspaceTabs } from '../../core/workspaces/WorkspaceTabs.js';
 import { UnloadedTabs } from '../tabs/UnloadedTabs.js';
 import type { OpenLinks } from './OpenLinks.js';
@@ -12,6 +11,7 @@ export class LinkActivator {
   #workspaceTabs: WorkspaceTabs;
   #openLinks: Pick<OpenLinks, 'tabFor'>;
   #logger: Logger;
+  #shown: () => string | null;
 
   /**
    * What a click on a link does: bring its tab forward, or open one.
@@ -19,12 +19,14 @@ export class LinkActivator {
    * @param tabs Tabs API.
    * @param openLinks Which addresses are open.
    * @param logger Logger for failures.
+   * @param shown The workspace Vivaldi shows; null when it shows none.
    */
-  constructor(tabs: ActivatorTabs, openLinks: Pick<OpenLinks, 'tabFor'>, logger: Logger) {
+  constructor(tabs: ActivatorTabs, openLinks: Pick<OpenLinks, 'tabFor'>, logger: Logger, shown: () => string | null) {
     this.#tabs = tabs;
     this.#workspaceTabs = new WorkspaceTabs(tabs, logger);
     this.#openLinks = openLinks;
     this.#logger = logger;
+    this.#shown = shown;
   }
 
   /**
@@ -66,7 +68,6 @@ export class LinkActivator {
   }
 
   async #open(bookmarkId: string, url: string): Promise<void> {
-    const [active] = await this.#tabs.query({ active: true, currentWindow: true });
-    await this.#workspaceTabs.open(url, active === undefined ? null : TabData.of(active), { bookmarkId });
+    await this.#workspaceTabs.open(url, this.#shown(), { bookmarkId });
   }
 }

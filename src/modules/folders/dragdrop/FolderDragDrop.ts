@@ -49,6 +49,8 @@ export interface FolderDragDropDependencies {
   /** What the items of the folder menu do. */
   folderActions: FolderActions;
   tabs: LinkRemovalTabs;
+  /** The workspace Vivaldi shows; null when it shows none. */
+  shown: () => string | null;
   writer: Pick<BookmarkWriter, 'get'>;
   /** Writes the link between a tab and a bookmark. */
   tabLinks: Pick<TabLinks, 'link' | 'unlink'>;
@@ -81,7 +83,7 @@ export class FolderDragDrop {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }: FolderDragDropDependencies) {
+  constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, shown, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }: FolderDragDropDependencies) {
     const targets = new DropTargets(section, header);
     const drops = new TabDrops({ tabs, favorites, indexBefore, logger });
     this.#release = new TabDragRelease<DropTarget>({
@@ -96,7 +98,7 @@ export class FolderDragDrop {
       ...new TabDragPill({ document, wrapperSelector, tabs, pill, logger }).hooks(),
     });
     const removal = new LinkRemoval({
-      tabs,
+      tabs, shown,
       writer,
       links: tabLinks,
       favorites,
