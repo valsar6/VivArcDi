@@ -516,3 +516,58 @@ test('still closes a tab whose entry was removed by hand', async () => {
   assert.deepEqual(all.tabs.tabCalls(), [['remove', 1]]);
   assert.equal(all.sink.warnings.length, 0);
 });
+
+test('does not create a workspace whose name is taken here', async () => {
+  const { pass, creator, announced, retries, sink, chrome, spaceBase } = world({
+    workspaces: { '7': 'Casetta', '8': 'Work' },
+    links: { '7': 's-7', '8': 's-8' },
+    spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work')],
+    spaceBase: [entry('s-7', 'Casetta')],
+  });
+  creator.result = 'failed';
+  await pass.run();
+  await pass.run();
+  assert.deepEqual(creator.calls, []);
+  assert.deepEqual(announced, []);
+  assert.deepEqual(retries, []);
+  assert.equal(sink.warnings.length, 1);
+  assert.match(String(sink.warnings[0]), /the workspace "Work" of another computer is not created: another workspace has that name/);
+  assert.ok(listIn(chrome).some(({ syncId }) => syncId === 's-x'));
+  assert.ok(!spaceBase.get()?.some(({ syncId }) => syncId === 's-x'));
+});
+
+test('creates only one of two stored workspaces with the same name', async () => {
+  const { pass, creator, ids, names, sink, spaceBase } = world({ spaces: [entry('s-7', 'Casetta'), entry('s-x', 'Work'), entry('s-y', 'Work')] });
+  await pass.run();
+  await pass.run();
+  assert.deepEqual(creator.calls, ['Work']);
+  assert.deepEqual(names.names, ['Casetta', 'Work']);
+  assert.equal(ids.syncIdOf('900'), 's-x');
+  assert.equal(sink.warnings.length, 1);
+  assert.ok(!spaceBase.get()?.some(({ syncId }) => syncId === 's-y'));
+});
+
+test('does not follow a rename to a name another workspace has', async () => {
+  const { pass, renamer, names, sink, spaceBase, base, chrome } = world({
+    tabs: [pinnedTab(1, 'mail')],
+    workspaces: { '7': 'Casetta', '8': 'Casa' },
+    spaces: [entry('s-7', 'Casa'), entry('s-8', 'Casa')],
+    spaceBase: [entry('s-7', 'Casetta'), entry('s-8', 'Casa')],
+    base: { Casetta: ['mail'] },
+    store: { Casetta: ['mail'] },
+  });
+  await pass.run();
+  await pass.run();
+  assert.deepEqual(renamer.calls, []);
+  assert.deepEqual(names.names, ['Casetta', 'Casa']);
+  assert.deepEqual(spaceBase.get()?.map(({ name }) => name), ['Casetta', 'Casa']);
+  assert.deepEqual(base.get('Casetta'), ['mail.example']);
+  assert.deepEqual(pinnedIn(chrome, 'Casetta'), ['mail']);
+  assert.equal(sink.warnings.length, 1);
+  assert.match(String(sink.warnings[0]), /the workspace "Casetta" was renamed "Casa" on another computer but another workspace here has that name: it keeps its name/);
+  names.workspaces = { '7': 'Casetta' };
+  await pass.run();
+  assert.deepEqual(renamer.calls, [['Casetta', 'Casa']]);
+  assert.deepEqual(names.names, ['Casa']);
+  assert.deepEqual(pinnedIn(chrome, 'Casa'), ['mail']);
+});
