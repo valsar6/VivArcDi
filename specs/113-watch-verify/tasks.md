@@ -64,10 +64,22 @@ that task is merged; T1 here does not depend on it.
   without `gh` reports the missing command without writing, `make check` passes and the structure
   tests pass.
 
+- [x] **T9.** Amendment of 2026-12-24, version no longer offered: `AptVivaldiIndex`, the unavailable
+  marker and comment, the check before the dispatch. Satisfies AC-18, AC-19.
+
+- [x] **T10.** Boot and selector checks: `checks` and `only` in the lab request, `full`, and the
+  verdict over selection and full catalog runs. Satisfies AC-20, AC-21.
+
+- [x] **T11.** Retry of the close alone, with the reopened state of the issue. Satisfies AC-22.
+
+- [x] **T12.** The commit in the verdict marker, verification of a new commit and staleness across
+  commits. Satisfies AC-23, AC-24. Done when `node --import tsx --test "tests/watch/*.test.ts"`,
+  `npm run typecheck` and `npm run lint` pass.
+
 - [ ] **T7.** Write the manual verification checklist for Tore from AC-17: on the Debian machine,
   after a triage on an open watch issue, run `npm run watch -- verify --issue <n>`, check the
   pass comment and the closed issue, and on an issue whose check keeps failing check the reproduced
   comment and the open state. Uses no local Vivaldi.
 
 - [ ] **T8.** Set the status of the spec, design and tasks to `Implemented` and the index row when
-  T1 to T7 are merged. Done when the index and the headers agree and `make check` passes.
+  T1 to T7 and T9 to T12 are merged. Done when the index and the headers agree and `make check` passes.
