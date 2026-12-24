@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { WORKSPACE_OF_TAB, withEmptiedWorkspace } from './emptiedWorkspace.js';
-import { BLANK_PAGE } from './fixturePages.js';
+import { BLANK_PAGE, SECOND_BLANK_PAGE } from './fixturePages.js';
 
 const CLEAR = '[data-vivarcdi-clear]';
 
@@ -19,7 +19,8 @@ const scenario: Scenario = {
   name: 'Clear in an emptied workspace keeps the tabs outside it',
   spec: '117',
   run: (driver) =>
-    withEmptiedWorkspace(driver, async ({ open }) => {
+    withEmptiedWorkspace(driver, async ({ open, openOutside }) => {
+      await openOutside(SECOND_BLANK_PAGE);
       const { id, wrapper } = await open(BLANK_PAGE, false);
       await driver.waitForElement(wrapper);
       const expected = (await openTabs(driver)).filter((tab) => tab.id !== id);

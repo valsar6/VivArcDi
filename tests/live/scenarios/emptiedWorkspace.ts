@@ -23,6 +23,8 @@ export interface OpenedTab {
 export interface Emptied {
   /** Opens a background tab of the emptied workspace, closed again after the check. */
   open: (url: string, pinned: boolean) => Promise<OpenedTab>;
+  /** Opens a background tab outside every workspace, closed again after the check. */
+  openOutside: (url: string) => Promise<OpenedTab>;
 }
 
 export const pinnedTile = (id: number): string => `[data-vivarcdi-tile-source="pinned"] > [data-vivarcdi-tile="${id}"]`;
@@ -70,7 +72,7 @@ async function empty(driver: Driver, workspace: number): Promise<void> {
 }
 
 interface Target {
-  workspace: number;
+  workspace: number | null;
   opened: number[];
 }
 
@@ -78,10 +80,10 @@ async function openIn(driver: Driver, { workspace, opened }: Target, url: string
   const id = await driver.evaluate<number>(`chrome.tabs.create({ url: ${quoteForJavaScriptSource(url)}, active: false }).then((tab) => tab.id)`);
   opened.push(id);
   await driver.evaluate(`chrome.tabs.get(${id}).then((tab) => chrome.tabs.update(${id}, {
-    vivExtData: JSON.stringify({ ...JSON.parse(tab.vivExtData || '{}'), workspaceId: ${workspace} }),
+    vivExtData: JSON.stringify({ ...JSON.parse(tab.vivExtData || '{}'), workspaceId: ${workspace ?? 'undefined'} }),
     pinned: ${pinned},
   }))`);
-  await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(url)})`);
+  await driver.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.url === ${quoteForJavaScriptSource(url)} && (${WORKSPACE_OF_TAB})(tab) === ${workspace})`);
   return { id, wrapper: `${driver.selector('tabWrapper')}[data-id="tab-${id}"]` };
 }
 
@@ -102,7 +104,10 @@ export async function withEmptiedWorkspace(driver: Driver, check: (emptied: Empt
     await selectWorkspace(driver, EMPTIED);
     const workspace = await workspaceId(driver);
     await empty(driver, workspace);
-    await check({ open: (url, pinned) => openIn(driver, { workspace, opened }, url, pinned) });
+    await check({
+      open: (url, pinned) => openIn(driver, { workspace, opened }, url, pinned),
+      openOutside: (url) => openIn(driver, { workspace: null, opened }, url, false),
+    });
   } finally {
     for (const id of opened) {
       await driver.evaluate(`chrome.tabs.remove(${id}).catch(() => undefined)`);
