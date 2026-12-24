@@ -7,6 +7,8 @@
 | Owner | Tore |
 | Approved | – |
 | Follow-up to | [064 Stable workspace view](../064-stable-workspace-view/spec.md), whose FR-2 it revises; GitHub issue #677 |
+| Amends | [030 Workspace sync](../030-workspace-sync/spec.md) (FR-7 and FR-10, when the name is taken here) |
+| Related | [056 Saved tab menu](../056-saved-tab-menu/spec.md) (New Space); [097 Single column sidebar](../097-single-column-sidebar/spec.md) (New space in the "+" menu) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -16,6 +18,9 @@ After the last tab of a workspace is closed, Vivaldi keeps showing that workspac
 tab belongs to no workspace. VivArcDi takes the workspace from the active tab, so the space header
 reads `Tabs`, and a tab pinned there gets no tile and stays in Vivaldi's tab strip. This spec makes
 the whole sidebar follow the workspace Vivaldi shows when the two disagree.
+
+The sidebar recognises that workspace by its name, so this spec also stops VivArcDi from giving two
+workspaces the same name (Tore, 2026-12-24).
 
 This is a new spec and not an edit of 064: 064 is `Implemented`, and the change also reaches Clear
 ([071](../071-clear-active-tab/spec.md)), the Favorites and the unread dot
@@ -45,6 +50,7 @@ Not measured: see Q-2 to Q-5 and Q-8.
   I am after closing its last tab.
 - **US-2.** As a user, I want a tab I pin there to become a tile, as in any workspace.
 - **US-3.** As a user, I want Clear to touch only the workspace I see.
+- **US-4.** As a user, I want VivArcDi never to give two workspaces the same name.
 
 ## Expected behavior
 
@@ -83,6 +89,28 @@ the Today tabs outside any workspace, which the user does not see.
 | Surfaces on the shared state | Unchanged code paths, now correct in the measured state |
 | Surfaces that read the active tab on their own | Use the shared state, and redraw when it changes |
 
+### Workspace names
+
+Two workspaces have the same name when the texts are exactly equal, as New Space compares them
+today. The routes that name a workspace, from the code:
+
+| Route | Today | After |
+|---|---|---|
+| New Space in Move to (056) | A taken name is refused in the dialog | Unchanged |
+| Sync creates a missing workspace (030) | Can create a taken name | Not created |
+| Sync follows a rename (030) | Can rename to a taken name | Not renamed |
+| New space of the "+" menu (097) | Opens Vivaldi's form, empty | Unchanged (Q-9) |
+| Vivaldi's own menu and settings | Vivaldi's | Unchanged: VivArcDi does not control it |
+
+Sources, under `src/`: `modules/folders/editing/LinkRelocation.ts:99-128`,
+`modules/workspacesync/SpaceSync.ts:98-139`, `modules/singlecolumn/PlusMenu.ts:96-105`. VivArcDi
+never writes `vivaldi.workspaces.list` (030 Q-6), and no rename command of its own exists.
+
+Sync can meet a taken name when the store lists a second workspace with that name, or one whose
+namesake here is already linked to another entry or detached. Nothing is renamed on either computer
+to make names differ: adding a number would rename a workspace the user did not touch. Pinned tabs
+and folders already go by name, so the workspace here keeps receiving those of the name.
+
 ## Requirements
 
 ### Functional
@@ -104,6 +132,14 @@ the Today tabs outside any workspace, which the user does not see.
 - **FR-7.** Clear SHALL archive Today tabs of the shown workspace only.
 - **FR-8.** A tab VivArcDi opens for a Favorite or a saved link SHALL get the shown workspace, and
   the tab of a saved link or a Favorite SHALL be looked up there.
+- **FR-9.** New Space SHALL refuse a name a workspace here already has, in its dialog, and create
+  nothing.
+- **FR-10.** Workspace sync SHALL NOT create a workspace whose name one here already has, including
+  one created earlier in the same pass; it SHALL log it once and SHALL NOT offer to create it by
+  hand. This revises 030/FR-7.
+- **FR-11.** Workspace sync SHALL NOT rename a workspace to a name another one here has; it SHALL
+  treat it as a rename that could not be made, and follow it once the name is free. This revises
+  030/FR-10.
 
 ### Non-functional
 
@@ -135,6 +171,10 @@ Written in [EARS](../README.md#acceptance-criteria). Test names and live scenari
 | AC-13 | WHEN the last tab of a workspace is closed from the menu of its tile, THE header SHALL keep the name on Vivaldi's button. | live: `closing the last tab of a workspace keeps the sidebar on that workspace` |
 | AC-14 | WHEN a tab is then pinned, IT SHALL get a tile and SHALL NOT show in the strip. | live: `a tab pinned in an emptied workspace becomes a tile` |
 | AC-15 | WHEN Clear runs in that state, THE tab outside any workspace SHALL stay open. | live: `Clear in an emptied workspace keeps the tabs outside it` |
+| AC-16 | IF the name typed in New Space is taken, THEN THE dialog SHALL refuse it. | auto: `moves a saved tab to a new space` |
+| AC-17 | IF the store lists a missing workspace whose name is taken here, THEN THE module SHALL NOT create it, SHALL log it once and SHALL show no message to create it. | auto: `does not create a workspace whose name is taken here` |
+| AC-18 | WHEN the store lists two missing workspaces with one name, THE module SHALL create only one. | auto: `creates only one of two stored workspaces with the same name` |
+| AC-19 | IF a rename from another computer gives a name another workspace has, THEN THE module SHALL NOT rename it, and SHALL once the name is free. | auto: `does not follow a rename to a name another workspace has` |
 
 The existing scenario `space header shows each workspace name` (011/AC-13) and the test
 `selects the Tabs area for a tab outside any workspace` (064/AC-2, now with a button that names no
@@ -142,6 +182,10 @@ workspace) keep guarding the ordinary cases. No `manual` criterion: the state is
 and `chrome.tabs`.
 
 ## Out of scope
+
+- Names typed in Vivaldi's own workspace menu and settings, the form opened by New space included:
+  VivArcDi does not control the save. FR-3 is the fallback for names already duplicated.
+- Renaming or merging workspaces that already share a name.
 
 - The page Vivaldi shows in the content area of an emptied workspace, a tab outside it.
 - Opening, moving or activating a tab to repair the disagreement (Q-7).
@@ -152,36 +196,48 @@ and `chrome.tabs`.
 
 ## Open questions
 
-- [ ] **Q-1. Should the sidebar follow the workspace Vivaldi shows?** Recommendation: yes. New tabs
-  already land there, and 064 states that the selected workspace is what the user sees.
-- [ ] **Q-2. How is the shown workspace read?** `chrome.tabs` does not say it, and no preference or
+- [x] **Q-1. Should the sidebar follow the workspace Vivaldi shows?** Answered (Tore, 2026-12-24):
+  yes. New tabs already land there, and 064 states that the selected workspace is what the user sees.
+- [x] **Q-2. How is the shown workspace read?** `chrome.tabs` does not say it, and no preference or
   API for it is used or known here. Options: (a) the text of the workspace button
   (`workspaceButtonName`, already in the catalogs), matched against `vivaldi.workspaces.list`;
   (b) the workspace of the tabs in the strip, which fails in the measured case because the strip is
-  empty; (c) a data of the window or of React's internals, not measured. Recommendation: (a); the
-  design starts with a lab probe of (c), and takes it only if it gives the id directly.
-- [ ] **Q-3. What if the button names no listed workspace?** Recommendation: the active tab decides,
-  as today, so that only the measured disagreement changes. The reverse case (Vivaldi showing the
-  area outside workspaces while the active tab is in one) is not measured; if the probe finds it,
-  the design says how to tell the `Workspaces` label from an unreadable button before FR-2 changes.
-- [ ] **Q-4. Two workspaces with the same name?** Recommendation: FR-3. Matching the icon too would
-  narrow it but not settle it.
-- [ ] **Q-5. Layouts without a readable button.** Not measured: button removed from the toolbar,
+  empty; (c) a data of the window or of React's internals, not measured. Answered (Tore,
+  2026-12-24): (a); the design starts with a lab probe of (c), and takes it only if it gives the id
+  directly.
+- [x] **Q-3. What if the button names no listed workspace?** Answered (Tore, 2026-12-24): the active
+  tab decides, as today, so that only the measured disagreement changes. The reverse case (Vivaldi
+  showing the area outside workspaces while the active tab is in one) is not measured; if the probe
+  finds it, the design says how to tell the `Workspaces` label from an unreadable button before FR-2
+  changes.
+- [x] **Q-4. Two workspaces with the same name?** Answered (Tore, 2026-12-24): FR-3; matching the
+  icon too would narrow it but not settle it. Where possible, VivArcDi also prevents the user from
+  giving two workspaces the same name (FR-9 to FR-11).
+- [x] **Q-5. Layouts without a readable button.** Not measured: button removed from the toolbar,
   top or bottom tab bar, compact sidebar and the compact waves (icon only), right side, private
-  windows, `vivaldi.workspaces.button.show_name` off. Recommendation: fall back to the active tab
-  (FR-2) without a warning, and have the design probe whether the name stays in the DOM in each.
-- [ ] **Q-6. Which surfaces change?** Recommendation: all those of the Today table, Clear and the
-  Favorites included; fixing only the header and tiles would leave two workspaces in one sidebar,
-  against 064/FR-3.
-- [ ] **Q-7. Should VivArcDi open a blank tab in the emptied workspace instead?** Recommendation:
-  no. It adds a tab the user did not ask for and covers only the close routes VivArcDi can see.
-- [ ] **Q-8. Other ways of emptying a workspace** (Vivaldi's close button, Cmd/Ctrl+W, moving the
-  last tab away) are not measured. Recommendation: do not measure each before approval; the fix
-  reads what Vivaldi shows, whatever the route. The live scenarios use the measured route.
+  windows, `vivaldi.workspaces.button.show_name` off. Answered (Tore, 2026-12-24): fall back to the
+  active tab (FR-2) without a warning, and have the design probe whether the name stays in the DOM
+  in each.
+- [x] **Q-6. Which surfaces change?** Answered (Tore, 2026-12-24): all those of the Today table,
+  Clear and the Favorites included; fixing only the header and tiles would leave two workspaces in
+  one sidebar, against 064/FR-3.
+- [x] **Q-7. Should VivArcDi open a blank tab in the emptied workspace instead?** Answered (Tore,
+  2026-12-24): no. It adds a tab the user did not ask for and covers only the close routes VivArcDi
+  can see.
+- [x] **Q-8. Other ways of emptying a workspace** (Vivaldi's close button, Cmd/Ctrl+W, moving the
+  last tab away) are not measured. Answered (Tore, 2026-12-24): do not measure each before approval;
+  the fix reads what Vivaldi shows, whatever the route. The live scenarios use the measured route.
+- [ ] **Q-9. Should VivArcDi also check the name in Vivaldi's form that New space opens?** It would
+  have to block or rewrite the save of a form that is Vivaldi's, and the same form opened from
+  Vivaldi's menu would stay free. Recommendation: no; only the routes where VivArcDi writes the
+  name.
 
 ## References
 
 - GitHub issue #677; issue #673, where the same state made a live check fail.
+- [030 Workspace sync](../030-workspace-sync/spec.md): creation, renames and matching by name.
+- [056 Saved tab menu](../056-saved-tab-menu/spec.md) and
+  [097 Single column sidebar](../097-single-column-sidebar/spec.md): the routes to a new space.
 - [064 Stable workspace view](../064-stable-workspace-view/spec.md): one shared workspace state.
 - [010 Folders per workspace](../010-folders-per-workspace/spec.md) and
   [011 Space header](../011-space-header/spec.md): the list of workspaces and the `Tabs` name.
