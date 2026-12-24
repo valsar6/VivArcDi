@@ -30,8 +30,16 @@ class TabData {
    * @returns Whether the candidate is visible in the new tab's workspace.
    */
   static shares(candidate, newTab) {
-    const workspace = TabData.of(candidate);
-    return workspace === null || workspace === TabData.of(newTab);
+    return TabData.visibleIn(candidate, TabData.of(newTab));
+  }
+  /**
+   * @param tab The tab to look at.
+   * @param workspace The workspace looked at; null when the user is in none.
+   * @returns Whether the tab is visible there: it is outside any workspace or in that one.
+   */
+  static visibleIn(tab, workspace) {
+    const own = TabData.of(tab);
+    return own === null || own === workspace;
   }
   /**
    * Adds a workspace to a tab's `vivExtData`, keeping every other field Vivaldi stored there.

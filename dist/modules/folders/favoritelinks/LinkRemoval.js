@@ -116,8 +116,8 @@ class LinkRemoval {
   }
   async #tabOf(linkId) {
     const tabs = await this.#deps.tabs.query({ currentWindow: true });
-    const active = tabs.find((tab) => tab.active);
-    const candidates = tabs.filter((tab) => TabData.ownOf(tab).bookmarkId === linkId && (active === void 0 || TabData.shares(tab, active)));
+    const shown = this.#deps.shown();
+    const candidates = tabs.filter((tab) => TabData.ownOf(tab).bookmarkId === linkId && TabData.visibleIn(tab, shown));
     return candidates.sort((first, second) => (second.lastAccessed ?? 0) - (first.lastAccessed ?? 0))[0]?.id;
   }
   async #keepPage(place, linkId, tabId, page) {

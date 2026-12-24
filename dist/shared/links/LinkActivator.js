@@ -1,4 +1,3 @@
-import { TabData } from "../../core/tabs/TabData.js";
 import { WorkspaceTabs } from "../../core/workspaces/WorkspaceTabs.js";
 import { UnloadedTabs } from "../tabs/UnloadedTabs.js";
 class LinkActivator {
@@ -6,18 +5,21 @@ class LinkActivator {
   #workspaceTabs;
   #openLinks;
   #logger;
+  #shown;
   /**
    * What a click on a link does: bring its tab forward, or open one.
    *
    * @param tabs Tabs API.
    * @param openLinks Which addresses are open.
    * @param logger Logger for failures.
+   * @param shown The workspace Vivaldi shows; null when it shows none.
    */
-  constructor(tabs, openLinks, logger) {
+  constructor(tabs, openLinks, logger, shown) {
     this.#tabs = tabs;
     this.#workspaceTabs = new WorkspaceTabs(tabs, logger);
     this.#openLinks = openLinks;
     this.#logger = logger;
+    this.#shown = shown;
   }
   /**
    * Activates the open tab of the link and loads it again if it was unloaded. With no open tab,
@@ -56,8 +58,7 @@ class LinkActivator {
     }
   }
   async #open(bookmarkId, url) {
-    const [active] = await this.#tabs.query({ active: true, currentWindow: true });
-    await this.#workspaceTabs.open(url, active === void 0 ? null : TabData.of(active), { bookmarkId });
+    await this.#workspaceTabs.open(url, this.#shown(), { bookmarkId });
   }
 }
 export {

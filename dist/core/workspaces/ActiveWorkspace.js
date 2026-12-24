@@ -10,8 +10,9 @@ class ActiveWorkspace {
   #listeners = /* @__PURE__ */ new Set();
   #unsubscribe = [];
   #warnedUnlisted = false;
+  #source = null;
   /**
-   * Follows the workspace of the active tab of the window and reports it when it changes.
+   * Follows the workspace of the window and reports it when it changes.
    *
    * @param tabs Tabs API.
    * @param logger Logger for failures.
@@ -22,6 +23,14 @@ class ActiveWorkspace {
     this.#tabs = tabs;
     this.#logger = logger;
     this.#listed = listed;
+  }
+  /**
+   * Gives the source of the workspace Vivaldi shows. Call before `start`.
+   *
+   * @param source Reads and follows it.
+   */
+  attach(source) {
+    this.#source = source;
   }
   /**
    * @returns The workspace to show, or null outside any workspace.
@@ -40,8 +49,8 @@ class ActiveWorkspace {
     return () => void this.#listeners.delete(listener);
   }
   /**
-   * Reads the workspace now, without reporting it, and starts following the tabs. Does nothing
-   * when it already follows them. Throws when a tab event is missing.
+   * Reads the workspace now, without reporting it, and starts following the tabs and the source.
+   * Does nothing when it already follows them. Throws when a tab event is missing.
    */
   async start() {
     if (this.#unsubscribe.length > 0) {
@@ -54,7 +63,8 @@ class ActiveWorkspace {
           void this.refresh();
         }
       }),
-      this.#tabs.onRemoved(() => void this.refresh())
+      this.#tabs.onRemoved(() => void this.refresh()),
+      ...this.#source === null ? [] : [this.#source.follow(() => void this.refresh())]
     ];
     const workspace = await this.#read();
     if (workspace !== void 0) {
@@ -62,7 +72,7 @@ class ActiveWorkspace {
     }
   }
   /**
-   * Stops following the tabs.
+   * Stops following the tabs and the source.
    */
   stop() {
     this.#generation += 1;
@@ -85,7 +95,7 @@ class ActiveWorkspace {
     this.#holds = Math.max(0, this.#holds - 1);
   }
   /**
-   * Reads the workspace of the active tab and reports a change. Does nothing while held.
+   * Reads the workspace and reports a change. Does nothing while held.
    */
   async refresh() {
     if (this.#holds > 0) {
@@ -101,19 +111,29 @@ class ActiveWorkspace {
   async #read() {
     try {
       const [active] = await this.#tabs.query({ active: true, currentWindow: true });
-      if (active === void 0 || InspectionTarget.is(active.url ?? active.pendingUrl)) {
+      if (active !== void 0 && InspectionTarget.is(active.url ?? active.pendingUrl)) {
         return void 0;
       }
-      const workspace = TabData.of(active);
-      if (workspace !== null && !this.#listed(workspace)) {
-        this.#warnUnlisted(workspace);
-        return void 0;
-      }
-      return workspace;
+      const shown = this.#source?.read();
+      return this.#shows(shown) ? shown : this.#ofTab(active);
     } catch (error) {
       this.#logger.warn("could not read the active workspace", error);
       return void 0;
     }
+  }
+  #shows(reading) {
+    return reading === null || reading !== void 0 && this.#listed(reading);
+  }
+  #ofTab(tab) {
+    if (tab === void 0) {
+      return void 0;
+    }
+    const workspace = TabData.of(tab);
+    if (workspace !== null && !this.#listed(workspace)) {
+      this.#warnUnlisted(workspace);
+      return void 0;
+    }
+    return workspace;
   }
   #warnUnlisted(workspaceId) {
     if (!this.#warnedUnlisted) {

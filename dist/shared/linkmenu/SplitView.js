@@ -38,7 +38,7 @@ class SplitView {
       bookmarks: bookmarkWriter,
       address,
       tiler: new TabTiler(tabs),
-      linked: new LinkedTab(tabs),
+      linked: new LinkedTab(tabs, () => context.activeWorkspace.current),
       notify,
       logger: logger.child("SplitView")
     });

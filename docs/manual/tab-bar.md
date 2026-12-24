@@ -97,7 +97,9 @@ is shown.
 
 ## Space header
 
-A row between the Favorites and the folders shows the icon and name of the active workspace.
+A row between the Favorites and the folders shows the icon and name of the workspace Vivaldi shows, the one
+its workspace button names. The sidebar follows it: when you close the last tab of a workspace and Vivaldi
+stays there, the row, the pinned tiles, the Favorites and Clear stay on that workspace.
 
 ![Clicking the header collapses the folders into it and clicking again expands them, then the workspace menu switches to another workspace](images/vivarcdi/space-header.gif)
 

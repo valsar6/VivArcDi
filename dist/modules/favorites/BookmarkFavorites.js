@@ -24,14 +24,14 @@ class BookmarkFavorites {
   #stopLabels = null;
   /**
    * The Favorites drawn from a bookmark folder: the same tiles in every workspace, each one
-   * opening a pinned tab of the current workspace that the tab list hides.
+   * opening a pinned tab of the shown workspace that the tab list hides.
    *
    * @param dependencies Everything it collaborates with.
    */
   constructor(dependencies) {
     const { document, selectors, tabs, bookmarks, logger, folder } = dependencies;
     this.#deps = dependencies;
-    this.#links = new LinkedTabs(tabs, logger);
+    this.#links = new LinkedTabs(tabs, dependencies.shown, logger);
     const opener = new FavoriteOpener(tabs, this.#links, new TabUnloader(tabs), logger);
     this.#view = new FavoritesView(
       document,
@@ -48,6 +48,12 @@ class BookmarkFavorites {
       () => this.#applyStates(),
       (error) => logger.error("Could not read the Favorites tabs", error)
     );
+  }
+  /**
+   * Reads the tabs again, after the shown workspace changed.
+   */
+  refresh() {
+    this.#readStates();
   }
   /**
    * @returns Whether the folder was found, so the tiles come from it.

@@ -6,18 +6,17 @@ class UnreadTiles {
   static none = { favorites: /* @__PURE__ */ new Set(), pinned: /* @__PURE__ */ new Set() };
   /**
    * Finds the tiles that have something unread, from the tabs of the window. Only the tabs of the
-   * workspace of the active tab count, and only loaded tabs.
+   * shown workspace count, and only loaded tabs.
    *
    * @param windowTabs The tabs of the window.
    * @param detection Vivaldi's preference for counts in titles; off gives no unread tile.
+   * @param workspace The shown workspace, or null outside any workspace.
    * @returns The ids of the unread Favorite tiles and of the unread pinned tiles.
    */
-  static of(windowTabs, detection) {
-    const active = windowTabs.find((tab) => tab.active);
-    if (!detection || active === void 0) {
+  static of(windowTabs, detection, workspace) {
+    if (!detection) {
       return UnreadTiles.none;
     }
-    const workspace = TabData.of(active);
     const here = windowTabs.filter((tab) => tab.id !== void 0 && TabData.of(tab) === workspace);
     return {
       favorites: new Set(UnreadTiles.#preferredByFavorite(here).filter(([, tab]) => UnreadTiles.#isUnread(tab)).map(([id]) => id)),

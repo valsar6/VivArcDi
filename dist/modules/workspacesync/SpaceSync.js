@@ -7,6 +7,7 @@ class SpaceSync {
   #missing = [];
   #warnedRename = false;
   #warnedRebuild = false;
+  #warnedTaken = /* @__PURE__ */ new Set();
   /**
    * Keeps the list of workspaces the same on every computer: merges the workspaces here with the
    * list in the sync store, writes what changed here to the store, creates the workspaces this
@@ -14,7 +15,8 @@ class SpaceSync {
    * deleted here. When Vivaldi's menu cannot be driven, another pass is asked for after a capped
    * backoff, and the missing workspaces are named once when the attempts are spent. A list that
    * went missing from the store is written again from the workspaces here, forgetting none, and a
-   * rename from or to a name the store uses for itself moves no store folder.
+   * rename from or to a name the store uses for itself moves no store folder. No workspace is
+   * created with, or renamed to, a name another one here has.
    *
    * @param parts Everything the sync collaborates with.
    */
@@ -63,14 +65,28 @@ class SpaceSync {
   }
   async #renameHere(renames) {
     for (const { from, to } of renames) {
-      if (await this.#parts.renamer.rename(from, to)) {
+      if (this.#here().some(({ name }) => name === to)) {
+        this.#warnTaken(`rename:${from}`, `the workspace "${from}" was renamed "${to}" on another computer but another workspace here has that name: it keeps its name`);
+      } else if (await this.#parts.renamer.rename(from, to)) {
         await this.#moveStore(from, to);
       } else {
         this.#warnRename(from, to);
       }
     }
   }
-  async #create({ create }) {
+  #creatable(entries) {
+    const taken = new Set(this.#here().map(({ name }) => name));
+    return entries.filter(({ name }) => {
+      if (taken.has(name)) {
+        this.#warnTaken(`create:${name}`, `the workspace "${name}" of another computer is not created: another workspace has that name`);
+        return false;
+      }
+      taken.add(name);
+      return true;
+    });
+  }
+  async #create(plan) {
+    const create = this.#creatable(plan.create);
     this.#trackMissing(create);
     const { creator, missing, ids } = this.#parts;
     if (this.#schedule.spent) {
@@ -110,6 +126,12 @@ class SpaceSync {
     if (!SyncNames.reserved(from) && !SyncNames.reserved(to)) {
       await this.#parts.store.renameSpace(from, to);
       this.#parts.pinnedBase.rename(from, to);
+    }
+  }
+  #warnTaken(key, message) {
+    if (!this.#warnedTaken.has(key)) {
+      this.#warnedTaken.add(key);
+      this.#parts.logger.warn(message);
     }
   }
   #warnRebuilt() {

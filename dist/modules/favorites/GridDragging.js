@@ -37,12 +37,12 @@ class GridDragging {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks }) {
+  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks, shown }) {
     const wrapperSelector = selectors.get("tabWrapper");
     const stripSelector = selectors.get("tabStrip");
     const grid = () => favorites.active ? inWindow(favorites.element) : null;
     const below = () => inWindow(pinned?.element);
-    const links = new LinkedTabs(tabs, logger);
+    const links = new LinkedTabs(tabs, shown, logger);
     const firstTile = new FirstTileArea({ document, hostSelector: selectors.get("tabListHost"), browserSelector: selectors.get("browser") });
     this.#firstTile = firstTile;
     const zone = new GridDropZone({ document, grid, below, empty: () => firstTile.element, redraw });

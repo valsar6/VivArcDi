@@ -3,6 +3,7 @@ import { TabDataWriter } from "../../core/tabs/TabDataWriter.js";
 import { TabData } from "../../core/tabs/TabData.js";
 class LinkedTabs {
   #tabs;
+  #shown;
   #writer;
   #logger;
   /**
@@ -10,20 +11,22 @@ class LinkedTabs {
    * VivArcDi writes into the tab's `vivExtData`, so it survives restarts.
    *
    * @param tabs Tabs API.
+   * @param shown The shown workspace.
    * @param logger Reports the links restored after a pin.
    */
-  constructor(tabs, logger = new Logger("VivArcDi:favorite-links")) {
+  constructor(tabs, shown, logger = new Logger("VivArcDi:favorite-links")) {
     this.#tabs = tabs;
+    this.#shown = shown;
     this.#writer = TabDataWriter.of(tabs);
     this.#logger = logger;
   }
   /**
-   * @returns The links of the current window, as seen from its active tab's workspace.
+   * @returns The links of the current window, as seen from the shown workspace.
    */
   async snapshot() {
     const tabs = await this.#tabs.query({ currentWindow: true });
     const activeTab = tabs.find((tab) => tab.active) ?? null;
-    const workspace = activeTab === null ? null : TabData.of(activeTab);
+    const workspace = this.#shown();
     const linked = /* @__PURE__ */ new Map();
     const linkedTabIds = /* @__PURE__ */ new Set();
     for (const tab of tabs) {
@@ -36,13 +39,11 @@ class LinkedTabs {
         linked.set(favoriteId, tab);
       }
     }
-    return { activeTab, workspaceId: LinkedTabs.#rawWorkspaceOf(activeTab), linked, linkedTabIds };
+    const workspaceId = workspace === null ? void 0 : TabData.rawWorkspace(workspace);
+    return { activeTab, workspaceId, linked, linkedTabIds };
   }
   static #favoriteIdOf(tab) {
     return tab.id === void 0 ? void 0 : TabData.ownOf(tab).favoriteId;
-  }
-  static #rawWorkspaceOf(tab) {
-    return tab === null ? void 0 : TabData.extDataOf(tab)["workspaceId"];
   }
   /**
    * Links a tab to a Favorite and gives it the Favorite's address as its own page.

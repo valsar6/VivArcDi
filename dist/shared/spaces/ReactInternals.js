@@ -1,9 +1,9 @@
-const FIBER_KEY = "__reactFiber";
+import { ReactFiber } from "../../core/dom/ReactFiber.js";
 class ReactInternals {
   #shape;
   /**
-   * The only class that reaches into React's internals, which Vivaldi's interface is built with. A
-   * workspace row does not offer a way to start renaming from a script, so the state that does is
+   * Reaches into React's internals, which Vivaldi's interface is built with, for the workspace
+   * menu. A workspace row does not offer a way to start renaming from a script, so the state that does is
    * found through the row's fiber. A future Vivaldi that changes this makes the lookups return
    * null, never throw, and the first miss is reported once per window session.
    *
@@ -36,8 +36,7 @@ class ReactInternals {
     }
   }
   static #find(row) {
-    const key = Object.keys(row).find((name) => name.startsWith(FIBER_KEY));
-    const item = ReactInternals.#up(row[key ?? ""], (props) => "isRenaming" in props);
+    const item = ReactInternals.#up(ReactFiber.of(row) ?? void 0, (props) => "isRenaming" in props);
     const list = ReactInternals.#up(item?.return ?? void 0, (props) => "workspaces" in props && "hidePopup" in props);
     const id = item?.memoizedProps?.id;
     return list === void 0 || typeof id !== "number" ? null : { workspaceId: id, starters: ReactInternals.#starters(list) };

@@ -35,7 +35,7 @@ class LinkRelocationFactory {
     const parts = { menu, quiet: new QuietMoment(document), names: sources.names, poll, warnings };
     return new LinkRelocation({
       writer: bookmarkWriter,
-      linkedTab: new LinkedTab(tabs),
+      linkedTab: new LinkedTab(tabs, () => context.activeWorkspace.current),
       tabData: TabDataWriter.of(tabs),
       names: sources.names,
       active: sources.active,

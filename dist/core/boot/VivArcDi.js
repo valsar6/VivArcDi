@@ -6,6 +6,7 @@ import { BrowserHistory } from "../browser/BrowserHistory.js";
 import { BrowserTabs } from "../browser/BrowserTabs.js";
 import { BrowserApis } from "./BrowserApis.js";
 import { ActiveWorkspace } from "../workspaces/ActiveWorkspace.js";
+import { ShownWorkspace } from "../workspaces/ShownWorkspace.js";
 import { WorkspaceNames } from "../workspaces/WorkspaceNames.js";
 import { BootReport } from "./BootReport.js";
 import { BootDiagnostic } from "./BootDiagnostic.js";
@@ -148,6 +149,7 @@ class VivArcDi {
     this.#notices = services.notices;
     if (this.#tabs.available) {
       await this.#workspaces.start();
+      this.#activeWorkspace.attach(ShownWorkspace.of(this.#document, selectors, services.shape));
       await this.#activeWorkspace.start().catch((error) => this.#logger.warn(WORKSPACE_TABS, error));
     }
     report.enter("modules");

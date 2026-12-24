@@ -40,6 +40,9 @@ Vivaldi Sync does not carry workspaces, so VivArcDi does.
   workspace keeps its name there.
 - **The icon is not synced yet.** A workspace created by VivArcDi has Vivaldi's default icon; the icon
   is stored in the list for a later version.
+- **Two workspaces never get the same name.** If the other computer creates or renames a workspace to a
+  name already used here, VivArcDi does not create or rename it: a message is logged once, and the rename is
+  applied when the name is free. Vivaldi's own menu can still give two workspaces the same name.
 - **Deleting is never automatic.** Delete a workspace on one computer and it is only dropped from the
   list; the other computer keeps it, with its tabs, until you delete it there.
 - On the first run, workspaces with the same name on both computers are taken as the same one, and the

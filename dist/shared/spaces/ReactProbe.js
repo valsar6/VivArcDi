@@ -1,5 +1,5 @@
+import { ReactFiber } from "../../core/dom/ReactFiber.js";
 const REACT_PROBE = "react-fiber";
-const FIBER_KEY = "__reactFiber";
 class ReactProbe {
   name = REACT_PROBE;
   expects = "a React fiber on the browser element or its children";
@@ -20,13 +20,10 @@ class ReactProbe {
   holds() {
     try {
       const element = this.#document.querySelector(this.#selectors.get("browser"));
-      return element !== null && [element, ...Array.from(element.children)].some(ReactProbe.#carriesFiber);
+      return element !== null && [element, ...Array.from(element.children)].some((candidate) => ReactFiber.of(candidate) !== null);
     } catch {
       return false;
     }
-  }
-  static #carriesFiber(element) {
-    return Object.keys(element).some((key) => key.startsWith(FIBER_KEY));
   }
 }
 function registerReactProbe(context) {

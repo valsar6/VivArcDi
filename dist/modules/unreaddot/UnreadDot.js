@@ -16,14 +16,14 @@ class UnreadDot extends Module {
    * @param context What the module may use.
    */
   start(context) {
-    const { tabs, prefs, logger, document, selectors } = context;
+    const { tabs, prefs, logger, document, selectors, activeWorkspace } = context;
     if (!tabs.available) {
       logger.warn("the unread dots need chrome.tabs, which is not available");
       return;
     }
     const marks = new DotMarks(document);
     const task = new SerialTask(
-      () => this.#read(tabs, prefs, marks),
+      () => this.#read(tabs, prefs, marks, () => activeWorkspace.current),
       (error) => logger.error("Could not read the tabs for the unread dots", error)
     );
     const request = () => task.request();
@@ -31,7 +31,8 @@ class UnreadDot extends Module {
     const root = document.querySelector(selectors.get("browser")) ?? document.body;
     const redraws = new TileRedraws(root, () => marks.apply(this.#unread));
     const stopPref = prefs.canFollow ? prefs.onChange(COUNTER_DETECTION_PREF, request) : () => void 0;
-    this.#running = { marks, events, redraws, task, stopPref };
+    const stopWorkspace = activeWorkspace.onChange(request);
+    this.#running = { marks, events, redraws, task, stopPref, stopWorkspace };
     events.start();
     redraws.start();
     request();
@@ -46,15 +47,16 @@ class UnreadDot extends Module {
     running?.events.stop();
     running?.redraws.stop();
     running?.stopPref();
+    running?.stopWorkspace();
     running?.marks.clear();
   }
-  async #read(tabs, prefs, marks) {
+  async #read(tabs, prefs, marks, shown) {
     const windowTabs = await tabs.query({ currentWindow: true });
     const detection = prefs.available ? await prefs.get(COUNTER_DETECTION_PREF) !== false : true;
     if (this.#running === null) {
       return;
     }
-    this.#unread = UnreadTiles.of(windowTabs, detection);
+    this.#unread = UnreadTiles.of(windowTabs, detection, shown());
     marks.apply(this.#unread);
   }
 }

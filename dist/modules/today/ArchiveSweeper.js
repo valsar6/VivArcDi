@@ -45,8 +45,9 @@ class ArchiveSweeper {
     return this.#enqueue(() => this.#sweepNow());
   }
   /**
-   * Archives now, whatever their age, the Today tabs of the active tab's workspace, the active
-   * tab included. When no tab of the workspace would stay open, a blank tab is opened first.
+   * Archives now, whatever their age, the Today tabs of the shown workspace. When the active tab
+   * is one of them, another tab of the workspace is shown first, or a blank one is opened when none
+   * would stay open; otherwise no tab is activated or opened.
    *
    * @returns Settles once the tabs are archived.
    */
@@ -76,8 +77,12 @@ class ArchiveSweeper {
     if (active === void 0) {
       return;
     }
-    const workspace = TabData.of(active);
+    const workspace = this.#deps.shown();
     const closing = windowTabs.filter((tab) => TodayTabPolicy.isClearable(tab) && TabData.of(tab) === workspace);
+    if (!closing.includes(active)) {
+      await this.#archive(closing);
+      return;
+    }
     const staying = windowTabs.filter((tab) => TabData.of(tab) === workspace && !closing.includes(tab));
     const nearest = ArchiveSweeper.#nearestTo(active, staying, windowTabs);
     await this.#archive(closing, nearest === void 0 ? () => this.#deps.blank.open(null, workspace, {}, active.windowId) : () => this.#show(nearest));

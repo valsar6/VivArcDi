@@ -36,7 +36,7 @@ class FolderDragDrop {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }) {
+  constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, shown, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }) {
     const targets = new DropTargets(section, header);
     const drops = new TabDrops({ tabs, favorites, indexBefore, logger });
     this.#release = new TabDragRelease({
@@ -52,6 +52,7 @@ class FolderDragDrop {
     });
     const removal = new LinkRemoval({
       tabs,
+      shown,
       writer,
       links: tabLinks,
       favorites,
