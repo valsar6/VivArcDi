@@ -4,6 +4,8 @@ import { ActiveWorkspace } from '../../../src/core/workspaces/ActiveWorkspace.js
 import { Logger } from '../../../src/core/support/Logger.js';
 import { silentLogger, settle } from '../../modules/reopen/fakes.js';
 import { FolderTabs } from '../../modules/folders/fakes.js';
+import type { ShownReading } from '../../../src/core/workspaces/ActiveWorkspace.js';
+import { shownInterface } from './shownInterface.js';
 
 const inWorkspace = (workspaceId: number): string => JSON.stringify({ workspaceId });
 
@@ -162,5 +164,109 @@ test('keeps the last workspace when the tab names a workspace Vivaldi does not l
   assert.deepEqual(seen, ['8']);
   assert.equal(active.current, '8');
   assert.equal(warnings.length, 1);
+  active.stop();
+});
+
+function showing(reading: ShownReading, options: Parameters<typeof setup>[0] = {}): Setup & { show: (next: ShownReading) => void } {
+  const parts = setup(options);
+  let current = reading;
+  let changed: () => void = () => undefined;
+  parts.active.attach({
+    read: (): ShownReading => current,
+    follow: (onChange): (() => void) => {
+      changed = onChange;
+      return () => undefined;
+    },
+  });
+  return {
+    ...parts,
+    show: (next): void => {
+      current = next;
+      changed();
+    },
+  };
+}
+
+test('shows the workspace Vivaldi shows when the active tab is outside it', async () => {
+  const { tabs, seen, active } = showing('8');
+  await active.start();
+  assert.equal(active.current, '8');
+  switchTo(tabs, 3);
+  await settle();
+  assert.deepEqual(seen, []);
+  assert.equal(active.current, '8');
+  active.stop();
+});
+
+test('follows the active tab when Vivaldi shows a workspace it does not list', async () => {
+  const { tabs, active } = showing('99', { listed: (id): boolean => id !== '99' });
+  await active.start();
+  assert.equal(active.current, '7');
+  switchTo(tabs, 2);
+  await settle();
+  assert.equal(active.current, '8');
+  active.stop();
+});
+
+test('follows the active tab when the shown workspace cannot be read', async () => {
+  const { tabs, active } = showing(undefined);
+  await active.start();
+  assert.equal(active.current, '7');
+  switchTo(tabs, 3);
+  await settle();
+  assert.equal(active.current, null);
+  active.stop();
+});
+
+test('shows the area outside the workspaces when Vivaldi shows it', async () => {
+  const { tabs, active } = showing(null);
+  await active.start();
+  assert.equal(active.current, null);
+  switchTo(tabs, 2);
+  await settle();
+  assert.equal(active.current, null);
+  active.stop();
+});
+
+test('follows Vivaldi with no active tab', async () => {
+  const { tabs, seen, active, show } = showing('7');
+  await active.start();
+  tabs.tabs.set(1, { ...tabs.tabs.get(1), active: false } as never);
+  show('8');
+  await settle();
+  assert.deepEqual(seen, ['8']);
+  active.stop();
+});
+
+test('follows a change of the shown workspace with no tab event', async () => {
+  const { seen, active } = setup();
+  const ui = shownInterface({ workspaceId: 7 });
+  active.attach(ui.reader);
+  await active.start();
+  ui.show({ workspaceId: 8 });
+  ui.mutate();
+  ui.frame();
+  await settle();
+  ui.mount({ return: { stateNode: { state: { workspaceId: undefined } } } });
+  ui.mutate();
+  ui.frame();
+  await settle();
+  assert.deepEqual(seen, ['8', null]);
+  active.stop();
+  assert.equal(ui.watching(), false);
+});
+
+test('does not follow Vivaldi while the workspace is held', async () => {
+  const { seen, active, show } = showing('7');
+  await active.start();
+  active.hold();
+  show('8');
+  await settle();
+  assert.deepEqual(seen, []);
+  assert.equal(active.current, '7');
+  active.release();
+  show('8');
+  await settle();
+  assert.deepEqual(seen, ['8']);
   active.stop();
 });

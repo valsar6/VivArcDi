@@ -48,8 +48,17 @@ export class TabData {
    * @returns Whether the candidate is visible in the new tab's workspace.
    */
   public static shares(candidate: chrome.tabs.Tab, newTab: chrome.tabs.Tab): boolean {
-    const workspace = TabData.of(candidate);
-    return workspace === null || workspace === TabData.of(newTab);
+    return TabData.visibleIn(candidate, TabData.of(newTab));
+  }
+
+  /**
+   * @param tab The tab to look at.
+   * @param workspace The workspace looked at; null when the user is in none.
+   * @returns Whether the tab is visible there: it is outside any workspace or in that one.
+   */
+  public static visibleIn(tab: chrome.tabs.Tab, workspace: string | null): boolean {
+    const own = TabData.of(tab);
+    return own === null || own === workspace;
   }
 
   /**

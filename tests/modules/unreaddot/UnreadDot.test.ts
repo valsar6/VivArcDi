@@ -11,7 +11,7 @@ import { PINNED_TILE_SOURCE } from '../../../src/shared/tabs/TabBarMarks.js';
 import { createDefaultRegistry } from '../../../src/modules/index.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { FakePrefs } from '../toolbarwaves/fakes.js';
-import { FakeObserver, FakeTabs, TilesDocument, UNREAD_TITLE, asDocument, installObserver, tab } from './fakes.js';
+import { FakeObserver, FakeTabs, TilesDocument, UNREAD_TITLE, WORKSPACE, asDocument, installObserver, tab } from './fakes.js';
 import type { TileNode } from './fakes.js';
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
@@ -34,6 +34,9 @@ interface Setup {
   prefs: FakePrefs;
   sink: SilentSink;
   context: ModuleContext;
+  /** Shows another workspace, with no tab event. */
+  show: (workspaceId: string | null) => void;
+  followers: () => number;
 }
 
 function setUp(extraTabs: chrome.tabs.Tab[] = []): Setup {
@@ -45,14 +48,30 @@ function setUp(extraTabs: chrome.tabs.Tab[] = []): Setup {
   const tabs = new FakeTabs([tab(1, { active: true }), tab(2, {}, 'bm'), tab(3, { pinned: true }), ...extraTabs]);
   const prefs = new FakePrefs(null);
   const sink = new SilentSink();
+  let current: string | null = String(WORKSPACE);
+  const listeners = new Set<() => void>();
+  const activeWorkspace = {
+    get current(): string | null {
+      return current;
+    },
+    onChange: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
   const context = {
+    activeWorkspace,
     document: asDocument(document),
     selectors: new SelectorCatalog({ browser: '#browser' }, 'test'),
     logger: new Logger('test', sink),
     tabs,
     prefs: new BrowserPrefs(prefs),
   } as unknown as ModuleContext;
-  return { document, favorites, pinned, tabs, prefs, sink, context };
+  const show = (workspaceId: string | null): void => {
+    current = workspaceId;
+    listeners.forEach((listener) => listener());
+  };
+  return { document, favorites, pinned, tabs, prefs, sink, context, show, followers: (): number => listeners.size };
 }
 
 async function started(extraTabs: chrome.tabs.Tab[] = []): Promise<Setup & { module: UnreadDot }> {
@@ -101,6 +120,20 @@ test('a tile shows the dot while its tab title has a count', async () => {
   assert.equal(marked(tileOf(favorites)), false);
   assert.equal(marked(tileOf(pinned)), false);
   module.stop();
+});
+
+test('the unread dot follows the shown workspace', async () => {
+  const elsewhere = tab(4, { title: UNREAD_TITLE }, 'bm', WORKSPACE + 1);
+  const { module, favorites, show, followers } = await started([elsewhere]);
+  assert.equal(marked(tileOf(favorites)), false);
+  show(String(WORKSPACE + 1));
+  await settle();
+  assert.equal(marked(tileOf(favorites)), true);
+  show(String(WORKSPACE));
+  await settle();
+  assert.equal(marked(tileOf(favorites)), false);
+  module.stop();
+  assert.equal(followers(), 0);
 });
 
 test('the dot survives a redraw of the tiles', async () => {

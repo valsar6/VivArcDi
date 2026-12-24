@@ -12,7 +12,7 @@ import { LinkedTab } from '../../../../src/shared/linkmenu/LinkedTab.js';
 import type { PromptOptions } from '../../../../src/shared/linkmenu/PromptDialog.js';
 import { WorkspaceRoots } from '../../../../src/modules/folders/tree/WorkspaceRoots.js';
 import { silentLogger } from '../../reopen/fakes.js';
-import { FolderTabs, WritableChrome, folder, link } from '../fakes.js';
+import { FolderTabs, WritableChrome, folder, link, workspaceOfActiveTab } from '../fakes.js';
 
 const linkedTo = (workspaceId: number, bookmarkId: string): string => JSON.stringify({ workspaceId, vivarcdi: { bookmarkId } });
 
@@ -72,7 +72,7 @@ function setup(answer: string | null = null, created: MenuResult = 'done', activ
         return writer.move(id, destination);
       },
     },
-    linkedTab: new LinkedTab(tabs),
+    linkedTab: new LinkedTab(tabs, workspaceOfActiveTab(tabs)),
     tabData: TabDataWriter.of(tabs),
     names: {
       entries,

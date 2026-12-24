@@ -13,7 +13,7 @@ import { FolderLinkTargets } from '../../../src/modules/folders/dragdrop/FolderL
 import { TabLinks } from '../../../src/modules/folders/links/TabLinks.js';
 import { WorkspaceFavorites } from '../../../src/modules/folders/favoritelinks/WorkspaceFavorites.js';
 import { MemoryStorage } from '../reopen/fakes.js';
-import { FolderTabs, WritableChrome, bookmarkTree, folder, link } from '../folders/fakes.js';
+import { FolderTabs, WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { silentLogger } from './linked.js';
 
@@ -67,7 +67,7 @@ function setup(tabs: FolderTab[]): Setup {
   const removal = new FavoriteRemoval({
     tabs: folderTabs,
     writer: chrome.writer,
-    links: new LinkedTabs(folderTabs),
+    links: new LinkedTabs(folderTabs, workspaceOfActiveTab(folderTabs)),
     zone,
     today: { at: (): TodayTarget | null => where.today, mark: (): void => void marks.push('today'), clear: (): void => void marks.push('clear-today'), first: (): TodayTarget => ({ rowTabId: 4 }) },
     logger: silentLogger,

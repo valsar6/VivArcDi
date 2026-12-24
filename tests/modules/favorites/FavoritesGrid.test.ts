@@ -269,6 +269,7 @@ function contextOf(
     bookmarks: extras.bookmarks,
     bookmarkWriter: extras.bookmarkWriter,
     storage: new MemoryStorage(),
+    activeWorkspace: { current: null, onChange: (): (() => void) => () => undefined },
     notices: silentNotices(),
   } as unknown as ModuleContext<FavoritesGridOptions>;
 }
@@ -325,6 +326,35 @@ test('start lays out the grid and stop removes it', async () => {
   assert.equal(strip.hasAttribute(GRID_ATTRIBUTE), false);
   assert.equal(strip.children[0]?.hasAttribute(FAVORITE_ATTRIBUTE), false);
   assert.equal(document.listeners.size, 0);
+});
+
+test('reads the tiles again when the shown workspace changes, until it stops', async () => {
+  const fakeTabs = new FakeTabs([{ id: 1, pinned: true }]);
+  const listeners = new Set<() => void>();
+  const { context } = setUpFavorites();
+  const activeWorkspace = {
+    current: null,
+    onChange: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+  let queries = 0;
+  const query = fakeTabs.query.bind(fakeTabs);
+  fakeTabs.query = (...info: Parameters<typeof query>): ReturnType<typeof query> => {
+    queries += 1;
+    return query(...info);
+  };
+  const grid = new FavoritesGrid();
+  await grid.start({ ...context, tabs: fakeTabs, activeWorkspace } as unknown as ModuleContext<FavoritesGridOptions>);
+  await new Promise((resolve) => setImmediate(resolve));
+  const before = queries;
+  assert.equal(listeners.size, 1);
+  listeners.forEach((listener) => listener());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(queries, before + 2, 'the Favorites and the pinned tiles read once each');
+  grid.stop();
+  assert.equal(listeners.size, 0);
 });
 
 test('without chrome.tabs the grid still works and middle click is left alone', async () => {

@@ -6,6 +6,7 @@ import { LabelKeys } from '../../core/browser/LinkLabels.js';
 import { SerialTask } from '../../core/support/SerialTask.js';
 import { TOP_PLACE, TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { TabData } from '../../core/tabs/TabData.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
 import { OwnPage } from '../../shared/tabs/OwnPage.js';
 import { PINNED_TILE_SOURCE, TILE_SOURCE_ATTRIBUTE } from '../../shared/tabs/TabBarMarks.js';
@@ -41,6 +42,8 @@ export interface PinnedFavoritesDependencies {
   maxTiles: number;
   /** Receives the ids of the tabs that tiles stand for, to hide them from the list. */
   hiddenTabs: HiddenTabs;
+  /** The workspace whose pinned tabs are the tiles. */
+  shown: ShownWorkspaceId;
   /** Called when the tab bar needs marking again. */
   onChange: () => void;
 }
@@ -58,7 +61,7 @@ export class PinnedFavorites implements TileSource {
   #detach: (() => void) | null = null;
 
   /**
-   * The pinned tabs of the active workspace that no Favorite of the bookmark folder stands for,
+   * The pinned tabs of the shown workspace that no Favorite of the bookmark folder stands for,
    * drawn as tiles under the Favorites, or as the only tiles when the folder is missing or has no
    * links. Each pinned tab becomes a tile and its slot in Vivaldi's tab list is hidden, so
    * Vivaldi's own group of pinned tabs never shows; a click on a tile activates that tab.
@@ -91,21 +94,27 @@ export class PinnedFavorites implements TileSource {
   }
 
   /**
-   * Picks the tabs that become tiles: the pinned tabs of the workspace of the active tab that are
+   * Picks the tabs that become tiles: the pinned tabs of the shown workspace that are
    * not linked to a Favorite of the bookmark folder, by position.
    *
    * @param windowTabs Every tab of the window.
    * @param maxTiles Most tiles shown.
+   * @param workspace The shown workspace, or null outside any workspace.
    * @returns The tabs of the tiles, in order.
    */
-  public static tilesOf(windowTabs: chrome.tabs.Tab[], maxTiles: number): chrome.tabs.Tab[] {
-    const active = windowTabs.find((tab) => tab.active);
-    const workspace = active === undefined ? null : TabData.of(active);
+  public static tilesOf(windowTabs: chrome.tabs.Tab[], maxTiles: number, workspace: string | null): chrome.tabs.Tab[] {
     return windowTabs
       .filter((tab) => tab.id !== undefined && tab.pinned === true && TabData.of(tab) === workspace)
       .filter((tab) => TabData.ownOf(tab).favoriteId === undefined)
       .sort((a, b) => a.index - b.index)
       .slice(0, maxTiles);
+  }
+
+  /**
+   * Reads the tabs again, after the shown workspace changed.
+   */
+  public refresh(): void {
+    this.#task.request();
   }
 
   /**
@@ -170,7 +179,7 @@ export class PinnedFavorites implements TileSource {
 
   async #read(): Promise<void> {
     const windowTabs = await this.#deps.tabs.query({ currentWindow: true });
-    const tiles = PinnedFavorites.tilesOf(windowTabs, this.#deps.maxTiles);
+    const tiles = PinnedFavorites.tilesOf(windowTabs, this.#deps.maxTiles, this.#deps.shown());
     this.#tabIds = tiles.map((tab) => tab.id as number);
     this.#tiles = tiles.map((tab) => PinnedFavorites.#favoriteOf(tab));
     this.#show();

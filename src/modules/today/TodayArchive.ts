@@ -70,7 +70,7 @@ export class TodayArchive extends Module<TodayArchiveOptions> {
       this.#stops.push(() => stamps.stop());
       await stamps.start();
       const workspaceTabs = new WorkspaceTabs(tabs, logger);
-      this.#sweeper = new ArchiveSweeper({ tabs, store, stamps, limitMs, now: this.#clock.now, repeat: this.#clock.repeat, notices: context.notices, logger, blank: workspaceTabs });
+      this.#sweeper = new ArchiveSweeper({ tabs, store, stamps, limitMs, now: this.#clock.now, repeat: this.#clock.repeat, notices: context.notices, logger, blank: workspaceTabs, shown: (): string | null => context.activeWorkspace.current });
       this.#sweeper.start();
       this.#stops.push(() => this.#sweeper?.stop());
       await this.#startInterface(context, new ArchiveRestorer(workspaceTabs, store, logger));

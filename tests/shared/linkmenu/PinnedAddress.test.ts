@@ -8,7 +8,7 @@ import { PinnedAddress } from '../../../src/shared/linkmenu/PinnedAddress.js';
 import type { PromptOptions } from '../../../src/shared/linkmenu/PromptDialog.js';
 import type { ToastKind } from '../../../src/core/dom/Toast.js';
 import { silentLogger } from '../../modules/reopen/fakes.js';
-import { FolderTabs, WritableChrome, bookmarkTree, folder, link } from '../../modules/folders/fakes.js';
+import { FolderTabs, WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../../modules/folders/fakes.js';
 
 const SAVED = 'https://a.example/';
 
@@ -30,7 +30,7 @@ function setUp(answer: string | null, tabUrl?: string): Setup {
   const asked: PromptOptions[] = [];
   const toasts: Array<[string, ToastKind | undefined]> = [];
   const address = new PinnedAddress({
-    store: new BookmarkPinnedStore({ writer: chrome.writer, linkedTab: new LinkedTab(tabs) }),
+    store: new BookmarkPinnedStore({ writer: chrome.writer, linkedTab: new LinkedTab(tabs, workspaceOfActiveTab(tabs)) }),
     dialog: {
       ask: async (options: PromptOptions): Promise<string | null> => {
         asked.push(options);

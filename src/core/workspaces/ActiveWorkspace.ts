@@ -8,10 +8,29 @@ export type ActiveWorkspaceTabs = Pick<BrowserTabs, 'query' | 'onActivated' | 'o
 /** Called with the workspace to show, or null for the area outside any workspace. */
 export type WorkspaceListener = (workspaceId: string | null) => void;
 
+/** A workspace id; null outside the workspaces; undefined when it cannot be read. */
+export type ShownReading = string | null | undefined;
+
+/** Where the workspace Vivaldi shows is read from. */
+export interface ShownSource {
+  /** @returns The workspace Vivaldi shows now. */
+  read(): ShownReading;
+  /**
+   * @param onChange Called when what `read` returns changes.
+   * @returns A function that stops following.
+   */
+  follow(onChange: () => void): () => void;
+}
+
+/** The workspace a unit shows now, or null outside any workspace. */
+export type ShownWorkspaceId = () => string | null;
+
 /**
  * The one workspace state of a window: which workspace the header, the folders, the links and the
- * pinned tiles show. The selected workspace stays through an inspection page, a tab removal and a
- * tab naming an unknown workspace, so the surfaces do not flicker in the middle of a gesture.
+ * pinned tiles show. It is the one Vivaldi shows, or that of the active tab when that cannot be
+ * read. The selected workspace stays through an inspection page and, on the active tab, through a
+ * tab removal and a tab naming an unknown workspace, so the surfaces do not flicker in the middle
+ * of a gesture.
  */
 export class ActiveWorkspace {
   #tabs: ActiveWorkspaceTabs;
@@ -23,9 +42,10 @@ export class ActiveWorkspace {
   #listeners = new Set<WorkspaceListener>();
   #unsubscribe: Array<() => void> = [];
   #warnedUnlisted = false;
+  #source: ShownSource | null = null;
 
   /**
-   * Follows the workspace of the active tab of the window and reports it when it changes.
+   * Follows the workspace of the window and reports it when it changes.
    *
    * @param tabs Tabs API.
    * @param logger Logger for failures.
@@ -36,6 +56,15 @@ export class ActiveWorkspace {
     this.#tabs = tabs;
     this.#logger = logger;
     this.#listed = listed;
+  }
+
+  /**
+   * Gives the source of the workspace Vivaldi shows. Call before `start`.
+   *
+   * @param source Reads and follows it.
+   */
+  public attach(source: ShownSource): void {
+    this.#source = source;
   }
 
   /**
@@ -57,8 +86,8 @@ export class ActiveWorkspace {
   }
 
   /**
-   * Reads the workspace now, without reporting it, and starts following the tabs. Does nothing
-   * when it already follows them. Throws when a tab event is missing.
+   * Reads the workspace now, without reporting it, and starts following the tabs and the source.
+   * Does nothing when it already follows them. Throws when a tab event is missing.
    */
   public async start(): Promise<void> {
     if (this.#unsubscribe.length > 0) {
@@ -72,6 +101,7 @@ export class ActiveWorkspace {
         }
       }),
       this.#tabs.onRemoved(() => void this.refresh()),
+      ...(this.#source === null ? [] : [this.#source.follow(() => void this.refresh())]),
     ];
     const workspace = await this.#read();
     if (workspace !== undefined) {
@@ -80,7 +110,7 @@ export class ActiveWorkspace {
   }
 
   /**
-   * Stops following the tabs.
+   * Stops following the tabs and the source.
    */
   public stop(): void {
     this.#generation += 1;
@@ -106,7 +136,7 @@ export class ActiveWorkspace {
   }
 
   /**
-   * Reads the workspace of the active tab and reports a change. Does nothing while held.
+   * Reads the workspace and reports a change. Does nothing while held.
    */
   public async refresh(): Promise<void> {
     if (this.#holds > 0) {
@@ -120,22 +150,34 @@ export class ActiveWorkspace {
     }
   }
 
-  async #read(): Promise<string | null | undefined> {
+  async #read(): Promise<ShownReading> {
     try {
       const [active] = await this.#tabs.query({ active: true, currentWindow: true });
-      if (active === undefined || InspectionTarget.is(active.url ?? active.pendingUrl)) {
+      if (active !== undefined && InspectionTarget.is(active.url ?? active.pendingUrl)) {
         return undefined;
       }
-      const workspace = TabData.of(active);
-      if (workspace !== null && !this.#listed(workspace)) {
-        this.#warnUnlisted(workspace);
-        return undefined;
-      }
-      return workspace;
+      const shown = this.#source?.read();
+      return this.#shows(shown) ? shown : this.#ofTab(active);
     } catch (error) {
       this.#logger.warn('could not read the active workspace', error);
       return undefined;
     }
+  }
+
+  #shows(reading: ShownReading): boolean {
+    return reading === null || (reading !== undefined && this.#listed(reading));
+  }
+
+  #ofTab(tab: chrome.tabs.Tab | undefined): ShownReading {
+    if (tab === undefined) {
+      return undefined;
+    }
+    const workspace = TabData.of(tab);
+    if (workspace !== null && !this.#listed(workspace)) {
+      this.#warnUnlisted(workspace);
+      return undefined;
+    }
+    return workspace;
   }
 
   #warnUnlisted(workspaceId: string): void {

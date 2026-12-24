@@ -16,7 +16,7 @@ import { ActivityStamps } from '../../../src/modules/today/ActivityStamps.js';
 import { DomDocument, asDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { MemoryStorage, silentLogger } from '../reopen/fakes.js';
-import { bookmarkTree, FakeBookmarks, folder, link } from './fakes.js';
+import { bookmarkTree, FakeBookmarks, folder, link, workspaceOfActiveTab } from './fakes.js';
 import { RacingFolderTabs } from './racing.js';
 import { silentNotices } from '../../loader/fakes.js';
 
@@ -119,7 +119,7 @@ test('keeps the favorite link of a tab while Today stamps the same tab', async (
   const tabs = new RacingFolderTabs([{ id: 1, active: true, pinned: true, url: 'https://web.whatsapp.com/' }]);
   const stamps = new ActivityStamps(tabs, () => 42, silentLogger());
   const favorite = { id: 'w', title: 'WhatsApp', url: 'https://web.whatsapp.com/' };
-  await Promise.all([new LinkedTabs(tabs).link(1, favorite, 7), stamps.stamp(1)]);
+  await Promise.all([new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).link(1, favorite, 7), stamps.stamp(1)]);
   assert.deepEqual(ownOf(tabs, 1), { favoriteId: 'w', pinnedUrl: favorite.url, lastActive: 42 });
   assert.equal(TabData.of(tabs.tabs.get(1) as chrome.tabs.Tab), '7');
 });

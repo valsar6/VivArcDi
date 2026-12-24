@@ -9,7 +9,7 @@ import { TabTiler } from '../../../src/shared/tabs/TabTiler.js';
 import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
 import type { MenuItem } from '../../../src/core/dom/ContextMenu.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { FolderTabs } from '../../modules/folders/fakes.js';
+import { FolderTabs, workspaceOfActiveTab } from '../../modules/folders/fakes.js';
 import type { FolderTab } from '../../modules/folders/fakes.js';
 
 const linkedTo = (bookmarkId: string): string => JSON.stringify({ vivarcdi: { bookmarkId } });
@@ -40,7 +40,7 @@ function setUp(tabList: FolderTab[], options: { available?: boolean } = {}): Set
     bookmarks: { get: async (id: string): Promise<BookmarkNode> => ({ id, title: 'Row', url: ROW_URL }) },
     address: { focus: (): void => void focused.push(1) },
     tiler: new TabTiler(tabs, () => 'tile-1'),
-    linked: new LinkedTab(tabs),
+    linked: new LinkedTab(tabs, workspaceOfActiveTab(tabs)),
     notify: (text, kind): void => void toasts.push([text, kind]),
     logger,
   });

@@ -11,6 +11,7 @@ import { asDocument, DomDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { settle } from '../reopen/fakes.js';
 import { LinkingTabs, own, silentLogger } from './linked.js';
+import { workspaceOfActiveTab } from '../folders/fakes.js';
 
 const AWAY_ATTRIBUTE = 'data-vivarcdi-away';
 
@@ -20,7 +21,7 @@ const reddit: Favorite = { id: 'r', title: 'Reddit', url: 'https://www.reddit.co
 const inWorkspace = (id: number): string => JSON.stringify({ workspaceId: id });
 
 const openerOf = (tabs: LinkingTabs): FavoriteOpener =>
-  new FavoriteOpener(tabs, new LinkedTabs(tabs), new TabUnloader(tabs), silentLogger);
+  new FavoriteOpener(tabs, new LinkedTabs(tabs, workspaceOfActiveTab(tabs)), new TabUnloader(tabs), silentLogger);
 
 const sourceOf = (icon: DomNode | undefined): string | undefined => (icon as unknown as { src?: string } | undefined)?.src;
 
@@ -35,7 +36,7 @@ test('keeps the bookmark page when a favorite tab navigates', async () => {
     { id: 2, pinned: true, url: whatsapp.url, vivExtData: own({ workspaceId: 7 }, 'w', whatsapp.url) },
   ]);
   tabs.navigate(2, 'https://web.whatsapp.com/away');
-  const linked = (await new LinkedTabs(tabs).snapshot()).linked.get('w');
+  const linked = (await new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).snapshot()).linked.get('w');
   assert.equal(OwnPage.of(linked as chrome.tabs.Tab), whatsapp.url);
   assert.equal((await tabs.get(2)).url, 'https://web.whatsapp.com/away');
 });
@@ -45,7 +46,7 @@ test('does not mark a favorite tile that left its own page', async () => {
     { id: 1, active: true, url: 'https://news.example/', vivExtData: inWorkspace(7) },
     { id: 2, pinned: true, url: 'https://web.whatsapp.com/away', vivExtData: own({ workspaceId: 7 }, 'w', whatsapp.url) },
   ]);
-  const snapshot = await new LinkedTabs(tabs).snapshot();
+  const snapshot = await new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).snapshot();
   const document = new DomDocument();
   const view = new FavoritesView(asDocument(document), { open: (): void => undefined, unload: (): void => undefined });
   view.show([whatsapp]);
