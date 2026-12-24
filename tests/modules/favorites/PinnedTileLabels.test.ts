@@ -19,7 +19,7 @@ import { CHANGE_ICON_LABEL, RENAME_LABEL } from '../../../src/shared/tabs/Comman
 import { asDocument, asElement } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { SvgDocument } from '../../shared/icons/fakes.js';
-import { bookmarkTree, FolderTabs, WritableChrome } from '../folders/fakes.js';
+import { bookmarkTree, FolderTabs, WritableChrome, workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { MemoryStorage, settle, silentLogger } from '../reopen/fakes.js';
@@ -69,6 +69,7 @@ async function setup(t: TestContext, tabs: FolderTab[]): Promise<Setup> {
     labels,
     maxTiles: 12,
     hiddenTabs: new HiddenTabs(),
+    shown: workspaceOfActiveTab(fake),
     onChange: (): void => undefined,
   });
   await favorites.start();
@@ -93,7 +94,7 @@ async function setup(t: TestContext, tabs: FolderTab[]): Promise<Setup> {
   const chrome = new WritableChrome(bookmarkTree([]));
   const commands = new TileLinkCommands({
     writer: chrome.writer,
-    tile: new TileTab(new LinkedTabs(fake)),
+    tile: new TileTab(new LinkedTabs(fake, workspaceOfActiveTab(fake))),
     clipboard: { write: async (): Promise<void> => undefined },
     dialog: { ask: async (_prompt: PromptOptions): Promise<string | null> => null },
     split: {

@@ -10,7 +10,7 @@ import { TileLinkCommands } from '../../../src/modules/favorites/TileLinkCommand
 import { TileTab } from '../../../src/modules/favorites/TileTab.js';
 import type { PromptOptions } from '../../../src/shared/linkmenu/PromptDialog.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { FolderTabs, WritableChrome, bookmarkTree, folder, link } from '../folders/fakes.js';
+import { FolderTabs, WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../folders/fakes.js';
 import { MemoryStorage } from '../reopen/fakes.js';
 import { own } from './linked.js';
 
@@ -42,7 +42,7 @@ function setUp(options: { answer?: string | null; tabUrl?: string } = {}): Setup
   const toasts: Array<[string, ToastKind | undefined]> = [];
   const commands = new TileLinkCommands({
     writer: chrome.writer,
-    tile: new TileTab(new LinkedTabs(tabs)),
+    tile: new TileTab(new LinkedTabs(tabs, workspaceOfActiveTab(tabs))),
     clipboard: { write: async (text: string): Promise<void> => void copied.push(text) },
     dialog: {
       ask: async (prompt: PromptOptions): Promise<string | null> => {

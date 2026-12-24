@@ -8,8 +8,10 @@ import type { Logger } from '../../core/support/Logger.js';
 import { Module, type ModuleContext } from '../../core/boot/Module.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
 import { BookmarkFavorites } from './BookmarkFavorites.js';
+import type { BookmarkFavoritesDependencies } from './BookmarkFavorites.js';
 import { FavoriteTagger } from './FavoriteTagger.js';
 import type { UnloadedLookup } from './FavoriteTagger.js';
 import { FAVORITES_GRID_OPTIONS, type FavoritesGridOptions } from './FavoritesGridOptions.js';
@@ -26,6 +28,7 @@ const NO_TABS: UnloadedLookup = { has: () => false };
 const NOTHING_PLACED: Readonly<PlacedGrid> = { grid: null, count: 0 };
 
 interface PlacedGrid { grid: HTMLElement | null; count: number; }
+type TileDependencies = Omit<BookmarkFavoritesDependencies, 'bookmarks' | 'folder'>;
 
 const TOAST_MS = 2000;
 
@@ -50,6 +53,8 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
   #fromPinned: PinnedFavorites | null = null;
   #dragging: GridDragging | null = null;
   #toast: Toast | null = null;
+  #shown: ShownWorkspaceId = () => null;
+  #stopWorkspace: (() => void) | null = null;
 
   /**
    * Shows the Favorites as an Arc-style grid of icon tiles at the top of a vertical tab bar.
@@ -93,11 +98,13 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
       attributes: true,
       attributeFilter: ['class'],
     });
-    this.#fromPinned = this.#pinnedFavorites(tabs, labels, logger);
+    this.#followWorkspace(context);
+    const tiles = this.#tileDependencies(tabs, labels, logger);
+    this.#fromPinned = tiles === null ? null : new PinnedFavorites(tiles);
     this.#update();
     await this.#unloadedTabs?.start().catch((error: unknown) => logger.error('Could not read unloaded tabs', error));
     await this.#fromPinned?.start().catch((error: unknown) => logger.error('Could not read the pinned tabs', error));
-    await this.#startBookmarks(tabs, bookmarks, labels, logger);
+    await this.#startBookmarks(tiles, bookmarks, logger);
     this.#startDragging(context);
   }
 
@@ -118,7 +125,17 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     this.#unloadedTabs = null;
   }
 
+  #followWorkspace({ activeWorkspace }: ModuleContext<FavoritesGridOptions>): void {
+    this.#shown = (): string | null => activeWorkspace.current;
+    this.#stopWorkspace = activeWorkspace.onChange(() => {
+      this.#fromPinned?.refresh();
+      this.#fromBookmarks?.refresh();
+    });
+  }
+
   #stopBookmarks(): void {
+    this.#stopWorkspace?.();
+    this.#stopWorkspace = null;
     this.#dragging?.stop();
     this.#toast?.remove();
     this.#toast = null;
@@ -144,45 +161,23 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     this.#middleClick.attach();
   }
 
-  #pinnedFavorites(tabs: BrowserTabs, labels: LinkLabels, logger: Logger): PinnedFavorites | null {
+  #tileDependencies(tabs: BrowserTabs, labels: LinkLabels, logger: Logger): TileDependencies | null {
     const document = this.#document;
     const selectors = this.#selectors;
     const hiddenTabs = this.#hiddenTabs;
     if (!tabs.available || document === null || hiddenTabs === null || selectors?.has('tabListHost') !== true) {
       return null;
     }
-    return new PinnedFavorites({
-      document,
-      labels,
-      selectors,
-      tabs,
-      logger,
-      maxTiles: this.#settings.maxTiles,
-      hiddenTabs,
-      onChange: (): void => this.#refresh?.request(),
-    });
+    const onChange = (): void => this.#refresh?.request();
+    return { document, labels, selectors, tabs, logger, maxTiles: this.#settings.maxTiles, hiddenTabs, shown: this.#shown, onChange };
   }
 
-  async #startBookmarks(tabs: BrowserTabs, bookmarks: BrowserBookmarks | undefined, labels: LinkLabels, logger: Logger): Promise<void> {
-    const document = this.#document;
-    const selectors = this.#selectors;
-    const hiddenTabs = this.#hiddenTabs;
-    if (!tabs.available || bookmarks?.available !== true || document === null || hiddenTabs === null || selectors?.has('tabListHost') !== true) {
+  async #startBookmarks(tiles: TileDependencies | null, bookmarks: BrowserBookmarks | undefined, logger: Logger): Promise<void> {
+    if (tiles === null || bookmarks?.available !== true) {
       logger.warn('Bookmarks, tabs or the tab list are missing: the Favorites are the first pinned tabs');
       return;
     }
-    this.#fromBookmarks = new BookmarkFavorites({
-      document,
-      labels,
-      selectors,
-      tabs,
-      bookmarks,
-      logger,
-      folder: this.#settings.folder,
-      maxTiles: this.#settings.maxTiles,
-      hiddenTabs,
-      onChange: (): void => this.#refresh?.request(),
-    });
+    this.#fromBookmarks = new BookmarkFavorites({ ...tiles, bookmarks, folder: this.#settings.folder });
     await this.#fromBookmarks.start().catch((error: unknown) => logger.error('Could not read the Favorites folder', error));
   }
 
@@ -194,7 +189,7 @@ export class FavoritesGrid extends Module<FavoritesGridOptions> {
     const toast = new Toast({ document: this.#document, parent: this.#document.querySelector(this.#selectors.get('browser')) ?? this.#document.body, durationMs: TOAST_MS });
     this.#toast = toast;
     const tileLinks = TileLinkCommands.of(context, (text, kind) => toast.show(text, kind));
-    this.#dragging = new GridDragging({ document: this.#document, selectors: this.#selectors, tabs, writer, folder: this.#settings.folder, maxTiles: this.#settings.maxTiles, redraw: (): void => this.#refresh?.request(), logger, prefs, favorites: this.#fromBookmarks, pinned: this.#fromPinned, tileLinks });
+    this.#dragging = new GridDragging({ document: this.#document, selectors: this.#selectors, tabs, writer, folder: this.#settings.folder, maxTiles: this.#settings.maxTiles, redraw: (): void => this.#refresh?.request(), logger, prefs, favorites: this.#fromBookmarks, pinned: this.#fromPinned, tileLinks, shown: this.#shown });
     this.#dragging.start();
   }
 

@@ -3,6 +3,7 @@ import { BookmarkWriter } from '../../../src/core/browser/bookmarks/BookmarkWrit
 import type { WritableBookmarksApi, WriterHost } from '../../../src/core/browser/bookmarks/BookmarkWriter.js';
 import { BrowserBookmarks } from '../../../src/core/browser/bookmarks/BrowserBookmarks.js';
 import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
+import { TabData } from '../../../src/core/tabs/TabData.js';
 import type { TabActivatedListener, TabCreatedListener, TabRemovedListener, TabUpdateListener } from '../../../src/core/browser/BrowserTabs.js';
 import type { FrameTiming } from '../../../src/core/support/FrameTask.js';
 
@@ -71,6 +72,12 @@ export function recordingChrome(tree: BookmarkNode[]): { host: BookmarksHost; ca
 }
 
 export type FolderTab = Partial<chrome.tabs.Tab> & { id: number; vivExtData?: string };
+
+/** The shown workspace of a window whose sidebar follows its active tab. */
+export const workspaceOfActiveTab = (tabs: { tabs: Map<number, FolderTab> }): (() => string | null) => () => {
+  const active = [...tabs.tabs.values()].find((tab) => tab.active === true);
+  return active === undefined ? null : TabData.of(active as chrome.tabs.Tab);
+};
 
 export class FolderTabs {
   public available = true;

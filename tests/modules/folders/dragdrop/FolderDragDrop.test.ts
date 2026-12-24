@@ -47,6 +47,7 @@ function setup(): Setup {
     wrapperSelector: WRAPPER,
     section: (): HTMLElement => asElement(section),
     header: (): null => null,
+    shown: (): string | null => null,
     stripSelector: '.strip',
     skipSelector: '.skip',
     pill: { show: (): void => undefined, move: (): void => undefined, hide: (): void => undefined },

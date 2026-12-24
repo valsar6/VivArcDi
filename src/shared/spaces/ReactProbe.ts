@@ -1,11 +1,10 @@
 import type { ModuleContext } from '../../core/boot/Module.js';
 import type { ShapeProbe } from '../../core/boot/ShapeGuards.js';
+import { ReactFiber } from '../../core/dom/ReactFiber.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
 
 /** The name the React probe registers under. */
 export const REACT_PROBE = 'react-fiber';
-
-const FIBER_KEY = '__reactFiber';
 
 export class ReactProbe implements ShapeProbe {
   public readonly name = REACT_PROBE;
@@ -29,14 +28,10 @@ export class ReactProbe implements ShapeProbe {
   public holds(): boolean {
     try {
       const element = this.#document.querySelector(this.#selectors.get('browser'));
-      return element !== null && [element, ...Array.from(element.children)].some(ReactProbe.#carriesFiber);
+      return element !== null && [element, ...Array.from(element.children)].some((candidate) => ReactFiber.of(candidate) !== null);
     } catch {
       return false;
     }
-  }
-
-  static #carriesFiber(element: Element): boolean {
-    return Object.keys(element).some((key) => key.startsWith(FIBER_KEY));
   }
 }
 

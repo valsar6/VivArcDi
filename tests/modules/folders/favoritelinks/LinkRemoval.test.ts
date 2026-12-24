@@ -16,7 +16,7 @@ import { TabLinks } from '../../../../src/modules/folders/links/TabLinks.js';
 import { WorkspaceFavorites } from '../../../../src/modules/folders/favoritelinks/WorkspaceFavorites.js';
 import { LinkingTabs, silentLogger } from '../../favorites/linked.js';
 import { MemoryStorage } from '../../reopen/fakes.js';
-import { WritableChrome, bookmarkTree, folder, link } from '../fakes.js';
+import { WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../fakes.js';
 import type { FolderTab } from '../fakes.js';
 
 const PAGE = 'https://example.com/page';
@@ -40,7 +40,7 @@ interface Setup {
 
 const BASE = ['VivArcDi'];
 
-function setup(tabs: FolderTab[], createdByVivArcDi: boolean, inBase = false): Setup {
+function setup(tabs: FolderTab[], createdByVivArcDi: boolean, inBase = false, shown?: () => string | null): Setup {
   const casetta = folder('31', 'Casetta', [link('33', 'Mine', PAGE)]);
   const chrome = new WritableChrome(bookmarkTree([folder('30', 'Favorites'), inBase ? folder('40', 'VivArcDi', [casetta]) : casetta]));
   const folderTabs = new MovingTabs(tabs);
@@ -56,11 +56,12 @@ function setup(tabs: FolderTab[], createdByVivArcDi: boolean, inBase = false): S
   zone.register(
     new GridFavoriteTargets({
       zone: { at: (): GridTarget | null => where.grid, mark: (): void => undefined, clear: (): void => undefined },
-      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs), folder: 'Favorites', maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger: silentLogger }),
+      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs, workspaceOfActiveTab(folderTabs)), folder: 'Favorites', maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger: silentLogger }),
     }),
   );
   const notes: string[] = [];
   const removal = new LinkRemoval({
+    shown: shown ?? workspaceOfActiveTab(folderTabs),
     tabs: folderTabs,
     writer: chrome.writer,
     links: tabLinks,
@@ -209,4 +210,12 @@ test('shows a link dragged out as a tab of today and then as a tile and never lo
   assert.equal(tile.url, PAGE);
   assert.deepEqual(TabData.ownOf(tile), { favoriteId: '500', pinnedUrl: PAGE });
   assert.deepEqual(titlesIn(chrome, '30'), ['Mine']);
+});
+
+test('moves the tab of the link in the shown workspace, not the one of the active tab', async () => {
+  const inWorkspace = (id: number, workspace: number): FolderTab => linkTab(id, { vivExtData: JSON.stringify({ workspaceId: workspace, vivarcdi: { bookmarkId: '33' } }), lastAccessed: id });
+  const { tabs, where, removal } = setup([inWorkspace(1, 7), inWorkspace(2, 8), { id: 4, url: OTHER, index: 7, active: true }], true, false, () => '7');
+  where.today = { rowTabId: 4 };
+  await removal.release('33', 5, 5);
+  assert.deepEqual(tabs.calls.filter(([name]) => name === 'move').map(([, id]) => id), [1]);
 });

@@ -93,7 +93,7 @@ export class FolderSection {
     this.#virtual = VirtualFolders.of(document);
     this.#labels = LinkLabels.of(context.storage, logger);
     this.#hiddenMarker = new HiddenTabMarker(document, selectors, this.#hiddenTabs);
-    const activator = new LinkActivator(tabs, this.#openLinks, logger);
+    const activator = new LinkActivator(tabs, this.#openLinks, logger, (): string | null => context.activeWorkspace.current);
     const closer = new FolderCloser(tabs, logger);
     this.#close = new FolderClose(closer, this.#openFolders, () => this.#redraw.request(), this.#active);
     this.#view = new FolderSectionView(

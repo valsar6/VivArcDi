@@ -1,4 +1,6 @@
 import type { ShapeBoard } from '../../core/boot/ShapeGuards.js';
+import { ReactFiber } from '../../core/dom/ReactFiber.js';
+import type { Fiber } from '../../core/dom/ReactFiber.js';
 
 export interface RenameHooks {
   /** The Vivaldi id of the workspace of the row. */
@@ -7,26 +9,18 @@ export interface RenameHooks {
   starters: Array<(workspaceId: number | undefined) => void>;
 }
 
-interface Fiber {
-  return?: Fiber | null;
-  memoizedProps?: Record<string, unknown> | null;
-  memoizedState?: unknown;
-}
-
 interface Hook {
   memoizedState?: unknown;
   next?: Hook | null;
   queue?: { dispatch?: unknown } | null;
 }
 
-const FIBER_KEY = '__reactFiber';
-
 export class ReactInternals {
   #shape: Pick<ShapeBoard, 'report'>;
 
   /**
-   * The only class that reaches into React's internals, which Vivaldi's interface is built with. A
-   * workspace row does not offer a way to start renaming from a script, so the state that does is
+   * Reaches into React's internals, which Vivaldi's interface is built with, for the workspace
+   * menu. A workspace row does not offer a way to start renaming from a script, so the state that does is
    * found through the row's fiber. A future Vivaldi that changes this makes the lookups return
    * null, never throw, and the first miss is reported once per window session.
    *
@@ -62,8 +56,7 @@ export class ReactInternals {
   }
 
   static #find(row: Element): RenameHooks | null {
-    const key = Object.keys(row).find((name) => name.startsWith(FIBER_KEY));
-    const item = ReactInternals.#up((row as unknown as Record<string, Fiber | undefined>)[key ?? ''], (props) => 'isRenaming' in props);
+    const item = ReactInternals.#up(ReactFiber.of(row) ?? undefined, (props) => 'isRenaming' in props);
     const list = ReactInternals.#up(item?.return ?? undefined, (props) => 'workspaces' in props && 'hidePopup' in props);
     const id = item?.memoizedProps?.id;
     return list === undefined || typeof id !== 'number' ? null : { workspaceId: id, starters: ReactInternals.#starters(list) };

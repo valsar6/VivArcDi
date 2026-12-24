@@ -83,12 +83,16 @@ export class SavedTabActions {
       if (url === undefined) {
         return null;
       }
-      const tab = await new LinkedTab(this.#context.tabs).of(linkId);
+      const tab = await this.#linkedTab().of(linkId);
       return tab === undefined ? { url } : { url, tab };
     } catch (error) {
       this.#context.logger.warn('could not read the page of the link', error);
       return null;
     }
+  }
+
+  #linkedTab(): LinkedTab {
+    return new LinkedTab(this.#context.tabs, (): string | null => this.#context.activeWorkspace.current);
   }
 
   #copyLink(linkId: string, notify: Notify): MenuItem {
@@ -98,9 +102,9 @@ export class SavedTabActions {
   }
 
   async #editPinnedPage(linkId: string, notify: Notify): Promise<MenuItem | null> {
-    const { document, selectors, tabs, bookmarkWriter, logger } = this.#context;
+    const { document, selectors, bookmarkWriter, logger } = this.#context;
     this.#pinned ??= new PinnedAddress({
-      store: new BookmarkPinnedStore({ writer: bookmarkWriter, linkedTab: new LinkedTab(tabs) }),
+      store: new BookmarkPinnedStore({ writer: bookmarkWriter, linkedTab: this.#linkedTab() }),
       dialog: new PromptDialog({ document, parent: (): Element => document.querySelector(selectors.get('browser')) ?? document.body }),
       notify,
       logger,
