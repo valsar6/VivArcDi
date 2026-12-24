@@ -35,7 +35,7 @@ the spec has no `manual` criterion.
 - [x] **T5.** Taken names in `SpaceSync`, with `WorkspaceSync.test.ts`, each case run for two passes; AC-19
   also frees the name. Run the existing test of AC-16. Satisfies AC-16 to AC-19 (FR-9, FR-10, FR-11). Done
   when `tests/modules/workspacesync`, `tests/modules/folders/editing`, `tsc` and eslint pass.
-- [ ] **T6.** `tests/live/scenarios/emptiedWorkspace.ts` and the three scenarios of AC-13 to AC-15, one
+- [x] **T6.** `tests/live/scenarios/emptiedWorkspace.ts` and the three scenarios of AC-13 to AC-15, one
   file each, `spec: '117'` (design, "Live scenarios"). Written red against `main`. Done when `tsc`,
   `npx eslint tests/live` and `tests/structure/*.test.ts` pass.
 - [ ] **T7.** With Tore's agreement, run the three scenarios and `space header shows each workspace name`
