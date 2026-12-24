@@ -350,6 +350,25 @@ async function endpoint(): Promise<string> {
   throw new Error('no lab Vivaldi found in /proc: the private window cannot be read on this platform');
 }
 
+async function readTarget(driver: Driver, url: string): Promise<void> {
+    const cdp = await CdpConnection.connect(url);
+    try {
+      for (let poll = 0; poll < SETTLE_POLLS; poll++) {
+        const ready = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-vivarcdi-private]') !== null`, returnByValue: true });
+        if ((ready['result'] as { value?: boolean } | undefined)?.value === true) break;
+        await pause(POLL_MS);
+      }
+      const reply = await cdp.send('Runtime.evaluate', {
+        expression: `chrome.windows.getCurrent().then(async (window) => ({ incognito: window.incognito, snapshot: window.incognito ? await ${SNAPSHOT(driver)} : null }))`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      record(driver, 'private window reading', reply);
+    } finally {
+      cdp.close();
+    }
+}
+
 async function privateWindow(driver: Driver): Promise<void> {
   const id = await driver.evaluate<number>(`chrome.windows.create({ incognito: true }).then((window) => window.id)`);
   try {
@@ -362,22 +381,7 @@ async function privateWindow(driver: Driver): Promise<void> {
     }
     record(driver, 'private window.html targets', targets.length);
     for (const target of targets) {
-      const cdp = await CdpConnection.connect(target.webSocketDebuggerUrl ?? '');
-      try {
-        for (let poll = 0; poll < SETTLE_POLLS; poll++) {
-          const ready = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-vivarcdi-private]') !== null`, returnByValue: true });
-          if ((ready['result'] as { value?: boolean } | undefined)?.value === true) break;
-          await pause(POLL_MS);
-        }
-        const reply = await cdp.send('Runtime.evaluate', {
-          expression: `chrome.windows.getCurrent().then(async (window) => ({ incognito: window.incognito, snapshot: window.incognito ? await ${SNAPSHOT(driver)} : null }))`,
-          awaitPromise: true,
-          returnByValue: true,
-        });
-        record(driver, 'private window reading', reply);
-      } finally {
-        cdp.close();
-      }
+      await readTarget(driver, target.webSocketDebuggerUrl ?? '');
     }
   } finally {
     await driver.evaluate(`chrome.windows.remove(${id})`);
