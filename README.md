@@ -15,9 +15,20 @@ terminal.
 
 ## Before and after
 
-![A current stock Vivaldi, then the same Vivaldi with VivArcDi: Favorites, pinned tabs, folders, the space header, Peek, Little Arc, Today with its archive, Library that takes in the panel bar, and a Picture-in-Picture window of a meeting with the shared screen and the other participants](docs/manual/images/vivarcdi/before-after.gif)
+![The same window with the same three tabs: first stock Vivaldi, with its tabs on top and its panel bar, then Vivaldi with VivArcDi, where a folder opens in the sidebar, a click on a Favorite shows its page and a link opens in Peek](docs/manual/images/vivarcdi/before-after.webp)
 
-A stock Vivaldi, then VivArcDi with every feature that works today. Recorded on Vivaldi 8.3 stable.
+Stock Vivaldi, then the same window with VivArcDi. Recorded on Vivaldi 8.3 stable with demo pages, the tab bar
+on the left, the address field in it, the `sky` palette and a Vivaldi theme of the same color.
+
+| Favorites | Peek |
+|---|---|
+| ![A click on the Favorites tiles at the top of the sidebar shows Mail, Calendar, Music and Design](docs/manual/images/vivarcdi/favorites.webp) | ![Shift+click on a link opens it in Peek over the article, the page scrolls inside the panel, then the close button returns to the article](docs/manual/images/vivarcdi/peek.webp) |
+| Your sites as tiles at the top of the sidebar, one click away. | Shift+click opens a link over the page; close it and you are back. |
+
+| Little Arc | Split view |
+|---|---|
+| ![Cmd+Opt+N opens the command bar, a typed address opens a small Little Arc window over the main window](docs/manual/images/vivarcdi/little-arc.webp) | ![A folder link opens beside the current page with Open in Split View in its menu](docs/manual/images/vivarcdi/split-view.webp) |
+| A small window for a quick lookup, over the one you work in. | A link of a folder beside the page you are on. |
 
 ## Install
 

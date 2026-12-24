@@ -195,3 +195,13 @@ T13 app and package icon (alone) -> T14 version and changelog (lead) -> T15 manu
     annotarlo.
   - [ ] Debian (AC-24): dopo `sudo apt install ./vivarcdi_<versione>_all.deb` e un nuovo login, la
     voce VivArcDi nel menu delle applicazioni mostra lo stesso marchio.
+
+- [x] **T16. Amendment of 2026-12-24: the README recordings.** Satisfies FR-10, AC-20. Steps in
+  [the amendment](design.md#amendment-of-2026-12-24-the-readme-recordings).
+  - [x] Record the six takes on the virtual machine and look at their frames: whole window, pointer
+    visible, demo pages only.
+  - [x] Convert to WebP; check width and size against FR-10.
+  - [x] Update `README.md`, `docs/manual/` and `docs/manual/assets.md`; remove `before-after.gif` and
+    `peek.gif`; run `tests/structure/PublicBeta.test.ts`.
+  - [x] AC-20: the five recordings viewed on github.com in the README of the branch (Firefox,
+    2026-12-24): all load at 1400 px and play.
