@@ -16,7 +16,7 @@ import { TabLinks } from '../../../../src/modules/folders/links/TabLinks.js';
 import { WorkspaceFavorites } from '../../../../src/modules/folders/favoritelinks/WorkspaceFavorites.js';
 import { LinkingTabs, silentLogger } from '../../favorites/linked.js';
 import { MemoryStorage } from '../../reopen/fakes.js';
-import { WritableChrome, bookmarkTree, folder, link } from '../fakes.js';
+import { WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../fakes.js';
 import type { FolderTab } from '../fakes.js';
 
 const PAGE = 'https://example.com/page';
@@ -56,7 +56,7 @@ function setup(tabs: FolderTab[], createdByVivArcDi: boolean, inBase = false): S
   zone.register(
     new GridFavoriteTargets({
       zone: { at: (): GridTarget | null => where.grid, mark: (): void => undefined, clear: (): void => undefined },
-      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs), folder: 'Favorites', maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger: silentLogger }),
+      drop: new FavoriteDrop({ tabs: folderTabs, writer: chrome.writer, links: new LinkedTabs(folderTabs, workspaceOfActiveTab(folderTabs)), folder: 'Favorites', maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger: silentLogger }),
     }),
   );
   const notes: string[] = [];

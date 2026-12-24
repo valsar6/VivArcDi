@@ -3,14 +3,15 @@ import { Logger } from '../../core/support/Logger.js';
 import { TabDataWriter } from '../../core/tabs/TabDataWriter.js';
 import { TabData } from '../../core/tabs/TabData.js';
 import type { OwnTabChanges } from '../../core/tabs/TabData.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import type { Favorite } from './FavoritesFolder.js';
 
 export interface LinkSnapshot {
   /** The active tab of the window, if any. */
   activeTab: chrome.tabs.Tab | null;
-  /** Raw `workspaceId` of the active tab, as Vivaldi stores it; undefined outside workspaces. */
+  /** The shown workspace as Vivaldi stores it in `workspaceId`; undefined outside workspaces. */
   workspaceId: unknown;
-  /** The tab linked to each Favorite in the current workspace, by bookmark id. */
+  /** The tab linked to each Favorite in the shown workspace, by bookmark id. */
   linked: Map<string, chrome.tabs.Tab>;
   /** Ids of every tab of the window linked to a Favorite, whatever its workspace. */
   linkedTabIds: Set<number>;
@@ -20,6 +21,7 @@ export type LinkedTabsApi = Pick<BrowserTabs, 'query' | 'get' | 'update'>;
 
 export class LinkedTabs {
   #tabs: LinkedTabsApi;
+  #shown: ShownWorkspaceId;
   #writer: TabDataWriter;
   #logger: Logger;
 
@@ -28,21 +30,23 @@ export class LinkedTabs {
    * VivArcDi writes into the tab's `vivExtData`, so it survives restarts.
    *
    * @param tabs Tabs API.
+   * @param shown The shown workspace.
    * @param logger Reports the links restored after a pin.
    */
-  constructor(tabs: LinkedTabsApi, logger: Logger = new Logger('VivArcDi:favorite-links')) {
+  constructor(tabs: LinkedTabsApi, shown: ShownWorkspaceId, logger: Logger = new Logger('VivArcDi:favorite-links')) {
     this.#tabs = tabs;
+    this.#shown = shown;
     this.#writer = TabDataWriter.of(tabs);
     this.#logger = logger;
   }
 
   /**
-   * @returns The links of the current window, as seen from its active tab's workspace.
+   * @returns The links of the current window, as seen from the shown workspace.
    */
   public async snapshot(): Promise<LinkSnapshot> {
     const tabs = await this.#tabs.query({ currentWindow: true });
     const activeTab = tabs.find((tab) => tab.active) ?? null;
-    const workspace = activeTab === null ? null : TabData.of(activeTab);
+    const workspace = this.#shown();
     const linked = new Map<string, chrome.tabs.Tab>();
     const linkedTabIds = new Set<number>();
     for (const tab of tabs) {
@@ -55,15 +59,12 @@ export class LinkedTabs {
         linked.set(favoriteId, tab);
       }
     }
-    return { activeTab, workspaceId: LinkedTabs.#rawWorkspaceOf(activeTab), linked, linkedTabIds };
+    const workspaceId = workspace === null ? undefined : TabData.rawWorkspace(workspace);
+    return { activeTab, workspaceId, linked, linkedTabIds };
   }
 
   static #favoriteIdOf(tab: chrome.tabs.Tab): string | undefined {
     return tab.id === undefined ? undefined : TabData.ownOf(tab).favoriteId;
-  }
-
-  static #rawWorkspaceOf(tab: chrome.tabs.Tab | null): unknown {
-    return tab === null ? undefined : TabData.extDataOf(tab)['workspaceId'];
   }
 
   /**

@@ -12,7 +12,7 @@ import type { PromptOptions } from '../../../src/shared/linkmenu/PromptDialog.js
 import type { LabelCommands } from '../../../src/shared/links/LabelCommands.js';
 import { CHANGE_ICON_LABEL, RENAME_LABEL } from '../../../src/shared/tabs/CommandLabels.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { bookmarkTree, FolderTabs, folder, link, WritableChrome } from '../folders/fakes.js';
+import { bookmarkTree, FolderTabs, folder, link, WritableChrome, workspaceOfActiveTab } from '../folders/fakes.js';
 
 const SAVED = 'https://b.example/';
 
@@ -40,7 +40,7 @@ function tileCommands(labels: Pick<LabelCommands, 'items'>): TileLinkCommands {
   const tabs = new FolderTabs([{ id: 1, active: true }]);
   return new TileLinkCommands({
     writer: chrome.writer,
-    tile: new TileTab(new LinkedTabs(tabs)),
+    tile: new TileTab(new LinkedTabs(tabs, workspaceOfActiveTab(tabs))),
     clipboard: { write: async (): Promise<void> => undefined },
     dialog: { ask: async (_prompt: PromptOptions): Promise<string | null> => null },
     split: {

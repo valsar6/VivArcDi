@@ -11,7 +11,7 @@ import { TILE_MINUS_ATTRIBUTE } from '../../../src/modules/favorites/PinnedTileM
 import { asDocument, DomDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { FolderTabs } from '../folders/fakes.js';
+import { FolderTabs, workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { MemoryStorage, settle } from '../reopen/fakes.js';
 
@@ -28,7 +28,7 @@ interface Setup {
   changes: number[];
 }
 
-function setup(t: TestContext, tabs: FolderTab[], maxTiles = 12): Setup {
+function setup(t: TestContext, tabs: FolderTab[], maxTiles = 12, shown?: () => string | null): Setup {
   const frames = globalThis as unknown as Record<string, unknown>;
   frames['MutationObserver'] = class {
     public observe(): void {}
@@ -47,6 +47,7 @@ function setup(t: TestContext, tabs: FolderTab[], maxTiles = 12): Setup {
     labels: LinkLabels.of(new MemoryStorage(), new Logger('test', new SilentSink())),
     maxTiles,
     hiddenTabs: hidden,
+    shown: shown ?? workspaceOfActiveTab(fake),
     onChange: (): void => void changes.push(1),
   });
   return { dom, tabs: fake, hidden, favorites, changes };
@@ -90,8 +91,8 @@ test('the first pinned tabs of the active workspace become the tiles, by positio
     { id: 5, index: 5, active: true, vivExtData: inWorkspace(7) },
     { id: 6, index: 6, vivExtData: inWorkspace(7) },
   ] as chrome.tabs.Tab[];
-  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 12).map(({ id }) => id), [1, 3, 4]);
-  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 2).map(({ id }) => id), [1, 3]);
+  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 12, '7').map(({ id }) => id), [1, 3, 4]);
+  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 2, '7').map(({ id }) => id), [1, 3]);
 });
 
 test('the grid shows the pinned tabs of the new workspace when the workspace changes', async (t) => {
@@ -107,10 +108,25 @@ test('the grid shows the pinned tabs of the new workspace when the workspace cha
   favorites.stop();
 });
 
+test('the pinned tiles follow the shown workspace', async (t) => {
+  let shown: string | null = '8';
+  const { favorites, hidden } = setup(t, [pinned(1, 7), pinned(2, 8), { id: 5, index: 5, active: true, url: 'vivaldi://startpage/' }], 12, () => shown);
+  await favorites.start();
+  const ids = (): Array<string | null> => tilesOf(favorites).map((tile) => tile.getAttribute(TILE_ATTRIBUTE));
+  assert.deepEqual(ids(), ['2']);
+  assert.deepEqual([hidden.has(1), hidden.has(2)], [false, true]);
+  shown = '7';
+  favorites.refresh();
+  await settle();
+  await settle();
+  assert.deepEqual(ids(), ['1']);
+  favorites.stop();
+});
+
 test('pinned tabs linked to a favorite do not become tiles', () => {
   const linked = JSON.stringify({ workspaceId: 7, vivarcdi: { favoriteId: 'b1', pinnedUrl: 'https://site1.example/' } });
   const tabs = [pinned(1, 7, { vivExtData: linked }), pinned(2), { id: 5, index: 5, active: true, vivExtData: inWorkspace(7) }] as chrome.tabs.Tab[];
-  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 12).map(({ id }) => id), [2]);
+  assert.deepEqual(PinnedFavorites.tilesOf(tabs, 12, '7').map(({ id }) => id), [2]);
 });
 
 test('draws one tile per pinned tab, hides their slots and marks the source', async (t) => {

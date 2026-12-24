@@ -11,7 +11,7 @@ import { HiddenTabs } from '../../../src/shared/tabs/HiddenTabs.js';
 import { asDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 import { SvgDocument } from '../../shared/icons/fakes.js';
-import { bookmarkTree, FakeBookmarks, FolderTabs, folder, link } from '../folders/fakes.js';
+import { bookmarkTree, FakeBookmarks, FolderTabs, folder, link, workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { MemoryStorage, settle, silentLogger } from '../reopen/fakes.js';
 import { own } from './linked.js';
@@ -56,6 +56,7 @@ async function bookmarkSetup(t: TestContext, tabs: FolderTab[]): Promise<Setup> 
     folder: FOLDER,
     maxTiles: 12,
     hiddenTabs: new HiddenTabs(),
+    shown: workspaceOfActiveTab(fake),
     onChange: (): void => undefined,
   });
   await favorites.start();
@@ -110,14 +111,16 @@ const pinned = (id: number, extra: Partial<FolderTab> = {}): FolderTab => ({
 async function pinnedSetup(t: TestContext, tabs: FolderTab[]): Promise<{ labels: LinkLabels; favorites: PinnedFavorites }> {
   installFakes(t);
   const labels = LinkLabels.of(new MemoryStorage(), silentLogger());
+  const fake = new FolderTabs(tabs);
   const favorites = new PinnedFavorites({
     document: asDocument(new SvgDocument()),
     selectors: catalog,
-    tabs: new FolderTabs(tabs),
+    tabs: fake,
     logger: silentLogger(),
     labels,
     maxTiles: 12,
     hiddenTabs: new HiddenTabs(),
+    shown: workspaceOfActiveTab(fake),
     onChange: (): void => undefined,
   });
   await favorites.start();

@@ -4,6 +4,7 @@ import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 import type { HiddenTabs } from '../../shared/tabs/HiddenTabs.js';
 import type { Logger } from '../../core/support/Logger.js';
 import type { SelectorCatalog } from '../../core/dom/SelectorCatalog.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import { TOP_PLACE, TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { SerialTask } from '../../core/support/SerialTask.js';
 import { TabUnloader } from '../../core/tabs/TabUnloader.js';
@@ -40,6 +41,8 @@ export interface BookmarkFavoritesDependencies {
   maxTiles: number;
   /** Receives the ids of the tabs that tiles stand for, to hide them from the list. */
   hiddenTabs: HiddenTabs;
+  /** The workspace whose linked tabs the tiles stand for. */
+  shown: ShownWorkspaceId;
   /** Called when the tab bar needs marking again. */
   onChange: () => void;
 }
@@ -58,14 +61,14 @@ export class BookmarkFavorites implements TileSource {
 
   /**
    * The Favorites drawn from a bookmark folder: the same tiles in every workspace, each one
-   * opening a pinned tab of the current workspace that the tab list hides.
+   * opening a pinned tab of the shown workspace that the tab list hides.
    *
    * @param dependencies Everything it collaborates with.
    */
   constructor(dependencies: BookmarkFavoritesDependencies) {
     const { document, selectors, tabs, bookmarks, logger, folder } = dependencies;
     this.#deps = dependencies;
-    this.#links = new LinkedTabs(tabs, logger);
+    this.#links = new LinkedTabs(tabs, dependencies.shown, logger);
     const opener = new FavoriteOpener(tabs, this.#links, new TabUnloader(tabs), logger);
     this.#view = new FavoritesView(
       document,
@@ -82,6 +85,13 @@ export class BookmarkFavorites implements TileSource {
       () => this.#applyStates(),
       (error) => logger.error('Could not read the Favorites tabs', error),
     );
+  }
+
+  /**
+   * Reads the tabs again, after the shown workspace changed.
+   */
+  public refresh(): void {
+    this.#readStates();
   }
 
   /**

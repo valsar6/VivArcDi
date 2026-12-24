@@ -8,7 +8,7 @@ import { FAVORITES_GRID_OPTIONS } from '../../../src/modules/favorites/Favorites
 import { LinkedTabs } from '../../../src/modules/favorites/LinkedTabs.js';
 import { PinnedFavorites } from '../../../src/modules/favorites/PinnedFavorites.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { WritableChrome, bookmarkTree, folder, link } from '../folders/fakes.js';
+import { WritableChrome, bookmarkTree, folder, link, workspaceOfActiveTab } from '../folders/fakes.js';
 import type { FolderTab } from '../folders/fakes.js';
 import { LinkingTabs, PinDroppingTabs, silentLogger } from './linked.js';
 
@@ -32,7 +32,7 @@ function setup<T extends LinkingTabs = LinkingTabs>(
 ): Setup<T> {
   const chrome = new WritableChrome(tree);
   const linking = new Tabs(tabs);
-  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, logger), folder: FOLDER, maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger });
+  const drop = new FavoriteDrop({ tabs: linking, writer: chrome.writer, links: new LinkedTabs(linking, workspaceOfActiveTab(linking), logger), folder: FOLDER, maxTiles: FAVORITES_GRID_OPTIONS.defaults.maxTiles, logger });
   return { chrome, tabs: linking, drop };
 }
 
@@ -158,7 +158,7 @@ test('a pinned tab of a favorite never becomes a pinned tile', async () => {
   );
   assert.equal(await drop.add(1, null), 'added');
   const windowTabs = await tabs.query({ currentWindow: true });
-  assert.equal(PinnedFavorites.tilesOf(windowTabs, MAX_TILES).some(({ id }) => id === 1), false);
+  assert.equal(PinnedFavorites.tilesOf(windowTabs, MAX_TILES, '7').some(({ id }) => id === 1), false);
 });
 
 test('logs the link it could not restore', async () => {

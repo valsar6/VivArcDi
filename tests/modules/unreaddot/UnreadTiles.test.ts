@@ -13,34 +13,33 @@ const active = (id = 1): chrome.tabs.Tab => tab(id, { title: 'Home', active: tru
 
 test('a tile with no loaded tab shows no dot', () => {
   const linked = (fields: Partial<chrome.tabs.Tab>): chrome.tabs.Tab => tab(2, fields, 1, 'bm');
-  assert.deepEqual([...UnreadTiles.of([active()], true).favorites], []);
-  assert.deepEqual([...UnreadTiles.of([active(), linked({})], true).favorites], ['bm']);
-  assert.deepEqual([...UnreadTiles.of([active(), linked({ discarded: true })], true).favorites], []);
-  assert.deepEqual([...UnreadTiles.of([active(), linked({ status: 'unloaded' })], true).favorites], []);
-  assert.deepEqual([...UnreadTiles.of([active(), tab(3, { pinned: true, discarded: true })], true).pinned], []);
-  assert.deepEqual([...UnreadTiles.of([active(), tab(3, { pinned: true })], true).pinned], ['3']);
+  assert.deepEqual([...UnreadTiles.of([active()], true, '1').favorites], []);
+  assert.deepEqual([...UnreadTiles.of([active(), linked({})], true, '1').favorites], ['bm']);
+  assert.deepEqual([...UnreadTiles.of([active(), linked({ discarded: true })], true, '1').favorites], []);
+  assert.deepEqual([...UnreadTiles.of([active(), linked({ status: 'unloaded' })], true, '1').favorites], []);
+  assert.deepEqual([...UnreadTiles.of([active(), tab(3, { pinned: true, discarded: true })], true, '1').pinned], []);
+  assert.deepEqual([...UnreadTiles.of([active(), tab(3, { pinned: true })], true, '1').pinned], ['3']);
 });
 
 test('a tab of another workspace gives no dot', () => {
   const tabs = [active(), tab(2, {}, 2, 'bm'), tab(3, { pinned: true }, 2)];
-  assert.deepEqual([...UnreadTiles.of(tabs, true).favorites], []);
-  assert.deepEqual([...UnreadTiles.of(tabs, true).pinned], []);
+  assert.deepEqual([...UnreadTiles.of(tabs, true, '1').favorites], []);
+  assert.deepEqual([...UnreadTiles.of(tabs, true, '1').pinned], []);
 });
 
 test('the dot follows the tab a tile opens and not a bookmark linked tab that is not unread', () => {
   const quiet = tab(2, { title: 'Lab', active: true, lastAccessed: 9 }, 1, 'bm');
   const unread = tab(3, { lastAccessed: 1 }, 1, 'bm');
-  assert.deepEqual([...UnreadTiles.of([quiet, unread], true).favorites], []);
+  assert.deepEqual([...UnreadTiles.of([quiet, unread], true, '1').favorites], []);
   const latest = tab(4, { lastAccessed: 5 }, 1, 'bm');
-  assert.deepEqual([...UnreadTiles.of([active(), unread, latest], true).favorites], ['bm']);
+  assert.deepEqual([...UnreadTiles.of([active(), unread, latest], true, '1').favorites], ['bm']);
 });
 
-test('a linked tab is no pinned tile and a window with no active tab gives no dot', () => {
+test('a linked tab is no pinned tile', () => {
   const linkedPinned = tab(2, { pinned: true }, 1, 'bm');
-  assert.deepEqual([...UnreadTiles.of([active(), linkedPinned], true).pinned], []);
-  assert.deepEqual([...UnreadTiles.of([tab(2, { pinned: true })], true).pinned], []);
+  assert.deepEqual([...UnreadTiles.of([active(), linkedPinned], true, '1').pinned], []);
 });
 
 test('no detection gives no dot', () => {
-  assert.equal(UnreadTiles.of([active(), tab(2, { pinned: true })], false), UnreadTiles.none);
+  assert.equal(UnreadTiles.of([active(), tab(2, { pinned: true })], false, '1'), UnreadTiles.none);
 });

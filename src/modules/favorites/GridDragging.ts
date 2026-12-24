@@ -17,6 +17,7 @@ import { GridDropZone } from './GridDropZone.js';
 import { GridFavoriteTargets } from './GridFavoriteTargets.js';
 import { LinkedTabs } from './LinkedTabs.js';
 import { TileDrag } from './TileDrag.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import type { BrowserPrefs } from '../../core/browser/BrowserPrefs.js';
 import type { TileLinkCommands } from './TileLinkCommands.js';
 import { TileMenu } from './TileMenu.js';
@@ -37,6 +38,8 @@ export interface GridDraggingDependencies {
   /** Called when the gap changes, so the grid lays out the preview again. */
   redraw: () => void;
   logger: Logger;
+  /** The shown workspace, where the tab of a tile is looked up. */
+  shown: ShownWorkspaceId;
   /** Vivaldi's preferences, for the web panel command of a tile. */
   prefs: BrowserPrefs;
   /** The bookmark Favorites: whether they are shown, and the element of their grid. */
@@ -70,12 +73,12 @@ export class GridDragging {
    *
    * @param dependencies Everything it collaborates with.
    */
-  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks }: GridDraggingDependencies) {
+  constructor({ document, selectors, tabs, writer, folder, maxTiles, redraw, logger, prefs, favorites, pinned, tileLinks, shown }: GridDraggingDependencies) {
     const wrapperSelector = selectors.get('tabWrapper');
     const stripSelector = selectors.get('tabStrip');
     const grid = (): HTMLElement | null => (favorites.active ? inWindow(favorites.element) : null);
     const below = (): HTMLElement | null => inWindow(pinned?.element);
-    const links = new LinkedTabs(tabs, logger);
+    const links = new LinkedTabs(tabs, shown, logger);
     const firstTile = new FirstTileArea({ document, hostSelector: selectors.get('tabListHost'), browserSelector: selectors.get('browser') });
     this.#firstTile = firstTile;
     const zone = new GridDropZone({ document, grid, below, empty: (): HTMLElement | null => firstTile.element, redraw });

@@ -3,6 +3,7 @@ import type { ModuleContext } from '../../core/boot/Module.js';
 import type { BrowserPrefs } from '../../core/browser/BrowserPrefs.js';
 import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 import { SerialTask } from '../../core/support/SerialTask.js';
+import type { ShownWorkspaceId } from '../../core/workspaces/ActiveWorkspace.js';
 import { DotMarks } from './DotMarks.js';
 import { TabEvents } from './TabEvents.js';
 import { TileRedraws } from './TileRedraws.js';
@@ -17,6 +18,7 @@ interface Running {
   redraws: TileRedraws;
   task: SerialTask;
   stopPref: () => void;
+  stopWorkspace: () => void;
 }
 
 export class UnreadDot extends Module {
@@ -32,14 +34,14 @@ export class UnreadDot extends Module {
    * @param context What the module may use.
    */
   public override start(context: ModuleContext): void {
-    const { tabs, prefs, logger, document, selectors } = context;
+    const { tabs, prefs, logger, document, selectors, activeWorkspace } = context;
     if (!tabs.available) {
       logger.warn('the unread dots need chrome.tabs, which is not available');
       return;
     }
     const marks = new DotMarks(document);
     const task = new SerialTask(
-      () => this.#read(tabs, prefs, marks),
+      () => this.#read(tabs, prefs, marks, () => activeWorkspace.current),
       (error) => logger.error('Could not read the tabs for the unread dots', error),
     );
     const request = (): void => task.request();
@@ -47,7 +49,8 @@ export class UnreadDot extends Module {
     const root = document.querySelector(selectors.get('browser')) ?? document.body;
     const redraws = new TileRedraws(root, () => marks.apply(this.#unread));
     const stopPref = prefs.canFollow ? prefs.onChange(COUNTER_DETECTION_PREF, request) : (): void => undefined;
-    this.#running = { marks, events, redraws, task, stopPref };
+    const stopWorkspace = activeWorkspace.onChange(request);
+    this.#running = { marks, events, redraws, task, stopPref, stopWorkspace };
     events.start();
     redraws.start();
     request();
@@ -63,16 +66,17 @@ export class UnreadDot extends Module {
     running?.events.stop();
     running?.redraws.stop();
     running?.stopPref();
+    running?.stopWorkspace();
     running?.marks.clear();
   }
 
-  async #read(tabs: BrowserTabs, prefs: BrowserPrefs, marks: DotMarks): Promise<void> {
+  async #read(tabs: BrowserTabs, prefs: BrowserPrefs, marks: DotMarks, shown: ShownWorkspaceId): Promise<void> {
     const windowTabs = await tabs.query({ currentWindow: true });
     const detection = prefs.available ? (await prefs.get(COUNTER_DETECTION_PREF)) !== false : true;
     if (this.#running === null) {
       return;
     }
-    this.#unread = UnreadTiles.of(windowTabs, detection);
+    this.#unread = UnreadTiles.of(windowTabs, detection, shown());
     marks.apply(this.#unread);
   }
 }

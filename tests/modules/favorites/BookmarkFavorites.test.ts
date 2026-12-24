@@ -11,7 +11,7 @@ import { CURRENT_ATTRIBUTE, DIMMED_ATTRIBUTE, FavoritesView, TILE_ATTRIBUTE } fr
 import { LinkedTabs } from '../../../src/modules/favorites/LinkedTabs.js';
 import { asDocument, DomDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
-import { bookmarkTree, FakeBookmarks, folder, link } from '../folders/fakes.js';
+import { bookmarkTree, FakeBookmarks, folder, link, workspaceOfActiveTab } from '../folders/fakes.js';
 import { FakeNode, selectors } from './fakes.js';
 import { LinkingTabs, own, silentLogger } from './linked.js';
 
@@ -24,7 +24,7 @@ const favoritesTree = (children = [link('w', 'WhatsApp', whatsapp.url), link('r'
   bookmarkTree([folder('f', 'Favorites', children)]);
 
 const opener = (tabs: LinkingTabs): FavoriteOpener => {
-  const links = new LinkedTabs(tabs);
+  const links = new LinkedTabs(tabs, workspaceOfActiveTab(tabs));
   return new FavoriteOpener(tabs, links, new TabUnloader(tabs), silentLogger);
 };
 
@@ -81,13 +81,31 @@ test('opens a pinned linked tab for a favorite without one', async () => {
   assert.deepEqual(tabs.extData(50), { workspaceId: 7, vivarcdi: { favoriteId: 'w', pinnedUrl: whatsapp.url } });
 });
 
+test('a Favorite opens in the shown workspace', async () => {
+  const tabs = new LinkingTabs([
+    { id: 1, active: true, url: 'vivaldi://startpage/' },
+    { id: 2, pinned: true, url: reddit.url, vivExtData: own({ workspaceId: 7 }, 'r', reddit.url) },
+    { id: 3, pinned: true, url: whatsapp.url, vivExtData: own({ workspaceId: 8 }, 'w', whatsapp.url) },
+  ]);
+  tabs.nextId = 50;
+  const links = new LinkedTabs(tabs, () => '7');
+  const shown = new FavoriteOpener(tabs, links, new TabUnloader(tabs), silentLogger);
+  const { linked, workspaceId } = await links.snapshot();
+  assert.deepEqual([[...linked.keys()], workspaceId], [['r'], 7]);
+  await shown.open(whatsapp);
+  assert.deepEqual(tabs.actions()[0], ['create', { url: whatsapp.url, pinned: true, active: true }]);
+  assert.deepEqual(tabs.extData(50), { workspaceId: 7, vivarcdi: { favoriteId: 'w', pinnedUrl: whatsapp.url } });
+  await shown.open(reddit);
+  assert.deepEqual(tabs.actions().at(-1), ['activate', 2]);
+});
+
 test('hides linked tabs and mirrors their state on the tile', async () => {
   const tabs = new LinkingTabs([
     { id: 1, active: true, pinned: true, url: whatsapp.url, vivExtData: own({ workspaceId: 7 }, 'w', whatsapp.url) },
     { id: 2, pinned: true, discarded: true, url: reddit.url, vivExtData: own({ workspaceId: 8 }, 'r', reddit.url) },
     { id: 3, url: 'https://news.example/', vivExtData: JSON.stringify({ workspaceId: 7 }) },
   ]);
-  const snapshot = await new LinkedTabs(tabs).snapshot();
+  const snapshot = await new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).snapshot();
   const document = new DomDocument();
   const view = new FavoritesView(asDocument(document), { open: (): void => undefined, unload: (): void => undefined });
   view.show([whatsapp, reddit]);
@@ -122,7 +140,7 @@ test('unlinks tabs of a removed favorite', async () => {
     { id: 2, pinned: true, url: reddit.url, vivExtData: own({ workspaceId: 7 }, 'r', reddit.url) },
     { id: 3, pinned: true, url: whatsapp.url, vivExtData: own({ workspaceId: 7 }, 'w', 'https://old.whatsapp.com/') },
   ]);
-  await new LinkedTabs(tabs).sync([whatsapp]);
+  await new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).sync([whatsapp]);
   assert.deepEqual(tabs.extData(2), { workspaceId: 7, vivarcdi: { pinnedUrl: reddit.url } });
   assert.deepEqual(tabs.extData(3), { workspaceId: 7, vivarcdi: { favoriteId: 'w', pinnedUrl: whatsapp.url } });
 });
@@ -132,7 +150,7 @@ test('syncs only the tabs of its own window', async () => {
     { id: 2, pinned: true, url: reddit.url, vivExtData: own({ workspaceId: 7 }, 'r', reddit.url) },
     { id: 3, pinned: true, windowId: 2, url: reddit.url, vivExtData: own({ workspaceId: 7 }, 'r', reddit.url) },
   ]);
-  await new LinkedTabs(tabs).sync([]);
+  await new LinkedTabs(tabs, workspaceOfActiveTab(tabs)).sync([]);
   assert.deepEqual(tabs.extData(2), { workspaceId: 7, vivarcdi: { pinnedUrl: reddit.url } });
   assert.deepEqual(tabs.extData(3), { workspaceId: 7, vivarcdi: { favoriteId: 'r', pinnedUrl: reddit.url } });
 });

@@ -22,7 +22,7 @@ the spec has no `manual` criterion.
   AC-20 (FR-1 to FR-5, NFR-1, NFR-2). Done when
   `node --import tsx --test "tests/{core,loader,structure}/**/*.test.ts"`,
   `npx tsc --noEmit` and `npx eslint src tests` pass.
-- [ ] **T2.** Pinned tiles, Favorites and unread dot: `PinnedFavorites`, `LinkedTabs`,
+- [x] **T2.** Pinned tiles, Favorites and unread dot: `PinnedFavorites`, `LinkedTabs`,
   `BookmarkFavorites`, `FavoritesGrid`, `GridDragging`, `TileLinkCommands`, `UnreadTiles`, `UnreadDot`,
   with their tests and fakes. Satisfies AC-7, AC-8, AC-9 (FR-6, FR-8). Done when the tests of
   `tests/modules/favorites` and `tests/modules/unreaddot`, `tsc` and eslint pass.
