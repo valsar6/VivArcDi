@@ -34,7 +34,11 @@ function planSummary(plan: LabPlan): string {
   return [`### Lab plan: ${plan.ref}, Vivaldi ${plan.channel} ${plan.vivaldiVersion}`, '', ...jobs, ''].join('\n');
 }
 
-async function outcomesIn(runs: string): Promise<RunOutcome[]> {
+/**
+ * @param runs A folder of downloaded run artifacts.
+ * @returns Every `outcome.json` found under it.
+ */
+export async function outcomesIn(runs: string): Promise<RunOutcome[]> {
   async function outcomeFiles(folder: string): Promise<string[]> {
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
     const paths = await Promise.all(entries.map(async (entry) => {
@@ -127,7 +131,7 @@ export class LabCommands {
       throw new Error(`The lab plans a workflow_dispatch or a pull_request, not "${event ?? ''}"`);
     }
     const raw = {
-      ref: env['LAB_REF'], channel: env['LAB_CHANNEL'], only: env['LAB_ONLY'],
+      ref: env['LAB_REF'], channel: env['LAB_CHANNEL'], version: env['LAB_VERSION'], only: env['LAB_ONLY'],
       repeat: env['LAB_REPEAT'], full: env['LAB_FULL'], compare: env['LAB_COMPARE'],
     };
     return this.#planner.forDispatch(LabInputs.parse(raw));

@@ -49,3 +49,11 @@ test('downloads the index from the repository', async () => {
   assert.equal(index.newest('vivaldi-snapshot').version, '8.4.4226.10-1');
   await assert.rejects(AptIndex.download(async () => new Response('', { status: 503 })), /HTTP 503/);
 });
+
+test('finds the package of an exact upstream version', () => {
+  const index = new AptIndex(PACKAGES);
+
+  assert.equal(index.exact('vivaldi-stable', '8.3.4191.44').version, '8.3.4191.44-1');
+  assert.throws(() => index.exact('vivaldi-stable', '8.3.4191.1'), /lists no vivaldi-stable 8\.3\.4191\.1$/);
+  assert.throws(() => index.exact('vivaldi-beta', '8.3.4191.44'), /lists no vivaldi-beta 8\.3\.4191\.44$/);
+});

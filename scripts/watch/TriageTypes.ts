@@ -10,6 +10,7 @@ export interface TriageIssue {
   number: number;
   title: string;
   state: 'OPEN' | 'CLOSED';
+  reopened?: boolean;
   labels: string[];
   body: string;
   authorLogin: string;
