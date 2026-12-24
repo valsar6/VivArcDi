@@ -16,7 +16,7 @@ the version rule of [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-versions-an
 
 ## The base (run alone, first)
 
-- [ ] **T1.** `TriageTypes.ts`, `ReportReader.ts`, `Fingerprint.ts` and `tests/watch/fakes.ts` with
+- [x] **T1.** `TriageTypes.ts`, `ReportReader.ts`, `Fingerprint.ts` and `tests/watch/fakes.ts` with
   `ReportReader.test.ts` (round trip through `IssueText.report`: failures before skipped, a pipe in a
   detail, no failures, bot author spellings, newest report wins, body only, non-bot comment ignored) and
   `Fingerprint.test.ts` with the AC-8 test. Also check that `Fingerprint.of` reproduces the fingerprint of
@@ -27,19 +27,19 @@ the version rule of [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-versions-an
 
 They write different files and share only `TriageTypes.ts` from T1, which they do not change.
 
-- [ ] **T2.** `Triage.ts` and `Triage.test.ts` with the tests of AC-1 to AC-7 (the Triage side), AC-9, AC-10
+- [x] **T2.** `Triage.ts` and `Triage.test.ts` with the tests of AC-1 to AC-7 (the Triage side), AC-9, AC-10
   and AC-11, with fake parts, red first. `TriageComment.ts` and its test (marker first line, footer, cut at
   60000, local paths replaced). Satisfies AC-1 to AC-7, AC-9 to AC-11. T2 imports `ClaudeAgent.args` for
   the AC-7 test: it uses a stub of `ClaudeAgent.ts` that T3 replaces; the lead merges T3 before T2 or
   resolves that one file. Done when the named tests pass.
-- [ ] **T3.** `TriagePrompt.ts` with `TriagePrompt.test.ts` (the AC-12 test), `ClaudeAgent.ts` with
+- [x] **T3.** `TriagePrompt.ts` with `TriagePrompt.test.ts` (the AC-12 test), `ClaudeAgent.ts` with
   `ClaudeAgent.test.ts` (`args()`, stdin prompt, timeout abort, empty reply is an error, the spawn behind an
   injected runner so no `claude` runs). Satisfies AC-12 and the agent half of AC-7. Done when the tests
   pass.
-- [ ] **T4.** `GhTriageGateway.ts` (`IssueSource`, `ArtifactStore`) and `GitSourceTree.ts`, each behind an
+- [x] **T4.** `GhTriageGateway.ts` (`IssueSource`, `ArtifactStore`) and `GitSourceTree.ts`, each behind an
   injected command runner, tested with a fake runner (the exact `gh` and `git` argument lists, no shell
   string, `null` head sha on error, the cache layout). Done when the tests pass.
-- [ ] **T5.** `TriageLock.ts` and `TriageLock.test.ts` (second acquire fails with the pid, a stale pid is
+- [x] **T5.** `TriageLock.ts` and `TriageLock.test.ts` (second acquire fails with the pid, a stale pid is
   taken over, release also after an error), and the cache cleanup of directories older than 14 days. Done
   when the tests pass.
 
