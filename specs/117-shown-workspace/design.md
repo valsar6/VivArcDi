@@ -232,8 +232,8 @@ a `waitFor` that passes at once.
 - AC-14: a tab created in the background and pinned gets a pinned tile and its wrapper in the strip has
   no height.
 - AC-15: with one background Today tab in `Lab Two`, a click on `[data-vivarcdi-clear]` closes it; the
-  start page stays open and active and no tab is added. A background file tab outside every workspace,
-  which Clear could archive, stays open too.
+  start page stays open and active and no tab is added. A background file tab, which Clear could
+  archive, opened outside every workspace before the state is reached, stays open too.
 
 ## Risks
 

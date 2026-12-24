@@ -23,8 +23,8 @@ export interface OpenedTab {
 export interface Emptied {
   /** Opens a background tab of the emptied workspace, closed again after the check. */
   open: (url: string, pinned: boolean) => Promise<OpenedTab>;
-  /** Opens a background tab outside every workspace, closed again after the check. */
-  openOutside: (url: string) => Promise<OpenedTab>;
+  /** The id of the tab opened outside every workspace, or null when none was asked for. */
+  outside: number | null;
 }
 
 export const pinnedTile = (id: number): string => `[data-vivarcdi-tile-source="pinned"] > [data-vivarcdi-tile="${id}"]`;
@@ -87,6 +87,10 @@ async function openIn(driver: Driver, { workspace, opened }: Target, url: string
   return { id, wrapper: `${driver.selector('tabWrapper')}[data-id="tab-${id}"]` };
 }
 
+async function openOutside(driver: Driver, opened: number[], url: string | undefined): Promise<number | null> {
+  return url === undefined ? null : (await openIn(driver, { workspace: null, opened }, url, false)).id;
+}
+
 /**
  * Empties a workspace the way issue 677 did: it is left with one tab, which is closed with Close tab
  * on its tile, so that Vivaldi still shows the workspace while the active tab is outside it.
@@ -94,19 +98,22 @@ async function openIn(driver: Driver, { workspace, opened }: Target, url: string
  *
  * @param driver The lab driver.
  * @param check What to run in that state.
+ * @param outsideUrl A page to open outside every workspace before the state is reached: a tab created
+ * while Vivaldi shows a workspace lands in it.
  * @throws {Error} When the state is not reached, or with what the check throws.
  */
-export async function withEmptiedWorkspace(driver: Driver, check: (emptied: Emptied) => Promise<void>): Promise<void> {
+export async function withEmptiedWorkspace(driver: Driver, check: (emptied: Emptied) => Promise<void>, outsideUrl?: string): Promise<void> {
   const previous = await driver.evaluate<string | null>(ACTIVE_WORKSPACE);
   const opened: number[] = [];
   try {
     await selectWorkspace(driver, null);
+    const outside = await openOutside(driver, opened, outsideUrl);
     await selectWorkspace(driver, EMPTIED);
     const workspace = await workspaceId(driver);
     await empty(driver, workspace);
     await check({
       open: (url, pinned) => openIn(driver, { workspace, opened }, url, pinned),
-      openOutside: (url) => openIn(driver, { workspace: null, opened }, url, false),
+      outside,
     });
   } finally {
     for (const id of opened) {

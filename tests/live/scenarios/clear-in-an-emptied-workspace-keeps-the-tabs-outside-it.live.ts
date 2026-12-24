@@ -19,18 +19,20 @@ const scenario: Scenario = {
   name: 'Clear in an emptied workspace keeps the tabs outside it',
   spec: '117',
   run: (driver) =>
-    withEmptiedWorkspace(driver, async ({ open, openOutside }) => {
-      await openOutside(SECOND_BLANK_PAGE);
+    withEmptiedWorkspace(driver, async ({ open, outside }) => {
       const { id, wrapper } = await open(BLANK_PAGE, false);
       await driver.waitForElement(wrapper);
       const expected = (await openTabs(driver)).filter((tab) => tab.id !== id);
+      if (!expected.some((tab) => tab.id === outside && tab.workspace === null)) {
+        throw new Error(`the tab ${outside} is not outside every workspace: ${JSON.stringify(expected)}`);
+      }
       await driver.click(CLEAR);
       await driver.waitFor(`chrome.tabs.query({}).then((tabs) => tabs.every((tab) => tab.id !== ${id}))`);
       const left = await openTabs(driver);
       if (JSON.stringify(left) !== JSON.stringify(expected)) {
         throw new Error(`Clear changed the tabs outside the workspace: ${JSON.stringify(expected)} became ${JSON.stringify(left)}`);
       }
-    }),
+    }, SECOND_BLANK_PAGE),
 };
 
 export default scenario;
