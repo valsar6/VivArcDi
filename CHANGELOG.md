@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.0"></a>
+## [0.114.0] - 2026-12-23
+
+### Added
+- Maintainer tooling: `npm run watch -- verify` reruns the failing checks of a triaged snapshot watch issue on GitHub Actions, on the same commit and Vivaldi version, and closes the issue when every run passes. The `live-lab` workflow takes an optional `version` input (spec 113). Nothing changes in Vivaldi.
+
 <a id="0.113.0"></a>
 ## [0.113.0] - 2026-12-23
 

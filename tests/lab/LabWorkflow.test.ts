@@ -99,7 +99,7 @@ test('the workflow inputs reach the scripts through the environment only', () =>
   }
   const setup = lab.job('setup');
   for (const [name, value] of [
-    ['LAB_EVENT', 'github.event_name'], ['LAB_REF', 'inputs.ref'], ['LAB_CHANNEL', 'inputs.channel'], ['LAB_ONLY', 'inputs.only'],
+    ['LAB_EVENT', 'github.event_name'], ['LAB_REF', 'inputs.ref'], ['LAB_CHANNEL', 'inputs.channel'], ['LAB_VERSION', 'inputs.version'], ['LAB_ONLY', 'inputs.only'],
     ['LAB_REPEAT', 'inputs.repeat'], ['LAB_FULL', 'inputs.full'], ['LAB_COMPARE', 'inputs.compare'],
     ['LAB_PR', 'github.event.pull_request.number'], ['LAB_HEAD', 'github.event.pull_request.head.sha'],
     ['LAB_HEAD_REF', 'github.event.pull_request.head.ref'],
@@ -108,6 +108,7 @@ test('the workflow inputs reach the scripts through the environment only', () =>
   }
   assert.match(setup, /fetch-depth: 0/);
   assert.match(setup, /npm run -s lab -- plan/);
+  assert.match(lab.text(), /version: \{ description: [^}]*type: string, default: '' \}/);
   assert.match(lab.text(), /repeat: \{ description: [^}]*type: string, default: '1' \}/);
 });
 

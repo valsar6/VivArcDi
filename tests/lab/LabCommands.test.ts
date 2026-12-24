@@ -10,6 +10,7 @@ import type { LabJobPlan, LabPlan, RunOutcome } from '../../scripts/lab/LabPlan.
 import type { LabSources } from '../../scripts/lab/LabPlanner.js';
 import type { ScenarioSource } from '../../scripts/lab/TouchedSpecs.js';
 import type { PackageEntry } from '../../scripts/watch/AptIndex.js';
+import type { Channel } from '../../scripts/watch/IssueText.js';
 import { labPlan, MAIN_COMMIT, REF_COMMIT, VIVALDI } from './fakes.js';
 
 const folder = mkdtempSync(join(tmpdir(), 'vivarcdi-lab-commands-'));
@@ -31,7 +32,9 @@ class FakeSources implements LabSources {
   public async helpers(): Promise<Map<string, string>> {
     return new Map();
   }
-  public async vivaldi(): Promise<PackageEntry> {
+  public pinned: Array<string | null> = [];
+  public async vivaldi(_channel: Channel, version: string | null): Promise<PackageEntry> {
+    this.pinned.push(version);
     return VIVALDI;
   }
 }
@@ -169,4 +172,12 @@ test('summary reads outcomes inside downloaded artifact folders', async () => {
   const text = readFileSync(out, 'utf8');
   assert.ok(text.includes('| vivaldi starts | 0/1 | 1/1 | broken |'));
   assert.deepEqual(io.summaries, [text]);
+});
+
+test('passes the pinned version of a dispatch to the Vivaldi source', async () => {
+  const sources = new FakeSources();
+
+  await new LabCommands(sources, new FakeIo()).plan({ ...DISPATCH, LAB_VERSION: '7.8.3925.56' });
+
+  assert.deepEqual(sources.pinned, ['7.8.3925.56']);
 });

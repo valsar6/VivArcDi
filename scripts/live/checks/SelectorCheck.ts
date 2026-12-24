@@ -8,6 +8,8 @@ import { DEFAULT_STATE, SELECTOR_STATES } from './SelectorStates.js';
 import type { SelectorState, StateMap } from './SelectorStates.js';
 import { quoteForJavaScriptSource } from '../JavaScriptSource.js';
 
+export const SELECTOR_CHECK_PREFIX = 'selector ';
+
 const PRESENCE_WAIT_MS = 2_000;
 
 export interface CatalogFile {
@@ -104,6 +106,6 @@ export class SelectorCheck implements Check {
   }
 
   #result(name: string, outcome: CheckResult['outcome'], detail: string): CheckResult {
-    return { name: `selector ${name}`, outcome, detail };
+    return { name: `${SELECTOR_CHECK_PREFIX}${name}`, outcome, detail };
   }
 }
