@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { AptVivaldiIndex } from './AptVivaldiIndex.js';
 import type { CommandRunner } from './CommandRunner.js';
 import { GhApi } from './GhApi.js';
 import { GhVerification } from './GhVerification.js';
@@ -37,7 +38,7 @@ export class VerifyCommand {
     }
     const cacheDir = join(env['XDG_CACHE_HOME'] || join(home, '.cache'), FOLDER);
     const api = new GhApi(run, GhApi.repositoryOf(env));
-    const parts = { github: new GhVerification(api), lab: new GhVerificationLab(api, run, cacheDir) };
+    const parts = { github: new GhVerification(api), lab: new GhVerificationLab(api, run, cacheDir), index: new AptVivaldiIndex() };
     return LockDirectory.hold(cacheDir, OWNER, async () => Verifier.exitCode(await new Verifier(parts, log).run(options)));
   }
 }

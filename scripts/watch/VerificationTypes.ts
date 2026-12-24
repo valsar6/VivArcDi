@@ -6,6 +6,7 @@ export interface LabRequest {
   ref: string;
   channel: Channel;
   version: string;
+  checks: string[];
   only: string[];
   repeat: number;
   full: boolean;
@@ -22,6 +23,10 @@ export interface VerificationGitHub {
   runCommit(runUrl: string): Promise<string | null>;
   comment(issue: number, body: string): Promise<void>;
   close(issue: number): Promise<void>;
+}
+
+export interface VivaldiIndex {
+  offers(channel: Channel, version: string): Promise<boolean>;
 }
 
 export interface VerificationLab {

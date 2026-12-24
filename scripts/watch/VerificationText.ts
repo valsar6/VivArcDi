@@ -1,6 +1,8 @@
 import type { CheckProblem, Verdict } from './Verification.js';
 import { VerificationMarker } from './VerificationMarker.js';
 import type { LabRequest } from './VerificationTypes.js';
+import type { WatchReport } from './TriageTypes.js';
+import { Verification } from './Verification.js';
 
 const SHORT_SHA = 7;
 
@@ -14,7 +16,13 @@ export interface VerificationContent {
 const code = (name: string): string => `\`${name.replaceAll('`', "'")}\``;
 
 function problemLine({ name, runs }: CheckProblem): string {
-  return `- ${code(name)}: ${runs.map(({ run, result }) => `${result} in run ${run}`).join(', ')}`;
+  const where = runs.map(({ run, result, catalog }) => `${result} in ${catalog ? 'the full catalog run' : `run ${run}`}`);
+  return `- ${code(name)}: ${where.join(', ')}`;
+}
+
+function passLine({ repeat, only, full }: LabRequest): string {
+  const catalog = only.length > 0 && full ? ' and in the full catalog run' : '';
+  return `Every failing check passed in ${repeat} of ${repeat} runs${catalog}. Closing the issue.`;
 }
 
 export class VerificationText {
@@ -23,22 +31,36 @@ export class VerificationText {
    * @returns The body of the verification comment, marker last.
    */
   public static comment({ request, runUrl, fingerprint, verdict }: VerificationContent): string {
-    const { ref, channel, version, repeat, only } = request;
-    const passed = verdict.state === 'pass';
+    const { ref, channel, version, checks } = request;
     return [
       '### Verification',
       '',
-      passed
-        ? `Every failing check passed in ${repeat} of ${repeat} runs. Closing the issue.`
-        : `The failure reproduces on the same build. The issue stays open.`,
+      verdict.state === 'pass' ? passLine(request) : 'The failure reproduces on the same build. The issue stays open.',
       '',
       `Run: ${runUrl}`,
       `Commit: ${ref.slice(0, SHORT_SHA)} (${ref})`,
       `Vivaldi: ${channel} ${version}`,
       '',
-      ...(verdict.state === 'pass' ? only.map((name) => `- ${code(name)}`) : verdict.problems.map(problemLine)),
+      ...(verdict.state === 'pass' ? checks.map((name) => `- ${code(name)}`) : verdict.problems.map(problemLine)),
       '',
-      VerificationMarker.marker(fingerprint, verdict.state),
+      VerificationMarker.marker(fingerprint, ref, verdict.state),
+    ].join('\n');
+  }
+
+  /**
+   * @param report The failing report whose Vivaldi version the apt repository no longer offers.
+   * @returns The body of the comment that says so, marker last.
+   */
+  public static unavailable(report: WatchReport): string {
+    return [
+      '### Verification',
+      '',
+      `Vivaldi ${report.channel} ${report.version} is no longer available in the apt repository, so the failing`
+        + ' checks cannot be run again on the same build. The issue stays open.',
+      '',
+      ...report.failing.map((name) => `- ${code(name)}`),
+      '',
+      VerificationMarker.unavailable(Verification.build(report)),
     ].join('\n');
   }
 
@@ -51,7 +73,7 @@ export class VerificationText {
     return [
       `  ref ${ref}`,
       `  Vivaldi ${channel} ${version}, repeat ${repeat}, full ${full}, compare ${compare}`,
-      `  only ${only.map(code).join(', ')}`,
+      `  only ${only.length === 0 ? 'none' : only.map(code).join(', ')}`,
     ];
   }
 }

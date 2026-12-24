@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AptVivaldiIndex } from '../../scripts/watch/AptVivaldiIndex.js';
 import type { TriageIssue } from '../../scripts/watch/TriageTypes.js';
-import type { LabRequest, LabRunResult, VerificationGitHub, VerificationLab } from '../../scripts/watch/VerificationTypes.js';
+import type { LabRequest, LabRunResult, VerificationGitHub, VerificationLab, VivaldiIndex } from '../../scripts/watch/VerificationTypes.js';
 import { Verifier } from '../../scripts/watch/Verifier.js';
 import type { VerifyOptions } from '../../scripts/watch/Verifier.js';
 import { comment, reportText, RUN_URL } from './fakes.js';
-import { COMMIT, outcome, passing, triaged } from './verificationFakes.js';
+import { COMMIT, outcome, passing, triaged, verificationComment } from './verificationFakes.js';
 
 const LAB_URL = 'https://github.com/valsar6/VivArcDi/actions/runs/900';
 const PASSED: LabRunResult = { state: 'finished', url: LAB_URL, outcomes: passing(['first check']) };
@@ -16,6 +17,8 @@ class FakeGitHub implements VerificationGitHub {
   public commit: string | null = COMMIT;
   public later: TriageIssue | null | undefined;
   public failing: string | null = null;
+  public bodies: string[] = [];
+  public commits = new Map<string, string>();
 
   constructor(public issues: TriageIssue[]) {}
 
@@ -30,10 +33,11 @@ class FakeGitHub implements VerificationGitHub {
   }
   public async runCommit(runUrl: string): Promise<string | null> {
     this.calls.push(`commit ${runUrl}`);
-    return this.commit;
+    return this.commits.get(runUrl) ?? this.commit;
   }
-  public async comment(issue: number): Promise<void> {
+  public async comment(issue: number, body: string): Promise<void> {
     this.#write(`comment ${issue}`);
+    this.bodies.push(body);
   }
   public async close(issue: number): Promise<void> {
     this.#write(`close ${issue}`);
@@ -56,11 +60,23 @@ class FakeLab implements VerificationLab {
   }
 }
 
-function setUp(issues: TriageIssue[]): { github: FakeGitHub; lab: FakeLab; log: string[]; verifier: Verifier } {
+class FakeIndex implements VivaldiIndex {
+  public offered: boolean | Error = true;
+
+  public async offers(): Promise<boolean> {
+    if (this.offered instanceof Error) {
+      throw this.offered;
+    }
+    return this.offered;
+  }
+}
+
+function setUp(issues: TriageIssue[]): { github: FakeGitHub; lab: FakeLab; index: FakeIndex; log: string[]; verifier: Verifier } {
   const github = new FakeGitHub(issues);
   const lab = new FakeLab();
+  const index = new FakeIndex();
   const log: string[] = [];
-  return { github, lab, log, verifier: new Verifier({ github, lab }, (line) => log.push(line)) };
+  return { github, lab, index, log, verifier: new Verifier({ github, lab, index }, (line) => log.push(line)) };
 }
 
 const OPTIONS: VerifyOptions = { limit: 3, dryRun: false };
@@ -186,4 +202,82 @@ test('continues after a failed issue and exits non-zero', async () => {
     assert.ok(log.some((line) => line.startsWith('#9 failed')));
     assert.equal(Verifier.exitCode(items), 1);
   }
+});
+
+const OTHER_RUN = 'https://github.com/valsar6/VivArcDi/actions/runs/501';
+const otherReport = (): ReturnType<typeof comment> => comment(reportText(['first check'], { runUrl: OTHER_RUN }), '2026-12-05T00:00:00Z');
+
+test('comments once and stays open when the Vivaldi version is no longer offered', async () => {
+  const { github, lab, index, verifier } = setUp([triaged(7)]);
+  index.offered = false;
+
+  const items = await verifier.run(OPTIONS);
+
+  assert.deepEqual(items.map((item) => item.status), ['unavailable']);
+  assert.deepEqual(github.writes, ['comment 7']);
+  assert.deepEqual(lab.requests, []);
+  assert.equal(Verifier.exitCode(items), 0);
+  assert.ok(github.bodies[0]?.includes('8.3.4191.59 is no longer available'));
+
+  const next = setUp([triaged(7, ['first check'], [comment(github.bodies[0] ?? '', '2026-12-06T00:00:00Z', 'valsar6')])]);
+  next.index.offered = false;
+  assert.deepEqual((await next.verifier.run(OPTIONS)).map((item) => item.status), ['skipped']);
+  assert.deepEqual(next.github.writes, []);
+});
+
+test('does not take a failed download of the apt index for a version that is gone', async () => {
+  const { github, lab, index, verifier } = setUp([triaged(7)]);
+  index.offered = new Error('fetch failed');
+
+  const items = await verifier.run(OPTIONS);
+
+  assert.deepEqual(items.map((item) => item.status), ['failed']);
+  assert.deepEqual(github.writes, []);
+  assert.deepEqual(lab.requests, []);
+  assert.equal(Verifier.exitCode(items), 1);
+
+  const packages = 'Package: vivaldi-stable\nVersion: 8.4.1-1\nFilename: pool/v.deb\n';
+  const answering = (body: string, status = 200): AptVivaldiIndex => new AptVivaldiIndex(async () => new Response(body, { status }));
+  assert.equal(await answering(packages).offers('stable', '8.4.1'), true);
+  assert.equal(await answering(packages).offers('stable', '8.3.4191.59'), false);
+  await assert.rejects(answering(packages, 503).offers('stable', '8.4.1'), /HTTP 503/);
+  await assert.rejects(answering('<html>maintenance</html>').offers('stable', '8.4.1'), /lists no vivaldi-stable/);
+  await assert.rejects(answering(packages).offers('snapshot', '8.4.1'), /lists no vivaldi-snapshot/);
+});
+
+test('closes without a second comment when the close of a passed issue failed', async () => {
+  const first = setUp([triaged(7)]);
+  first.github.failing = 'close 7';
+  assert.deepEqual((await first.verifier.run(OPTIONS)).map((item) => item.status), ['failed']);
+
+  const posted = comment(first.github.bodies[0] ?? '', '2026-12-03T00:00:00Z', 'valsar6');
+  const { github, lab, verifier } = setUp([triaged(7, ['first check'], [posted])]);
+  const items = await verifier.run(OPTIONS);
+
+  assert.deepEqual(items.map((item) => item.status), ['closed']);
+  assert.deepEqual(github.writes, ['close 7']);
+  assert.deepEqual(lab.requests, []);
+});
+
+test('verifies again a report of another commit with the same failing checks', async () => {
+  const { github, lab, verifier } = setUp([triaged(7, ['first check'], [verificationComment(['first check'], 'reproduced'), otherReport()])]);
+  const other = 'e'.repeat(40);
+  github.commits.set(OTHER_RUN, other);
+  lab.results = [{ state: 'finished', url: LAB_URL, outcomes: passing(['first check']).map((run) => ({ ...run, commit: other })) }];
+
+  const items = await verifier.run(OPTIONS);
+
+  assert.deepEqual(items.map((item) => item.status), ['closed']);
+  assert.deepEqual(lab.requests.map((request) => request.ref), [other]);
+});
+
+test('writes nothing when a report of another commit arrives during the run', async () => {
+  const { github, verifier } = setUp([triaged(7)]);
+  github.later = triaged(7, ['first check'], [otherReport()]);
+  github.commits.set(OTHER_RUN, 'e'.repeat(40));
+
+  const items = await verifier.run(OPTIONS);
+
+  assert.deepEqual(items.map((item) => item.status), ['stale']);
+  assert.deepEqual(github.writes, []);
 });

@@ -234,3 +234,13 @@ test('takes over the lock of a process that is gone', async () => {
   await lock.release();
   assert.equal(existsSync(join(folder, 'lock')), false);
 });
+
+test('tells a reopened issue from one that was never closed', async () => {
+  const reopenedOf = async (reason: string | null): Promise<boolean | undefined> => {
+    const gateway = new GhVerification(api((args) => (args.some((arg) => arg.includes('/comments')) ? '' : JSON.stringify(rawIssue(640, { state_reason: reason })))).api);
+    return (await gateway.issue(640))?.reopened;
+  };
+
+  assert.equal(await reopenedOf('reopened'), true);
+  assert.equal(await reopenedOf(null), false);
+});

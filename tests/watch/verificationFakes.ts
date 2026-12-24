@@ -13,6 +13,7 @@ export const REQUEST: LabRequest = {
   ref: COMMIT,
   channel: 'stable',
   version: '8.3.4191.59',
+  checks: ['first check', 'second check'],
   only: ['first check', 'second check'],
   repeat: 3,
   full: false,
@@ -23,8 +24,8 @@ export function triageComment(names: string[]): IssueComment {
   return comment(`${Fingerprint.marker(Fingerprint.of(names))}\n\n### Agent triage`, '2026-12-02T00:00:00Z', 'valsar6');
 }
 
-export function verificationComment(names: string[], outcome: VerificationOutcome): IssueComment {
-  const marker = VerificationMarker.marker(Fingerprint.of(names), outcome);
+export function verificationComment(names: string[], outcome: VerificationOutcome, commit = COMMIT): IssueComment {
+  const marker = VerificationMarker.marker(Fingerprint.of(names), commit, outcome);
   return comment(`### Verification\n\n${marker}`, '2026-12-03T00:00:00Z', 'valsar6');
 }
 

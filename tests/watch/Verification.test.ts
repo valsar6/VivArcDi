@@ -35,7 +35,8 @@ test('skips an issue whose failing report has no triage', () => {
 
 test('skips an issue already verified for its failing checks', () => {
   for (const result of ['pass', 'reproduced'] as const) {
-    assert.equal(Verification.need(triaged(7, NAMES, [verificationComment(NAMES, result)])), 'already verified');
+    const issue = { ...triaged(7, NAMES, [verificationComment(NAMES, result)]), reopened: true };
+    assert.equal(Verification.step(issue, needOf(issue), COMMIT), 'already verified');
   }
 });
 
@@ -44,6 +45,66 @@ test('verifies an issue again when its failing checks change', () => {
   const issue = triaged(7, NAMES, [verificationComment(NAMES, 'reproduced'), laterReport(changed), triageComment(changed)]);
 
   assert.equal(needOf(issue).fingerprint, Fingerprint.of(changed));
+  assert.equal(Verification.step(issue, needOf(issue), COMMIT), 'verify');
+});
+
+test('retries only the close of an issue whose pass comment is posted', () => {
+  const passed = triaged(7, NAMES, [verificationComment(NAMES, 'pass')]);
+  const again = triaged(7, NAMES, [verificationComment(NAMES, 'pass'), laterReport(NAMES)]);
+  const kept = triaged(7, NAMES, [verificationComment(NAMES, 'reproduced')]);
+
+  assert.equal(Verification.step(passed, needOf(passed), COMMIT), 'close');
+  assert.equal(Verification.step({ ...passed, reopened: true }, needOf(passed), COMMIT), 'already verified');
+  assert.equal(Verification.step(again, needOf(again), COMMIT), 'already verified');
+  assert.equal(Verification.step(kept, needOf(kept), COMMIT), 'already verified');
+});
+
+test('verifies again a newer report of the same checks on another commit', () => {
+  const other = 'e'.repeat(40);
+  for (const result of ['pass', 'reproduced'] as const) {
+    const issue = triaged(7, NAMES, [verificationComment(NAMES, result), laterReport(NAMES)]);
+
+    assert.equal(Verification.step(issue, needOf(issue), other), 'verify');
+  }
+});
+
+test('asks for the full catalog when a failing check is not a scenario', () => {
+  const boot = 'boot check finds the active line';
+  const { report } = needOf(triaged(7, [boot, 'selector tabStrip']));
+  const bootOnly = Verification.request(report, COMMIT);
+  const mixed = Verification.request({ ...report, failing: ['first check', boot] }, COMMIT);
+
+  assert.deepEqual([bootOnly.only, bootOnly.full, bootOnly.repeat], [[], true, 3]);
+  assert.deepEqual([mixed.only, mixed.checks, mixed.full], [['first check'], ['first check', boot], true]);
+  assert.equal(Verification.request(needOf(triaged(7)).report, COMMIT).full, false);
+});
+
+test('passes a boot or selector check only when every full catalog run shows it passing', () => {
+  const names = ['boot check finds the active line', 'selector tabStrip'];
+  const request = { ...REQUEST, checks: names, only: [], full: true };
+  const runs = passing(names).map((run) => ({ ...run, kind: 'full' as const }));
+  const absent = runs.map((run) => (run.run === 2 ? { ...run, results: run.results.slice(0, 1) } : run));
+
+  assert.deepEqual(Verification.verdict(request, runs), { state: 'pass' });
+  assert.deepEqual(Verification.verdict(request, absent), {
+    state: 'reproduced',
+    problems: [{ name: 'selector tabStrip', runs: [{ run: 2, result: 'did not run' }] }],
+  });
+  assert.equal(Verification.verdict(request, passing(names)).state, 'unfinished');
+});
+
+test('requires a mixed set to pass in the selection runs and in the full catalog run', () => {
+  const names = ['first check', 'selector tabStrip'];
+  const request = { ...REQUEST, checks: names, only: ['first check'], full: true };
+  const catalog = outcome(1, names.map((name) => [name, 'pass']), { kind: 'full' });
+  const broken = { ...catalog, results: [] };
+
+  assert.deepEqual(Verification.verdict(request, [...passing(names), catalog]), { state: 'pass' });
+  assert.equal(Verification.verdict(request, passing(names)).state, 'unfinished');
+  const verdict = Verification.verdict(request, [...passing(names), broken]);
+  assert.ok(verdict.state === 'reproduced');
+  const body = VerificationText.comment({ request, runUrl: RUN_URL, fingerprint: Fingerprint.of(names), verdict });
+  assert.ok(body.includes('- `selector tabStrip`: did not run in the full catalog run'));
 });
 
 test('skips an issue whose latest report does not fail the checks', () => {
@@ -85,7 +146,7 @@ test('closes the issue when every verification run passes', () => {
   for (const part of [RUN_URL, 'ddddddd', COMMIT, 'stable 8.3.4191.59', '`first check`', '`second check`', '3 of 3']) {
     assert.ok(body.includes(part), part);
   }
-  assert.ok(body.endsWith(`<!-- vivarcdi-verify: fingerprint=${Fingerprint.of(NAMES)} outcome=pass -->`));
+  assert.ok(body.endsWith(`<!-- vivarcdi-verify: fingerprint=${Fingerprint.of(NAMES)} commit=${COMMIT} outcome=pass -->`));
 });
 
 test('keeps the issue open when a verification run fails or skips a check', () => {
@@ -109,7 +170,7 @@ test('keeps the issue open when a verification run fails or skips a check', () =
   const body = VerificationText.comment({ request: REQUEST, runUrl: RUN_URL, fingerprint: Fingerprint.of(NAMES), verdict });
   assert.ok(body.includes('- `first check`: failed in run 1, did not run in run 3'));
   assert.ok(body.includes('- `second check`: was skipped in run 2, did not run in run 3'));
-  assert.ok(body.endsWith(`<!-- vivarcdi-verify: fingerprint=${Fingerprint.of(NAMES)} outcome=reproduced -->`));
+  assert.ok(body.endsWith(`<!-- vivarcdi-verify: fingerprint=${Fingerprint.of(NAMES)} commit=${COMMIT} outcome=reproduced -->`));
   assert.ok(!body.includes('Timed out'));
 });
 

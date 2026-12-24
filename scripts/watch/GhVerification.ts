@@ -13,6 +13,7 @@ interface RawIssue {
   number: number;
   title: string;
   state: 'open' | 'closed';
+  state_reason?: string | null;
   labels: Array<{ name: string }>;
   body: string | null;
   user: { login: string };
@@ -97,6 +98,7 @@ export class GhVerification implements VerificationGitHub {
       number: raw.number,
       title: raw.title,
       state: raw.state === 'open' ? 'OPEN' : 'CLOSED',
+      reopened: raw.state_reason === 'reopened',
       labels: raw.labels.map((label) => label.name),
       body: raw.body ?? '',
       authorLogin: raw.user.login,
