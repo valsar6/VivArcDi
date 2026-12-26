@@ -49,3 +49,12 @@ Revision of 2026-11-11 (drag and drop of tabs). Branch `fix/drag-tabs-workspace-
   `CreatedLinks`, dimmed row style. AC-35, AC-36, AC-37.
 - [x] **T19.** Manual verification checklist for Tore from AC-39 and AC-40
   (`tab-drag/verifica-trascina-schede.md` in the project files).
+
+## Amendment of 2026-12-26: the line stays when the rows are drawn again
+
+Branch `fix/012-drop-line-redraw`, patch bump (FR-19, AC-43).
+
+- [x] **T20.** The test of AC-43 in `tests/modules/folders/dragdrop/FolderDragDrop.test.ts` fails on `main`;
+  `DropTargets.restore` and the listener of `FolderDragDrop` make it pass.
+- [ ] **T21.** Lab (AC-39): `the line follows the pointer between two rows of the area` passes in ten runs on the
+  snapshot of #684 and in ten on stable. Done when the result is in the pull request.

@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-10-28; revisions approved 2026-11-01 (FR-10, FR-11 and AC-19 to AC-22 moved to 018), 2026-11-08 (FR-15 and AC-29 to AC-31 removed), 2026-11-11 (FR-14, FR-16, FR-17, AC-32 to AC-40; PR #125), 2026-11-11 (FR-18, AC-41, AC-42; Tore's decision card on old links) |
 | Implemented | 2026-11-11 |
+| Amendment | 2026-12-26, issue [#684](https://github.com/valsar6/VivArcDi/issues/684): the line of a drop vanishes when the rows are drawn again under a pointer that does not move (FR-19, AC-43 added; AC-39 is not changed). See [the amendment](#amendment-of-2026-12-26-the-line-stays-when-the-rows-are-drawn-again-issue-684). To be approved by Tore on its pull request. |
 
 ## Summary
 
@@ -218,6 +219,26 @@ Removing and moving folders and links stay in the Bookmarks panel for now.
 | AC-16 | WHEN Tore double clicks a folder and types a new name, THE Bookmarks panel SHALL show the new name. | auto: `renames the bookmark folder that the Bookmarks panel shows after a double click and a typed name` |
 | AC-17 | WHEN Tore collapses the workspace after these steps, ONLY the open links and loaded pinned tabs SHALL stay visible (011 AC-14). | auto: `keeps only the open links and the loaded pinned tabs visible when the workspace collapses` |
 | AC-18 | THE `+` button, the edit field and the drops SHALL work on macOS without moving the window. | manual |
+
+## Amendment of 2026-12-26: the line stays when the rows are drawn again (issue #684)
+
+The live check of AC-39 fails now and then: the dragged tab is over a row and no line is drawn. In the runs
+[51947636767](https://github.com/valsar6/VivArcDi/actions/runs/51947636767) (`main`, 8.4.4255.6, twice) and
+[51949370064](https://github.com/valsar6/VivArcDi/actions/runs/51949370064) (8.3.4191.64, once) the pill stands
+where the pointer was sent, on the lower half of the right row, so the target was found. Every change of a tab,
+such as the title or the icon of a page that loads, draws the rows of the area again with new elements, and the
+mark was on an old one. The line comes back only when the pointer moves.
+
+### Requirements
+
+- **FR-19.** WHILE a drag has a target in the area and the rows are drawn again, THE line SHALL stay on the row of
+  that target, without a move of the pointer.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-43 | WHEN the rows are drawn again during a drag that has a target, THE new row SHALL carry the mark, and WHEN the drag ends, no row SHALL carry it, also after another redraw. | auto: `the line stays when the rows are drawn again during a drag` |
 
 ## Out of scope
 
