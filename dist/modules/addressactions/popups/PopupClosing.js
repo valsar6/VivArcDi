@@ -24,23 +24,25 @@ class PopupClosing {
     }
   }
   /**
-   * Closes the window at once, whatever the popup is doing.
+   * Closes the window at once. A popup that Vivaldi is already closing, or has removed, is only released: the
+   * native button toggles, so one more press would open it again.
    */
   now() {
     if (!this.window.isOpen() || this.#closing) return;
     this.gate.cancel();
-    this.#closing = true;
-    this.window.guard(() => this.window.dismiss());
-    this.#closing = false;
+    if (!this.#hasLeft()) {
+      this.#closing = true;
+      this.window.guard(() => this.window.dismiss());
+      this.#closing = false;
+    }
     this.window.release();
   }
   #send(popup) {
-    if (this.window.popup() !== popup) return;
-    if (!popup.isConnected || isLeaving(popup)) {
-      this.window.release();
-    } else {
-      this.now();
-    }
+    if (this.window.popup() === popup) this.now();
+  }
+  #hasLeft() {
+    const popup = this.window.popup();
+    return popup !== null && (!popup.isConnected || isLeaving(popup));
   }
 }
 export {
