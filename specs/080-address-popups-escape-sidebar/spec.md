@@ -18,6 +18,7 @@
 | Amendment | 2026-12-15, runs 49613716552 and 49624677112 of the full Windows lab: Escape on a site-info popup opened from the payload's button is answered by two closers that press the native button twice, and the popup stays (FR-19 and FR-20, AC-43 to AC-46 added, Q-27 and Q-28 open). See [the amendment](#amendment-of-2026-12-15-one-press-of-the-native-button-per-closing). Approved by Tore, 2026-12-15 ("approvato", with the recommendations of Q-27 and Q-28), on [#617](https://github.com/valsar6/VivArcDi/pull/617); not yet implemented. |
 | Amendment | 2026-12-16, runs 49650509428, 49664854574 and 49669050148 of the Windows lab: a closing the payload asks while the native popup is still in its opening animation does not close it (FR-21 and FR-22, AC-47 to AC-49 added, AC-46 rewritten, Q-29 to Q-31 open). See [the amendment](#amendment-of-2026-12-16-a-closing-asked-during-the-opening-animation-waits-for-its-end). Approved by Tore, 2026-12-16 (Q-29 to Q-31 answered, by voice through the lead); not yet implemented. |
 | Amendment | 2026-12-16, issue [#622](https://github.com/valsar6/VivArcDi/issues/622): the window blur that follows the press on the native button closes the window before the native popup has appeared, and the closing presses the button a second time (FR-23, AC-50 added, Q-32 answered). See [the amendment](#amendment-of-2026-12-16-a-page-focus-before-the-native-popup-appears-issue-622). Approved by Tore, 2026-12-16 (Q-32: the guard in `PopupWindow`); not yet implemented. |
+| Amendment | 2026-12-26, issue [#684](https://github.com/valsar6/VivArcDi/issues/684): Vivaldi starts to close the site-info popup by itself, the focus moves to the page, and the window presses the native button although the popup is already leaving (FR-24, AC-51 added; no change of intent, FR-16 already forbids it). See [the amendment](#amendment-of-2026-12-26-a-closing-asked-while-the-popup-is-leaving-issue-684). To be approved by Tore on its pull request. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -887,6 +888,48 @@ The live check of AC-25 covers the same case in the full run. AC-1 to AC-49 keep
 - [x] **Q-32.** Where does the guard sit? **Recommendation:** in `PopupWindow`, in the callback given to
   `PopupPageFocus`: it returns when nothing is engaged (`#engaged === null`). `PopupPageFocus` stays shared and
   unchanged. Alternative: a `ready` argument of `PopupPageFocus` (touches `src/shared`, used by other popups).
+
+## Amendment of 2026-12-26: a closing asked while the popup is leaving (issue #684)
+
+### Measured
+
+Run 51779778713 of `snapshot-watch.yml` (Linux, 8.4.4255.6, 0.114.1), scenario `a native popup closed by Escape
+or outside click is gone within a second`, `[left]`, site-info popup, times from the Escape:
+
+- +8 ms: the popup takes `button-popup-exit` and `button-popup-exit-active`. No press of ours came before: Vivaldi
+  closed it.
+- +10 ms: the window blurs with `activeElement=webview`.
+- +16 ms: `SiteSettingsPopupWindow.dismiss`, called by `PopupClosing.now`, presses the native button, which no
+  longer has `button-pressed`.
+- +21 ms: the popup takes the exit classes again. It is still in the DOM at 1200 ms, with opacity 0.
+
+In run 51939566116, where the scenario passes, the press comes before the exit classes (+15 ms against +26 ms) and
+the popup is gone at +182 ms.
+
+### The mechanism
+
+`PopupClosing.close()` asks whether the popup is appearing, not whether it is leaving. FR-17 and AC-33 stop
+`NativePopupEscape` and FR-22 stops a held closing, but a closing that is not held presses the button at once. The
+button toggles, so the press reaches a popup that was already closing. FR-16 forbids it: nothing of ours reopens
+the popup or keeps it.
+
+### Requirements
+
+- **FR-24.** WHEN a closing is asked through the window that owns the native popup, or the window is stopped, while
+  the popup is leaving (FR-17) or is no longer in the DOM, THE window SHALL release what it added and SHALL NOT
+  press the native button.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-51 | WHEN the native popup has an exit class and the window is closed or stopped, THE native button SHALL receive no press and THE window SHALL be closed, with no listener or timer left. | auto: `a closing asked on a popup that is leaving does not press the native button` |
+
+AC-34 is the live check of the same case. AC-1 to AC-50 keep their ids, texts and checks.
+
+### Out of scope
+
+- Why Vivaldi sometimes closes the popup before the press of ours and sometimes after.
 
 ## Design options
 

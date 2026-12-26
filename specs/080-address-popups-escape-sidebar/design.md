@@ -1158,3 +1158,22 @@ the window as before, and an outside press still closes it through `#onPress`.
 
 - **The native popup never appears and the focus is on the page**: the give-up timer (`missingNotice`) and the
   outside press still close the window; nothing else did before for a window with no popup.
+
+## Amendment of 2026-12-26: a closing asked while the popup is leaving (issue #684)
+
+`PopupClosing.now()`, the only place that calls `dismiss`, first asks whether the popup has left: it is engaged and
+is out of the DOM or has an exit class (`isLeaving`). Then it only releases the window (FR-24). `close()`, `stop()`
+and a held closing all end there, so the check that `#send` made for FR-22 moves into it. With no popup engaged
+nothing changes.
+
+### Tests
+
+- `a closing asked on a popup that is leaving does not press the native button` (AC-51): for each exit class,
+  `close()` and `stop()` leave `dismissed` at 0, the window closed and no listener or timer.
+
+### Mapping
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-24 | `PopupClosing.now` | AC-51 |
+| AC-34 | no code: the scenario in the full run | live: the existing name |

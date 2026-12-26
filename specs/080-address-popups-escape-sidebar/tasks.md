@@ -334,3 +334,15 @@ Branch `fix/622-info-icon-trace`, patch bump (FR-23, AC-50).
   `full=true`: the second press is gone, but the scenario `address edit popup info icon takes the press` still
   fails in the full run (Vivaldi gets the press and mounts no popup; the cause is not measured). Issue #622
   stays open; the guard ships alone.
+
+## Amendment of 2026-12-26: a closing asked while the popup is leaving
+
+Branch `fix/080-close-while-leaving`, patch bump (FR-24, AC-51).
+
+- [x] **T49. Test first and the check (AC-51).** The case in
+  `tests/modules/addressactions/popups/PopupWindowAppear.test.ts` fails on `main` (one press); `PopupClosing.now`
+  makes it pass. Done when the tests of `tests/modules/addressactions` and `tests/shared` pass, with
+  `npm run typecheck` and `npm run lint`.
+- [ ] **T50. Lab (AC-34).** On the branch, `live-lab.yml` on the snapshot of #684: the scenario `a native popup
+  closed by Escape or outside click is gone within a second` passes in every repetition and in a full run. Done
+  when the result is in the pull request.
