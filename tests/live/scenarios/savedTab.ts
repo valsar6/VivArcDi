@@ -25,9 +25,14 @@ export async function createSavedTab(driver: Driver, url: string): Promise<Saved
     }
     return (await chrome.bookmarks.create({ parentId, title: 'Saved by the live check', url: ${quoteForJavaScriptSource(url)} })).id;
   })()`);
-  const row = `[data-vivarcdi-link-id="${bookmarkId}"]`;
-  await driver.waitForElement(row);
-  return { bookmarkId, row };
+  const saved = { bookmarkId, row: `[data-vivarcdi-link-id="${bookmarkId}"]` };
+  try {
+    await driver.waitForElement(saved.row);
+  } catch (error) {
+    await removeSavedTab(driver, saved).catch(() => undefined);
+    throw error;
+  }
+  return saved;
 }
 
 export async function removeSavedTab(driver: Driver, saved: SavedTab): Promise<void> {
