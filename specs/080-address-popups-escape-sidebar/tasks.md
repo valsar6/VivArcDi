@@ -343,6 +343,6 @@ Branch `fix/080-close-while-leaving`, patch bump (FR-24, AC-51).
   `tests/modules/addressactions/popups/PopupWindowAppear.test.ts` fails on `main` (one press); `PopupClosing.now`
   makes it pass. Done when the tests of `tests/modules/addressactions` and `tests/shared` pass, with
   `npm run typecheck` and `npm run lint`.
-- [ ] **T50. Lab (AC-34).** On the branch, `live-lab.yml` on the snapshot of #684: the scenario `a native popup
+- [x] **T50. Lab (AC-34).** On the branch, `live-lab.yml` on the snapshot of #684: the scenario `a native popup
   closed by Escape or outside click is gone within a second` passes in every repetition and in a full run. Done
   when the result is in the pull request.
