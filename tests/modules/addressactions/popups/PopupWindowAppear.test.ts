@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { LEAVING_CLASSES } from '../../../../src/modules/addressactions/PopupLeaving.js';
 import { APPEAR_LIMIT_MS } from '../../../../src/modules/addressactions/popups/AppearGate.js';
 import { ManualTimers } from '../../copyurl/fakes.js';
 import { FakeWindow, PopupScene } from './fakes.js';
@@ -92,4 +93,19 @@ test('a window stopped while its closing is held presses once and forgets the ho
   assert.equal(window.dismissed, 1);
   assert.equal(timers.pending.size, 0);
   assert.equal(scene.listeners(), 0);
+});
+
+test('a closing asked on a popup that is leaving does not press the native button', () => {
+  for (const exit of LEAVING_CLASSES) {
+    for (const ask of ['close', 'stop'] as const) {
+      const { scene, window, node, timers } = appearing();
+      finish(scene, node);
+      node.classList.add(exit);
+      window[ask]();
+      assert.equal(window.dismissed, 0, `${ask} with ${exit}`);
+      assert.equal(window.isOpen(), false);
+      assert.equal(timers.pending.size, 0);
+      assert.equal(scene.listeners(), 0);
+    }
+  }
 });
