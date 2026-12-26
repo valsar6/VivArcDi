@@ -183,16 +183,14 @@ export class WavePicker {
       await this.#apply(id, false);
       return;
     }
-    const status = this.#status;
-    if (status === null) return;
     const button = this.#deps.document.createElement('button');
     button.setAttribute('type', 'button');
     button.setAttribute(WAVE_CONFIRM_ATTRIBUTE, '');
     button.textContent = CONFIRM_BUTTON;
-    button.addEventListener('click', (): void => void this.#apply(id, true));
-    status.replaceChildren();
-    status.textContent = CONFIRM_TEXT;
-    status.append(button);
+    button.addEventListener('click', (click): void => {
+      if (click.detail <= 1) void this.#apply(id, true);
+    });
+    this.#say(CONFIRM_TEXT, button);
   }
 
   async #apply(id: string, confirmed: boolean): Promise<void> {
@@ -200,13 +198,18 @@ export class WavePicker {
       await this.#deps.service.choose(id, { confirmed });
       this.close();
     } catch (error: unknown) {
-      const status = this.#status;
-      if (status !== null) {
-        status.replaceChildren();
-        status.textContent = error instanceof Error && error.message.length > 0 ? error.message : String(error);
-      }
+      this.#say(error instanceof Error && error.message.length > 0 ? error.message : String(error));
       this.#deps.logger.warn(WAVE_WARNING, error);
     }
+  }
+
+  /** Shows a message, with its button when it has one, and places the popover again since its height changes. */
+  #say(text: string, ...buttons: HTMLElement[]): void {
+    if (this.#status === null || this.#popover === null) return;
+    this.#status.replaceChildren();
+    this.#status.textContent = text;
+    this.#status.append(...buttons);
+    this.#place(this.#popover);
   }
 
   #move(step: number): void {

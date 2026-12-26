@@ -31,6 +31,7 @@ class FakeWaves implements WavesService {
   public waves: readonly WaveInfo[] = WAVES;
   public chosen: Array<[string, boolean]> = [];
   public confirmation = false;
+  public failure: Error | null = null;
   #current: string | null;
 
   constructor(current: string | null) {
@@ -47,7 +48,7 @@ class FakeWaves implements WavesService {
 
   public choose(id: string, choice: { readonly confirmed: boolean }): Promise<void> {
     this.chosen.push([id, choice.confirmed]);
-    return Promise.resolve();
+    return this.failure === null ? Promise.resolve() : Promise.reject(this.failure);
   }
 
   public onChange(): () => void {
@@ -99,6 +100,35 @@ const key = (document: DomDocument, name: string): void => {
 const pointer = (document: DomDocument, target: DomNode): void => {
   document.emit('pointerdown', { ...event('pointerdown', { target }) });
 };
+const statusOf = (host: DomNode): DomNode | undefined => popoverOf(host)?.descendants().find((node) => node.hasAttribute(WAVE_STATUS_ATTRIBUTE));
+const confirmOf = (host: DomNode): DomNode | undefined => popoverOf(host)?.descendants().find((node) => node.hasAttribute(WAVE_CONFIRM_ATTRIBUTE));
+const clickNumber = (node: DomNode | undefined, detail: number): void => node?.bubble({ type: 'click', target: node, detail } as unknown as Event);
+
+const WINDOW_HEIGHT = 800;
+const EDGE = 8;
+const SHORT = 190;
+const TALL = 270;
+
+/** Puts the button near the bottom edge and makes the popover as tall as its message needs. */
+function growWithMessage(setup: Setup): void {
+  setup.anchor.rect = { left: 8, right: 34, top: 770, bottom: 796 };
+  const append = setup.host.append.bind(setup.host);
+  setup.host.append = (...nodes): void => {
+    append(...nodes);
+    const popover = popoverOf(setup.host);
+    if (popover === undefined) return;
+    popover.getBoundingClientRect = (): ReturnType<DomNode['getBoundingClientRect']> => {
+      const height = statusOf(setup.host)?.textContent ? TALL : SHORT;
+      return { left: 0, right: 240, top: 0, bottom: height, height };
+    };
+  };
+}
+
+const bottomOf = (host: DomNode): number => {
+  const popover = popoverOf(host);
+  return parseFloat(popover?.properties.get('top') ?? '') + (popover?.getBoundingClientRect().height ?? NaN);
+};
+
 const resetFocus = (rows: DomNode[]): void => rows.forEach((row) => void (row.focused = false));
 
 test('lists the four waves in order with the current one checked', () => {
@@ -145,6 +175,44 @@ test('asks before replacing custom lists in the popover', async () => {
   await settle();
   assert.deepEqual(setup.service.chosen, [['swell', true]]);
   assert.equal(setup.picker.isOpen, false);
+  setup.picker.stop();
+});
+
+test('the popover stays inside the window when it shows the confirmation or a message', async () => {
+  const setup = setUp('still-water');
+  growWithMessage(setup);
+  setup.service.confirmation = true;
+  setup.picker.open();
+  assert.equal(bottomOf(setup.host), WINDOW_HEIGHT - EDGE);
+  rowByName(setup.host, 'swell')?.click();
+  await settle();
+  assert.ok(confirmOf(setup.host));
+  assert.equal(bottomOf(setup.host), WINDOW_HEIGHT - EDGE);
+  setup.picker.stop();
+
+  setup.service.confirmation = false;
+  setup.service.failure = new Error('the address field would be lost');
+  setup.picker.open();
+  rowByName(setup.host, 'swell')?.click();
+  await settle();
+  assert.equal(statusOf(setup.host)?.textContent, 'the address field would be lost');
+  assert.equal(bottomOf(setup.host), WINDOW_HEIGHT - EDGE);
+  setup.picker.stop();
+});
+
+test('the second click of a double click does not confirm', async () => {
+  const setup = setUp('still-water');
+  setup.service.confirmation = true;
+  setup.picker.open();
+  rowByName(setup.host, 'breaking-wave')?.click();
+  await settle();
+  clickNumber(confirmOf(setup.host), 2);
+  await settle();
+  assert.deepEqual(setup.service.chosen, []);
+  assert.equal(setup.picker.isOpen, true);
+  clickNumber(confirmOf(setup.host), 1);
+  await settle();
+  assert.deepEqual(setup.service.chosen, [['breaking-wave', true]]);
   setup.picker.stop();
 });
 
