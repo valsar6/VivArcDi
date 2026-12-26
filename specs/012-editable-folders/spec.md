@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-10-28; revisions approved 2026-11-01 (FR-10, FR-11 and AC-19 to AC-22 moved to 018), 2026-11-08 (FR-15 and AC-29 to AC-31 removed), 2026-11-11 (FR-14, FR-16, FR-17, AC-32 to AC-40; PR #125), 2026-11-11 (FR-18, AC-41, AC-42; Tore's decision card on old links) |
 | Implemented | 2026-11-11 |
-| Amendment | 2026-12-26, issue [#684](https://github.com/valsar6/VivArcDi/issues/684): the line of a drop vanishes when the rows are drawn again under a pointer that does not move (FR-19, AC-43 added; AC-39 is not changed). See [the amendment](#amendment-of-2026-12-26-the-line-stays-when-the-rows-are-drawn-again-issue-684). To be approved by Tore on its pull request. |
+| Amendment | 2026-12-26, issue [#684](https://github.com/valsar6/VivArcDi/issues/684): the line of a drop vanishes when the rows are drawn again under a pointer that does not move (FR-19, AC-43 added; AC-39 is not changed). See [the amendment](#amendment-of-2026-12-26-the-line-stays-when-the-rows-are-drawn-again-issue-684). Approved by Tore, 2026-12-26 (PR #688). |
 
 ## Summary
 
