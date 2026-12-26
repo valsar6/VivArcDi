@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.2"></a>
+## [0.114.2] - 2026-12-26
+
+### Fixed
+- The line that shows where a dragged tab will land no longer vanishes when a page finishes loading while the pointer is still (spec 012, #684).
+
 <a id="0.114.1"></a>
 ## [0.114.1] - 2026-12-24
 
