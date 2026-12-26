@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { BookmarkNode } from '../../../../src/core/browser/bookmarks/BookmarkNode.js';
 import { DRAGGING_ATTRIBUTE } from '../../../../src/shared/dragdrop/RowDrag.js';
 import { TAB_ENTRIES_TYPE } from '../../../../src/shared/dragdrop/TabEntries.js';
+import { ROWS_DRAWN_EVENT } from '../../../../src/shared/links/InPlaceEditor.js';
 import { FolderDragDrop } from '../../../../src/modules/folders/dragdrop/FolderDragDrop.js';
 import type { AddPlace } from '../../../../src/modules/folders/favoritelinks/WorkspaceFavorites.js';
 import { asDocument, asElement, DomDocument } from '../../../core/dom.js';
@@ -152,4 +153,30 @@ test('leaves the link in place when it is released elsewhere', async () => {
   assert.equal(stopped, 1);
   assert.deepEqual(calls, []);
   assert.deepEqual(added, []);
+});
+
+test('the line stays when the rows are drawn again during a drag', () => {
+  const { dom, row, press, html5 } = setup();
+  const section = row.parentElement as DomNode;
+  const redraw = (): DomNode => {
+    const fresh = section.children.map((old) => {
+      const copy = dom.createElement('div');
+      copy.setAttribute('data-vivarcdi-link-id', old.getAttribute('data-vivarcdi-link-id') ?? '');
+      copy.rect = old.rect;
+      return copy;
+    });
+    section.replaceChildren(...fresh);
+    dom.emit(ROWS_DRAWN_EVENT, {});
+    return fresh[0] as DomNode;
+  };
+  press(7);
+  html5('dragover', [TAB_ENTRIES_TYPE], 10, 30);
+  assert.equal(row.getAttribute('data-vivarcdi-drop'), 'after');
+
+  const drawn = redraw();
+  assert.equal(drawn.getAttribute('data-vivarcdi-drop'), 'after');
+
+  html5('drop', [TAB_ENTRIES_TYPE], 10, 30);
+  assert.equal(drawn.hasAttribute('data-vivarcdi-drop'), false);
+  assert.equal(redraw().hasAttribute('data-vivarcdi-drop'), false);
 });

@@ -2,6 +2,7 @@ import type { BookmarkWriter } from '../../../core/browser/bookmarks/BookmarkWri
 import type { ContextMenu, MenuItem } from '../../../core/dom/ContextMenu.js';
 import type { DragPill } from '../../../shared/dragdrop/DragPill.js';
 import { FavoriteDropZone } from '../../../shared/dragdrop/FavoriteDropZone.js';
+import { ROWS_DRAWN_EVENT } from '../../../shared/links/InPlaceEditor.js';
 import { LinkId } from '../../../shared/links/LinkId.js';
 import { LinkDropZone } from '../../../shared/dragdrop/LinkDropZone.js';
 import type { Logger } from '../../../core/support/Logger.js';
@@ -63,6 +64,9 @@ export interface FolderDragDropDependencies {
 }
 
 export class FolderDragDrop {
+  #document: Document;
+  #targets: DropTargets;
+  #onRowsDrawn = (): void => this.#targets.restore();
   #release: TabDragRelease<DropTarget>;
   #rowDrag: RowDrag;
   #menus: Array<Pick<RowMenu | FolderMenu, 'attach' | 'detach'>>;
@@ -78,13 +82,16 @@ export class FolderDragDrop {
    * of the section onto today's list or the Favorites grid, through `LinkRemoval`, which its
    * right-click menu also offers as Remove pin and Tile tab, and a folder row has its own right-click menu; the rows of a live folder are not
    * bookmarks and stay where they are. A pill with the icon and the title
-   * follows what is dragged. It marks the target under the pointer while either is dragged, and
+   * follows what is dragged. It marks the target under the pointer while either is dragged, also
+   * when the rows are drawn again under a pointer that does not move, and
    * offers the same places to the other modules through `LinkDropZone`.
    *
    * @param dependencies Everything it collaborates with.
    */
   constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, shown, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }: FolderDragDropDependencies) {
     const targets = new DropTargets(section, header);
+    this.#document = document;
+    this.#targets = targets;
     const drops = new TabDrops({ tabs, favorites, indexBefore, logger });
     this.#release = new TabDragRelease<DropTarget>({
       document,
@@ -99,9 +106,7 @@ export class FolderDragDrop {
     });
     const removal = new LinkRemoval({
       tabs, shown,
-      writer,
-      links: tabLinks,
-      favorites,
+      writer, links: tabLinks, favorites,
       grid: FavoriteDropZone.of(document),
       today: new TodayList({ document, stripSelector, wrapperSelector, skipSelector }),
       notify,
@@ -140,6 +145,7 @@ export class FolderDragDrop {
     this.#rowDrag.attach();
     this.#menus.forEach((menu) => menu.attach());
     this.#panelDrop.attach();
+    this.#document.addEventListener(ROWS_DRAWN_EVENT, this.#onRowsDrawn);
     this.#unregister = this.#zone.register(this.#linkTargets);
   }
 
@@ -151,6 +157,7 @@ export class FolderDragDrop {
     this.#rowDrag.detach();
     this.#menus.forEach((menu) => menu.detach());
     this.#panelDrop.detach();
+    this.#document.removeEventListener(ROWS_DRAWN_EVENT, this.#onRowsDrawn);
     this.#unregister?.();
     this.#unregister = null;
   }
