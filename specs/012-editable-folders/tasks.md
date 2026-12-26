@@ -56,5 +56,5 @@ Branch `fix/012-drop-line-redraw`, patch bump (FR-19, AC-43).
 
 - [x] **T20.** The test of AC-43 in `tests/modules/folders/dragdrop/FolderDragDrop.test.ts` fails on `main`;
   `DropTargets.restore` and the listener of `FolderDragDrop` make it pass.
-- [ ] **T21.** Lab (AC-39): `the line follows the pointer between two rows of the area` passes in ten runs on the
+- [x] **T21.** Lab (AC-39): `the line follows the pointer between two rows of the area` passes in ten runs on the
   snapshot of #684 and in ten on stable. Done when the result is in the pull request.
