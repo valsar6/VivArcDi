@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { ARCHIVE_FOOTER_ATTRIBUTE } from '../../../src/modules/today/ArchivePanelView.js';
 import { LIBRARY_FOOTER_ATTRIBUTE } from '../../../src/modules/singlecolumn/LibraryButton.js';
+import { WAVE_COMPACT_ATTRIBUTE } from '../../../src/modules/toolbarwaves/CompactWaveMark.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import { settleLayout } from './waits.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
@@ -174,7 +175,8 @@ export class CompactBar {
   }
 
   /**
-   * Chooses the Breaking wave, runs the body, then puts the original lists back.
+   * Chooses the Breaking wave, waits until the compact form is on, which comes a frame after the buttons, runs
+   * the body, then puts the original lists back.
    *
    * @param driver The lab driver.
    * @param body What the scenario checks while the wave is chosen.
@@ -188,6 +190,7 @@ export class CompactBar {
       await toolbars.waitFor(BREAKING_WAVE);
       await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(WAVE)}`);
       await driver.waitForElement(BOTTOM_FOOTER);
+      await driver.waitForElement(`body[${WAVE_COMPACT_ATTRIBUTE}]`);
       await body(new CompactBar(driver));
     } finally {
       await toolbars.restore(original);
@@ -313,10 +316,13 @@ export async function dragBarTo(driver: Driver, width: number): Promise<number> 
 }
 
 async function restoreBarWidth(driver: Driver, pref: number, width: number): Promise<void> {
-  if (Math.abs((await barWidth(driver)) - width) > SAME_WIDTH) {
-    await dragBarTo(driver, Math.round(width));
+  try {
+    if (Math.abs((await barWidth(driver)) - width) > SAME_WIDTH) {
+      await dragBarTo(driver, Math.round(width));
+    }
+  } finally {
+    await setPref(driver, WIDTH_PREF, pref);
   }
-  await setPref(driver, WIDTH_PREF, pref);
   const now = await barWidth(driver);
   const stored = await getPref<number>(driver, WIDTH_PREF);
   if (Math.abs(now - width) > SAME_WIDTH || stored !== pref) {
