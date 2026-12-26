@@ -26,6 +26,7 @@ export const POPUP_LIMIT_MS = POPUP_WAIT_MS + POPUP_WAIT_MARGIN_MS;
 export const POPUP_POLL_MS = 50;
 export const STABLE_LIMIT_MS = 3000;
 export const QUIET_MS = 200;
+const MIN_FRAMES = 3;
 export const FULLY_OPEN_OPACITY = 0.99;
 
 export const systemClock: WaitClock = {
@@ -86,9 +87,14 @@ export async function waitForPopupWindow(read: () => Promise<PopupReading>, cloc
   throw new Error(`neither a popup window nor its give-up appeared within ${limitMs} ms`);
 }
 
+function mayStillSettle(frames: number, now: number, deadline: number): boolean {
+  return now < deadline || frames < MIN_FRAMES;
+}
+
 /**
  * Waits until a reading taken once a frame is the same in two consecutive frames and has stayed the same for
- * a quiet period.
+ * a quiet period. The lab sometimes draws no frame for several seconds, so the limit alone does not end the
+ * wait: a layout is said to move only after at least three frames were read.
  *
  * @param readFrame Reads the value after the next frame.
  * @param clock The clock; a fake one in tests.
@@ -107,7 +113,7 @@ export async function waitForStable(
   let since = clock.now();
   const readings = options.collectReadings ? [] : null;
   const quietMs = options.quietMs ?? 0;
-  while (clock.now() < deadline) {
+  for (let frames = 0; mayStillSettle(frames, clock.now(), deadline); frames += 1) {
     const current = await readFrame();
     recordReading(readings, current);
     const now = clock.now();

@@ -94,6 +94,30 @@ test('a layout timeout includes the bounded frame readings', async () => {
   });
 });
 
+test('a page that draws no frame for longer than the limit is still read until it is at rest', async () => {
+  const fake = fakeClock();
+  const stalls = [4000, FRAME_MS, FRAME_MS];
+  let frame = 0;
+  const still = async (): Promise<string> => {
+    await fake.clock.sleep(stalls[frame] ?? FRAME_MS);
+    frame += 1;
+    return 'at rest';
+  };
+  await waitForStable(still, fake.clock, 3000, { collectReadings: true });
+  assert.equal(frame, 2);
+});
+
+test('a layout that moves after a page without frames still fails', async () => {
+  const fake = fakeClock();
+  let frame = 0;
+  const moving = async (): Promise<string> => {
+    await fake.clock.sleep(frame === 0 ? 4000 : FRAME_MS);
+    frame += 1;
+    return String(frame);
+  };
+  await assert.rejects(waitForStable(moving, fake.clock, 3000), /did not settle within 3000 ms/);
+});
+
 const OPEN_LIMIT_MS = 400;
 const WAIT_FAILURE = (limitMs: number): string => `the site info popup did not reach opacity 1 within ${limitMs} ms before the outside click`;
 
