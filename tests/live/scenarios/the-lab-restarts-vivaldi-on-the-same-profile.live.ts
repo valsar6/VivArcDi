@@ -1,6 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { LAB_WINDOW_SIZE } from '../../../scripts/live/LabWindow.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { selectWorkspace } from './narrowBar.js';
 import { installedFixture } from './siteControls.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
@@ -9,6 +10,7 @@ const MARK = 'about:blank#112-restart';
 const WINDOW_SIZE = 'JSON.stringify({ width: window.innerWidth, height: window.innerHeight })';
 const PINNED_MARK = `chrome.tabs.query({ pinned: true }).then((all) => all.some((tab) => (tab.url || tab.pendingUrl || '').startsWith(${quoteForJavaScriptSource(MARK)})))`;
 const MARK_LOADED = `chrome.tabs.query({ pinned: true }).then((all) => all.some((tab) => (tab.url || '').startsWith(${quoteForJavaScriptSource(MARK)}) && tab.status === 'complete'))`;
+const CLOSE_MARK = `chrome.tabs.query({}).then((all) => Promise.all(all.filter((tab) => (tab.url || tab.pendingUrl || '').startsWith(${quoteForJavaScriptSource(MARK)})).map((tab) => chrome.tabs.remove(tab.id))))`;
 /** How long the pinned tab may take to load: a background tab may never load, so the tab is created active. */
 const LOAD_WAIT_MS = 15_000;
 const TOOLBAR = `new Promise((resolve) => vivaldi.extensionActionUtils.getToolbarExtensions((all) => resolve(all.map((item) => item.id))))`;
@@ -60,7 +62,8 @@ const scenario: Scenario = {
       await checkToolbarPins(driver, fixture?.id ?? null);
       await expectThat(driver, PINNED_MARK, 'the pinned tab is gone after the restart');
     } finally {
-      await driver.evaluate(`chrome.tabs.query({}).then((all) => all.filter((tab) => (tab.url || tab.pendingUrl || '').startsWith(${quoteForJavaScriptSource(MARK)})).map((tab) => chrome.tabs.remove(tab.id)))`).catch(() => undefined);
+      await driver.evaluate(CLOSE_MARK).catch(() => undefined);
+      await selectWorkspace(driver, null).catch((error: unknown) => driver.note(`restart scenario: could not leave the workspace: ${String(error)}`));
     }
   },
 };
