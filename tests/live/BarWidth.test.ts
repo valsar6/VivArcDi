@@ -89,3 +89,18 @@ test('a tab bar that does not get its width back fails the check', async () => {
     /the tab bar is 330 px wide with a width preference of 360 after the scenario, it was 360 px with 360 before/,
   );
 });
+
+test('a drag back that fails still gives the tab bar its width preference', async () => {
+  const bar = newBar(360, 360);
+  const driver = fakeDriver(bar, []);
+  driver.drag = async (): Promise<void> => {
+    throw new Error('the layout did not settle within 3000 ms');
+  };
+
+  await assert.rejects(
+    keepingBarWidth(driver, async () => drag(bar, 200)),
+    /the layout did not settle/,
+  );
+
+  assert.equal(bar.pref, 360);
+});
