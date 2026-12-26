@@ -25,8 +25,8 @@ const FRAME_MS = 50;
 const NEAR = 2;
 const MAX_GAP = 16;
 const ALIVE = 1;
-const HOVER_WAIT_MS = 2_000;
-const HOVER_POLL_MS = 100;
+const HOVER_WAIT_MS = 10_000;
+const SEEN_LENGTH = 200;
 
 export function waveRow(wave: string): string {
   return `[data-vivarcdi-wave-row="${wave}"]`;
@@ -139,16 +139,51 @@ async function expectPopoverPlace(driver: Driver): Promise<void> {
   }
 }
 
-async function hoverUntilUnderPointer(driver: Driver, css: string): Promise<void> {
-  const hovered = `document.querySelector(${quoteForJavaScriptSource(css)})?.matches(':hover') === true`;
-  const deadline = Date.now() + HOVER_WAIT_MS;
-  await driver.hover(css);
-  while (!(await driver.evaluate<boolean>(hovered))) {
-    if (Date.now() > deadline) {
-      throw new Error(`${css} did not get the pointer within ${HOVER_WAIT_MS} ms`);
+/** What the wait for the pointer needs of the page and of the clock. */
+export interface Pointer {
+  hover(css: string): Promise<void>;
+  nextFrame(): Promise<void>;
+  isUnder(css: string): Promise<boolean>;
+  seen(css: string): Promise<string>;
+  now(): number;
+}
+
+function pointerOf(driver: Driver): Pointer {
+  return {
+    hover: (css) => driver.hover(css),
+    nextFrame: () => driver.evaluate(`new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, ${FRAME_MS})))`),
+    isUnder: (css) => driver.evaluate<boolean>(`document.querySelector(${quoteForJavaScriptSource(css)})?.matches(':hover') === true`),
+    seen: async (css): Promise<string> => {
+      const { x, y } = await driver.centre(css);
+      return driver.evaluate<string>(`(() => {
+        const element = document.elementFromPoint(${x}, ${y});
+        return element === null ? 'nothing' : element.outerHTML.slice(0, ${SEEN_LENGTH});
+      })()`);
+    },
+    now: () => Date.now(),
+  };
+}
+
+/**
+ * Moves the pointer onto an element until the page says it is there. The page learns where the pointer is only
+ * when it draws, and the lab sometimes draws no frame for several seconds, so each try waits for a frame.
+ *
+ * @param pointer The pointer and the page.
+ * @param css Selector of the element.
+ * @throws {Error} When the element does not get the pointer, with the element found at its centre.
+ */
+export async function hoverUntilUnderPointer(pointer: Pointer, css: string): Promise<void> {
+  const deadline = pointer.now() + HOVER_WAIT_MS;
+  for (let tries = 1; ; tries += 1) {
+    await pointer.hover(css);
+    await pointer.nextFrame();
+    if (await pointer.isUnder(css)) {
+      return;
     }
-    await new Promise((resolve) => setTimeout(resolve, HOVER_POLL_MS));
-    await driver.hover(css);
+    if (pointer.now() >= deadline) {
+      const seen = await pointer.seen(css).catch(() => 'an unreadable element');
+      throw new Error(`${css} did not get the pointer within ${HOVER_WAIT_MS} ms and ${tries} tries; ${seen} is at its centre`);
+    }
   }
 }
 
@@ -163,7 +198,7 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
   await driver.click(SETTINGS_CARET);
   await driver.waitForElement(WAVE_POPOVER);
   await expectPopoverPlace(driver);
-  await hoverUntilUnderPointer(driver, waveRow(wave));
+  await hoverUntilUnderPointer(pointerOf(driver), waveRow(wave));
   await driver.click(waveRow(wave));
   if (await driver.exists(WAVE_CONFIRM)) {
     await driver.click(WAVE_CONFIRM);
