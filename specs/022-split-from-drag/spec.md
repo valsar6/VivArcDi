@@ -114,8 +114,8 @@ row removes it and leaves the open pages where they are.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHEN a link or a tile is dropped on the left or right edge of the page, THE page SHALL be tiled side by side with the one on screen, the dropped one on that side. | live: `a link dropped on a side edge splits the page side by side`, `a tile dropped on a side edge splits the page side by side` |
-| AC-2 | WHEN a link or a tile is dropped on the top or bottom edge, THE two pages SHALL be tiled one above the other. | live: `a link dropped on the top edge splits the page in two rows`, `a tile dropped on the bottom edge splits the page in two rows` |
+| AC-1 | WHEN a link or a tile is dropped on the left or right edge of the page, THE page SHALL be tiled side by side with the one on screen, the dropped one on that side. | live: `a link dropped on a side edge splits the page side by side`, live: `a tile dropped on a side edge splits the page side by side` |
+| AC-2 | WHEN a link or a tile is dropped on the top or bottom edge, THE two pages SHALL be tiled one above the other. | live: `a link dropped on the top edge splits the page in two rows`, live: `a tile dropped on the bottom edge splits the page in two rows` |
 | AC-3 | Step 2. WHEN the user pins a split, THE module SHALL store its addresses, order and direction. | auto: `stores a split with its layout` |
 | AC-4 | Step 2. WHEN the user clicks a pinned split, THE module SHALL show its pages tiled as stored. | live: `a pinned split reopens its pages tiled` |
 | AC-5 | WHILE the pointer is in the outer third of the page, THE drop area SHALL be on the closest edge. | auto: `picks the closest edge of the page` |
