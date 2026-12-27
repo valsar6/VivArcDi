@@ -19,7 +19,7 @@ import type { ToolbarLists } from '../../../src/modules/toolbarwaves/WaveStrateg
 interface WaveService {
   waves: readonly WaveData[];
   current(): WaveId | null;
-  needsConfirmation(): boolean;
+  needsConfirmation(id: WaveId): boolean;
   choose(id: WaveId, choice: WaveChoice): Promise<void>;
   onChange(listener: (current: WaveId | null) => void): () => void;
 }
@@ -115,7 +115,7 @@ test('exposes the four waves and a service to choose one', async () => {
   );
   assert.deepEqual(JSON.parse(JSON.stringify(service.waves)), service.waves);
   assert.equal(service.current(), null);
-  assert.equal(service.needsConfirmation(), false);
+  assert.equal(service.needsConfirmation('ripple'), false);
   const seen: Array<WaveId | null> = [];
   const stop = service.onChange((current) => seen.push(current));
   await service.choose('ripple', { confirmed: false });

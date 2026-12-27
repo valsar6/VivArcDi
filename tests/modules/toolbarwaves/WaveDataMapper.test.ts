@@ -25,7 +25,8 @@ test('serves the waves with a JSON-safe preview', () => {
     EXPECTED,
   );
   for (const wave of data) {
-    assert.deepEqual(Object.keys(wave).sort(), ['icon', 'id', 'italianName', 'name', 'preview']);
+    assert.deepEqual(Object.keys(wave).sort(), ['icon', 'id', 'italianName', 'keepsCopy', 'name', 'preview']);
+    assert.equal(wave.keepsCopy, wave.id !== 'still-water');
     assert.match(wave.icon, /^<svg/);
   }
 });

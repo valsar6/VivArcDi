@@ -1,5 +1,5 @@
 import type { WaveInfo, WavesApi } from '../../modules/settingspage/bridge/WavesProtocol.js';
-import { CONFIRM_BUTTON, CONFIRM_TEXT } from '../../modules/settingspage/bridge/WavesProtocol.js';
+import { CONFIRM_BUTTON, CONFIRM_TEXT, confirmTextOf } from '../../modules/settingspage/bridge/WavesProtocol.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 import { ChooseWaveCommand } from '../commands/ChooseWaveCommand.js';
@@ -47,8 +47,9 @@ export class WavesSection implements SettingsSection {
 
   async #draw(cards: HTMLElement, status: HTMLElement, services: SettingsServices): Promise<void> {
     const [waves, current] = await Promise.all([this.#waves.waves(), this.#waves.current()]);
-    const choose = (id: string): void => void this.#choose(cards, status, id, services);
-    this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? '', choose);
+    const choose = (wave: WaveInfo): void => void this.#choose(cards, status, wave, services);
+    const pick = (id: string): void => waves.filter((wave) => wave.id === id).forEach(choose);
+    this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? '', pick);
     this.#waves.onChange((changed) => this.#group.mark(changed ?? ''));
   }
 
@@ -56,23 +57,24 @@ export class WavesSection implements SettingsSection {
     return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
   }
 
-  async #choose(cards: HTMLElement, status: HTMLElement, id: string, services: SettingsServices): Promise<void> {
+  async #choose(cards: HTMLElement, status: HTMLElement, wave: WaveInfo, services: SettingsServices): Promise<void> {
+    const { id } = wave;
     status.textContent = '';
-    if (id !== (await this.#waves.current()) && (await this.#waves.needsConfirmation())) {
-      this.#confirm(cards, status, id, services);
+    if (id !== (await this.#waves.current()) && (await this.#waves.needsConfirmation(id))) {
+      this.#confirm(cards, status, wave, services);
       return;
     }
     await this.#apply(status, id, false, services);
   }
 
-  #confirm(cards: HTMLElement, status: HTMLElement, id: string, services: SettingsServices): void {
+  #confirm(cards: HTMLElement, status: HTMLElement, wave: WaveInfo, services: SettingsServices): void {
     const document = cards.ownerDocument;
     const button = document.createElement('button');
     button.setAttribute('type', 'button');
-    button.setAttribute(CONFIRM_ATTRIBUTE, id);
+    button.setAttribute(CONFIRM_ATTRIBUTE, wave.id);
     button.textContent = CONFIRM_BUTTON;
-    button.addEventListener('click', () => void this.#apply(status, id, true, services));
-    status.textContent = CONFIRM_TEXT;
+    button.addEventListener('click', () => void this.#apply(status, wave.id, true, services));
+    status.textContent = confirmTextOf(wave);
     status.append(button);
   }
 
