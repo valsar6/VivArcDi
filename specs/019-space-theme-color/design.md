@@ -78,7 +78,7 @@ would need `workspace-sync` on and a second writer to the store. With a local st
   `fromSync: true`; a `null` there clears the local color, and a missing key changes nothing. A workspace whose id is not yet listed waits for the next pass, as `LabelSync` does. The value
   is `{ "v": 1, ... }` or `null` for a removed color; a value of another version is ignored and never overwritten.
   It is under 300 bytes. It shares one JSON text with the names and icons of 030, so the size limit of the
-  description of a bookmark matters and is **unproven** (T1).
+  description of a bookmark matters: 2,038 characters were still there after a restart (T1, below).
 - **AC-13.** The change from sync arrives in `SpaceColorStore.onChange` with `fromSync: true`; `space-theme`
   applies it when it is the shown workspace. The sync store is read after each pass, which a change of
   bookmarks triggers (`WorkspaceSync.#subscribe`).
@@ -213,16 +213,17 @@ background (its gradient and grain, or its flat color), and `element.animate([{ 
 the fade. With `matchMedia('(prefers-reduced-motion: reduce)').matches` no element is made (AC-14). A new switch
 during a fade removes the old element first. Dragging a handle never fades. Rejected: `@property` and a transition
 on `#browser` (101, 102); `document.startViewTransition` (it freezes input while it runs); a canvas.
-**Unproven**: that `#browser` makes a stacking context so that a `z-index: -1` child shows above its background
-and under the content; if not, `sidebar-look.scss` adds `isolation: isolate` to `#browser[data-vivarcdi-look]`
-(T1); if that is not enough, the colors change at once with no fade, and the AC-14 test still holds. The fixed ends
-(105) paint the new gradient at once, so for 200 ms they can differ from the fading window: measured in T1.
+`#browser` is **not** a stacking context (T1): a `z-index: -1` child is hidden behind its background. So
+`sidebar-look.scss` adds `isolation: isolate` to `#browser[data-vivarcdi-look]`, and the child then shows above the
+background and under the content. The fixed ends (105) paint the new gradient at once, so during the 200 ms they
+differ from the fading window; this needs the code of T5 and T7 to be seen, and is looked at in T8.
 
-**ThemeScheme.** `#browser` has `theme-light` or `theme-dark` (spec, probe of 2026-11-09, Vivaldi 8.2; to be
-measured on 8.3 in T1). A new selector `themeDark` (`.theme-dark`) goes in `src/selectors/8.1.json`, `8.3.json` and
-`8.4.json`; `ThemeScheme` is `browser.matches(selectors.get('themeDark'))`, followed by a `MutationObserver` of
-`class` on `#browser` that calls a `FrameTask` and reports only a real change. Rejected: `vivaldi.themes.user`
-(it needs the luminance of `colorBg` of each theme, and the system themes are not in the list).
+**ThemeScheme.** `#browser` has `theme-light` or `theme-dark` (spec, probe of 2026-11-09, Vivaldi 8.2; measured on
+8.3 in T1: they follow a change of theme and the system appearance). A new selector `themeDark` (`.theme-dark`)
+goes in `src/selectors/8.1.json`, `8.3.json` and `8.4.json`; `ThemeScheme` is
+`browser.matches(selectors.get('themeDark'))`, followed by a `MutationObserver` of `class` on `#browser` that calls
+a `FrameTask` and reports only a real change. Rejected: `vivaldi.themes.user` (it needs the luminance of `colorBg`
+of each theme, and the system themes are not in the list).
 
 **Performance (101, 102).** No `:has()` is added; the panel and the fade are children of `#browser` outside the
 tab bar; no CSS transition is added, and the fade is a Web Animation of opacity only; the variables are written
@@ -279,17 +280,27 @@ another version kept), `SpaceTheme.test.ts` on the menu entry for a workspace an
 and the style tests of the two changed `background-image` rules. `tests/modules/sidebarlook/*` change only their
 import paths.
 
+## Measured by T1
+
+Vivaldi 8.3.4191.64 on macOS, a new profile **without** VivArcDi, 2026-12-27, window of 1440 by 2286 at scale 1.
+
+| Item | Fact |
+|---|---|
+| (a) Stacking | `#browser` is `position: relative`, `z-index: auto`, `isolation: auto`. A `z-index: -1` child is hidden without `isolation: isolate` and shows between background and content with it |
+| (b) Fixed ends against the fade | **Not measured**: it needs the new code. Moved to T8 |
+| (c) Theme classes | They change with `vivaldi.themes.current` (schedule `off`) and with the system appearance (schedule `system`) |
+| (d) Description | 2,038 characters, written with `chrome.bookmarks.update` on an ordinary bookmark, are the same length after a restart. 60,000 were accepted and read back, with no restart |
+| (e) Grain | No seam seen at 128 px at scale 1; the tile uses `stitchTiles='stitch'`. **Not measured**: a 4K window and the cost of paint. Moved to T8 |
+
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| `#browser` is no stacking context, so the fade layer is hidden | T1 measures it; `isolation: isolate`, else no fade |
-| The grain layer is drawn at 128 px with a seam, or costs paint time on a 4K window | T1 looks at both; the tile is 128 px and static |
-| `theme-dark` does not change when the theme or the system changes on 8.3 | T1 measures it; the fallback reads the pref `vivaldi.themes.current` |
-| The sync bookmark limits the size of the description | T1 writes 2 KB; the value is under 300 bytes |
+| `isolation: isolate` on `#browser` changes what lies over what between its children and the elements outside it | T8 looks at the menus and the panels with the look on; else no fade |
+| The grain layer is drawn at 128 px with a seam, or costs paint time on a 4K window | No seam at scale 1 (T1); T8 looks at 4K and at the paint; the tile is static |
 | A second window of the same profile does not see a change at once | As labels: it reads the store at its next start |
 | Two writers appear again later | `SidebarColors` is the only code that touches the variables; a test greps the module for `--vivarcdi-space` |
-| The 200 ms of fade shows a band at the fixed ends of 105 | T1 measures it; accepted if under one frame of difference after the first 100 ms |
+| The 200 ms of fade shows a band at the fixed ends of 105 | T8 looks at it; if it shows, the fade is dropped (the colors change at once) or the ends fade too, and Tore decides |
 
 ## Doubts
 

@@ -15,7 +15,8 @@ T3, T4 and T5** touch different files and run in parallel, each in its own workt
 needs the types of T3 and `SidebarColors` of T2. **T7** joins everything and runs alone. **T8**, **T9** and **T10**
 follow T7; **T11** is last.
 
-- [ ] **T1.** Probe on a real Vivaldi 8.3 (lab on GitHub): (a) `#browser` is a stacking context, so a
+- [x] **T1.** (done 2026-12-27 in the macOS VM, except (b) and the 4K and paint part of (e), which need the new code
+  and are in T8) Probe on a real Vivaldi 8.3: (a) `#browser` is a stacking context, so a
   `z-index: -1` child shows above its background and under the content, with and without `isolation: isolate`;
   (b) the fixed ends of 105 against a fading window; (c) `theme-light` and `theme-dark` on `#browser` change with a
   theme change and with the system appearance; (d) a `Settings` bookmark keeps a 2 KB description after a restart
@@ -43,6 +44,8 @@ follow T7; **T11** is last.
   Automatically hide UI rule. Satisfies AC-8, AC-9, AC-13 (FR-1, FR-4, FR-5). Done when `SpaceTheme.test.ts` and
   the style tests pass and `make check` is clean.
 - [ ] **T8.** The three live scenarios of AC-1, AC-2 and AC-4, and a check of 101 and 102 on the style benchmark.
+  Also, in the macOS VM: the fixed ends of 105 during the fade, the menus and panels over the isolated `#browser`,
+  and the grain on a 4K window with its paint cost.
   Done when the scenarios pass on Debian and Windows (the lab on GitHub has no macOS runner) and the numbers are
   written here.
 - [ ] **T9.** AC-19 of [118](../118-arc-import/spec.md): `gives a workspace the color of its Arc space`. It belongs
