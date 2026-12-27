@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
-| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43), the current wave needs no confirmation (FR-22, AC-41, AC-42), and Still water chosen first leaves the user's own buttons (FR-23, AC-45; FR-6 and AC-7 changed). Approved by Tore, 2026-12-27 (in chat). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again) |
+| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43), the current wave needs no confirmation (FR-22, AC-41, AC-42), and Still water chosen first leaves the user's own buttons (FR-23, AC-45; FR-6 and AC-7 changed). Approved by Tore, 2026-12-27 (in chat). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again). Second amendment of 2026-12-27, **awaits approval**: Still water says when it loses edits (FR-24 to FR-27, AC-46 to AC-54, Q-10 to Q-12). See [it](#second-amendment-of-2026-12-27-still-water-says-what-it-loses) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -323,6 +323,84 @@ check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
 | AC-43 | WHEN a script edits the lists after Still water and chooses Still water again, THE lab SHALL keep the edited lists | live: `still water chosen again keeps the edited buttons` |
 | AC-44 | WHEN the user edits the lists, puts back the ones the module had written and then chooses a preset wave, THE module SHALL store the lists as they are now | auto: `the backup holds the current lists after an edit is undone` |
 | AC-45 | IF there is no backup and the lists equal no preset, WHEN Still water is chosen first, THE module SHALL write nothing and store the choice, and the next preset wave SHALL store the lists as the backup | auto: `still water chosen first leaves the user's own buttons` |
+
+## Second amendment of 2026-12-27: Still water says what it loses
+
+**Not approved yet.** Nothing below may be built before Tore approves it and answers Q-10 to Q-12.
+
+Still water is the way back: it writes the lists stored before the first wave, or Vivaldi's defaults (FR-6, FR-16).
+What the user changed after choosing a wave is in neither, so it is lost. The confirmation of FR-8 does not say so: it
+promises a copy that nobody keeps, or it does not appear at all.
+
+### Measured
+
+A temporary unit test on the code of 0.114.5, with fake preferences and not a real Vivaldi. Cases A to F and I start from
+custom lists with Ripple chosen on them; G and H start with no stored lists.
+
+| Case | What the user does before choosing Still water | Asked today | What happens to the lists |
+|---|---|---|---|
+| A | Edits a layout button | Yes, with "VivArcDi keeps a copy" | The edit is lost and no copy is kept |
+| B | Adds a button that waves do not arrange | No | The button is lost; the wave still counts as chosen (FR-16) |
+| C | Adds the same button, then chooses Swell instead of Still water | No | The button stays (FR-14) |
+| D | Edits a layout button, chooses Swell, then Still water | Yes, before Swell | The edited lists come back; the ones from before the first wave are gone (FR-4) |
+| F | Puts Vivaldi's default layout back by hand | No | The lists from before the first wave come back, the edit is lost |
+| G | Starts with the lists of Ripple and one more button | No | Vivaldi's defaults are written, the button is lost |
+| H | Has custom lists and chooses Still water first | Yes, with "Choosing a wave replaces them" | Nothing is written (FR-23) |
+| I | Puts the lists from before the first wave back by hand | Yes, with the same text | The same lists are written again |
+
+### Behavior
+
+Still water keeps writing the same lists as today, and no list or copy is added. Only the question before it changes:
+it appears when edits would be lost, says so, and stays away when there is nothing to lose. C and D stay as they are:
+in D the stored lists are the user's latest ones, which is what FR-4 asks.
+
+Keeping the edits in Still water was considered and left out: the lists from before the first wave would then have no
+way back.
+
+### Requirements
+
+- **FR-24.** Choosing Still water **loses edits** when the lists it would write differ from the current ones, and one of
+  these holds:
+  - no wave is chosen and there is a backup, so the user edited the lists after a wave (A, F);
+  - the current lists hold a button that is not in the lists to write and that waves do not put there (B, G). Waves put
+    there the layout buttons and, when `AddressField` is in the lists, `Back`, `Forward` and `Reload` (FR-17).
+- **FR-25.** WHEN choosing Still water loses edits, the choice SHALL need a confirmation, with a text that says the
+  edits are lost and promises no copy (Q-10). Without the confirmation, `choose` writes nothing and fails with a
+  readable message, as in FR-8.
+- **FR-26.** WHEN choosing Still water loses no edits, the choice SHALL need no confirmation (H, I; Q-11). For Still
+  water, FR-24 to FR-26 replace FR-8.
+- **FR-27.** For Ripple, Swell and Breaking wave the confirmation of FR-8 and its text SHALL stay as they are: there
+  the copy is kept (FR-4). The popover of [085](../085-settings-button/spec.md) and the page of
+  [075](../075-settings-page/spec.md) SHALL show the text that belongs to the chosen wave.
+
+FR-21 and FR-22 stay: Still water chosen while it is chosen writes nothing and asks nothing.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-46 | WHEN the user edits a layout button after a preset wave and chooses Still water, THE module SHALL need a confirmation that says the edits are lost, also when the edited lists equal Vivaldi's defaults | auto: `still water asks before it loses an edit made after a wave` |
+| AC-47 | WHEN the user adds a button that waves do not arrange while a preset wave is chosen and chooses Still water, THE module SHALL need the same confirmation, with and without a backup | auto: `still water asks before it loses an added button` |
+| AC-48 | IF a needed confirmation is missing, THEN THE module SHALL write no list, change neither the backup nor the choice, and fail with a readable message | auto: `still water writes nothing without the confirmation it needs` |
+| AC-49 | WHEN the lists hold only the buttons that a preset wave wrote, `Back`, `Forward` and `Reload` before `AddressField` included, THE module SHALL need no confirmation for Still water | auto: `still water does not ask after a wave the user left alone` |
+| AC-50 | WHEN Still water would leave the lists as they are, because it is chosen first (FR-23) or because the user put the stored lists back, THE module SHALL need no confirmation | auto: `still water does not ask when it changes nothing` |
+| AC-51 | WHEN the user chooses a preset wave over lists that match no wave, THE module SHALL need the confirmation of FR-8 and store the lists as the backup, as before | auto: `a preset wave still asks and keeps a copy` |
+| AC-52 | WHEN the user picks Still water in the popover and edits would be lost, THE popover SHALL show the text of FR-25, and for a preset wave the text of FR-8 | auto: `the popover says when still water loses edits` |
+| AC-53 | WHEN the user picks Still water on the page and edits would be lost, THE page SHALL show the text of FR-25, and for a preset wave the text of FR-8 | auto: `the page says when still water loses edits` |
+| AC-54 | WHEN a script chooses Ripple, adds a button that waves do not arrange and picks Still water in the popover, THE lab SHALL show the text of FR-25 and keep the lists, and SHALL restore the stored lists only after a click on the confirmation | live: `still water asks before it loses an added button` |
+
+### Open questions of this amendment
+
+- [ ] **Q-10. The text.** Recommended: `Choosing this wave replaces your toolbar buttons, and your latest changes to them
+  are lost.`, with the same button, `Replace my buttons`. It names no wave, because the popover shows the Italian names
+  and the page the English ones, and it is true also without stored lists (G).
+- [ ] **Q-11. No question when nothing is lost.** Today H and I ask and speak of a replacement that does not happen.
+  Recommended: do not ask (FR-26, AC-50).
+- [ ] **Q-12. Buttons moved or removed.** While a preset wave is chosen, the user can also move or remove a button that
+  waves do not arrange. Still water then puts it back where it was. Recommended: do not ask, because no button is lost;
+  only its removal or its new place is.
+
+The design, the tasks and the change to [the manual](../../docs/manual/settings.md) follow the approval.
 
 ## Verification plan
 
