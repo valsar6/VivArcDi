@@ -4,6 +4,7 @@ import type { LastErrorSource } from './ScriptRunner.js';
 export interface WindowInfo {
   id?: number | undefined;
   incognito?: boolean | undefined;
+  vivExtData?: string | undefined;
 }
 
 type ChromeWindows = NonNullable<ChromeApi['windows']>;
@@ -157,6 +158,14 @@ export class BrowserRuntime implements LastErrorSource {
       throw new Error('The current window has no id');
     }
     return id;
+  }
+
+  /**
+   * @returns The `vivExtData` text of this window, where Vivaldi keeps the directions of its splits.
+   * @throws {Error} When `chrome.windows.getCurrent` is missing or fails.
+   */
+  public async currentWindowData(): Promise<string | undefined> {
+    return (await this.#currentWindow()).vivExtData;
   }
 
   #currentWindow(): Promise<WindowInfo> {

@@ -68,3 +68,10 @@ test('browser runtime refuses connections where chrome has none', () => {
   assert.equal(runtime.connectionsAvailable, false);
   assert.throws(() => runtime.onConnect(() => undefined), /onConnect is not available/);
 });
+
+test('browser runtime reads the extension data of the window', async () => {
+  const runtime = runtimeWith((callback) => callback({ id: 7, vivExtData: '{"tiles":{}}' }));
+  assert.equal(await runtime.currentWindowData(), '{"tiles":{}}');
+  assert.equal(await runtimeWith((callback) => callback({ id: 7 })).currentWindowData(), undefined);
+  await assert.rejects(new BrowserRuntime(undefined).currentWindowData(), /not available/);
+});
