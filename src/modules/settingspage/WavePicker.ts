@@ -179,7 +179,7 @@ export class WavePicker {
   }
 
   async #choose(id: string): Promise<void> {
-    if (!this.#deps.service.needsConfirmation()) {
+    if (id === this.#current || !this.#deps.service.needsConfirmation()) {
       await this.#apply(id, false);
       return;
     }

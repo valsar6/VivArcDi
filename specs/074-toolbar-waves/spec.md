@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
+| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43), the current wave needs no confirmation (FR-22, AC-41, AC-42), and Still water chosen first leaves the user's own buttons (FR-23, AC-45; FR-6 and AC-7 changed). Approved by Tore, 2026-12-27 (in chat). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -156,7 +157,7 @@ initial wave.
 Tore approved the four icons on 2026-11-28.
 
 **Memory.** Before a write over lists that are not a preset's, the module stores the user's current pair of lists in the module
-storage, with the chosen wave. **Still water** writes the stored lists back and is itself the chosen wave; there is no separate back button. Without a backup it writes Vivaldi's defaults.
+storage, with the chosen wave. **Still water** writes the stored lists back and is itself the chosen wave; there is no separate back button. Without a backup it writes Vivaldi's defaults over the lists of a preset, and leaves any other lists as they are (FR-23).
 
 **Following.** The module listens to both preferences. When they stop matching the chosen preset
 because the user edited them, the module drops the choice, keeps the stored backup, and writes
@@ -189,7 +190,8 @@ Breaking wave the tab bar shows both the row and the button. 028 needs a revisio
   wave is chosen.
 - **FR-5.** The choice is stored, so that the page shows the same wave after a restart.
 - **FR-6.** Choosing **Still water** writes the backup lists and stores Still water as the chosen
-  wave; when there is no backup it writes Vivaldi's default values.
+  wave; when there is no backup and the lists equal a preset it writes Vivaldi's default values. FR-21 and
+  FR-23 say when it writes nothing.
 - **FR-7.** When either list changes and the pair no longer equals the chosen preset, the module clears
   the choice and keeps the backup. It never writes in response to a change.
 - **FR-8.** When the user's lists differ from every preset and from Vivaldi's defaults, a choice needs
@@ -248,7 +250,7 @@ Written in [EARS](../README.md#acceptance-criteria). `auto` names a test, `live`
 | AC-4 | WHEN the user chooses a wave while none is chosen, THE module SHALL store the current lists first | auto: `stores the user's lists before the first write` |
 | AC-5 | WHILE Ripple, Swell or Breaking wave is chosen, THE module SHALL keep the stored backup unchanged when another wave is chosen | auto: `keeps the first backup when waves change` |
 | AC-6 | WHEN the user chooses Still water, THE module SHALL write the backup and store Still water as the chosen wave | auto: `still water writes the stored lists` |
-| AC-7 | IF there is no backup, THEN Still water SHALL write Vivaldi's default values | auto: `still water writes the defaults without a backup` |
+| AC-7 | IF there is no backup and the lists equal a preset, THEN Still water SHALL write Vivaldi's default values | auto: `still water writes the defaults without a backup` |
 | AC-8 | WHEN the user edits a list so that the pair no longer equals the chosen preset, THE module SHALL clear the choice, keep the backup and write nothing | auto: `drops the choice after a manual edit` |
 | AC-9 | WHEN the lists differ from every preset and from the defaults, THE module SHALL ask for a confirmation before the first write | auto: `asks before replacing custom lists` |
 | AC-10 | IF `vivaldi.prefs.set` or a list is missing, THEN THE module SHALL not start and SHALL log one warning | auto: `does not start without writable toolbar lists` |
@@ -289,6 +291,38 @@ exists, so AC-20 is checked in the manual checklist of 075. AC-21 was verified b
 2026-11-28. AC-21 is a `manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
 across a restart would be a follow-up to spec 046 and could replace it. A sync of the lists from
 another computer is not checked.
+
+## Amendment of 2026-12-27: Still water chosen again
+
+Still water leaves the lists to the user, so the user can edit them while it is chosen. FR-6 made a new choice of
+Still water write the backup, which was taken before the first wave: the later edits were lost, and nothing kept a
+copy of them although the confirmation says so. Found on 2026-12-26, while looking for the reason of a failed live
+check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
+
+### Requirements
+
+- **FR-21.** WHILE Still water is the chosen wave, choosing it again SHALL write no list and SHALL change neither the
+  backup nor the choice. FR-6 applies when another wave, or none, is chosen.
+- **FR-4, unchanged,** was not met in one case: when the user edited the lists and then put back the ones the module
+  had written, the module still held the edited ones and stored those as the backup (lab run
+  [52031883542](https://github.com/valsar6/VivArcDi/actions/runs/52031883542)). AC-44 covers it.
+- **FR-22.** A choice of the wave that is already chosen SHALL need no confirmation, in the popover of
+  [085](../085-settings-button/spec.md) and in the page of [075](../075-settings-page/spec.md), because it replaces
+  nothing.
+- **FR-23.** WHEN no wave is chosen, there is no backup and the lists equal no preset, choosing Still water SHALL write
+  no list and SHALL store Still water as the chosen wave. Before, it wrote Vivaldi's defaults and kept no copy of the
+  user's buttons.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-40 | WHILE Still water is chosen and the user has edited the lists, WHEN Still water is chosen again, THE module SHALL write nothing, and the next preset wave SHALL store the edited lists as the backup | auto: `choosing still water again keeps the buttons edited after it` |
+| AC-41 | WHEN the user chooses the current wave in the popover, THE popover SHALL close without asking | auto: `the popover does not ask when the current wave is chosen again` |
+| AC-42 | WHEN the user chooses the current wave on the page, THE page SHALL NOT ask for a confirmation | auto: `the page does not ask when the current wave is chosen again` |
+| AC-43 | WHEN a script edits the lists after Still water and chooses Still water again, THE lab SHALL keep the edited lists | live: `still water chosen again keeps the edited buttons` |
+| AC-44 | WHEN the user edits the lists, puts back the ones the module had written and then chooses a preset wave, THE module SHALL store the lists as they are now | auto: `the backup holds the current lists after an edit is undone` |
+| AC-45 | IF there is no backup and the lists equal no preset, WHEN Still water is chosen first, THE module SHALL write nothing and store the choice, and the next preset wave SHALL store the lists as the backup | auto: `still water chosen first leaves the user's own buttons` |
 
 ## Verification plan
 

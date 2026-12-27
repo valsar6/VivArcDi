@@ -178,6 +178,17 @@ test('asks before replacing custom lists in the popover', async () => {
   setup.picker.stop();
 });
 
+test('the popover does not ask when the current wave is chosen again', async () => {
+  const setup = setUp('still-water');
+  setup.service.confirmation = true;
+  setup.picker.open();
+  rowByName(setup.host, 'still-water')?.click();
+  await settle();
+  assert.deepEqual(setup.service.chosen, [['still-water', false]]);
+  assert.equal(setup.picker.isOpen, false);
+  setup.picker.stop();
+});
+
 test('the popover stays inside the window when it shows the confirmation or a message', async () => {
   const setup = setUp('still-water');
   growWithMessage(setup);

@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Amended | 2026-12-27: Still water chosen again ([amendment](spec.md#amendment-of-2026-12-27-still-water-chosen-again), FR-21 to FR-23) |
 
 ## Approach
 
@@ -310,7 +311,9 @@ export class WaveController {
   `choose` throws when it is true and `choice.confirmed` is false.
 - The controller works only against `WaveStrategy`; no line of it names a wave id.
 - `choose(id)`:
-  1. Take the strategy from the factory. When the current wave is null or does not replace the user's
+  1. Take the strategy from the factory. When it does not replace the user's lists and is already the
+     current wave, return: nothing is written or stored (FR-21). When no wave is chosen, there is no
+     backup and the lists equal no preset, only record the choice (FR-23). When the current wave is null or does not replace the user's
      lists, and the chosen one does, store the current lists as the backup (FR-4); never overwrite a
      backup while a wave that replaces them is chosen (AC-5).
   2. Ask the strategy for its lists with the context `{ backup, defaults }` (FR-6); when it replaces
@@ -321,7 +324,8 @@ export class WaveController {
 - Following: on a change of either list, compare the pair with the chosen preset. Still water is
   never compared. When it no longer equals the preset, save `{ wave: null, backup }`, remove the
   marker and tell the listeners; never write (FR-7). A change that the controller wrote itself is
-  ignored by comparing it with the pair it just wrote.
+  never taken for an edit, by comparing it with the pair it just wrote; the current pair is remembered
+  in every case (AC-44).
 - **A raw write never adopts a wave.** Only `choose` sets the wave and the marker. A list written
   by anything else (`vivaldi.prefs.set` from a script, Vivaldi's editor, a sync) can only drop a
   chosen preset (FR-7); it never makes one current, so the 028 look stays as it is and the live
@@ -444,6 +448,12 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-37 | `drops the extensions button` | `tests/modules/toolbarwaves/ListComposer.test.ts` (and the Still water restore case in `WaveController.test.ts`) |
 | AC-38 | `puts a flexible spacer before the navigation group` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
 | AC-39 | `does not add a second spacer before the navigation group` | same |
+| AC-40 | `choosing still water again keeps the buttons edited after it` | `WaveController.test.ts` |
+| AC-41 | `the popover does not ask when the current wave is chosen again` | `tests/modules/settingspage/WavePicker.test.ts` |
+| AC-42 | `the page does not ask when the current wave is chosen again` | `tests/settings/WavesSection.test.ts` |
+| AC-43 | `still water chosen again keeps the edited buttons` | `tests/live/scenarios/` |
+| AC-44 | `the backup holds the current lists after an edit is undone` | `WaveController.test.ts` |
+| AC-45 | `still water chosen first leaves the user's own buttons` | `WaveController.test.ts` |
 | AC-25 | `each wave gives the lists of its table` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` (one case per `StillWaterWave`, `RippleWave`, `SwellWave`, `BreakingWave`) |
 | AC-26 | `builds the four waves in order` | `tests/modules/toolbarwaves/WaveFactory.test.ts` |
 | AC-28 | `keeps the buttons the wave does not manage` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
