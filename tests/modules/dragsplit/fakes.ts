@@ -1,3 +1,5 @@
+import type { BookmarkWriter } from '../../../src/core/browser/bookmarks/BookmarkWriter.js';
+
 type Listener = (event: Event) => void;
 
 export class FakeNode {
@@ -88,4 +90,140 @@ export class ManualFrames {
     this.queue = [];
     queue.forEach((run) => run());
   }
+}
+
+export interface TabInit {
+  active?: boolean;
+  workspaceId?: number | string;
+  bookmarkId?: string;
+  favoriteId?: string;
+  tiling?: { id: string; index: number; layout: 'row' | 'column' };
+  lastAccessed?: number;
+  url?: string;
+  title?: string;
+}
+
+function dataFor(init: TabInit): Record<string, unknown> {
+  const own = { bookmarkId: init.bookmarkId, favoriteId: init.favoriteId };
+  const data: Record<string, unknown> = {
+    workspaceId: init.workspaceId,
+    tiling: init.tiling === undefined ? undefined : { ...init.tiling, type: 'selection' },
+    vivarcdi: init.bookmarkId === undefined && init.favoriteId === undefined ? undefined : own,
+  };
+  return data;
+}
+
+export function tab(id: number, init: TabInit = {}): chrome.tabs.Tab {
+  return {
+    id,
+    active: init.active ?? false,
+    pinned: false,
+    windowId: 1,
+    lastAccessed: init.lastAccessed,
+    url: init.url,
+    title: init.title,
+    vivExtData: JSON.stringify(dataFor(init)),
+  } as unknown as chrome.tabs.Tab;
+}
+
+export function dataOf(found: chrome.tabs.Tab | undefined): Record<string, unknown> {
+  return JSON.parse((found as unknown as { vivExtData: string }).vivExtData) as Record<string, unknown>;
+}
+
+export function tilingOf(found: chrome.tabs.Tab | undefined): { id: string; index: number; layout: string } | null {
+  return (dataOf(found)['tiling'] ?? null) as { id: string; index: number; layout: string } | null;
+}
+
+export class FakeWindowTabs {
+  public tabs: chrome.tabs.Tab[];
+  public readonly calls: string[] = [];
+  public readonly creates: chrome.tabs.CreateProperties[] = [];
+  public fails: (method: string, tabId: number) => boolean = () => false;
+  public losesNextLinkWrite = false;
+  #next = 100;
+
+  constructor(tabs: chrome.tabs.Tab[]) {
+    this.tabs = tabs;
+  }
+
+  public find(id: number): chrome.tabs.Tab | undefined {
+    return this.tabs.find((candidate) => candidate.id === id);
+  }
+
+  public async query(): Promise<chrome.tabs.Tab[]> {
+    this.calls.push('query');
+    return this.tabs.map((candidate) => ({ ...candidate }));
+  }
+
+  public async get(id: number): Promise<chrome.tabs.Tab> {
+    return { ...this.#existing(id) };
+  }
+
+  public async create(properties: chrome.tabs.CreateProperties): Promise<chrome.tabs.Tab> {
+    this.calls.push('create');
+    this.creates.push(properties);
+    if (this.fails('create', 0)) {
+      throw new Error('create failed');
+    }
+    this.tabs.forEach((candidate) => {
+      candidate.active = false;
+    });
+    const created = tab(this.#next, { active: true, ...(properties.url === undefined ? {} : { url: properties.url }) });
+    this.#next += 1;
+    this.tabs.push(created);
+    return { ...created };
+  }
+
+  public async update(id: number, properties: Record<string, unknown>): Promise<chrome.tabs.Tab> {
+    this.calls.push(`update ${id} ${Object.keys(properties).join(',')}`);
+    if (this.fails('update', id)) {
+      throw new Error('update failed');
+    }
+    const target = this.#existing(id);
+    if (typeof properties['pinned'] === 'boolean') {
+      target.pinned = properties['pinned'];
+    }
+    if (typeof properties['vivExtData'] === 'string') {
+      (target as unknown as { vivExtData: string }).vivExtData = this.#stored(properties['vivExtData']);
+    }
+    return { ...target };
+  }
+
+  public async activate(id: number): Promise<chrome.tabs.Tab> {
+    this.calls.push(`activate ${id}`);
+    if (this.fails('activate', id)) {
+      throw new Error('activate failed');
+    }
+    this.tabs.forEach((candidate) => {
+      candidate.active = candidate.id === id;
+    });
+    return { ...this.#existing(id) };
+  }
+
+  public async discard(id: number): Promise<chrome.tabs.Tab> {
+    return { ...this.#existing(id) };
+  }
+
+  #stored(text: string): string {
+    if (!this.losesNextLinkWrite || !text.includes('"vivarcdi"')) {
+      return text;
+    }
+    this.losesNextLinkWrite = false;
+    const data = JSON.parse(text) as Record<string, unknown>;
+    delete data['vivarcdi'];
+    return JSON.stringify(data);
+  }
+
+  #existing(id: number): chrome.tabs.Tab {
+    const found = this.find(id);
+    if (found === undefined) {
+      throw new Error(`no tab ${id}`);
+    }
+    return found;
+  }
+}
+
+export function bookmarkAt(url: string | null): BookmarkWriter['get'] {
+  return async (): ReturnType<BookmarkWriter['get']> =>
+    ({ id: 'x', title: '', ...(url === null ? {} : { url }) });
 }

@@ -36,7 +36,7 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
 - [x] **T4.** `PageEdges.ts`, `DropAreaOverlay.ts` and `src/styles/drag-split.scss`. Satisfies AC-5, AC-6, AC-13, FR-1,
   NFR-1. Done when `PageEdges.test.ts` and `DropAreaOverlay.test.ts` pass (Escape, blur, lost `mouseup`, one frame per
   redraw, no write when the edge is unchanged) and the style test of the repo shows no `:has()` and no transition.
-- [ ] **T5.** `SavedPageTab.ts`, `SplitState.ts` and `SplitDrop.ts`. Satisfies AC-10, AC-12, FR-2, FR-3, FR-4. Done when
+- [x] **T5.** `SavedPageTab.ts`, `SplitState.ts` and `SplitDrop.ts`. Satisfies AC-10, AC-12, FR-2, FR-3, FR-4. Done when
   `SavedPageTab.test.ts` and `SplitDrop.test.ts` pass, with a case for a tab that leaves a split of two and one for a link
   with no tab, where the page on screen before the drop is the one that is tiled.
 - [ ] **T6.** `DragSession.ts`, `DragSplit.ts`, the registration in `src/modules/index.ts`, `src/config.json`,
