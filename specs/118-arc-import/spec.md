@@ -178,8 +178,9 @@ soon as the user creates a workspace with that name, its folders appear in it.
   may add hundreds of bookmarks, and Vivaldi has no way to take them back together.
 - [x] **Q-4. Does the import wait for 019?** Accepted (Tore, 2026-12-27): no. It ships without colors, and AC-19 is
   added by whichever of the two comes second.
-- [x] **Q-5. Is the file still on disk now that Arc is closed?** Not verified: it is the first task. Tore looks in the folder
-  above on his Mac; the format is checked against his file on his computer, without sharing it.
+- [x] **Q-5. Is the file still on disk now that Arc is closed?** Not on Tore's Mac: checked on 2026-12-27, the
+  folder above has no `StorableSidebar.json`, Arc is no longer installed and there is no backup. The format is still
+  not checked against a real file, and AC-20 needs a file from another computer.
 
 ## References
 
