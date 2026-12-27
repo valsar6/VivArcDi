@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed |
 | Revised | 2026-12-27: brought up to date with 028, 029, 030 and 051, checks made automatic |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -152,12 +152,12 @@ also move with the arrow keys.
   page frame both follow the variables (see the first open question).
 - [x] Grain and intensity have no native equivalent in Vivaldi: VivArcDi draws the grain as a noise layer
   (FR-7) and computes the intensity in the color it writes.
-- [ ] **Q-1. Do "−" and "+" add colors to a gradient?** The recording shows the two buttons but not what they
-  do. Proposed answer: yes, from one to three colors. It replaces "gradients between two colors", which was
+- [x] **Q-1. Do "−" and "+" add colors to a gradient?** The recording shows the two buttons but not what they
+  do. Accepted (Tore, 2026-12-27): yes, from one to three colors. It replaces "gradients between two colors", which was
   out of scope before 029 and 051 brought gradients.
-- [ ] **Q-2. Does the color follow the workspace to the other computers?** Proposed answer: yes, through the
+- [x] **Q-2. Does the color follow the workspace to the other computers?** Accepted (Tore, 2026-12-27): yes, through the
   settings of 030, which already names this color. The older text kept it on each computer.
-- [ ] **Q-3. What does a space without a color show?** Proposed answer: the palette chosen in VivArcDi
+- [x] **Q-3. What does a space without a color show?** Accepted (Tore, 2026-12-27): the palette chosen in VivArcDi
   Settings, so nobody sees a change until they pick a color.
 
 ## References
