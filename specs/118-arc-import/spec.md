@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -169,16 +169,16 @@ soon as the user creates a workspace with that name, its folders appear in it.
 
 ## Open questions
 
-- [ ] **Q-1. Where does the import live?** Proposed answer: in VivArcDi Settings with a file dialog. It
+- [x] **Q-1. Where does the import live?** Accepted (Tore, 2026-12-27): in VivArcDi Settings with a file dialog. It
   needs no permission, no terminal and no change to the installer, and it is the only way that also
   serves Debian. The installer app could find the file by itself on macOS and Windows; that can follow.
-- [ ] **Q-2. Are the open tabs of Arc imported?** Proposed answer: only when the user asks, into one folder
+- [x] **Q-2. Are the open tabs of Arc imported?** Accepted (Tore, 2026-12-27): only when the user asks, into one folder
   for each workspace.
-- [ ] **Q-3. Is Undo part of the first version?** Proposed answer: yes, until the page is closed. An import
+- [x] **Q-3. Is Undo part of the first version?** Accepted (Tore, 2026-12-27): yes, until the page is closed. An import
   may add hundreds of bookmarks, and Vivaldi has no way to take them back together.
-- [ ] **Q-4. Does the import wait for 019?** Proposed answer: no. It ships without colors, and AC-19 is
+- [x] **Q-4. Does the import wait for 019?** Accepted (Tore, 2026-12-27): no. It ships without colors, and AC-19 is
   added by whichever of the two comes second.
-- [ ] **Q-5. Is the file still on disk now that Arc is closed?** Not verified. Tore looks in the folder
+- [x] **Q-5. Is the file still on disk now that Arc is closed?** Not verified: it is the first task. Tore looks in the folder
   above on his Mac; the format is checked against his file on his computer, without sharing it.
 
 ## References
