@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 2 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed |
 | Revised | 2026-12-27: how Vivaldi tiles is known, the drag comes first and the pinned split second |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -137,15 +137,15 @@ row removes it and leaves the open pages where they are.
   older text that made one is gone. The direction `row` is in use; `column`, for one page above the other, is
   reported to work on 8.3 by [Vivarc](https://github.com/KASOGIT/vivarc/blob/main/docs/HOW-IT-WORKS.md) and is
   checked on the lab in the design phase.
-- [ ] **Q-1. Is the pinned split a second step?** Proposed answer: yes. The drag is the part people look for when
+- [x] **Q-1. Is the pinned split a second step?** Accepted (Tore, 2026-12-27): yes. The drag is the part people look for when
   they come from Arc, and it needs none of step 2.
-- [ ] **Q-2. Where is a pinned split shown?** Proposed answer: among the folders and links of the workspace. The
+- [x] **Q-2. Where is a pinned split shown?** Accepted (Tore, 2026-12-27): among the folders and links of the workspace. The
   Favorites grid shows one page for each tile and is the same in every workspace.
-- [ ] **Q-3. What does a drop in the middle of the page do?** Proposed answer: what Vivaldi does today, so that
+- [x] **Q-3. What does a drop in the middle of the page do?** Accepted (Tore, 2026-12-27): what Vivaldi does today, so that
   dragging a tab out into a window of its own still works.
-- [ ] **Q-4. Does an open split show as one row, as in Arc?** Proposed answer: not in step 1. The rows of today's
+- [x] **Q-4. Does an open split show as one row, as in Arc?** Accepted (Tore, 2026-12-27): not in step 1. The rows of today's
   tabs are Vivaldi's; only the pinned split of step 2, drawn by VivArcDi, is one row.
-- [ ] **Q-5. Does the page area receive the drag?** To probe in the design phase: a web page takes the drag events
+- [x] **Q-5. Does the page area receive the drag?** Accepted (Tore, 2026-12-27): the design phase probes it first, because a web page takes the drag events
   for itself, so the drop areas need an element over the page that appears when the drag starts. Vivarc does it
   this way with rows of its own, while the tabs of today are Vivaldi's and carry Vivaldi's own drag.
 
