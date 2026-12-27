@@ -124,6 +124,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [115 Restart the lab Vivaldi on Windows after a full run](115-windows-restart-quit/spec.md) | Tooling | Implemented |
 | [116 Unread dot on Favorite tiles](116-unread-dot/spec.md) | 5 | Implemented |
 | [117 The sidebar follows the workspace Vivaldi shows](117-shown-workspace/spec.md) | 3 | Implemented |
+| [118 Import from Arc](118-arc-import/spec.md) | 3 | Draft |
 
 ## Layout
 
