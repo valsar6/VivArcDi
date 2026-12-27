@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval of the design |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | Not yet |
+| Approved | Tore, 2026-12-27 (in chat: "approvati"), with the proposals under Doubts |
 
 It says **how**; the spec says **what**. File references are those of `005226d2` (0.114.6) unless a line says
 that it comes from Draft PR #698 (0.114.7, branch `fix/themes-on-vivaldi-8-3`, 029 FR-6 to FR-8). **The code
