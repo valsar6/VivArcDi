@@ -57,7 +57,7 @@ In VivArcDi:
 - **Light, dark, automatic.** Light and dark fix the variant of this space. Automatic follows the theme
   in use, as the other surfaces of VivArcDi do (089).
 - **What changes color.** The tab bar with its top and bottom, the frame around the page where the
-  Vivaldi theme leaves it transparent, as the VivArcDi themes do, and the Little Arc windows that open
+  Vivaldi theme has one and leaves it transparent (see Q-4), and the Little Arc windows that open
   into the space (005). Websites, Vivaldi's menus and its settings keep the theme of the browser.
 - **Switching.** The colors fade from one space to the next in 200 ms. With the system set to reduce
   motion they change at once.
@@ -126,9 +126,14 @@ also move with the arrow keys.
 ## Open questions
 
 - [x] Wave slider = intensity, dial = grain, both from 0 to 100: yes (Tore, 2026-11-08).
-- [x] Does the color also tint the page frame, or only the tab bar? Both, where the Vivaldi theme leaves the
-  window transparent: 029 and 051 already show their gradient around the page this way. With another Vivaldi
-  theme only the tab bar takes the color.
+- [x] Does the color also tint the page frame, or only the tab bar? It depends on the coloring mode of the Vivaldi
+  theme. Measured on the lab Vivaldi 8.3.4191.64, macOS, on 2026-12-27, from the pixels of the window:
+  - Themes with the unified mode (class `unified-ui-transparent` on `#browser`: Vivaldi, Dark and Sunset Forest were
+    measured): the frame, the address bar and the bottom bar take `--vivarcdi-gradient`, like the tab bar.
+  - Other themes (Soft Pink, Subtle, and VivArcDi Light and Dark): only the tab bar takes the color. The page
+    reaches the edge of the window, so there is no frame.
+  - `--vivarcdi-space` alone colors only the tab bar in every theme. A space with one color needs a gradient of that
+    color to reach the frame.
 - [x] Does Vivaldi 8.2 tie a theme to a workspace natively? No. Probe on Vivaldi 8.2 macOS (Tore, 2026-11-08):
   editing a workspace offers only the name, a choice of icon or emoji (20 icons) and the Done button. The
   color is therefore kept entirely by VivArcDi (FR-3) and applied through CSS variables (FR-5).
@@ -148,8 +153,8 @@ also move with the arrow keys.
   mark set the variables with `!important`, which wins over Vivaldi's inline values without rewriting them, so a
   theme or workspace change by Vivaldi does not undo it and the module only changes the variable values of its own
   rule. Option (b), a user theme per workspace, is dropped. Still to check in the design phase: that Vivaldi does not
-  rewrite the inline style in a way that defeats `!important` (it cannot, by CSS rules) and that the tab bar and the
-  page frame both follow the variables (see the first open question).
+  rewrite the inline style in a way that defeats `!important` (it cannot, by CSS rules). Which surfaces follow the
+  variables is measured in the second open question.
 - [x] Grain and intensity have no native equivalent in Vivaldi: VivArcDi draws the grain as a noise layer
   (FR-7) and computes the intensity in the color it writes.
 - [x] **Q-1. Do "−" and "+" add colors to a gradient?** The recording shows the two buttons but not what they
@@ -159,6 +164,10 @@ also move with the arrow keys.
   settings of 030, which already names this color. The older text kept it on each computer.
 - [x] **Q-3. What does a space without a color show?** Accepted (Tore, 2026-12-27): the palette chosen in VivArcDi
   Settings, so nobody sees a change until they pick a color.
+- [ ] **Q-4. Do the VivArcDi themes get the unified mode?** They have no `colorPosition`, so on Vivaldi 8.3 they show no
+  frame around the page, and the address bar is black in VivArcDi Light and white in VivArcDi Dark. A copy of VivArcDi Light and Dark with
+  `colorPosition: "unified"` and `alpha: 0` showed the frame and took the color on every surface. Proposed: yes, as a
+  fix of 029 and 051 that ships before this spec.
 
 ## References
 
