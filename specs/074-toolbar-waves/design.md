@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Amended | 2026-12-27: Still water chosen again ([amendment](spec.md#amendment-of-2026-12-27-still-water-chosen-again), FR-21, FR-22) |
+| Amended | 2026-12-27: Still water chosen again ([amendment](spec.md#amendment-of-2026-12-27-still-water-chosen-again), FR-21 to FR-23) |
 
 ## Approach
 
@@ -312,7 +312,8 @@ export class WaveController {
 - The controller works only against `WaveStrategy`; no line of it names a wave id.
 - `choose(id)`:
   1. Take the strategy from the factory. When it does not replace the user's lists and is already the
-     current wave, return: nothing is written or stored (FR-21). When the current wave is null or does not replace the user's
+     current wave, return: nothing is written or stored (FR-21). When no wave is chosen, there is no
+     backup and the lists equal no preset, only record the choice (FR-23). When the current wave is null or does not replace the user's
      lists, and the chosen one does, store the current lists as the backup (FR-4); never overwrite a
      backup while a wave that replaces them is chosen (AC-5).
   2. Ask the strategy for its lists with the context `{ backup, defaults }` (FR-6); when it replaces
@@ -452,6 +453,7 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-42 | `the page does not ask when the current wave is chosen again` | `tests/settings/WavesSection.test.ts` |
 | AC-43 | `still water chosen again keeps the edited buttons` | `tests/live/scenarios/` |
 | AC-44 | `the backup holds the current lists after an edit is undone` | `WaveController.test.ts` |
+| AC-45 | `still water chosen first leaves the user's own buttons` | `WaveController.test.ts` |
 | AC-25 | `each wave gives the lists of its table` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` (one case per `StillWaterWave`, `RippleWave`, `SwellWave`, `BreakingWave`) |
 | AC-26 | `builds the four waves in order` | `tests/modules/toolbarwaves/WaveFactory.test.ts` |
 | AC-28 | `keeps the buttons the wave does not manage` | `tests/modules/toolbarwaves/ListComposer.test.ts` |

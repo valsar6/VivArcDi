@@ -137,3 +137,4 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
 - [x] **T25. Live scenario (AC-43).** `expectEditsKept` in `tests/live/scenarios/toolbar.ts` and its scenario.
 - [x] **T26. The current lists after an undone edit (AC-44).** Red first, then `WaveController` remembers the lists on
   every announced change.
+- [x] **T27. Still water chosen first (AC-45).** Red first, then `WaveController` records the choice and writes nothing.

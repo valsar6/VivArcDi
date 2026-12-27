@@ -133,6 +133,22 @@ test('still water writes the defaults without a backup', async () => {
   controller.stop();
 });
 
+test('still water chosen first leaves the user\'s own buttons', async () => {
+  const { controller, prefs, document, store } = controllerSetUp(CUSTOM);
+  await controller.start();
+  await controller.choose('still-water', CONFIRMED);
+  assert.deepEqual(prefs.writes, []);
+  assert.deepEqual(prefs.lists(), CUSTOM);
+  assert.equal(controller.current(), 'still-water');
+  assert.equal(bodyMark(document), 'still-water');
+  assert.deepEqual(store.read(), { wave: 'still-water', backup: null });
+  await controller.choose('ripple', CONFIRMED);
+  assert.deepEqual(store.read().backup, CUSTOM);
+  await controller.choose('still-water', UNCONFIRMED);
+  assert.deepEqual(prefs.lists(), CUSTOM);
+  controller.stop();
+});
+
 test('choosing still water again keeps the buttons edited after it', async () => {
   const { controller, prefs, store } = controllerSetUp(CUSTOM);
   await controller.start();
