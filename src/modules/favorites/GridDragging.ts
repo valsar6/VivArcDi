@@ -105,6 +105,7 @@ export class GridDragging {
       onDrop: (favoriteId, x, y): void => void tileDrag.release(favoriteId, x, y),
       onEnd: (): void => tileDrag.clear(),
       pill,
+      announce: 'tile',
     });
     const menu = new ContextMenu({ document, parent: (): Element => document.querySelector(selectors.get('browser')) ?? document.body });
     const panels = TileWebPanels.of({ document, selectors, prefs, writer, logger }) ?? undefined;
