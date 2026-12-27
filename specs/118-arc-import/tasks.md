@@ -2,22 +2,21 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
 Branch `features/arc-import` from `origin/main`, after the design is approved (a feature: minor bump). The checks are
 written red first. `npm run live` runs only with Tore's agreement.
 
-Order: **T1** first, since it can change the design. **T2** and **T3** are one chain; **T4** and **T5** need only the
+Order: **T1** can run beside the code, but before the code is merged, since it can change the design. **T2** and **T3** are one chain; **T4** and **T5** need only the
 types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T8** and **T9**.
 
-- [ ] **T1.** Check what the design assumes, on a real Vivaldi and on Tore's file, with no private data in the report:
+- [ ] **T1.** Check what the design assumes, on a real Vivaldi:
   (a) `chrome.bookmarks` with `getTree`, `getChildren`, `create`, `get` and `remove` exists in
   `vivarcdi/settings/settings.html`; (b) `document.hasFocus()` in `window.html` while the settings page has the focus;
-  (c) whether Vivaldi switches to a workspace that 030 creates; (d) each rule of `ArcSidebarReader` against the keys and
-  kinds of Tore's `StorableSidebar.json`. Done when the four answers are in the design and the design is corrected
-  where they differ.
+  (c) whether Vivaldi switches to a workspace that 030 creates. Done when the three answers are in the design and the
+  design is corrected where they differ. The rules of `ArcSidebarReader` are checked in T9: Tore's Mac has no file (Q-5).
 - [ ] **T2.** `ArcSidebar.ts`, `ArcSidebarReader.ts` and the made-up files of `fakes.ts`. Satisfies AC-3, AC-4, AC-10,
   AC-16 and the reading half of AC-15 (FR-6, FR-13, NFR-2, NFR-5). Done when `ArcSidebarReader.test.ts` passes, with a
   case for a file that refers to itself.

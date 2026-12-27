@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Approved | Tore, 2026-12-27 (in chat: "approvo il design") |
 
 It says **how**; the spec says **what**. File references are those of `0b64a1bf` (0.114.5).
 
@@ -110,7 +111,7 @@ export interface ImportResult {
 ### Rules
 
 **ArcSidebarReader.** What is known of the format comes from the projects named in the spec, not from a file of
-ours; T1 checks each point on Tore's own file.
+ours. Tore's Mac has no such file any more (Q-5), so each point waits for the first real file.
 
 - `sidebar.containers` is a list. The one that has `spaces` is used, wherever it is.
 - `items` and `spaces` mix ids and objects: only the objects count. Items are indexed by `id`.
@@ -237,7 +238,7 @@ drive the system's file dialog.
 | The page has no `chrome.bookmarks` | T1 checks it before any code; the fallback is the bridge channel above |
 | With the focus in the settings page, 030 may see no quiet moment and wait | T1 measures `document.hasFocus()` in `window.html`. If it is false, the section asks for one click on the tab bar |
 | Vivaldi may switch to each workspace it creates and hide the settings tab | T1 measures it. The import goes on in the hidden tab, and the result is there when the user comes back |
-| The real file differs from what the two projects show | T1 checks the format on Tore's file; unknown kinds are read through, not refused |
+| The real file differs from what the two projects show | The first person who brings a real file checks it (T9); unknown kinds are read through, not refused |
 | Hundreds of bookmark events slow the sidebar | One write at a time, with a pause for the page after every 50. T7 measures 2,000 links |
 | Two folders with the same name side by side in Arc become one | Their links are all kept. It is the price of an import that can be repeated |
 | An Arc space named `Tabs` shares its folder with the area outside any workspace | Known limit of 012 and 030: its links are imported and shown there too |
