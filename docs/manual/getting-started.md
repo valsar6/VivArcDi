@@ -55,6 +55,8 @@ are saved and can be restored from the same window.
 Restart Vivaldi. The step-by-step instructions are in the [README](../../README.md#install), and the
 command line installer and the apt repository setup are in [Commands](../commands.md).
 
+Coming from Arc? [Import from Arc](settings.md#import-from-arc) brings over its spaces, folders and Favorites.
+
 ## Check that it works
 
 - The VivArcDi window lists your Vivaldi as installed.
