@@ -71,8 +71,8 @@ and the bar slides over the page; move away and it hides again. A button or Cmd/
 ## Split view by drag
 
 Drag a tab onto the left or right edge of the page to see both side by side, or onto the top or bottom
-edge to stack them. The pair shows as one row in the tab list, and **Pin split** keeps it as one pinned
-entry with its own name and icon.
+edge to put one above the other. **Pin split** keeps the pair as one pinned row with its own name and
+icon.
 
 ## Command panel
 

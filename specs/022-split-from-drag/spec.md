@@ -71,6 +71,7 @@ row removes it and leaves the open pages where they are.
 ### Where Arc and VivArcDi differ
 
 - Arc mixes rows and columns in one split; here a split has one direction.
+- Arc shows a split as one row of the list; here the tabs of a split keep their own rows until it is pinned.
 - Dropping a tab onto another tab of the list keeps Vivaldi's meaning: it makes a stack.
 
 ## Requirements
@@ -142,7 +143,9 @@ row removes it and leaves the open pages where they are.
   Favorites grid shows one page for each tile and is the same in every workspace.
 - [ ] **Q-3. What does a drop in the middle of the page do?** Proposed answer: what Vivaldi does today, so that
   dragging a tab out into a window of its own still works.
-- [ ] **Q-4. Does the page area receive the drag?** To probe in the design phase: a web page takes the drag events
+- [ ] **Q-4. Does an open split show as one row, as in Arc?** Proposed answer: not in step 1. The rows of today's
+  tabs are Vivaldi's; only the pinned split of step 2, drawn by VivArcDi, is one row.
+- [ ] **Q-5. Does the page area receive the drag?** To probe in the design phase: a web page takes the drag events
   for itself, so the drop areas need an element over the page that appears when the drag starts. Vivarc does it
   this way with rows of its own, while the tabs of today are Vivaldi's and carry Vivaldi's own drag.
 
