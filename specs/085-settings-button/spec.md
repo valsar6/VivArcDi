@@ -10,7 +10,7 @@
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the button hangs in the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), not directly in `#panels`, and fits its 40 px; AC-19 reads the toolbar |
 | Amended | Tore, 2026-12-06 (in chat, after the lab measured no rebuild): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
 | Amended | Tore, 2026-12-08 (with [097 Single-column sidebar](../097-single-column-sidebar/spec.md)): the button shows where the panel bar does, since 097 hides the bar with the tab bar at the left or right, and it is not drawn in a private window; FR-9 and FR-15 say so, and AC-19 to AC-22 say where the bar shows |
-| Amended | 2026-12-26: the popover stays inside the window when it asks for the confirmation (FR-16, FR-17, AC-24 to AC-26). See [the amendment](#amendment-of-2026-12-26-the-confirmation-stays-inside-the-window). The placement was approved by Tore on 2026-12-26 (in chat); the double click (FR-17, AC-25) awaits approval |
+| Amended | 2026-12-26: the popover stays inside the window when it asks for the confirmation (FR-16, FR-17, AC-24 to AC-26). See [the amendment](#amendment-of-2026-12-26-the-confirmation-stays-inside-the-window). Approved by Tore: the placement on 2026-12-26, the double click (FR-17, AC-25) on 2026-12-27 (in chat) |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
