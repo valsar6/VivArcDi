@@ -15,20 +15,22 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
 
 ## Step 1: links and tiles to the edge
 
-- [ ] **T1.** Probe on a lab Vivaldi 8.3 (unproven items of the design), with the result written into the design:
-  (a) a child of `#webview-container`, fixed, transparent and above the webviews, receives every `mousemove` and the
-  `mouseup` after a press that began in the sidebar, with a mouse driven by the system as in Q-5 (CDP sends the events
-  to `window.html` and proves nothing here); (b) which `index` is the top for `column`, and `row` index 0 is
-  the left; (c) writing a group of 3 and of 4 members one tab at a time, at either end, draws the right panes and
-  nothing half drawn lasts; (d) `leave` of one tab of a group of 3, and of 2, with and without renumbering; (e) the
-  tab of a tile (pinned) tiles with a Today tab in both layouts, and a tile tab made by `create` + link write tiles;
-  (f) the stored `vivExtData` of a split that Vivaldi mixed with its own drop areas, and the pane sizes of 2, 3 and
-  4 tabs; (g) the rectangle of `#webview-container` in a tiled split and with the tab bar left, right, top and
-  bottom. Done when the design says measured or corrected for each, and D-1, D-3 and D-8 have their facts.
+- [x] **T1.** (done 2026-12-27, facts M-1 to M-8 of the design) Probe on a lab Vivaldi 8.3 (unproven items of the
+  design), with the result written into the design: (a) a child of `#webview-container`, fixed, transparent and
+  above the webviews, receives every `mousemove` and the `mouseup` after a press that began in the sidebar, with a
+  mouse driven by the system as in Q-5 (CDP sends the events to `window.html` and proves nothing here); (b) which
+  `index` is the top for `column`, and `row` index 0 is the left; (c) writing a group of 3 and of 4 members one tab
+  at a time, at either end, draws the right panes and nothing half drawn lasts; (d) `leave` of one tab of a group
+  of 3, and of 2, with and without renumbering; (e) the tab of a tile (pinned) tiles with a Today tab in both
+  layouts, and a tile tab made by `create` + link write tiles; (f) the stored `vivExtData` of a split that Vivaldi
+  mixed with its own drop areas, and the pane sizes of 2, 3 and 4 tabs; (g) the rectangle of `#webview-container`
+  in a tiled split and with the tab bar left, right, top and bottom. Done when the design says measured or
+  corrected for each, and D-1, D-3 and D-8 have their facts.
 - [ ] **T2.** `RowDragEvents.ts`, `RowDrag` (events, `announce`, prevented release) and the one-line `announce` in
   `FolderDragDrop` and `GridDragging`. Satisfies FR-5, AC-7 (the claim). Done when `tests/shared/dragdrop/RowDrag.test.ts`
   passes with the new cases and the existing tests of both modules are unchanged and green.
-- [ ] **T3.** `TilingGroup.ts` and the `TabTiler` extension (`layout`, `join`, `leave`). Satisfies FR-2, FR-4 and the
+- [ ] **T3.** `TilingGroup.ts`, `BrowserRuntime.currentWindowData()` and the `TabTiler` extension (`layout`, `join`,
+  `leave`, and `untile` that writes `null`). Satisfies FR-2, FR-4 and the
   rules for AC-10, AC-12. Done when `TilingGroup.test.ts` and `TabTiler.test.ts` pass, with the case that `tile(ids)`
   writes what it wrote before, and `SplitView`, `TileLinkCommands` and Peek tests are untouched and green.
 - [ ] **T4.** `PageEdges.ts`, `DropAreaOverlay.ts` and `src/styles/drag-split.scss`. Satisfies AC-5, AC-6, AC-13, FR-1,

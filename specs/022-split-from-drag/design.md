@@ -6,10 +6,10 @@
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-27 (in chat: "approvati"), with the proposals under Doubts |
 
-It says **how**; the spec says **what**. File references are those of `8f2fab13` (0.114.6). Everything that
-needs a real Vivaldi and was not measured is marked **unproven** and is checked by the probe task T1 before any
-code is merged. Step 1 (links and tiles to the edge) ships alone; step 2 (pinned split) is a separate section
-at the end, with an approach only.
+It says **how**; the spec says **what**. File references are those of `8f2fab13` (0.114.6). What needed a real
+Vivaldi was measured by the probe task T1 on 2026-12-27; the facts are in [Measured by T1](#measured-by-t1). Step 1
+(links and tiles to the edge) ships alone; step 2 (pinned split) is a separate section at the end, with an approach
+only.
 
 ## Approach (step 1)
 
@@ -92,12 +92,13 @@ tile drag starts and removes it when the drag ends:
 - appended to `#webview-container` (`webviewContainer` in `src/selectors/8.3.json`), as Peek's panel is
   (`src/modules/peek/Peek.ts`, `PeekPanel` with `container`); `position: fixed`, set to the rectangle of the
   container once at the start and again only when that rectangle changes (the tab bar side or the window size
-  changed); transparent; above the webviews (**unproven**: stacking, and that a child of the container receives
-  the moves and the release after a press that began in the sidebar; T1).
+  changed); transparent; above the webviews, one page or a split, with no `z-index` (M-1).
 - it holds one child, the area, always present and `hidden` when no edge is chosen. The edge is the attribute
-  `data-edge="left|right|top|bottom"` on the child; CSS turns it into half of the overlay (`inset` with a 50%
-  side), with rounded corners and a margin. Moving from one edge to another is one attribute write; the pointer
-  moving inside one edge writes nothing (spec 102 FR-3: write only when the value changes).
+  `data-edge="left|right|top|bottom"` on the child, and the share of the page is the variable
+  `--vivarcdi-drop-share` on the overlay, written once per drag: `1 / (n + 1)` with `n` pages on screen, so half
+  with one page, a third with two, a quarter with three (M-3, D-3). Rounded corners and a margin come from CSS.
+  Moving from one edge to another is one attribute write; the pointer moving inside one edge writes nothing (spec
+  102 FR-3: write only when the value changes).
 - it ends on the first of: the `row-drag-end` event, `Escape` (keydown in the capture phase), `blur` of the
   window, and a `mousemove` with `buttons === 0` on the overlay (a lost `mouseup`). A watchdog timer is rejected:
   four events already cover the cases.
@@ -150,12 +151,12 @@ export interface TilingGroup {
   readonly tabs: readonly number[];
   /** The tiling object of the first member without `index`, copied to a joining tab (keeps `type`). */
   readonly template: Readonly<Record<string, unknown>>;
-  /** True when every member has the same layout `row` or `column` and distinct integer indexes. */
+  /** True when every member has the same layout and distinct indexes, and the window keeps no other direction for it. */
   readonly plain: boolean;
 }
 export class TilingGroups {
-  /** The group the tab belongs to among the tabs of the window, or null. */
-  public static of(tab: chrome.tabs.Tab, tabs: readonly chrome.tabs.Tab[]): TilingGroup | null;
+  /** The group the tab belongs to among the tabs of the window, or null. `windowData` is the `vivExtData` of the window. */
+  public static of(tab: chrome.tabs.Tab, tabs: readonly chrome.tabs.Tab[], windowData?: string): TilingGroup | null;
 }
 
 export class TabTiler {
@@ -181,12 +182,13 @@ pointer is within `SHARE` of the size of the box on that side (`x - left < width
 edge is in `allowed`. `allowed` is filtered **before** the choice, so in a corner of a row split the side edge
 wins even if the top is closer. Among the candidates the smallest distance in pixels wins; a tie goes to
 `left`, `right`, `top`, `bottom` in that order. Outside the box, or with no candidate, the result is null. The
-area is always half of the box on that side (the spec's wording).
+area is always on that side of the box, as wide as the pane that the page will get.
 
-**SplitState and DragSession.** At START the session reads, **once**, `tabs.query({ currentWindow: true })` and
-fixes: `active` (the active tab), `group = TilingGroups.of(active, tabs)`, and `dragged` (the tab of the link or
-tile through `SavedPageTab.find`, which may be undefined). No area is drawn until this read ends (a few
-milliseconds); nothing calls `chrome.tabs` while the pointer moves. `allowed` is:
+**SplitState and DragSession.** At START the session reads, **once**, `tabs.query({ currentWindow: true })` and the
+`vivExtData` of the window (a new `BrowserRuntime.currentWindowData()`, beside `currentWindowId`), and fixes:
+`active` (the active tab), `group = TilingGroups.of(active, tabs)`, and `dragged` (the tab of the link or tile
+through `SavedPageTab.find`, which may be undefined). No area is drawn until this read ends (a few milliseconds);
+nothing calls `chrome.tabs` while the pointer moves. `allowed` is:
 
 | State | Allowed edges |
 |---|---|
@@ -195,8 +197,8 @@ milliseconds); nothing calls `chrome.tabs` while the pointer moves. `allowed` is
 | Plain split, layout `column`, fewer than 4 tabs | `top`, `bottom` |
 | Split of 4 tabs (AC-11) | none |
 | The dragged tab is the active tab | none |
-| **Proposal:** a split that is not plain (mixed by Vivaldi, point 4) | none |
-| **Proposal:** the dragged tab is already in the split on screen | none |
+| A split that is not plain (mixed by Vivaldi, point 4; D-1) | none |
+| The dragged tab is already in the split on screen (D-2) | none |
 
 At RELEASE with an edge chosen and not cancelled the session calls `preventDefault()` and starts `SplitDrop.run`;
 the work reads the tabs again, because the first read may be old, and does nothing (logged at debug) if the edge
@@ -209,8 +211,9 @@ as today (FR-5, AC-7).
    `open` creates an active tab, so a later read would find the dragged page itself as the page on screen. Then
    `dragged = find(page) ?? open(page)` (point 5).
 2. If `dragged` is in a group `other` that is not the group of the active tab: `tiler.leave(other, dragged.id)`
-   (AC-12). `leave` clears the tab; the remaining members are renumbered `0..n-1` in their order, and a group left
-   with one member has that member's tiling cleared too, so no group of one stays.
+   (AC-12). `leave` clears the tab by writing `tiling: null` (M-5); the remaining members are renumbered `0..n-1`
+   in their order, and a group left with one member has that member's tiling cleared too: Vivaldi draws it as a
+   single page but leaves the key in it (M-4).
 3. No split on screen: `tiler.tile(order, layout)` with `layout` `row` for `left`/`right` and `column` for
    `top`/`bottom`, and `order = [dragged, active]` for `left`/`top`, `[active, dragged]` for `right`/`bottom`.
    Split on screen: `tiler.join(group, dragged.id, edge is left or top ? 'before' : 'after')`.
@@ -220,29 +223,34 @@ as today (FR-5, AC-7).
    An unloaded or loading page needs no special care: tiling is written to `vivExtData`, not to the page.
 
 **TilingGroups and TabTiler (point 3).** Today `TabTiler.tile` writes `{ id, index, layout: 'row', type:
-'selection' }` into each tab (`TabTiler.ts:25-30`), `untile` clears it, and `SplitView` (`SplitView.ts:98,139,146`),
-`TileLinkCommands` (`TileLinkCommands.ts:81`) and Peek (`Peek.ts:100`) call only these two. The extension adds
-three things without touching what they write:
+'selection' }` into each tab (`TabTiler.ts:25-30`), `untile` is meant to clear it (M-5), and `SplitView`
+(`SplitView.ts:98,139,146`), `TileLinkCommands` (`TileLinkCommands.ts:81`) and Peek (`Peek.ts:100`) call only these
+two. The extension adds three things and corrects `untile`; what `tile` writes for them does not change:
 
 - `tile(tabIds, layout = 'row')`: the default keeps every existing call byte for byte (a regression test pins it);
   `column` writes the same object with `layout: 'column'`.
 - `join(group, tabId, end)`: writes the new order `before ? [tabId, ...group.tabs] : [...group.tabs, tabId]`; the
   members get `{ ...theirTiling, index }` read fresh inside the `TabDataWriter` change (so other keys Vivaldi
-  stored survive), the new tab gets `{ ...group.template, index }`. A call that would make 5 tabs throws.
+  stored survive), the new tab gets `{ ...group.template, index }`. The members are written first, together, and
+  the new tab **last**: Vivaldi then redraws once, in the right order (M-3). A call that would make 5 tabs throws.
 - `leave(group, tabId)`: as in step 2 above.
+- `untile` and `leave` write `null`, not a missing key: Vivaldi keeps a key that the new text lacks (M-5). A
+  reader treats `tiling: null` as no group.
+- `tile` always makes a **new** group id, as today: the window remembers the directions of an id, and an id used
+  again draws the old ones whatever the tabs say (M-6).
 
 All writes go through `TabDataWriter` (`src/core/tabs/TabDataWriter.ts:52`), which queues by tab and re-reads
-the tab, as the existing `#mark` does. The members are written with `Promise.all`, as `tile` does; a half-written
-group could be drawn for a moment (**unproven**, T1). `TilingGroups.of` reads `TabData.extDataOf(tab)['tiling']`
+the tab, as the existing `#mark` does. `TilingGroups.of` reads `TabData.extDataOf(tab)['tiling']`
 (`{ id, index, layout }`), as `SplitView.#groupOf` (`SplitView.ts:167-170`) reads the id; `SplitView` is not
 changed.
 
-**Mixed splits (point 4).** The repo knows nothing about how Vivaldi 8.3 stores a split with rows and columns
-mixed: the only measured shape is the flat group above (056 design F-1, and the 2026-12-27 measurement of `row`
-and `column` with 2, 3 and 4 tabs in the spec). `plain` is therefore defined narrowly, and **a group that is not
-plain gets no drop area**. This is a **proposal**, not a requirement of the spec; T1 stores a mixed split built
-with Vivaldi's own areas, reads its `vivExtData`, and the definition of `plain` is corrected to match what is
-found. Flagged under Doubts.
+**Mixed splits (point 4).** The tabs do **not** tell a mixed split: in one that Vivaldi built with three pages (one
+at the left, two stacked at the right) all three hold `layout: 'row'` (M-6). The directions are in the
+`vivExtData` of the **window**: `tiles[<group id>]` is a tree `{ direction, first, second }`, whose leaves are the
+indexes. So `plain` is false when any `direction` in the tree of the group differs from the layout of its members,
+and a missing tree counts as plain. **A group that is not plain gets no drop area** (D-1): a page joined to it
+makes Vivaldi drop the mix and draw all the pages in one row (M-6), which would undo what the user arranged. The
+tree is not cleaned when a page leaves, so a split that was mixed once can stay without areas: the safe side.
 
 **SavedPageTab (point 5).** `find` runs `tabs.query({ currentWindow: true })` and keeps the tabs whose own data
 (`TabData.ownOf`, `src/core/tabs/TabData.ts:103`) holds `bookmarkId === id` for a link or `favoriteId === id` for a
@@ -253,7 +261,8 @@ follows `LinkedTabs.snapshot`, as its click does: `TabData.of(tab)` is exactly t
 
 - a link: `WorkspaceTabs.open(url, shown, { bookmarkId })`, the call of a click (`LinkActivator.#open`,
   `src/shared/links/LinkActivator.ts:70-72`), with `url` from `bookmarkWriter.get(id)`;
-- a tile: `tabs.create({ url, pinned: true, active: true })`, then one `TabDataWriter` write with
+- a tile: `tabs.create({ url, active: true })`, then `tabs.update(id, { pinned: true })`, because `create` ignores
+  `pinned` on this version (M-7), then one `TabDataWriter` write with
   `TabData.withOwn(tab, { favoriteId, pinnedUrl: url }, { workspaceId })`, then the same write again if the link
   is missing, as `FavoriteOpener.#openNew` does (`src/modules/favorites/FavoriteOpener.ts:68-74`). That is a copy
   of 15 lines; moving `LinkedTabs` to `src/shared/` is a separate refactor.
@@ -282,12 +291,28 @@ The click matches an open tab of the same address when the tab has no link yet (
 ## Vivaldi interface
 
 - `#webview-container` (`webviewContainer`, exists in `8.1`, `8.3`, `8.4` selector files).
-- `vivExtData.tiling` of tabs: `{ id, index, layout, type }` with `layout` `row` or `column` (measured 2026-12-27
-  with 2, 3 and 4 tabs). **Unproven:** which `index` is the top for `column`; what happens to a group after `leave`
-  without renumbering; the shape of a mixed split.
+- `vivExtData.tiling` of tabs: `{ id, index, layout, type }` with `layout` `row` or `column`; index 0 is the left
+  or the top (M-2).
+- `vivExtData.tiles` of the window, read only: the directions of each group (M-6).
 - `chrome.tabs`: `query`, `get`, `update` (through `TabDataWriter`), `create`, `activate`.
 - `--colorHighlightBg` for the accent of the space (used by `favorites.scss:188`, `dialog.scss:81`), with
   `$accent-fallback`.
+
+## Measured by T1
+
+Vivaldi 8.3.4191.64 on macOS, a new profile **without** VivArcDi, on 2026-12-27; positions read at every frame.
+Not measured: Windows and Linux (T7 covers what a drop does there), a trackpad (AC-15), panes resized by hand.
+
+| # | Fact |
+|---|---|
+| M-1 | With a mouse driven by the system and a press in the sidebar, a fixed child of `#webview-container` got 73 moves over the page and the `mouseup`. Without it, 1 move over the page. It is the topmost element over one page and over a split |
+| M-2 | Index 0 is the left for `row` and the top for `column`, with 2, 3 and 4 tabs |
+| M-3 | The panes are equal: 1/2, 1/3, 1/4. Joined at the front with the new tab written last, there is one redraw, in the right order, 61 to 89 ms after the start, in both layouts. With the new tab written first, the wrong order shows for about 70 ms |
+| M-4 | A tab that leaves 4, 3 or 2, with or without renumbering, leaves the others in order and in equal parts after one redraw, in both layouts. The last one is shown alone and keeps its `tiling` |
+| M-5 | `chrome.tabs.update({ vivExtData })` merges the first level of keys: a key that the new text lacks **stays**, `null` removes it. So, by the code, today's `untile`, which drops the key, does not untile (not seen in the product) |
+| M-6 | The window keeps `tiles[<id>]`, the tree of directions, written about half a second after a change. An id used again as `row` after `column` was still drawn as a column. A page joined to a mixed split of 3 turned it into 4 equal columns |
+| M-7 | `chrome.tabs.create({ pinned: true })` gives a tab that is not pinned; `tabs.update({ pinned: true })` pins it. A pinned tab tiles with a Today tab in both layouts, and create, pin and tile in a row end with both pages side by side 341 ms after the start |
+| M-8 | The rectangle of `#webview-container` is the same with one page and with a split, and follows the tab bar on the four sides |
 
 ## Pressed Vivaldi elements
 
@@ -326,9 +351,10 @@ verbatim. `fakes.ts` there builds tabs with `vivExtData`, a recording `TabTiler`
 Tests of the shared changes, not named by the spec: `tests/shared/dragdrop/RowDrag.test.ts` (announces only with
 `announce`; a prevented release skips `onDrop` and still ends the drag), `tests/shared/tabs/TilingGroup.test.ts`,
 `tests/shared/tabs/TabTiler.test.ts` (`tile` with the default writes exactly what it wrote before; `join` at both
-ends; `leave` of a group of two clears both; at most 4), and `tests/modules/dragsplit/SavedPageTab.test.ts`.
-`DragSession.test.ts` also holds the Escape, the blur and the lost-`mouseup` cases of the overlay, and the two
-proposals (not plain, already in the split) under their own names.
+ends, the new tab written last; `leave` of a group of two clears both; `untile` and `leave` write `null`; at most
+4), and `tests/modules/dragsplit/SavedPageTab.test.ts`. `DragSession.test.ts` also holds the Escape, the blur and
+the lost-`mouseup` cases of the overlay, and the two proposals (not plain, already in the split) under their own
+names.
 
 The live scenarios drive the mouse through CDP (`Input.dispatchMouseEvent`, `Driver.ts:343`), which sends the events
 to `window.html` itself. They prove what a drop does, not that the overlay receives a real mouse over a web page:
@@ -354,24 +380,25 @@ section, so step 2 needs a decision on how a module that must not import `folder
 
 | # | Doubt | Recommendation |
 |---|---|---|
-| D-1 | A split that Vivaldi mixed (rows and columns): no drop area. Not in the spec; unproven storage. | Keep the proposal; T1 measures the stored shape |
+| D-1 | A split that Vivaldi mixed (rows and columns): no drop area | Kept. T1: a joined page destroys the mix, and the window tells which splits are mixed (M-6) |
 | D-2 | A link or tile whose tab is already in the split on screen: the spec does not say | No area (nothing to add); reordering is Vivaldi's |
-| D-3 | The area is half of the page; with 3 panes Vivaldi may give the newcomer a third | Keep half as written; if T1 shows equal panes, draw 1/(n+1) |
+| D-3 | The area is half of the page; with 3 panes Vivaldi may give the newcomer a third | T1: the panes are equal (M-3), so the area is 1/(n+1); the spec says so now |
 | D-4 | A click reuses an unlinked tab of the same address; `find` does not | Add the same rule with `AddressKey` if Tore wants identical clicks and drags |
 | D-5 | The pill (`DragPill`) is hidden over the page, so only the area shows what is dragged | Leave as is: the area is the feedback |
 | D-6 | Rows of a live folder are not dragged today (`accepts` refuses virtual links, `FolderDragDrop.ts:120`) | Out of step 1; they have no bookmark |
 | D-7 | In a corner the closest edge is in pixels, not in share of the side | Keep pixels; a wide page favors the top, which is the shorter way |
-| D-8 | A tile opened by a drop opens pinned, as a click does | Keep, if T1 shows a pinned tab tiles; else open it as 057 does |
+| D-8 | A tile opened by a drop opens pinned, as a click is meant to | Kept: a pinned tab tiles (M-7), but it must be pinned after it is created |
+| D-9 | **New.** `untile` cannot untile on this version, by the code (M-5); it serves the undo of `SplitView` | Correct it in T3, since `leave` needs the same write |
+| D-10 | **New.** Two other places rest on what M-5 and M-7 contradict: `TabData.withOwn` when no own value is left, and `FavoriteOpener` and `WorkspaceTabs.openPinned`, which create with `pinned: true`. Read in the code, not seen in the product | A separate fix, after a check with VivArcDi running; not part of this spec |
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| The overlay does not get the moves or sits under the webviews | T1 measures it first, with a mouse driven by the system and not through CDP; fallback: an overlay on `#browser` with the rectangle of the container |
+| The overlay does not get the moves or sits under the webviews on Windows or Linux (M-1 is macOS only) | Fallback: an overlay on `#browser` with the rectangle of the container |
 | The measurements used a mouse driven by the system; a real trackpad drag was never tested | AC-15 stays manual (T9); no automated check can claim it |
-| Vivaldi draws a half-written group when the members are written one by one | T1 looks at it; if seen, write the members in one order, new tab last |
-| `column` has index 0 at the bottom, or `leave` needs gaps closed | T1; both are one constant in `SplitDrop` and `TabTiler` |
-| A pinned tile tab does not tile with a Today tab | T1; D-8 |
+| Vivaldi draws a half-written group when the members are written one by one | The members first, the new tab last (M-3); a test pins the order of the writes |
+| Vivaldi changes the shape of `tiles` in the window, so a mixed split looks plain | A tree that is present and cannot be read counts as not plain |
 | `RowDrag` keeps dragging after Escape | By design: only the split is cancelled; the source keeps today's behavior |
 | A listener added to `RowDrag` slows every drag | Three `dispatchEvent` calls with a small detail, only for `announce` rows |
 | Lab runs | Only on GitHub (`live-lab.yml`), with Tore's agreement; none here |

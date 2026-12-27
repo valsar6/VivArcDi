@@ -36,14 +36,15 @@ Today VivArcDi already splits from the menu of a saved tab or tile
 
 ### Step 1: split by dragging
 
-The user drags a link of the folders or a Favorites tile from the sidebar over the page. Near an edge of the
-page, a tinted area covers the half where the dragged page will go, with rounded corners and the accent color
-of the space. The area follows the pointer from edge to edge.
+The user drags a link of the folders or a Favorites tile from the sidebar over the page. Near an edge of the page,
+a tinted area covers the part where the dragged page will go, with rounded corners and the accent color of the
+space: half of the page, or an equal share when a split is on screen (a third, then a quarter). The area follows
+the pointer from edge to edge.
 
 | Released | What happens |
 |---|---|
-| Near the left or right edge | The dragged page takes that half, side by side with the page on screen |
-| Near the top or bottom edge | The dragged page takes that half, one above the other |
+| Near the left or right edge | The dragged page takes that part, side by side with the page on screen |
+| Near the top or bottom edge | The dragged page takes that part, one above the other |
 | Elsewhere, in the middle of the page included | Nothing of VivArcDi: the link or the tile does what it does today when released there, which is nothing |
 | Escape during the drag | The area disappears and stays away until the next drag; nothing changes |
 
@@ -87,7 +88,7 @@ row removes it and leaves the open pages where they are.
 - **FR-1.** WHILE a link row or a tile is dragged over the page, the module shows the drop area of the closest
   edge, within the outer third of the page.
 - **FR-2.** A release on a drop area tiles the tab of the dragged link or tile with the page on screen, in the
-  half that was shown, and makes it active.
+  part that was shown, and makes it active.
 - **FR-3.** A link or tile without a tab in the workspace opens one linked to it, and the saved item stays in its
   place.
 - **FR-4.** A drop on a split adds the page at that end, up to four pages; a tab that was in another split leaves
@@ -133,8 +134,8 @@ row removes it and leaves the open pages where they are.
 ## Out of scope
 
 - More than four pages, and splits that mix rows and columns.
-- Dropping a link or a tile on a split that Vivaldi built with rows and columns mixed: the design proposes no
-  drop area there, and Tore has not decided it.
+- Dropping a link or a tile on a split that Vivaldi built with rows and columns mixed: there is no
+  drop area there, because a page joined to it would undo the mix (design D-1).
 - The tabs of today dragged to the edge: Vivaldi's own areas do it (Q-6).
 - Splitting the same tab with itself.
 - Dragging a page out of a split with its title bar.
