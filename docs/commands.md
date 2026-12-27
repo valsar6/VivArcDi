@@ -87,7 +87,7 @@ installer stops and tells you to download a release build or to run `make build`
 | `uninstall` | Removes the patch, the payload and the hook; keeps the backups |
 | `status` | Shows which builds are patched, with their VivArcDi version, the version of the staged copy, and whether the hook is active |
 | `shortcuts apply\|restore\|status` | Sets Arc's keyboard shortcuts and Quick Commands "Open Links In New Tab" in the Vivaldi profile, backs it up first and restores it on request |
-| `theme apply\|list\|restore\|status` | `apply` adds the five VivArcDi themes (Light, Pink, Green, Dark, Pure Dark) to the Vivaldi profile and selects one, backs it up first; `apply --theme vivarcdi-pink` picks the one to start with (default: Light); `list` prints the themes with their credit; `restore` selects the previous theme again and removes the VivArcDi ones; `apply --dry-run` lists the changes; `status --keys` prints the theme key names and ids |
+| `theme apply\|list\|restore\|status` | `apply` adds the five VivArcDi themes (Light, Pink, Green, Dark, Pure Dark) to the Vivaldi profile and selects one, turns Vivaldi's theme schedule off (while it is on, Vivaldi ignores the chosen theme), backs it up first; `apply --theme vivarcdi-pink` picks the one to start with (default: Light); `list` prints the themes with their credit; `restore` selects the previous theme and schedule again and removes the VivArcDi ones; `apply --dry-run` lists the changes; `status --keys` prints the theme key names and ids |
 | `window` | Opens the VivArcDi window, the same one as in the app and the package |
 
 Add `--quiet` to print only warnings and errors. On Debian, every command but `status`, `shortcuts` and `theme` needs `sudo`; `shortcuts` and `theme` refuse it.
@@ -96,6 +96,8 @@ Add `--quiet` to print only warnings and errors. On Debian, every command but `s
 `app` and `deb` themselves, so you do not need it. `window` needs a desktop and Tkinter.
 
 At the end of `install` the five VivArcDi themes are added to Vivaldi and you are asked "Which theme should Vivaldi start with?" (a number, Enter for Light; Vivaldi must be closed, otherwise run `theme apply` later). `install --yes` starts with Light without asking, `install --theme vivarcdi-dark` answers for you, `install --no-theme` adds nothing. The question is never asked by the update hook, the window or under `sudo`. The others stay in Vivaldi's Settings > Themes, and the tab bar follows the one you select.
+
+An update of VivArcDi does not rewrite the themes already in Vivaldi: run `theme apply --theme <id>` again to get their new values.
 
 `shortcuts` is never part of `install`: quit Vivaldi, run `python3 installer shortcuts apply --dry-run` to see the differences, then `python3 installer shortcuts apply`. `shortcuts apply` also frees Cmd+Opt+N (Ctrl+Alt+N on Debian) for [Little Arc](manual/little-arc.md), taking it away from Vivaldi's Notes panel. `python3 installer shortcuts restore` puts the saved settings back, and `uninstall --restore-shortcuts` does the same while uninstalling.
 
