@@ -8,11 +8,11 @@ working.
 | Step | What you do | Secret or file it produces |
 |---|---|---|
 | 1 | Create the tap repository | `valsar6/homebrew-vivarcdi` |
-| 2 | Create a token for it | secret `HOMEBREW_TAP_TOKEN` |
+| 2 | Create a deploy key for it | secret `HOMEBREW_TAP_DEPLOY_KEY` |
 | 3 | Create the apt signing key | secret `APT_SIGNING_KEY` and the file `packaging/apt/vivarcdi-archive-keyring.gpg` |
 | 4 | Enable GitHub Pages | the site `https://valsar6.github.io/VivArcDi/apt` |
 | 5 | Check with a test release | |
-| 6 | Rotate the key, renew the token | |
+| 6 | Rotate the keys | |
 
 ## 1. Tap repository
 
@@ -20,14 +20,21 @@ working.
    with `homebrew-`). Add a README on creation, so that the default branch exists.
 2. Check: `https://github.com/valsar6/homebrew-vivarcdi` opens and has a `main` branch.
 
-## 2. Token for the tap
+## 2. Deploy key for the tap
 
-1. Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
-2. Resource owner `valsar6`, repository access **Only select repositories** > `homebrew-vivarcdi`,
-   permission **Contents: Read and write**, an expiry of your choice.
-3. In `valsar6/vivarcdi`, Settings > Secrets and variables > Actions > New repository secret, name
-   `HOMEBREW_TAP_TOKEN`, value the token.
-4. Check: the `publish-tap` job of the next release creates `Casks/vivarcdi.rb` in the tap.
+The key can write to the tap repository and to nothing else, and it does not expire. With `gh` logged
+in, run this block in a terminal: nothing is copied by hand, and the private key stays on the computer
+only until the last line.
+
+```sh
+folder="$(mktemp -d)"
+ssh-keygen -q -t ed25519 -N '' -C 'VivArcDi publish-tap' -f "${folder}/key"
+gh repo deploy-key add "${folder}/key.pub" -R valsar6/homebrew-vivarcdi --allow-write --title 'VivArcDi publish-tap'
+gh secret set HOMEBREW_TAP_DEPLOY_KEY -R valsar6/VivArcDi < "${folder}/key"
+rm -rf "${folder}"
+```
+
+Check: the `publish-tap` job of the next release creates `Casks/vivarcdi.rb` in the tap.
 
 ## 3. Signing key and keyring
 
@@ -68,10 +75,9 @@ A failed publish job is repaired by running that job again; publishing twice cha
 
 ## 6. Rotation and renewal
 
-- **Token:** before the token expires, create a new one as in step 2 and replace the secret. When
-  `publish-tap` fails with an authentication error, the token has expired.
+- **Deploy key:** repeat step 2, then delete the old key under Settings > Deploy keys of
+  `homebrew-vivarcdi`. Do it at once if the private key may have leaked.
 - **Signing key:** run `scripts/make-apt-key.sh` again but do not replace the secret yet. Commit the new
   keyring and release once: that release is still signed by the old key and carries the new keyring in
   the package, so installed copies receive it. Then replace `APT_SIGNING_KEY` with the new private key.
-- **Revoke** an old token under Settings > Developer settings, and delete the old private key from every
-  place that held it.
+- **Delete** the old private signing key from every place that held it.
