@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
-| Amended | 2026-12-27, approved by Tore on 2026-12-27 (in chat): choosing Still water while it is chosen changes nothing (FR-21, AC-40 to AC-43). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again) |
+| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43; approved by Tore, 2026-12-27, in chat), and the current wave needs no confirmation (FR-22, AC-41, AC-42; awaits approval). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
