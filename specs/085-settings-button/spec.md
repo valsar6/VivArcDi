@@ -10,6 +10,7 @@
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the button hangs in the panel bar's icon toolbar (`#panels #switch .toolbar-panel`), not directly in `#panels`, and fits its 40 px; AC-19 reads the toolbar |
 | Amended | Tore, 2026-12-06 (in chat, after the lab measured no rebuild): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
 | Amended | Tore, 2026-12-08 (with [097 Single-column sidebar](../097-single-column-sidebar/spec.md)): the button shows where the panel bar does, since 097 hides the bar with the tab bar at the left or right, and it is not drawn in a private window; FR-9 and FR-15 say so, and AC-19 to AC-22 say where the bar shows |
+| Amended | 2026-12-26: the popover stays inside the window when it asks for the confirmation (FR-16, FR-17, AC-24 to AC-26). See [the amendment](#amendment-of-2026-12-26-the-confirmation-stays-inside-the-window). Approved by Tore: the placement on 2026-12-26, the double click (FR-17, AC-25) on 2026-12-27 (in chat) |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md); [075 VivArcDi Settings](../075-settings-page/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -238,6 +239,33 @@ The checklist Tore runs on macOS and Debian for AC-23: the button sits at the en
 and looks like its other buttons; the caret appears on hover and is reachable with the keyboard; the
 popover opens beside the button, inside the window, with the four Italian names and previews legible
 in the light and in the dark theme; the check marks the current wave.
+
+## Amendment of 2026-12-26: the confirmation stays inside the window
+
+Found by the live lab in runs
+[51958897087](https://github.com/valsar6/VivArcDi/actions/runs/51958897087) (8.4.4255.6) and
+[51958901521](https://github.com/valsar6/VivArcDi/actions/runs/51958901521) (8.3.4191.64). The popover is placed
+once, when it opens. Beside the button at the bottom of the panel bar it ends 8 px above the edge of the window,
+so when the confirmation makes it taller the button `Replace my buttons` lands below the edge, where no pointer
+reaches it.
+
+Placing the popover again moves its content up by the height of the message, and that can put the confirmation
+under the pointer that has just pressed the last row. A double click on that row would then replace the user's
+buttons without a question, so the second click must not count.
+
+### Requirements
+
+- **FR-16.** WHEN the popover shows the confirmation or a message, THE popover SHALL be placed again by the rule
+  of Q-2, so that all of it is inside the window.
+- **FR-17.** THE confirmation button SHALL ignore the second click of a double click.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-24 | WHEN the popover opened near the bottom of the window shows the confirmation or the message of a refused choice, THE popover SHALL end inside the window | auto: `the popover stays inside the window when it shows the confirmation or a message` |
+| AC-25 | WHEN the confirmation button gets the second click of a double click, THE module SHALL NOT call `choose`, and WHEN it gets a single click, THE module SHALL call it with `confirmed: true` | auto: `the second click of a double click does not confirm` |
+| AC-26 | WHERE the panel bar shows and the toolbar lists match no wave, WHEN a script opens the caret, chooses a wave and clicks the confirmation, THE popover SHALL be inside the window and THE wave SHALL be applied | live: `the wave popover keeps its confirmation inside the window` |
 
 ## Verification plan
 

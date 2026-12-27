@@ -7,6 +7,7 @@
 | Approved | Tore, 2026-12-02 (in chat) |
 | Amended | Tore, 2026-12-02 (in chat, after the lab): the anchor is the panel bar's icon toolbar (`#panels #switch .toolbar-panel`, 40 px) and the row is 26 + 2 + 12 px; AC-19 reads the toolbar |
 | Amended | Tore, 2026-12-06 (in chat): AC-22 passes when the lab does not rebuild the panel bar (Q-5) |
+| Amended | 2026-12-26: the popover is placed again when its message changes ([amendment](spec.md#amendment-of-2026-12-26-the-confirmation-stays-inside-the-window), FR-16, FR-17) |
 | Covers | The whole spec: FR-1 to FR-15 and AC-1 to AC-23, with the four answers Q-1 to Q-4 and the decisions listed below. Implementation may start |
 
 VivArcDi Settings gets a visible entry point in Vivaldi's panel bar without a new module, without a
@@ -60,6 +61,7 @@ The service is read from `globalThis[Symbol.for('vivarcdi.waves')]`, the same ob
 | Clicks after a choice | A successful choice closes the popover and restores focus; a refusal or a failure keeps it open with the message, like the page's status line (Q-3) |
 | Popover host | `document.body`, `position: fixed`, z-index `$settings-button-layer`. The popover is removed on close, so the DOM holds no hidden copy |
 | Popover place | To the right of the main button, vertically centered, with 8 px between the button and the popover; when it does not fit on the right it opens on the left; both edges are clamped inside the window (Q-2) |
+| Popover message | One method of `WavePicker` writes the confirmation and the message of a refused choice and places the popover again with the same rule. The confirmation button ignores a click whose `detail` is above 1; a key press gives 0 (FR-16, FR-17) |
 | Caret | Its own `button`, always in the tab order, `opacity: 0` until the container is hovered or contains focus; `aria-label` "Choose a toolbar wave", `aria-haspopup="dialog"`, `aria-expanded` (Q-1) |
 | Neutral mark | `NEUTRAL_MARK` in `SettingsButtonIcons.ts`: one flat horizontal wave line, `currentColor`, no second line; distinct from Still water's two lines (Q-4) |
 | Preview | The page's `PreviewDrawing` moves to `src/modules/settingspage/bridge/PreviewDrawing.ts`; the page's file re-exports it, and the popover imports the bridge class. One drawing, the same three marks, the page imports the module's bridge, and no module imports another |

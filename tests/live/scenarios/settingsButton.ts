@@ -208,6 +208,26 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
 }
 
 /**
+ * Opens the caret while the toolbar lists match no wave, chooses a wave and checks that the popover
+ * with the confirmation is inside the window and that its button applies the wave.
+ *
+ * @param driver The lab driver.
+ * @param wave The wave id to choose.
+ */
+export async function confirmWaveFromCaret(driver: Driver, wave: string): Promise<void> {
+  await driver.waitForElement(SETTINGS_CARET);
+  await driver.click(SETTINGS_CARET);
+  await driver.waitForElement(WAVE_POPOVER);
+  await hoverUntilUnderPointer(pointerOf(driver), waveRow(wave));
+  await driver.click(waveRow(wave));
+  await driver.waitForElement(WAVE_CONFIRM);
+  await expectPopoverPlace(driver);
+  await driver.click(WAVE_CONFIRM);
+  await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);
+  await expectIcon(driver, wave);
+}
+
+/**
  * Changes the layout and checks that the button is in the panel bar afterwards, moving the tab bar
  * between the top and the bottom where the panel bar shows. On Vivaldi 8.3 the lab does not rebuild
  * the panel bar when the tab bar moves, so the bar stays the same node and the button is never put

@@ -118,7 +118,7 @@ export class DomNode {
   }
 
   public click(): void {
-    this.bubble({ type: 'click', target: this } as unknown as Event);
+    this.bubble({ type: 'click', target: this, detail: 1 } as unknown as Event);
   }
 
   public focus(options?: FocusOptions): void {
