@@ -53,7 +53,7 @@ export class ToolbarWaves extends Module<ToolbarWavesOptions> {
     const service: WaveService = {
       waves: waves.all().map((wave) => mapper.toData(wave)),
       current: () => controller.current(),
-      needsConfirmation: () => controller.needsConfirmation(),
+      needsConfirmation: (id) => controller.needsConfirmation(id),
       choose: (id, choice) => controller.choose(id, choice),
       onChange: (listener) => controller.onChange(listener),
     };

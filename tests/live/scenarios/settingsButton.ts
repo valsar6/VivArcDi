@@ -15,6 +15,7 @@ export const SETTINGS_OPEN = '[data-vivarcdi-settings-open]';
 export const SETTINGS_CARET = '[data-vivarcdi-settings-caret]';
 export const WAVE_POPOVER = '[data-vivarcdi-wave-popover]';
 export const WAVE_CONFIRM = '[data-vivarcdi-wave-confirm]';
+export const WAVE_STATUS = '[data-vivarcdi-wave-status]';
 export const WAVE_ICON = '[data-vivarcdi-wave-icon]';
 export const PAGE_TITLE = 'VivArcDi Settings';
 
@@ -208,6 +209,35 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
 }
 
 /**
+ * Opens the caret, picks a wave that needs a confirmation and reads what the popover says, without confirming.
+ *
+ * @param driver The lab driver.
+ * @param wave The wave id to pick.
+ * @returns The text of the message, with the label of its button.
+ */
+export async function askWaveFromCaret(driver: Driver, wave: string): Promise<string> {
+  await driver.waitForElement(SETTINGS_CARET);
+  await driver.click(SETTINGS_CARET);
+  await driver.waitForElement(WAVE_POPOVER);
+  await hoverUntilUnderPointer(pointerOf(driver), waveRow(wave));
+  await driver.click(waveRow(wave));
+  await driver.waitForElement(WAVE_CONFIRM);
+  return driver.evaluate<string>(`document.querySelector(${quoteForJavaScriptSource(WAVE_STATUS)})?.textContent ?? ''`);
+}
+
+/**
+ * Clicks the confirmation of the open popover and waits for the wave to be applied.
+ *
+ * @param driver The lab driver.
+ * @param wave The wave id picked before.
+ */
+export async function acceptWave(driver: Driver, wave: string): Promise<void> {
+  await driver.click(WAVE_CONFIRM);
+  await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);
+  await expectIcon(driver, wave);
+}
+
+/**
  * Opens the caret while the toolbar lists match no wave, chooses a wave and checks that the popover
  * with the confirmation is inside the window and that its button applies the wave.
  *
@@ -215,16 +245,9 @@ export async function applyWaveFromCaret(driver: Driver, wave: string): Promise<
  * @param wave The wave id to choose.
  */
 export async function confirmWaveFromCaret(driver: Driver, wave: string): Promise<void> {
-  await driver.waitForElement(SETTINGS_CARET);
-  await driver.click(SETTINGS_CARET);
-  await driver.waitForElement(WAVE_POPOVER);
-  await hoverUntilUnderPointer(pointerOf(driver), waveRow(wave));
-  await driver.click(waveRow(wave));
-  await driver.waitForElement(WAVE_CONFIRM);
+  await askWaveFromCaret(driver, wave);
   await expectPopoverPlace(driver);
-  await driver.click(WAVE_CONFIRM);
-  await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(wave)}`);
-  await expectIcon(driver, wave);
+  await acceptWave(driver, wave);
 }
 
 /**

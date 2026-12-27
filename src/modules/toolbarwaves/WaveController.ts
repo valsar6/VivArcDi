@@ -88,8 +88,16 @@ export class WaveController {
     return this.#shown;
   }
 
-  /** @returns Whether the lists equal no wave and not Vivaldi's defaults, so a choice needs a confirmation. */
-  public needsConfirmation(): boolean {
+  /**
+   * @param id - The wave the user wants.
+   * @returns Whether choosing it needs a confirmation: for a wave that replaces the user's lists, when they equal no
+   *   wave and not Vivaldi's defaults; for the one that puts them back, when edits made after a wave would be lost.
+   */
+  public needsConfirmation(id: WaveId): boolean {
+    const wave = this.#waves.byId(id);
+    if (!wave.replacesUserLists) {
+      return this.#losesEdits(wave);
+    }
     return this.#waves.matching(this.#now) === null && !sameLists(this.#composer.layoutOf(this.#now), this.#composer.layoutOf(this.#waves.context.defaults));
   }
 
@@ -107,7 +115,7 @@ export class WaveController {
     if (!wave.replacesUserLists && this.#shown === id) {
       return;
     }
-    if (this.needsConfirmation() && !choice.confirmed) {
+    if (this.needsConfirmation(id) && !choice.confirmed) {
       throw new Error('replacing the toolbar lists needs a confirmation');
     }
     if (this.#holdsOwnLists(wave)) {
@@ -130,6 +138,18 @@ export class WaveController {
   public onChange(listener: WaveListener): () => void {
     this.#listeners.add(listener);
     return () => void this.#listeners.delete(listener);
+  }
+
+  #losesEdits(wave: WaveStrategy): boolean {
+    if (this.#shown === wave.id || this.#holdsOwnLists(wave)) {
+      return false;
+    }
+    const written = wave.lists({ backup: this.#state.backup, defaults: this.#waves.context.defaults });
+    if (sameLists(written, this.#now) || this.#composer.lacksAddressField(written, this.#now)) {
+      return false;
+    }
+    const edited = this.#shown === null && this.#state.backup !== null && this.#waves.matching(this.#now) === null;
+    return edited || this.#composer.losesButtons(written, this.#now);
   }
 
   /** Whether the lists are still the user's own, with no wave chosen before, and the wave leaves them alone. */

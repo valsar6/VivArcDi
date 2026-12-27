@@ -17,6 +17,7 @@ export interface WaveInfo {
   readonly name: string;
   readonly italianName: string;
   readonly icon: string;
+  readonly keepsCopy: boolean;
   readonly preview: PreviewShape;
 }
 
@@ -24,7 +25,7 @@ export interface WaveInfo {
 export interface WavesApi {
   waves(): Promise<readonly WaveInfo[]>;
   current(): Promise<string | null>;
-  needsConfirmation(): Promise<boolean>;
+  needsConfirmation(id: string): Promise<boolean>;
   choose(id: string, choice: { readonly confirmed: boolean }): Promise<void>;
   onChange(listener: (current: string | null) => void): () => void;
 }
@@ -37,6 +38,17 @@ export const WAVES_CHANGED = 'waves-changed';
 
 /** The confirmation the page and the popover show before replacing custom toolbar lists. */
 export const CONFIRM_TEXT = 'Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.';
+
+/** The confirmation shown when choosing a wave loses the edits made after another one. */
+export const CONFIRM_LOSS_TEXT = 'Choosing this wave replaces your toolbar buttons, and your latest changes to them are lost.';
+
+/**
+ * @param wave The wave the user chose.
+ * @returns The confirmation that says what happens to the user's buttons.
+ */
+export function confirmTextOf(wave: Pick<WaveInfo, 'keepsCopy'>): string {
+  return wave.keepsCopy ? CONFIRM_TEXT : CONFIRM_LOSS_TEXT;
+}
 
 /** The button that accepts replacing the custom toolbar lists. */
 export const CONFIRM_BUTTON = 'Replace my buttons';

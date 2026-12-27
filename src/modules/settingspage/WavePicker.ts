@@ -2,7 +2,7 @@ import type { Logger } from '../../core/support/Logger.js';
 import type { WavesService } from './WavesBridge.js';
 import { CHECK_MARK } from './SettingsButtonIcons.js';
 import { PreviewDrawing } from './bridge/PreviewDrawing.js';
-import { CONFIRM_BUTTON, CONFIRM_TEXT } from './bridge/WavesProtocol.js';
+import { CONFIRM_BUTTON, confirmTextOf } from './bridge/WavesProtocol.js';
 import type { WaveInfo } from './bridge/WavesProtocol.js';
 
 export const WAVE_POPOVER_ATTRIBUTE = 'data-vivarcdi-wave-popover';
@@ -155,7 +155,7 @@ export class WavePicker {
     const preview = this.#span(WAVE_PREVIEW_ATTRIBUTE);
     this.#drawing.draw(preview, wave.preview);
     element.append(icon, this.#span(WAVE_NAME_ATTRIBUTE, wave.italianName), preview);
-    element.addEventListener('click', (): void => void this.#choose(wave.id));
+    element.addEventListener('click', (): void => void this.#choose(wave));
     return element;
   }
 
@@ -178,9 +178,9 @@ export class WavePicker {
     return span;
   }
 
-  async #choose(id: string): Promise<void> {
-    if (id === this.#current || !this.#deps.service.needsConfirmation()) {
-      await this.#apply(id, false);
+  async #choose(wave: WaveInfo): Promise<void> {
+    if (wave.id === this.#current || !this.#deps.service.needsConfirmation(wave.id)) {
+      await this.#apply(wave.id, false);
       return;
     }
     const button = this.#deps.document.createElement('button');
@@ -188,9 +188,9 @@ export class WavePicker {
     button.setAttribute(WAVE_CONFIRM_ATTRIBUTE, '');
     button.textContent = CONFIRM_BUTTON;
     button.addEventListener('click', (click): void => {
-      if (click.detail <= 1) void this.#apply(id, true);
+      if (click.detail <= 1) void this.#apply(wave.id, true);
     });
-    this.#say(CONFIRM_TEXT, button);
+    this.#say(confirmTextOf(wave), button);
   }
 
   async #apply(id: string, confirmed: boolean): Promise<void> {

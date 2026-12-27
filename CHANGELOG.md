@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.6"></a>
+## [0.114.6] - 2026-12-27
+
+### Fixed
+- Choosing Still water now says when it would lose the changes you made to the toolbar buttons after a wave, also when you only added a button, and no longer promises a copy that is not kept. It does not ask when nothing would be lost (spec 074).
+
 <a id="0.114.5"></a>
 ## [0.114.5] - 2026-12-27
 
