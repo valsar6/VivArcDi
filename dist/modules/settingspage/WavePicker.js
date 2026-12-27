@@ -152,7 +152,7 @@ class WavePicker {
     return span;
   }
   async #choose(id) {
-    if (!this.#deps.service.needsConfirmation()) {
+    if (id === this.#current || !this.#deps.service.needsConfirmation()) {
       await this.#apply(id, false);
       return;
     }

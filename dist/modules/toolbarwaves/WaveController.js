@@ -56,32 +56,33 @@ class WaveController {
     return this.#waves.matching(this.#now) === null && !sameLists(this.#composer.layoutOf(this.#now), this.#composer.layoutOf(this.#waves.context.defaults));
   }
   /**
-   * Writes the lists of a wave, after backing up the user's own, and records the choice.
+   * Writes the lists of a wave, after backing up the user's own, and records the choice. The wave
+   * that leaves the lists to the user writes nothing over the user's own: chosen again it changes
+   * nothing, and chosen first it only records the choice.
    *
    * @param id - The wave to choose.
    * @param choice - Whether the user confirmed.
    * @throws {Error} With a readable message when a confirmation is missing or the lists cannot be written.
    */
   async choose(id, choice) {
+    const wave = this.#waves.byId(id);
+    if (!wave.replacesUserLists && this.#shown === id) {
+      return;
+    }
     if (this.needsConfirmation() && !choice.confirmed) {
       throw new Error("replacing the toolbar lists needs a confirmation");
     }
-    const wave = this.#waves.byId(id);
-    const backup = this.#backupFor(wave);
-    const layout = wave.lists({ backup, defaults: this.#waves.context.defaults });
-    const lists = wave.replacesUserLists ? this.#composer.compose(layout, this.#now) : layout;
-    if (this.#composer.lacksAddressField(lists, this.#now)) {
-      throw new Error("the address field would be lost");
+    if (this.#holdsOwnLists(wave)) {
+      await this.#record(wave, null);
+      return;
     }
+    const backup = this.#backupFor(wave);
+    const lists = this.#listsOf(wave, backup);
     if (backup !== this.#state.backup) {
       await this.#store.save({ wave: this.#state.wave, backup });
     }
     this.#write(lists);
-    this.#state = { wave: wave.id, backup };
-    this.#shown = wave.id;
-    await this.#store.save(this.#state);
-    this.#marker.apply(wave.id);
-    this.#tell();
+    await this.#record(wave, backup);
   }
   /**
    * @param listener - Called with the new current wave when it changes after a choice or an edit.
@@ -90,6 +91,25 @@ class WaveController {
   onChange(listener) {
     this.#listeners.add(listener);
     return () => void this.#listeners.delete(listener);
+  }
+  /** Whether the lists are still the user's own, with no wave chosen before, and the wave leaves them alone. */
+  #holdsOwnLists(wave) {
+    return !wave.replacesUserLists && this.#shown === null && this.#state.backup === null && this.#waves.matching(this.#now) === null;
+  }
+  #listsOf(wave, backup) {
+    const layout = wave.lists({ backup, defaults: this.#waves.context.defaults });
+    const lists = wave.replacesUserLists ? this.#composer.compose(layout, this.#now) : layout;
+    if (this.#composer.lacksAddressField(lists, this.#now)) {
+      throw new Error("the address field would be lost");
+    }
+    return lists;
+  }
+  async #record(wave, backup) {
+    this.#state = { wave: wave.id, backup };
+    this.#shown = wave.id;
+    await this.#store.save(this.#state);
+    this.#marker.apply(wave.id);
+    this.#tell();
   }
   #keptWave() {
     const stored = this.#state.wave;
@@ -125,11 +145,13 @@ class WaveController {
       return;
     }
     const lists = await this.#lists.read();
-    if (lists === null || this.#written !== null && sameLists(lists, this.#written)) {
+    if (lists === null) {
       return;
     }
     this.#now = lists;
-    await this.#dropIfEdited();
+    if (this.#written === null || !sameLists(lists, this.#written)) {
+      await this.#dropIfEdited();
+    }
   }
   async #dropIfEdited() {
     const chosen = this.#shownWave();

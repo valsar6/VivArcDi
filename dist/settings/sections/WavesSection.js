@@ -45,7 +45,7 @@ class WavesSection {
   }
   async #choose(cards, status, id, services) {
     status.textContent = "";
-    if (await this.#waves.needsConfirmation()) {
+    if (id !== await this.#waves.current() && await this.#waves.needsConfirmation()) {
       this.#confirm(cards, status, id, services);
       return;
     }
