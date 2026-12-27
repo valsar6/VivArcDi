@@ -138,3 +138,12 @@ alone. The spec 075 page needs T6; spec 076 needs T5 (the marker) and T8.
 - [x] **T26. The current lists after an undone edit (AC-44).** Red first, then `WaveController` remembers the lists on
   every announced change.
 - [x] **T27. Still water chosen first (AC-45).** Red first, then `WaveController` records the choice and writes nothing.
+- [x] **T28. The question of Still water (AC-46 to AC-51).** Red first in `StillWaterConfirmation.test.ts`, then
+  `ListComposer.losesButtons` and `WaveController.needsConfirmation(id)`; `choose` asks with the id.
+- [x] **T29. The id through the service.** `WaveService`, `WavesService`, `WavesApi`, `WavesClient` and `WavesBridge` carry
+  the id; `keepsCopy` in `WaveData` and `WaveInfo`. Cases in `WavesBridge.test.ts` and `WaveDataMapper.test.ts`. Needs T28.
+- [x] **T30. The text (AC-52, AC-53).** Red first in `WavePicker.test.ts` and `WavesSection.test.ts`, then
+  `CONFIRM_LOSS_TEXT` and `confirmTextOf`. Needs T29.
+- [x] **T31. Live scenario (AC-54).** `still water asks before it loses an added button`, run on GitHub on both channels.
+  Needs T30.
+- [x] **T32. Manual and version.** `docs/manual/settings.md`, a patch version and its changelog entry. Needs T30.

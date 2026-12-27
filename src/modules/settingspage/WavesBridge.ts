@@ -12,7 +12,7 @@ export const WAVES_SERVICE_KEY = Symbol.for('vivarcdi.waves');
 export interface WavesService {
   readonly waves: readonly WaveInfo[];
   current(): string | null;
-  needsConfirmation(): boolean;
+  needsConfirmation(id: string): boolean;
   choose(id: string, choice: { readonly confirmed: boolean }): Promise<void>;
   onChange(listener: (current: string | null) => void): () => void;
 }
@@ -57,7 +57,7 @@ export class WavesBridge {
       case 'current':
         return Promise.resolve(service.current());
       case 'needsConfirmation':
-        return Promise.resolve(service.needsConfirmation());
+        return new Promise((resolve) => resolve(service.needsConfirmation(String(request['id']))));
       case 'choose':
         return service.choose(String(request['id']), { confirmed: request['confirmed'] === true });
       default:

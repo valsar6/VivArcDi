@@ -84,7 +84,7 @@ window.html: SettingsOverrides ◀── chrome.storage.onChanged / boot read �
 | `WindowPrefsClient.ts` | Page side: `get(key)`, `set(key, value)` over `chrome.runtime` messages, an error name from the bridge becomes a typed error | Proxy |
 | `sections/WorkspaceIconOption.ts` | The checkbox of the Tab bar section: `SwitchRow` (was `CheckboxRow`) with the label, the italic explanation and the reason when disabled; on means `show_name` is `false`; disabled when private, or the client reports `unavailable` | Section part |
 | `sections/WavesSection.ts` | The four cards, in the order Still water, Ripple, Swell, Breaking wave, from `WavesClient` | Section |
-| `WavesClient.ts` | Page side of the bridge: `waves()`, `current()`, `needsConfirmation()`, `choose(id, { confirmed })`, `onChange(listener)` over `chrome.runtime` messages | Proxy |
+| `WavesClient.ts` | Page side of the bridge: `waves()`, `current()`, `needsConfirmation(id)`, `choose(id, { confirmed })`, `onChange(listener)` over `chrome.runtime` messages | Proxy |
 | `sections/ThemesSection.ts` | The five themes of 051 as cards; marks `vivaldi.themes.current` | Section |
 | `sections/FeaturesSection.ts` | One `SwitchRow` per module of `config.json` (was `CheckboxRow`), with a `FeatureIcon` | Section |
 | `sections/TroubleshootingSection.ts` | The diagnostic in a `pre`, a **Copy** button, a **Report a problem** link | Section |
@@ -490,7 +490,7 @@ export class CommandRunner {
   restores the switch and writes the status line.
 - `ChooseWaveCommand(waves, id, confirmed)`: `waves.choose(id, { confirmed })`; a rejection is `failed`
   with the error's message or `String(error)`, as `#apply` does. The **confirmation step stays a decision
-  of the section**: `WavesSection.#choose` asks `needsConfirmation()`, draws the **Replace my buttons**
+  of the section**: `WavesSection.#choose` asks `needsConfirmation(id)`, shows the text of the wave ([074](../074-toolbar-waves/design.md#still-water-says-what-it-loses)), draws the **Replace my buttons**
   button, and builds and runs the command only once the user has confirmed (`confirmed: true`) or when no
   confirmation is needed (`confirmed: false`). The command knows nothing of the step. Its view has
   nothing to restore (the marks follow `onChange`), and its `show` writes the status paragraph.
