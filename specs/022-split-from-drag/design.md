@@ -205,7 +205,9 @@ as today (FR-5, AC-7).
 
 **SplitDrop (AC-1, AC-2, AC-10, AC-12; point 3).** In order, each step awaited:
 
-1. `dragged = find(page) ?? open(page)` (point 5).
+1. Read `active` and its group, and check that the edge is still allowed. This comes **before** the tab is opened:
+   `open` creates an active tab, so a later read would find the dragged page itself as the page on screen. Then
+   `dragged = find(page) ?? open(page)` (point 5).
 2. If `dragged` is in a group `other` that is not the group of the active tab: `tiler.leave(other, dragged.id)`
    (AC-12). `leave` clears the tab; the remaining members are renumbered `0..n-1` in their order, and a group left
    with one member has that member's tiling cleared too, so no group of one stays.
@@ -244,9 +246,9 @@ found. Flagged under Doubts.
 
 **SavedPageTab (point 5).** `find` runs `tabs.query({ currentWindow: true })` and keeps the tabs whose own data
 (`TabData.ownOf`, `src/core/tabs/TabData.ts:103`) holds `bookmarkId === id` for a link or `favoriteId === id` for a
-tile and that are visible in the shown workspace (`TabData.visibleIn`, with `context.activeWorkspace.current`),
-the most recently accessed first: the rule of `LinkedTab.of` (`src/shared/linkmenu/LinkedTab.ts:24-29`) and
-`LinkedTabs.snapshot`. It is a small class of its own because `LinkedTab` knows only links and `LinkedTabs` is in
+tile. A link follows `LinkedTab.of` (`src/shared/linkmenu/LinkedTab.ts:24-29`): the tab is visible in the shown
+workspace (`TabData.visibleIn`, with `context.activeWorkspace.current`), the most recently accessed first. A tile
+follows `LinkedTabs.snapshot`, as its click does: `TabData.of(tab)` is exactly the shown workspace. It is a small class of its own because `LinkedTab` knows only links and `LinkedTabs` is in
 `modules/favorites`. `open`:
 
 - a link: `WorkspaceTabs.open(url, shown, { bookmarkId })`, the call of a click (`LinkActivator.#open`,
@@ -328,7 +330,9 @@ ends; `leave` of a group of two clears both; at most 4), and `tests/modules/drag
 `DragSession.test.ts` also holds the Escape, the blur and the lost-`mouseup` cases of the overlay, and the two
 proposals (not plain, already in the split) under their own names.
 
-The live scenarios drive the mouse through CDP. `Driver.drag(from, to)` (`scripts/live/Driver.ts:246`) takes two
+The live scenarios drive the mouse through CDP (`Input.dispatchMouseEvent`, `Driver.ts:343`), which sends the events
+to `window.html` itself. They prove what a drop does, not that the overlay receives a real mouse over a web page:
+that is T1 (a), with a mouse driven by the system, and AC-15. `Driver.drag(from, to)` (`scripts/live/Driver.ts:246`) takes two
 selectors; T7 adds `dragToPoint(from, point)` with its test in `tests/live/Driver.test.ts`, and the scenarios
 compute the point inside the outer third of `#webview-container`. They wait for the `tiled` class of the
 webviews with the helpers of `tests/live/scenarios/savedTab.ts` (`waitForTiledWebviews`, `tiledTabs`,
@@ -363,7 +367,7 @@ section, so step 2 needs a decision on how a module that must not import `folder
 
 | Risk | Mitigation |
 |---|---|
-| The overlay does not get the moves or sits under the webviews | T1 measures it first; fallback: an overlay on `#browser` with the rectangle of the container |
+| The overlay does not get the moves or sits under the webviews | T1 measures it first, with a mouse driven by the system and not through CDP; fallback: an overlay on `#browser` with the rectangle of the container |
 | The measurements used a mouse driven by the system; a real trackpad drag was never tested | AC-15 stays manual (T9); no automated check can claim it |
 | Vivaldi draws a half-written group when the members are written one by one | T1 looks at it; if seen, write the members in one order, new tab last |
 | `column` has index 0 at the bottom, or `leave` needs gaps closed | T1; both are one constant in `SplitDrop` and `TabTiler` |

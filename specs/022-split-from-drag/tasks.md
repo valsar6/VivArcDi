@@ -17,7 +17,8 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
 
 - [ ] **T1.** Probe on a lab Vivaldi 8.3 (unproven items of the design), with the result written into the design:
   (a) a child of `#webview-container`, fixed, transparent and above the webviews, receives every `mousemove` and the
-  `mouseup` after a press that began in the sidebar; (b) which `index` is the top for `column`, and `row` index 0 is
+  `mouseup` after a press that began in the sidebar, with a mouse driven by the system as in Q-5 (CDP sends the events
+  to `window.html` and proves nothing here); (b) which `index` is the top for `column`, and `row` index 0 is
   the left; (c) writing a group of 3 and of 4 members one tab at a time, at either end, draws the right panes and
   nothing half drawn lasts; (d) `leave` of one tab of a group of 3, and of 2, with and without renumbering; (e) the
   tab of a tile (pinned) tiles with a Today tab in both layouts, and a tile tab made by `create` + link write tiles;
@@ -34,12 +35,13 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
   NFR-1. Done when `PageEdges.test.ts` and `DropAreaOverlay.test.ts` pass (Escape, blur, lost `mouseup`, one frame per
   redraw, no write when the edge is unchanged) and the style test of the repo shows no `:has()` and no transition.
 - [ ] **T5.** `SavedPageTab.ts`, `SplitState.ts` and `SplitDrop.ts`. Satisfies AC-10, AC-12, FR-2, FR-3, FR-4. Done when
-  `SavedPageTab.test.ts` and `SplitDrop.test.ts` pass, with a case for a tab that leaves a split of two.
+  `SavedPageTab.test.ts` and `SplitDrop.test.ts` pass, with a case for a tab that leaves a split of two and one for a link
+  with no tab, where the page on screen before the drop is the one that is tiled.
 - [ ] **T6.** `DragSession.ts`, `DragSplit.ts`, the registration in `src/modules/index.ts`, `src/config.json`,
   `FeatureTexts.ts` and `FeatureGroups.ts`. Satisfies AC-7, AC-11, AC-14, AC-16, NFR-2, NFR-3. Done when
   `DragSession.test.ts`, `DragSplit.test.ts` and `FeatureCatalog.test.ts` pass and `make check` is clean.
 - [ ] **T7.** `Driver.dragToPoint` with its test, and the six live scenarios of AC-1, AC-2, AC-8 and AC-9 (side edges and
-  top and bottom, with a link and with a tile). Done when each passes on Debian and macOS in the GitHub lab, read in
+  top and bottom, with a link and with a tile). Done when each passes on Debian and Windows in the GitHub lab (it has no macOS runner), read in
   `report.json`.
 - [ ] **T8.** (owned by the lead) `docs/manual/`, `docs/not-yet.md`, `docs/manual/README.md`, the README, the index and the
   version bump. Done when `make check` passes.
