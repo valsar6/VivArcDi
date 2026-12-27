@@ -14,10 +14,6 @@ export interface OverlayDependencies {
   view: EventTarget;
   /** Vivaldi's `#webview-container`, whose rectangle the overlay covers. */
   container: HTMLElement;
-  /** Edges the area may take. */
-  allowed: readonly Edge[];
-  /** Number of pages on screen; the area takes the share `1 / (pages + 1)`. */
-  pages: number;
   /** Called once when the drag is cancelled by Escape, blur or a lost `mouseup`. */
   onCancel: () => void;
   /** Frame scheduling, replaceable in tests. */
@@ -35,6 +31,7 @@ export class DropAreaOverlay {
   #box: Box | null = null;
   #pointer: Point | null = null;
   #shown: Edge | null = null;
+  #allowed: readonly Edge[] = [];
   #cancelled = false;
   #onKey = (event: Event): void => {
     if ((event as KeyboardEvent).key === 'Escape') {
@@ -77,13 +74,12 @@ export class DropAreaOverlay {
     if (this.#overlay !== null || this.#cancelled) {
       return;
     }
-    const { document, container, view, pages } = this.#deps;
+    const { document, container, view } = this.#deps;
     const overlay = document.createElement('div');
     const area = document.createElement('div');
     overlay.setAttribute(OVERLAY_MARK, '');
     area.setAttribute(AREA_MARK, '');
     area.toggleAttribute('hidden', true);
-    overlay.style.setProperty(SHARE_PROPERTY, String(1 / (pages + 1)));
     overlay.append(area);
     container.append(overlay);
     overlay.addEventListener('mousemove', this.#onMove);
@@ -92,6 +88,24 @@ export class DropAreaOverlay {
     this.#overlay = overlay;
     this.#area = area;
     this.#place(overlay);
+  }
+
+  /**
+   * Tells the overlay where the area may go, once the state of the window is known. Until then the overlay
+   * covers the page and draws nothing. Does nothing when the overlay is not on screen.
+   *
+   * @param allowed Edges the area may take.
+   * @param pages Number of pages on screen; the area takes the share `1 / (pages + 1)`.
+   */
+  public arm(allowed: readonly Edge[], pages: number): void {
+    if (this.#overlay === null) {
+      return;
+    }
+    this.#allowed = allowed;
+    this.#overlay.style.setProperty(SHARE_PROPERTY, String(1 / (pages + 1)));
+    if (this.#pointer !== null) {
+      this.#frame.request();
+    }
   }
 
   /**
@@ -132,6 +146,7 @@ export class DropAreaOverlay {
     this.#area = null;
     this.#pointer = null;
     this.#shown = null;
+    this.#allowed = [];
     this.#box = null;
   }
 
@@ -151,7 +166,7 @@ export class DropAreaOverlay {
       return null;
     }
     const box = this.#place(overlay);
-    const edge = this.#pointer === null ? null : PageEdges.closest(this.#pointer, box, this.#deps.allowed);
+    const edge = this.#pointer === null ? null : PageEdges.closest(this.#pointer, box, this.#allowed);
     if (edge !== this.#shown) {
       this.#shown = edge;
       this.#draw(area, edge);

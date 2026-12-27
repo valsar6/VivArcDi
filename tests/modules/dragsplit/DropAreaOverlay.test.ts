@@ -39,12 +39,15 @@ function setUp(): Setup {
     document: document as unknown as Document,
     view: view as unknown as EventTarget,
     container: container as unknown as HTMLElement,
-    allowed,
-    pages,
     onCancel: (): number => cancels.push(1),
     timing: frames.timing,
   });
   return { document, view, container, frames, cancels, overlay };
+}
+
+function begin(setup: Setup): void {
+  setup.overlay.start();
+  setup.overlay.arm(allowed, pages);
 }
 
 const overlayNode = (setup: Setup): FakeNode => setup.container.children[0] as FakeNode;
@@ -56,7 +59,7 @@ test('nothing lies over the page without a drag', () => {
   const setup = setUp();
   assert.equal(setup.container.children.length, 0);
   assert.equal(setup.document.listenerCount() + setup.view.listenerCount(), 0);
-  setup.overlay.start();
+  begin(setup);
   assert.equal(setup.container.children.length, 1);
   setup.overlay.end();
   assert.equal(setup.container.children.length, 0);
@@ -66,7 +69,7 @@ test('nothing lies over the page without a drag', () => {
 
 test('the overlay covers the page area and keeps one hidden area', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   const node = overlayNode(setup);
   assert.ok(node.attributes.has(OVERLAY_MARK));
   assert.equal(node.children.length, 1);
@@ -81,7 +84,7 @@ test('the overlay covers the page area and keeps one hidden area', () => {
 
 test('the area shows the edge next to the pointer on the next frame', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   assert.ok(areaNode(setup).attributes.has('hidden'));
   setup.frames.flush();
@@ -96,7 +99,7 @@ test('the area shows the edge next to the pointer on the next frame', () => {
 
 test('many moves in one frame make one redraw', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   setup.overlay.move(TOP);
   setup.overlay.move(RIGHT);
@@ -108,7 +111,7 @@ test('many moves in one frame make one redraw', () => {
 
 test('nothing is written while the pointer stays on one edge', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   setup.frames.flush();
   const writes = areaNode(setup).attributeWrites;
@@ -124,7 +127,7 @@ test('nothing is written while the pointer stays on one edge', () => {
 
 test('the rectangle is written again only when the container changes', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   const node = overlayNode(setup);
   const writes: string[] = [];
   node.style.setProperty = (name: string, value: string): Map<string, string> => {
@@ -146,7 +149,7 @@ test('the share of the area follows the pages on screen', () => {
   const shares = [1, 2, 3].map((count) => {
     pages = count;
     const setup = setUp();
-    setup.overlay.start();
+    begin(setup);
     const share = overlayNode(setup).properties.get(SHARE_PROPERTY);
     setup.overlay.end();
     return share;
@@ -156,7 +159,7 @@ test('the share of the area follows the pages on screen', () => {
 
 test('the share is written once per drag', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   const node = overlayNode(setup);
   let writes = 0;
   const write = node.style.setProperty;
@@ -175,7 +178,7 @@ test('the share is written once per drag', () => {
 test('a corner of a row split takes the side edge although the top is closer', () => {
   allowed = ['left', 'right'];
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move({ x: 250, y: 55 });
   assert.equal(setup.overlay.edge(), 'left');
   setup.overlay.move(TOP);
@@ -185,7 +188,7 @@ test('a corner of a row split takes the side edge although the top is closer', (
 
 test('the edge for a release that comes before the next frame is the latest one', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   setup.frames.flush();
   setup.overlay.move(RIGHT);
@@ -200,7 +203,7 @@ test('the edge for a release that comes before the next frame is the latest one'
 test('there is no edge before the pointer moves or after the end', () => {
   const setup = setUp();
   assert.equal(setup.overlay.edge(), null);
-  setup.overlay.start();
+  begin(setup);
   assert.equal(setup.overlay.edge(), null);
   setup.overlay.move(LEFT);
   setup.overlay.end();
@@ -213,7 +216,7 @@ function assertCancelled(setup: Setup): void {
   assert.equal(setup.overlay.cancelled, true);
   assert.equal(setup.container.children.length, 0);
   assert.equal(setup.document.listenerCount() + setup.view.listenerCount(), 0);
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   setup.frames.flush();
   assert.equal(setup.container.children.length, 0);
@@ -223,7 +226,7 @@ function assertCancelled(setup: Setup): void {
 
 test('escape cancels the drag and nothing is drawn after it', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   setup.document.dispatch('keydown', { key: 'a' });
   assert.equal(setup.cancels.length, 0);
@@ -239,21 +242,21 @@ test('the escape listener is on the capture phase', () => {
     phases.push([type, capture]);
     add(type, listener);
   };
-  setup.overlay.start();
+  begin(setup);
   assert.deepEqual(phases, [['keydown', true]]);
   setup.overlay.end();
 });
 
 test('blur of the window cancels the drag', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.view.dispatch('blur');
   assertCancelled(setup);
 });
 
 test('a move without a pressed button cancels the drag', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   const node = overlayNode(setup);
   node.dispatch('mousemove', { buttons: 1, clientX: 120, clientY: 350 });
   setup.frames.flush();
@@ -264,7 +267,7 @@ test('a move without a pressed button cancels the drag', () => {
 
 test('a cancel is reported once', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.document.dispatch('keydown', { key: 'Escape' });
   setup.view.dispatch('blur');
   setup.overlay.end();
@@ -273,7 +276,7 @@ test('a cancel is reported once', () => {
 
 test('the end removes every listener and waiting frame', () => {
   const setup = setUp();
-  setup.overlay.start();
+  begin(setup);
   setup.overlay.move(LEFT);
   assert.ok(listeners(setup) > 0);
   const node = overlayNode(setup);
@@ -283,4 +286,27 @@ test('the end removes every listener and waiting frame', () => {
   assert.equal(setup.document.listenerCount() + setup.view.listenerCount() + node.listenerCount(), 0);
   setup.overlay.end();
   assert.equal(setup.cancels.length, 0);
+});
+
+test('the overlay draws no area until it is armed, then shows the edge under the pointer', () => {
+  const setup = setUp();
+  setup.overlay.start();
+  setup.overlay.move(LEFT);
+  setup.frames.flush();
+  assert.equal(setup.overlay.edge(), null);
+  assert.ok(areaNode(setup).attributes.has('hidden'));
+  setup.overlay.arm(ALL, 1);
+  setup.frames.flush();
+  assert.equal(areaNode(setup).attributes.get('data-edge'), 'left');
+  assert.equal(overlayNode(setup).properties.get(SHARE_PROPERTY), String(1 / 2));
+  setup.overlay.end();
+});
+
+test('arming after the end or a cancel draws nothing', () => {
+  const setup = setUp();
+  setup.overlay.start();
+  setup.overlay.end();
+  setup.overlay.arm(ALL, 1);
+  assert.equal(setup.container.children.length, 0);
+  assert.equal(setup.frames.queue.length, 0);
 });

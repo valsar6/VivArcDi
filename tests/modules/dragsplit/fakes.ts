@@ -1,4 +1,11 @@
 import type { BookmarkWriter } from '../../../src/core/browser/bookmarks/BookmarkWriter.js';
+import type { BrowserTabs } from '../../../src/core/browser/BrowserTabs.js';
+import { Logger } from '../../../src/core/support/Logger.js';
+import { SavedPageTab } from '../../../src/modules/dragsplit/SavedPageTab.js';
+import { SplitDrop } from '../../../src/modules/dragsplit/SplitDrop.js';
+import { SplitState } from '../../../src/modules/dragsplit/SplitState.js';
+import { TabTiler } from '../../../src/shared/tabs/TabTiler.js';
+import { SilentSink } from '../../loader/fakes.js';
 
 type Listener = (event: Event) => void;
 
@@ -71,8 +78,15 @@ export class FakeNode {
 }
 
 export class FakeDocument extends FakeNode {
+  public container: FakeNode | null = null;
+  public defaultView: FakeNode | null = new FakeNode();
+
   public createElement(): FakeNode {
     return new FakeNode();
+  }
+
+  public querySelector(): FakeNode | null {
+    return this.container;
   }
 }
 
@@ -140,6 +154,7 @@ export class FakeWindowTabs {
   public readonly creates: chrome.tabs.CreateProperties[] = [];
   public fails: (method: string, tabId: number) => boolean = () => false;
   public losesNextLinkWrite = false;
+  public available = true;
   #next = 100;
 
   constructor(tabs: chrome.tabs.Tab[]) {
@@ -226,4 +241,33 @@ export class FakeWindowTabs {
 export function bookmarkAt(url: string | null): BookmarkWriter['get'] {
   return async (): ReturnType<BookmarkWriter['get']> =>
     ({ id: 'x', title: '', ...(url === null ? {} : { url }) });
+}
+
+export const ADDRESS = 'https://secret.example/private-path';
+
+export interface DropStack {
+  fake: FakeWindowTabs;
+  sink: SilentSink;
+  notices: Array<[string, string | undefined]>;
+  state: SplitState;
+  drop: SplitDrop;
+}
+
+export function dropStack(tabs: chrome.tabs.Tab[], windowData?: string): DropStack {
+  const fake = new FakeWindowTabs(tabs);
+  const api = fake as unknown as BrowserTabs;
+  const sink = new SilentSink();
+  const logger = new Logger('test', sink);
+  const notices: DropStack['notices'] = [];
+  const saved = new SavedPageTab({ tabs: api, shown: (): string | null => null, bookmarks: { get: bookmarkAt(ADDRESS) }, logger });
+  const state = new SplitState({ tabs: api, runtime: { currentWindowData: async (): Promise<string | undefined> => windowData }, saved });
+  const drop = new SplitDrop({
+    state,
+    saved,
+    tiler: new TabTiler(api, () => 'new-group'),
+    tabs: api,
+    notices: { show: (text: string, kind?: string): number => notices.push([text, kind]) },
+    logger,
+  });
+  return { fake, sink, notices, state, drop };
 }

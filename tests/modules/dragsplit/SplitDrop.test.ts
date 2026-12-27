@@ -1,63 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { BrowserTabs } from '../../../src/core/browser/BrowserTabs.js';
-import { Logger } from '../../../src/core/support/Logger.js';
-import { SavedPageTab } from '../../../src/modules/dragsplit/SavedPageTab.js';
 import type { SavedPage } from '../../../src/modules/dragsplit/SavedPageTab.js';
-import { SplitDrop } from '../../../src/modules/dragsplit/SplitDrop.js';
-import { SplitState } from '../../../src/modules/dragsplit/SplitState.js';
 import type { Edge } from '../../../src/modules/dragsplit/PageEdges.js';
 import { SPLIT_FAILED_TEXT } from '../../../src/shared/linkmenu/SplitView.js';
-import { TabTiler } from '../../../src/shared/tabs/TabTiler.js';
-import { SilentSink } from '../../loader/fakes.js';
-import { bookmarkAt, FakeWindowTabs, tab, tilingOf } from './fakes.js';
-import type { TabInit } from './fakes.js';
+import { ADDRESS, dropStack, tab, tilingOf } from './fakes.js';
+import type { DropStack, FakeWindowTabs, TabInit } from './fakes.js';
 
 const LINK: SavedPage = { kind: 'link', id: 'b1' };
 const TILE: SavedPage = { kind: 'tile', id: 'f1' };
-const ADDRESS = 'https://secret.example/private-path';
 const TITLE = 'A private title';
-
-interface Setup {
-  fake: FakeWindowTabs;
-  sink: SilentSink;
-  notices: Array<[string, string | undefined]>;
-  drop: SplitDrop;
-}
 
 function inGroup(id: string, index: number, layout: 'row' | 'column' = 'row'): Pick<TabInit, 'tiling'> {
   return { tiling: { id, index, layout } };
-}
-
-function setUp(tabs: chrome.tabs.Tab[], windowData?: string): Setup {
-  const fake = new FakeWindowTabs(tabs);
-  const api = fake as unknown as BrowserTabs;
-  const sink = new SilentSink();
-  const logger = new Logger('test', sink);
-  const notices: Setup['notices'] = [];
-  const saved = new SavedPageTab({
-    tabs: api,
-    shown: (): string | null => null,
-    bookmarks: { get: bookmarkAt(ADDRESS) },
-    logger,
-  });
-  const drop = new SplitDrop({
-    state: new SplitState({ tabs: api, runtime: { currentWindowData: async (): Promise<string | undefined> => windowData }, saved }),
-    saved,
-    tiler: new TabTiler(api, () => 'new-group'),
-    tabs: api,
-    notices: { show: (text: string, kind?: string): number => notices.push([text, kind]) },
-    logger,
-  });
-  return { fake, sink, notices, drop };
 }
 
 const indexes = (fake: FakeWindowTabs, ids: number[]): Array<number | undefined> => ids.map((id) => tilingOf(fake.find(id))?.index);
 const activeId = (fake: FakeWindowTabs): number | undefined => fake.tabs.find((candidate) => candidate.active)?.id;
 const writes = (fake: FakeWindowTabs): string[] => fake.calls.filter((call) => call.startsWith('update') || call === 'create');
 
-async function dropped(page: SavedPage, edge: Edge, tabs: chrome.tabs.Tab[]): Promise<Setup> {
-  const setup = setUp(tabs);
+async function dropped(page: SavedPage, edge: Edge, tabs: chrome.tabs.Tab[]): Promise<DropStack> {
+  const setup = dropStack(tabs);
   await setup.drop.run(page, edge);
   return setup;
 }
@@ -146,7 +108,7 @@ test('a drop on an edge that is no longer allowed changes no tab', async () => {
 });
 
 test('a failed tiling is logged, shown and undone, without titles or addresses', async () => {
-  const setup = setUp([tab(1, { active: true, url: ADDRESS, title: TITLE }), tab(2, { bookmarkId: 'b1', url: ADDRESS, title: TITLE })]);
+  const setup = dropStack([tab(1, { active: true, url: ADDRESS, title: TITLE }), tab(2, { bookmarkId: 'b1', url: ADDRESS, title: TITLE })]);
   let failures = 1;
   setup.fake.fails = (method, id): boolean => method === 'update' && id === 1 && failures-- > 0;
   await setup.drop.run(LINK, 'left');
@@ -158,7 +120,7 @@ test('a failed tiling is logged, shown and undone, without titles or addresses',
 });
 
 test('a failed join takes out only the joining tab and keeps the split on screen', async () => {
-  const setup = setUp([
+  const setup = dropStack([
     tab(1, { active: true, ...inGroup('g', 0) }),
     tab(2, inGroup('g', 1)),
     tab(3, { bookmarkId: 'b1' }),
@@ -174,7 +136,7 @@ test('a failed join takes out only the joining tab and keeps the split on screen
 });
 
 test('a failure to open the page is shown and changes no tab', async () => {
-  const setup = setUp([tab(1, { active: true })]);
+  const setup = dropStack([tab(1, { active: true })]);
   setup.fake.fails = (method): boolean => method === 'create';
   await setup.drop.run(LINK, 'left');
   assert.deepEqual(setup.notices, [[SPLIT_FAILED_TEXT, 'error']]);

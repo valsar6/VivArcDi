@@ -39,7 +39,7 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
 - [x] **T5.** `SavedPageTab.ts`, `SplitState.ts` and `SplitDrop.ts`. Satisfies AC-10, AC-12, FR-2, FR-3, FR-4. Done when
   `SavedPageTab.test.ts` and `SplitDrop.test.ts` pass, with a case for a tab that leaves a split of two and one for a link
   with no tab, where the page on screen before the drop is the one that is tiled.
-- [ ] **T6.** `DragSession.ts`, `DragSplit.ts`, the registration in `src/modules/index.ts`, `src/config.json`,
+- [x] **T6.** `DragSession.ts`, `DragSplit.ts`, the registration in `src/modules/index.ts`, `src/config.json`,
   `FeatureTexts.ts` and `FeatureGroups.ts`. Satisfies AC-7, AC-11, AC-14, AC-16, NFR-2, NFR-3. Done when
   `DragSession.test.ts`, `DragSplit.test.ts` and `FeatureCatalog.test.ts` pass and `make check` is clean.
 - [ ] **T7.** `Driver.dragToPoint` with its test, and the six live scenarios of AC-1, AC-2, AC-8 and AC-9 (side edges and
