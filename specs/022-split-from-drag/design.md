@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval of the design |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | – (the spec is approved; the design is not yet) |
+| Approved | Tore, 2026-12-27 (in chat: "approvati"), with the proposals under Doubts |
 
 It says **how**; the spec says **what**. File references are those of `8f2fab13` (0.114.6). Everything that
 needs a real Vivaldi and was not measured is marked **unproven** and is checked by the probe task T1 before any

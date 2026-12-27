@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting Tore's approval of the design |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
