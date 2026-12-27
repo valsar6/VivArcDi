@@ -26,14 +26,14 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
   mixed with its own drop areas, and the pane sizes of 2, 3 and 4 tabs; (g) the rectangle of `#webview-container`
   in a tiled split and with the tab bar left, right, top and bottom. Done when the design says measured or
   corrected for each, and D-1, D-3 and D-8 have their facts.
-- [ ] **T2.** `RowDragEvents.ts`, `RowDrag` (events, `announce`, prevented release) and the one-line `announce` in
+- [x] **T2.** `RowDragEvents.ts`, `RowDrag` (events, `announce`, prevented release) and the one-line `announce` in
   `FolderDragDrop` and `GridDragging`. Satisfies FR-5, AC-7 (the claim). Done when `tests/shared/dragdrop/RowDrag.test.ts`
   passes with the new cases and the existing tests of both modules are unchanged and green.
-- [ ] **T3.** `TilingGroup.ts`, `BrowserRuntime.currentWindowData()` and the `TabTiler` extension (`layout`, `join`,
+- [x] **T3.** `TilingGroup.ts`, `BrowserRuntime.currentWindowData()` and the `TabTiler` extension (`layout`, `join`,
   `leave`, and `untile` that writes `null`). Satisfies FR-2, FR-4 and the
   rules for AC-10, AC-12. Done when `TilingGroup.test.ts` and `TabTiler.test.ts` pass, with the case that `tile(ids)`
   writes what it wrote before, and `SplitView`, `TileLinkCommands` and Peek tests are untouched and green.
-- [ ] **T4.** `PageEdges.ts`, `DropAreaOverlay.ts` and `src/styles/drag-split.scss`. Satisfies AC-5, AC-6, AC-13, FR-1,
+- [x] **T4.** `PageEdges.ts`, `DropAreaOverlay.ts` and `src/styles/drag-split.scss`. Satisfies AC-5, AC-6, AC-13, FR-1,
   NFR-1. Done when `PageEdges.test.ts` and `DropAreaOverlay.test.ts` pass (Escape, blur, lost `mouseup`, one frame per
   redraw, no write when the edge is unchanged) and the style test of the repo shows no `:has()` and no transition.
 - [ ] **T5.** `SavedPageTab.ts`, `SplitState.ts` and `SplitDrop.ts`. Satisfies AC-10, AC-12, FR-2, FR-3, FR-4. Done when
