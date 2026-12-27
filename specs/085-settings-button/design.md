@@ -185,8 +185,8 @@ export class WavePicker {
   has `tabindex="0"`, the others `tabindex="-1"`; `setCurrent` swaps them and the check while the
   popover is open.
 - The footer button calls `openSettings()` (the same `SettingsOpener`) and closes.
-- Choosing a row: when `service.needsConfirmation()` is false, call
-  `service.choose(id, { confirmed: false })`. When true, write `CONFIRM_TEXT` in
+- Choosing a row: when `service.needsConfirmation(id)` is false, call
+  `service.choose(id, { confirmed: false })`. When true, write `confirmTextOf(wave)` in
   `[data-vivarcdi-wave-status]` and append `button[data-vivarcdi-wave-confirm]` with
   `CONFIRM_BUTTON`; the rows stay; its click calls `service.choose(id, { confirmed: true })`.
 - On success, close (focus returns to the main button). On an error, keep the popover open, write
@@ -222,6 +222,7 @@ imports `WavesProtocol.ts` from it; no module imports another, so
 
 ```ts
 export const CONFIRM_TEXT = 'Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.';
+export const CONFIRM_LOSS_TEXT = 'Choosing this wave replaces your toolbar buttons, and your latest changes to them are lost.';
 export const CONFIRM_BUTTON = 'Replace my buttons';
 ```
 
@@ -281,6 +282,7 @@ public override start(context: ModuleContext<SettingsPageOptions>): void {
 | `Toolbar waves` | `aria-label` of the popover and of its radiogroup |
 | `Open VivArcDi Settings…` | footer button |
 | `Your toolbar buttons match no wave. Choosing a wave replaces them; VivArcDi keeps a copy.` | `CONFIRM_TEXT` |
+| `Choosing this wave replaces your toolbar buttons, and your latest changes to them are lost.` | `CONFIRM_LOSS_TEXT`, for Still water ([074](../074-toolbar-waves/design.md#still-water-says-what-it-loses)) |
 | `Replace my buttons` | `CONFIRM_BUTTON` |
 | `Toolbar waves are unavailable.` | hidden reason when the service is not published |
 | `the settings button is off: the selector catalog has no "panelBar"` | one `warn` at start without the selector |
