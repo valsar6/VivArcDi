@@ -203,3 +203,16 @@ The rows are VivArcDi's own elements, so their drag follows the mouse as `TileDr
 | Accepting the `dragover` stops Vivaldi's own reorder inside the list | Only points with a target of the area are accepted; the list is never a target of `TabDragRelease` (NFR-3) |
 | Moving the HTML5 code out of the Favorites breaks 020 | Its tests (`creates a favorite from a tab`, `ignores a page that is already a favorite`) keep their names and run against the new classes |
 | A link row is clicked when the user only meant to drag | The 6 px threshold and the swallowed click of `TileDrag` |
+
+## Amendment of 2026-12-26: the line stays when the rows are drawn again (issue #684)
+
+`FolderSectionView.render` replaces every row and then sends `vivarcdi:rows-drawn`, which the inline editor already
+follows. `DropTargets` remembers the target it marked, and `restore()` marks it again by the id of its row.
+`FolderDragDrop` calls it on that event from `start` to `stop`. `clear()`, which every end of a drag calls, forgets
+the target, so a later redraw marks nothing. A target whose row is gone gets no mark. The place of the drop does not
+change: it is read from the pointer on release.
+
+| Requirement or criterion | Where | Check |
+|---|---|---|
+| FR-19 | `DropTargets.restore`, `FolderDragDrop` | AC-43 |
+| AC-39 | no code: the scenario in the full run | live: the existing name |
