@@ -6,6 +6,8 @@ export interface WaveData {
   readonly name: string;
   readonly italianName: string;
   readonly icon: string;
+  /** Whether the user's lists are kept when the wave replaces them. */
+  readonly keepsCopy: boolean;
   readonly preview: PreviewShape;
 }
 
@@ -13,10 +15,10 @@ export interface WaveData {
 export class WaveDataMapper {
   /**
    * @param wave - The wave.
-   * @returns Its id, names, icon and preview.
+   * @returns Its id, names, icon and preview, and whether the user's lists are kept.
    */
   public toData(wave: WaveStrategy): WaveData {
-    const { id, name, italianName, icon, preview } = wave;
-    return { id, name, italianName, icon, preview };
+    const { id, name, italianName, icon, preview, replacesUserLists } = wave;
+    return { id, name, italianName, icon, keepsCopy: replacesUserLists, preview };
   }
 }

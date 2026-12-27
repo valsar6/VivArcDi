@@ -240,7 +240,7 @@ test('stops following the preferences after stop', async () => {
 test('asks before replacing custom lists', async () => {
   const custom = controllerSetUp(CUSTOM);
   await custom.controller.start();
-  assert.equal(custom.controller.needsConfirmation(), true);
+  assert.equal(custom.controller.needsConfirmation('ripple'), true);
   await assert.rejects(custom.controller.choose('ripple', UNCONFIRMED), /confirmation/);
   assert.deepEqual(custom.prefs.writes, []);
   assert.equal(custom.controller.current(), null);
@@ -249,11 +249,11 @@ test('asks before replacing custom lists', async () => {
   custom.controller.stop();
   const defaults = controllerSetUp(VIVALDI_DEFAULTS);
   await defaults.controller.start();
-  assert.equal(defaults.controller.needsConfirmation(), false);
+  assert.equal(defaults.controller.needsConfirmation('ripple'), false);
   defaults.controller.stop();
   const preset = controllerSetUp(SWELL);
   await preset.controller.start();
-  assert.equal(preset.controller.needsConfirmation(), false);
+  assert.equal(preset.controller.needsConfirmation('ripple'), false);
   preset.controller.stop();
 });
 
@@ -323,7 +323,7 @@ test('chooses a wave it has no special case for', async () => {
 test('composes the written lists with the buttons the wave does not manage', async () => {
   const { controller, prefs, store, document } = controllerSetUp(USER_LISTS);
   await controller.start();
-  assert.equal(controller.needsConfirmation(), true);
+  assert.equal(controller.needsConfirmation('ripple'), true);
   await controller.choose('swell', CONFIRMED);
   const written = { before: [...SWELL.before, 'FlexibleSpacer', ...KEPT_BEFORE], after: [...SWELL.after, 'UpdateButton'] };
   assert.deepEqual(prefs.writes, writesOf(written));
@@ -338,7 +338,7 @@ test('recognizes the chosen wave among core buttons on start', async () => {
   const { controller, prefs } = controllerSetUp({ before: [...RIPPLE.before, ...KEPT_BEFORE], after: ['UpdateButton'] });
   await controller.start();
   assert.equal(controller.current(), 'ripple');
-  assert.equal(controller.needsConfirmation(), false);
+  assert.equal(controller.needsConfirmation('ripple'), false);
   assert.deepEqual(prefs.writes, []);
   controller.stop();
 });
@@ -346,7 +346,7 @@ test('recognizes the chosen wave among core buttons on start', async () => {
 test('does not ask when only core buttons differ from the defaults', async () => {
   const { controller } = controllerSetUp({ before: [...VIVALDI_DEFAULTS.before, ...KEPT_BEFORE], after: [...VIVALDI_DEFAULTS.after, 'UpdateButton'] });
   await controller.start();
-  assert.equal(controller.needsConfirmation(), false);
+  assert.equal(controller.needsConfirmation('ripple'), false);
   controller.stop();
 });
 
@@ -413,7 +413,7 @@ test('recognizes the wave after the navigation buttons were added', async () => 
   const again = controllerSetUp(prefs.lists());
   await again.controller.start();
   assert.equal(again.controller.current(), 'ripple');
-  assert.equal(again.controller.needsConfirmation(), false);
+  assert.equal(again.controller.needsConfirmation('ripple'), false);
   again.controller.stop();
 });
 

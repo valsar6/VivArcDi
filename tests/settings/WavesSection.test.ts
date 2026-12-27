@@ -4,17 +4,18 @@ import { DomDocument, DomNode, asElement } from '../core/dom.js';
 import { Logger } from '../../src/core/support/Logger.js';
 import { SilentSink } from '../loader/fakes.js';
 import { PAGE_ATTRIBUTE, ROW_ATTRIBUTE } from '../../src/settings/sections/PreviewDrawing.js';
-import { WavesSection } from '../../src/settings/sections/WavesSection.js';
+import { STATUS_ATTRIBUTE, WavesSection } from '../../src/settings/sections/WavesSection.js';
+import { CONFIRM_LOSS_TEXT, CONFIRM_TEXT } from '../../src/modules/settingspage/bridge/WavesProtocol.js';
 import type { SettingsServices } from '../../src/settings/SettingsServices.js';
 import type { PreviewShape, WaveInfo, WavesApi } from '../../src/modules/settingspage/bridge/WavesProtocol.js';
 
 const row = (kind: 'row' | 'group' | 'spacer', width: 'full' | 'fit', items: number): { kind: 'row' | 'group' | 'spacer'; width: 'full' | 'fit'; items: number } => ({ kind, width, items });
 
 const WAVES: WaveInfo[] = [
-  { id: 'still-water', name: 'Still water', italianName: 'Acqua ferma', icon: '', preview: { before: [row('row', 'full', 1)], after: [] } },
-  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '', preview: { before: [row('row', 'full', 1), row('group', 'fit', 3)], after: [] } },
-  { id: 'swell', name: 'Swell', italianName: 'Flutto', icon: '', preview: { before: [row('row', 'full', 1), row('group', 'fit', 2)], after: [row('group', 'fit', 4), row('row', 'full', 1)] } },
-  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', icon: '', preview: { before: [row('row', 'full', 1)], after: [row('spacer', 'full', 1), row('row', 'full', 1)] } },
+  { id: 'still-water', name: 'Still water', italianName: 'Acqua ferma', icon: '', keepsCopy: false, preview: { before: [row('row', 'full', 1)], after: [] } },
+  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '', keepsCopy: true, preview: { before: [row('row', 'full', 1), row('group', 'fit', 3)], after: [] } },
+  { id: 'swell', name: 'Swell', italianName: 'Flutto', icon: '', keepsCopy: true, preview: { before: [row('row', 'full', 1), row('group', 'fit', 2)], after: [row('group', 'fit', 4), row('row', 'full', 1)] } },
+  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', icon: '', keepsCopy: true, preview: { before: [row('row', 'full', 1)], after: [row('spacer', 'full', 1), row('row', 'full', 1)] } },
 ];
 
 class FakeWaves implements WavesApi {
@@ -22,7 +23,8 @@ class FakeWaves implements WavesApi {
   public confirmation = false;
   public waves = (): Promise<readonly WaveInfo[]> => Promise.resolve(WAVES);
   public current = (): Promise<string | null> => Promise.resolve('ripple');
-  public needsConfirmation = (): Promise<boolean> => Promise.resolve(this.confirmation);
+  public asked: string[] = [];
+  public needsConfirmation = (id: string): Promise<boolean> => (this.asked.push(id), Promise.resolve(this.confirmation));
   public choose = (id: string, choice: { confirmed: boolean }): Promise<void> => (this.chosen.push([id, choice.confirmed]), Promise.resolve());
   public onChange = (): (() => void) => (): void => undefined;
 }
@@ -81,6 +83,21 @@ test('asks for a confirmation before replacing buttons that match no wave', asyn
   confirm?.click();
   await settle();
   assert.deepEqual(waves.chosen, [['swell', true]]);
+});
+
+test('the page says when still water loses edits', async () => {
+  const waves = new FakeWaves();
+  waves.confirmation = true;
+  const host = await drawn(waves);
+  const status = host.descendants().find((node) => node.hasAttribute(STATUS_ATTRIBUTE));
+  cardsOf(host)[0]?.click();
+  await settle();
+  assert.ok(status?.textContent.includes(CONFIRM_LOSS_TEXT));
+  cardsOf(host)[2]?.click();
+  await settle();
+  assert.ok(status?.textContent.includes(CONFIRM_TEXT));
+  assert.deepEqual(waves.asked, ['still-water', 'swell']);
+  assert.deepEqual(waves.chosen, []);
 });
 
 test('the page does not ask when the current wave is chosen again', async () => {
