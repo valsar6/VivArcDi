@@ -156,3 +156,10 @@ lead's and closes the work. The version bump and the `Implemented` status are th
   if the scenario's comment needs it, its scenario file. Done when `node --import tsx --test
   tests/live/LiveChecks.test.ts` is green and `npm run live -- --only "the settings button survives a
   panel bar rebuild"` passes (with Tore's agreement).
+
+- [x] **T9. The confirmation stays inside the window (AC-24, AC-25).** Red first in
+  `tests/modules/settingspage/WavePicker.test.ts`, then `WavePicker.ts`: the confirmation and the message of a
+  refused choice are written by one method that places the popover again, and the confirmation ignores the second
+  click of a double click.
+- [x] **T10. Live scenario (AC-26).** `confirmWaveFromCaret` in `tests/live/scenarios/settingsButton.ts` and the
+  scenario `the wave popover keeps its confirmation inside the window`, which starts from lists that match no wave.
