@@ -133,6 +133,28 @@ test('still water writes the defaults without a backup', async () => {
   controller.stop();
 });
 
+test('choosing still water again keeps the buttons edited after it', async () => {
+  const { controller, prefs, store } = controllerSetUp(CUSTOM);
+  await controller.start();
+  await controller.choose('ripple', CONFIRMED);
+  await controller.choose('still-water', CONFIRMED);
+  prefs.edit(BEFORE_KEY, ['TabsTrash', 'WorkspaceButton']);
+  prefs.edit(AFTER_KEY, ['SyncedTabs', 'NewTab']);
+  await settle();
+  const edited = prefs.lists();
+  prefs.writes = [];
+  await controller.choose('still-water', UNCONFIRMED);
+  await controller.choose('still-water', CONFIRMED);
+  assert.deepEqual(prefs.writes, []);
+  assert.deepEqual(prefs.lists(), edited);
+  assert.equal(controller.current(), 'still-water');
+  await controller.choose('swell', CONFIRMED);
+  assert.deepEqual(store.read().backup, edited);
+  await controller.choose('still-water', UNCONFIRMED);
+  assert.deepEqual(prefs.lists(), edited);
+  controller.stop();
+});
+
 test('drops the choice after a manual edit', async () => {
   const { controller, prefs, document, store } = controllerSetUp(CUSTOM);
   const seen: Array<WaveId | null> = [];

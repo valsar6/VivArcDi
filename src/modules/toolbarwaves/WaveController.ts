@@ -94,17 +94,21 @@ export class WaveController {
   }
 
   /**
-   * Writes the lists of a wave, after backing up the user's own, and records the choice.
+   * Writes the lists of a wave, after backing up the user's own, and records the choice. Choosing
+   * again the wave that leaves the lists to the user changes nothing, so their later edits stay.
    *
    * @param id - The wave to choose.
    * @param choice - Whether the user confirmed.
    * @throws {Error} With a readable message when a confirmation is missing or the lists cannot be written.
    */
   public async choose(id: WaveId, choice: WaveChoice): Promise<void> {
+    const wave = this.#waves.byId(id);
+    if (!wave.replacesUserLists && this.#shown === id) {
+      return;
+    }
     if (this.needsConfirmation() && !choice.confirmed) {
       throw new Error('replacing the toolbar lists needs a confirmation');
     }
-    const wave = this.#waves.byId(id);
     const backup = this.#backupFor(wave);
     const layout = wave.lists({ backup, defaults: this.#waves.context.defaults });
     const lists = wave.replacesUserLists ? this.#composer.compose(layout, this.#now) : layout;

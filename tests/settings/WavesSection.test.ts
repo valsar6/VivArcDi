@@ -83,6 +83,16 @@ test('asks for a confirmation before replacing buttons that match no wave', asyn
   assert.deepEqual(waves.chosen, [['swell', true]]);
 });
 
+test('the page does not ask when the current wave is chosen again', async () => {
+  const waves = new FakeWaves();
+  waves.confirmation = true;
+  const host = await drawn(waves);
+  cardsOf(host)[1]?.click();
+  await settle();
+  assert.deepEqual(waves.chosen, [['ripple', false]]);
+  assert.equal(host.descendants().some((node) => node.hasAttribute('data-vivarcdi-confirm')), false);
+});
+
 test('chooses a wave without a confirmation when none is needed', async () => {
   const waves = new FakeWaves();
   const host = await drawn(waves);

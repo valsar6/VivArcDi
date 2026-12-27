@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.3"></a>
+## [0.114.3] - 2026-12-27
+
+### Fixed
+- Choosing Still water again no longer replaces the toolbar buttons edited after it with an older copy, and choosing the current wave no longer asks for a confirmation (spec 074).
+
 <a id="0.114.2"></a>
 ## [0.114.2] - 2026-12-26
 

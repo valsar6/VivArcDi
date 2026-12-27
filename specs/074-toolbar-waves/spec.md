@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
+| Amended | 2026-12-27, approved by Tore on 2026-12-27 (in chat): choosing Still water while it is chosen changes nothing (FR-21, AC-40 to AC-43). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -289,6 +290,30 @@ exists, so AC-20 is checked in the manual checklist of 075. AC-21 was verified b
 2026-11-28. AC-21 is a `manual` criterion because the lab harness deletes its profile; a harness that keeps the profile
 across a restart would be a follow-up to spec 046 and could replace it. A sync of the lists from
 another computer is not checked.
+
+## Amendment of 2026-12-27: Still water chosen again
+
+Still water leaves the lists to the user, so the user can edit them while it is chosen. FR-6 made a new choice of
+Still water write the backup, which was taken before the first wave: the later edits were lost, and nothing kept a
+copy of them although the confirmation says so. Found on 2026-12-26, while looking for the reason of a failed live
+check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
+
+### Requirements
+
+- **FR-21.** WHILE Still water is the chosen wave, choosing it again SHALL write no list and SHALL change neither the
+  backup nor the choice. FR-6 applies when another wave, or none, is chosen.
+- **FR-22.** A choice of the wave that is already chosen SHALL need no confirmation, in the popover of
+  [085](../085-settings-button/spec.md) and in the page of [075](../075-settings-page/spec.md), because it replaces
+  nothing.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-40 | WHILE Still water is chosen and the user has edited the lists, WHEN Still water is chosen again, THE module SHALL write nothing, and the next preset wave SHALL store the edited lists as the backup | auto: `choosing still water again keeps the buttons edited after it` |
+| AC-41 | WHEN the user chooses the current wave in the popover, THE popover SHALL close without asking | auto: `the popover does not ask when the current wave is chosen again` |
+| AC-42 | WHEN the user chooses the current wave on the page, THE page SHALL NOT ask for a confirmation | auto: `the page does not ask when the current wave is chosen again` |
+| AC-43 | WHEN a script edits the lists after Still water and chooses Still water again, THE lab SHALL keep the edited lists | live: `still water chosen again keeps the edited buttons` |
 
 ## Verification plan
 

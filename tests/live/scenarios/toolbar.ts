@@ -7,6 +7,7 @@ export const WAVE_ATTRIBUTE = 'data-vivarcdi-wave';
 export const WAVES_KEY = 'vivarcdi.waves';
 
 const WIDE_SHARE = 0.8;
+const EDIT_SETTLE_MS = 300;
 const SPACER_NAMES = ['Spacer', 'FlexibleSpacer', 'PanelWidthSpacer', 'Divider'];
 
 export interface ToolbarLists {
@@ -166,6 +167,32 @@ export class Toolbars {
 
   #setExpression(path: string, value: string[]): string {
     return `(() => { vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: JSON.parse(${quoteForJavaScriptSource(JSON.stringify(value))}) }); return true; })()`;
+  }
+}
+
+/**
+ * Chooses a wave and Still water, edits the lists, chooses Still water again and checks that the edit stays.
+ *
+ * @param driver The lab driver.
+ * @param edited The lists the user leaves in Vivaldi after Still water.
+ */
+export async function expectEditsKept(driver: Driver, edited: ToolbarLists): Promise<void> {
+  const toolbars = new Toolbars(driver);
+  await toolbars.ready();
+  const original = await toolbars.read();
+  try {
+    await toolbars.choose('swell');
+    await toolbars.choose('still-water');
+    await toolbars.waitFor(original);
+    await toolbars.write(edited);
+    await toolbars.choose('still-water');
+    await driver.evaluate(`new Promise((resolve) => setTimeout(resolve, ${EDIT_SETTLE_MS}))`);
+    const read = await toolbars.read();
+    if (JSON.stringify(read) !== JSON.stringify(edited)) {
+      throw new Error(`still water left ${JSON.stringify(read)}, the edited lists were ${JSON.stringify(edited)}`);
+    }
+  } finally {
+    await toolbars.restore(original);
   }
 }
 
