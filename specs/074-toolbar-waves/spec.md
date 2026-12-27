@@ -302,6 +302,9 @@ check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
 
 - **FR-21.** WHILE Still water is the chosen wave, choosing it again SHALL write no list and SHALL change neither the
   backup nor the choice. FR-6 applies when another wave, or none, is chosen.
+- **FR-4, unchanged,** was not met in one case: when the user edited the lists and then put back the ones the module
+  had written, the module still held the edited ones and stored those as the backup (lab run
+  [52031883542](https://github.com/valsar6/VivArcDi/actions/runs/52031883542)). AC-44 covers it.
 - **FR-22.** A choice of the wave that is already chosen SHALL need no confirmation, in the popover of
   [085](../085-settings-button/spec.md) and in the page of [075](../075-settings-page/spec.md), because it replaces
   nothing.
@@ -314,6 +317,7 @@ check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
 | AC-41 | WHEN the user chooses the current wave in the popover, THE popover SHALL close without asking | auto: `the popover does not ask when the current wave is chosen again` |
 | AC-42 | WHEN the user chooses the current wave on the page, THE page SHALL NOT ask for a confirmation | auto: `the page does not ask when the current wave is chosen again` |
 | AC-43 | WHEN a script edits the lists after Still water and chooses Still water again, THE lab SHALL keep the edited lists | live: `still water chosen again keeps the edited buttons` |
+| AC-44 | WHEN the user edits the lists, puts back the ones the module had written and then chooses a preset wave, THE module SHALL store the lists as they are now | auto: `the backup holds the current lists after an edit is undone` |
 
 ## Verification plan
 

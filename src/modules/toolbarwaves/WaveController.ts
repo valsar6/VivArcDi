@@ -172,11 +172,13 @@ export class WaveController {
       return;
     }
     const lists = await this.#lists.read();
-    if (lists === null || (this.#written !== null && sameLists(lists, this.#written))) {
+    if (lists === null) {
       return;
     }
     this.#now = lists;
-    await this.#dropIfEdited();
+    if (this.#written === null || !sameLists(lists, this.#written)) {
+      await this.#dropIfEdited();
+    }
   }
 
   async #dropIfEdited(): Promise<void> {

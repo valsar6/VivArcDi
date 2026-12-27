@@ -323,7 +323,8 @@ export class WaveController {
 - Following: on a change of either list, compare the pair with the chosen preset. Still water is
   never compared. When it no longer equals the preset, save `{ wave: null, backup }`, remove the
   marker and tell the listeners; never write (FR-7). A change that the controller wrote itself is
-  ignored by comparing it with the pair it just wrote.
+  never taken for an edit, by comparing it with the pair it just wrote; the current pair is remembered
+  in every case (AC-44).
 - **A raw write never adopts a wave.** Only `choose` sets the wave and the marker. A list written
   by anything else (`vivaldi.prefs.set` from a script, Vivaldi's editor, a sync) can only drop a
   chosen preset (FR-7); it never makes one current, so the 028 look stays as it is and the live
@@ -450,6 +451,7 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-41 | `the popover does not ask when the current wave is chosen again` | `tests/modules/settingspage/WavePicker.test.ts` |
 | AC-42 | `the page does not ask when the current wave is chosen again` | `tests/settings/WavesSection.test.ts` |
 | AC-43 | `still water chosen again keeps the edited buttons` | `tests/live/scenarios/` |
+| AC-44 | `the backup holds the current lists after an edit is undone` | `WaveController.test.ts` |
 | AC-25 | `each wave gives the lists of its table` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` (one case per `StillWaterWave`, `RippleWave`, `SwellWave`, `BreakingWave`) |
 | AC-26 | `builds the four waves in order` | `tests/modules/toolbarwaves/WaveFactory.test.ts` |
 | AC-28 | `keeps the buttons the wave does not manage` | `tests/modules/toolbarwaves/ListComposer.test.ts` |

@@ -155,6 +155,22 @@ test('choosing still water again keeps the buttons edited after it', async () =>
   controller.stop();
 });
 
+test('the backup holds the current lists after an edit is undone', async () => {
+  const { controller, prefs, store } = controllerSetUp(CUSTOM);
+  await controller.start();
+  await controller.choose('ripple', CONFIRMED);
+  await controller.choose('still-water', CONFIRMED);
+  prefs.edit(BEFORE_KEY, ['TabsTrash', 'WorkspaceButton']);
+  await settle();
+  prefs.edit(BEFORE_KEY, CUSTOM.before);
+  await settle();
+  await controller.choose('swell', CONFIRMED);
+  assert.deepEqual(store.read().backup, CUSTOM);
+  await controller.choose('still-water', CONFIRMED);
+  assert.deepEqual(prefs.lists(), CUSTOM);
+  controller.stop();
+});
+
 test('drops the choice after a manual edit', async () => {
   const { controller, prefs, document, store } = controllerSetUp(CUSTOM);
   const seen: Array<WaveId | null> = [];
