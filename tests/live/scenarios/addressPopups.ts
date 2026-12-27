@@ -294,7 +294,8 @@ async function waitForPopup(driver: Driver, css: string): Promise<boolean> {
 
 /**
  * Puts the pointer on a narrow tab bar, which makes it expand on hover, and waits until it has
- * widened. Does nothing when the bar is not narrow.
+ * widened and kept its size for a quiet period: a slow lab can draw two equal frames half way. Does
+ * nothing when the bar is not narrow.
  *
  * @param driver The lab driver.
  */
@@ -306,7 +307,7 @@ export async function hoverNarrowBar(driver: Driver): Promise<void> {
   if (collapsed) {
     await driver.hover(bar);
     await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(bar)}).classList.contains('narrow')`);
-    await settleLayout(driver);
+    await settleLayout(driver, [bar]);
   }
 }
 
