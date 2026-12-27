@@ -18,7 +18,8 @@ follow T7; **T11** is last.
 - [ ] **T1.** Probe on a real Vivaldi 8.3 (lab on GitHub): (a) `#browser` is a stacking context, so a
   `z-index: -1` child shows above its background and under the content, with and without `isolation: isolate`;
   (b) the fixed ends of 105 against a fading window; (c) `theme-light` and `theme-dark` on `#browser` change with a
-  theme change and with the system appearance; (d) a `Settings` bookmark with a 2 KB description syncs; (e) a
+  theme change and with the system appearance; (d) a `Settings` bookmark keeps a 2 KB description after a restart
+  (the lab has no Vivaldi account, so the trip to another computer is the one 030 already makes); (e) a
   128 px grain tile has no seam on a 4K window. Done when the answers are in the design (the risks table) and it is
   corrected where they differ.
 - [ ] **T2.** Move `LookMarks.ts` and `Palettes.ts` to `src/shared/look/` (`grain?` on `Palette`, paint only what
@@ -27,7 +28,8 @@ follow T7; **T11** is last.
   `tests/modules/sidebarlook/SidebarLook.test.ts` pass.
 - [ ] **T3.** `SpaceColor.ts`, `ColorMath.ts`, `ColorField.ts`, `SpacePalette.ts`, `SpacePresets.ts` with their
   tests. Satisfies AC-3, AC-7, AC-15 (the scheme argument) and FR-6, FR-7. Done when `SpacePalette.test.ts` and
-  `SpacePresets.test.ts` pass, with a case for a single color, for three colors and for a stop with no readable ink.
+  `SpacePresets.test.ts` pass, with a case for a single color, for three colors, for a stop with no readable ink and for the middle
+  of a gradient.
 - [ ] **T4.** `SpaceColorStore.ts` and `ColorSync.ts`, with the start and apply calls in `WorkspaceSync.ts`.
   Satisfies AC-6, FR-3 and the carrying half of AC-13. Done when `SpaceColorStore.test.ts` and `ColorSync.test.ts`
   pass, with a case for a rename, for a value of another version and for a workspace not yet listed.
@@ -41,7 +43,8 @@ follow T7; **T11** is last.
   Automatically hide UI rule. Satisfies AC-8, AC-9, AC-13 (FR-1, FR-4, FR-5). Done when `SpaceTheme.test.ts` and
   the style tests pass and `make check` is clean.
 - [ ] **T8.** The three live scenarios of AC-1, AC-2 and AC-4, and a check of 101 and 102 on the style benchmark.
-  Done when the scenarios pass on macOS and Debian and the numbers are written here.
+  Done when the scenarios pass on Debian and Windows (the lab on GitHub has no macOS runner) and the numbers are
+  written here.
 - [ ] **T9.** AC-19 of [118](../118-arc-import/spec.md): `gives a workspace the color of its Arc space`. It belongs
   to whichever of 118 and 019 is merged second: if 118's import is already in `main`, do it here, with the test in
   `tests/settings/arcimport/`; if not, 118 does it after this spec. Done when the test passes or this line says

@@ -6,7 +6,7 @@
 | Spec | [spec.md](spec.md) |
 | Approved | Not yet |
 
-It says **how**; the spec says **what**. File references are those of `64b87c5e` (0.114.6) unless a line says
+It says **how**; the spec says **what**. File references are those of `005226d2` (0.114.6) unless a line says
 that it comes from Draft PR #698 (0.114.7, branch `fix/themes-on-vivaldi-8-3`, 029 FR-6 to FR-8). **The code
 of this feature starts after #698 is in `main`**: it makes the frame, the address bar and the status bar show
 `--vivarcdi-gradient`, and makes the fixed ends of the sidebar (105) paint it (`fixed-fill` in
@@ -68,15 +68,17 @@ would need `workspace-sync` on and a second writer to the store. With a local st
   `VersionedStorage` (as `LinkLabels.of`, `src/core/browser/LinkLabels.ts:131`). Key `vivarcdi.spaceColors`
   (`StoredFormat`): `Record<string, SpaceColor>`, keyed by Vivaldi's workspace id, or `none` for the area outside
   any workspace. Keying by id keeps the color through a rename (FR-3). A value that does not parse is skipped.
-- `onChange(listener)` reports `{ workspace, fromSync }`; `set(workspace, color, { fromSync })`, `clear(workspace)`.
+- `onChange(listener)` reports `{ workspace, fromSync }`; `set(workspace, color, { fromSync })`,
+  `clear(workspace, { fromSync })`.
   A change with `fromSync: true` is applied but never written back.
 - `ColorSync` (`src/modules/workspacesync/`, beside `LabelSync`, started and applied in `WorkspaceSync`
   next to `labelSync.start()` and `labelSync.apply()`, `WorkspaceSync.ts:73-77`): a local change is written with
   `WorkspaceSettings.set(area, 'themeColor', value)`, where `area` is `WorkspaceNames.nameOf(id)` (null for no
   workspace), and a value of the store is read with `WorkspaceSettings.all(area)` and set locally with
-  `fromSync: true`. A workspace whose id is not yet listed waits for the next pass, as `LabelSync` does. The value
+  `fromSync: true`; a `null` there clears the local color, and a missing key changes nothing. A workspace whose id is not yet listed waits for the next pass, as `LabelSync` does. The value
   is `{ "v": 1, ... }` or `null` for a removed color; a value of another version is ignored and never overwritten.
-  It is under 300 bytes. Size limits of the description of a bookmark are **unproven** (T1).
+  It is under 300 bytes. It shares one JSON text with the names and icons of 030, so the size limit of the
+  description of a bookmark matters and is **unproven** (T1).
 - **AC-13.** The change from sync arrives in `SpaceColorStore.onChange` with `fromSync: true`; `space-theme`
   applies it when it is the shown workspace. The sync store is read after each pass, which a change of
   bookmarks triggers (`WorkspaceSync.#subscribe`).
@@ -136,7 +138,7 @@ export class SpaceColorStore {
   public static of(storage: VersionedStorage, logger: Logger): SpaceColorStore;
   public get(workspace: string | null): SpaceColor | undefined;
   public set(workspace: string | null, color: SpaceColor, options?: { fromSync?: boolean }): Promise<SaveOutcome>;
-  public clear(workspace: string | null): Promise<SaveOutcome>;
+  public clear(workspace: string | null, options?: { fromSync?: boolean }): Promise<SaveOutcome>;
   public onChange(listener: (event: { workspace: string | null; fromSync: boolean }) => void): () => void;
 }
 
@@ -157,7 +159,8 @@ export class SidebarColors {
 - 1 to 3 handles give 1 to 3 stops, from the first handle to the last; `angle` is 180.
 - Scheme `auto` is `dark` when `ThemeScheme` says the theme in use is dark, else `light` (AC-15).
 - **Ink and contrast (FR-6, AC-7).** Ink is `#212121` or `#f2f2f2`, the one with the higher
-  `Palettes.contrast` against the worst stop. If that is below 4.5, the stops are moved 4 points of lightness away
+  `Palettes.contrast` against the worst color of the gradient: the stops and nine points between each two, since the
+  middle of a gradient can be darker than both its ends. If that is below 4.5, the stops are moved 4 points of lightness away
   from the ink until it is not; it ends, because the ink against white or black is above 4.5. The pill is `#ffffff`
   (light) or the ink at 14% over `space` (dark), and its contrast with the ink is checked the same way.
   `Palettes.contrast` (`src/modules/sidebarlook/Palettes.ts:111`) exists and is reused: there is no new helper.
