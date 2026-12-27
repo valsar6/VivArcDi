@@ -105,7 +105,7 @@ also move with the arrow keys.
 | AC-2 | WHEN the handle moves, THE tab bar, its top and bottom and the page frame SHALL change color live. | live: `the sidebar follows the handle of the color area`; manual: the frame of the page and how the colors look |
 | AC-3 | WHEN the user clicks a preset, THE handle SHALL jump to it and the colors SHALL follow. | auto: `a preset moves the handle and sets the colors` |
 | AC-4 | WHEN the user switches workspace, THE module SHALL apply that workspace's color. | live: `each workspace shows its own color` |
-| AC-5 | WHEN Vivaldi restarts, THE colors SHALL be as before. | live: `the color of a workspace survives a restart` |
+| AC-5 | WHEN Vivaldi restarts, THE colors SHALL be as before. | manual |
 | AC-6 | THE module SHALL store one color per workspace. | auto: `stores one color per workspace` |
 | AC-7 | WHEN a color is chosen, THE text color SHALL be picked so that contrast is at least 4.5:1. | auto: `picks a readable text color` |
 | AC-8 | WHERE `space-theme.enabled` is false, THE module SHALL change nothing. | auto: `disabled module changes nothing` |
