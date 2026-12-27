@@ -39,6 +39,17 @@ class ListComposer {
     const has = (lists) => [...lists.before, ...lists.after].includes(ADDRESS_FIELD_BUTTON);
     return has(current) && !has(written);
   }
+  /**
+   * @param written - The lists about to be written.
+   * @param current - The user's lists now.
+   * @returns True when a button that no wave puts in the current lists is not in the lists to write.
+   */
+  losesButtons(written, current) {
+    const all = [...current.before, ...current.after];
+    const kept = /* @__PURE__ */ new Set([...written.before, ...written.after]);
+    const ofWaves = new Set(all.includes(ADDRESS_FIELD_BUTTON) ? [...this.#layout, ...NAVIGATION_BUTTONS] : this.#layout);
+    return all.some((id) => !kept.has(id) && !ofWaves.has(id));
+  }
   #joined(layout, user, missing) {
     const others = user.filter((id) => !this.#layout.has(id) && !DROPPED_BUTTONS.includes(id));
     const at = others.indexOf(ADDRESS_FIELD_BUTTON);

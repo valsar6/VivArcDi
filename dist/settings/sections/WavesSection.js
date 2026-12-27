@@ -1,4 +1,4 @@
-import { CONFIRM_BUTTON, CONFIRM_TEXT } from "../../modules/settingspage/bridge/WavesProtocol.js";
+import { CONFIRM_BUTTON, CONFIRM_TEXT, confirmTextOf } from "../../modules/settingspage/bridge/WavesProtocol.js";
 import { ChooseWaveCommand } from "../commands/ChooseWaveCommand.js";
 import { CommandRunner } from "../commands/CommandRunner.js";
 import { CardGroup } from "../widgets/CardGroup.js";
@@ -36,29 +36,31 @@ class WavesSection {
   }
   async #draw(cards, status, services) {
     const [waves, current] = await Promise.all([this.#waves.waves(), this.#waves.current()]);
-    const choose = (id) => void this.#choose(cards, status, id, services);
-    this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? "", choose);
+    const choose = (wave) => void this.#choose(cards, status, wave, services);
+    const pick = (id) => waves.filter((wave) => wave.id === id).forEach(choose);
+    this.#group.render(cards, waves.map((wave) => this.#card(wave)), current ?? "", pick);
     this.#waves.onChange((changed) => this.#group.mark(changed ?? ""));
   }
   #card(wave) {
     return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
   }
-  async #choose(cards, status, id, services) {
+  async #choose(cards, status, wave, services) {
+    const { id } = wave;
     status.textContent = "";
-    if (id !== await this.#waves.current() && await this.#waves.needsConfirmation()) {
-      this.#confirm(cards, status, id, services);
+    if (id !== await this.#waves.current() && await this.#waves.needsConfirmation(id)) {
+      this.#confirm(cards, status, wave, services);
       return;
     }
     await this.#apply(status, id, false, services);
   }
-  #confirm(cards, status, id, services) {
+  #confirm(cards, status, wave, services) {
     const document = cards.ownerDocument;
     const button = document.createElement("button");
     button.setAttribute("type", "button");
-    button.setAttribute(CONFIRM_ATTRIBUTE, id);
+    button.setAttribute(CONFIRM_ATTRIBUTE, wave.id);
     button.textContent = CONFIRM_BUTTON;
-    button.addEventListener("click", () => void this.#apply(status, id, true, services));
-    status.textContent = CONFIRM_TEXT;
+    button.addEventListener("click", () => void this.#apply(status, wave.id, true, services));
+    status.textContent = confirmTextOf(wave);
     status.append(button);
   }
   async #apply(status, id, confirmed, services) {

@@ -1,6 +1,6 @@
 import { CHECK_MARK } from "./SettingsButtonIcons.js";
 import { PreviewDrawing } from "./bridge/PreviewDrawing.js";
-import { CONFIRM_BUTTON, CONFIRM_TEXT } from "./bridge/WavesProtocol.js";
+import { CONFIRM_BUTTON, confirmTextOf } from "./bridge/WavesProtocol.js";
 const WAVE_POPOVER_ATTRIBUTE = "data-vivarcdi-wave-popover";
 const WAVE_ROW_ATTRIBUTE = "data-vivarcdi-wave-row";
 const WAVE_ROW_ICON_ATTRIBUTE = "data-vivarcdi-wave-row-icon";
@@ -131,7 +131,7 @@ class WavePicker {
     const preview = this.#span(WAVE_PREVIEW_ATTRIBUTE);
     this.#drawing.draw(preview, wave.preview);
     element.append(icon, this.#span(WAVE_NAME_ATTRIBUTE, wave.italianName), preview);
-    element.addEventListener("click", () => void this.#choose(wave.id));
+    element.addEventListener("click", () => void this.#choose(wave));
     return element;
   }
   #mark(row, current) {
@@ -151,9 +151,9 @@ class WavePicker {
     span.textContent = text;
     return span;
   }
-  async #choose(id) {
-    if (id === this.#current || !this.#deps.service.needsConfirmation()) {
-      await this.#apply(id, false);
+  async #choose(wave) {
+    if (wave.id === this.#current || !this.#deps.service.needsConfirmation(wave.id)) {
+      await this.#apply(wave.id, false);
       return;
     }
     const button = this.#deps.document.createElement("button");
@@ -161,9 +161,9 @@ class WavePicker {
     button.setAttribute(WAVE_CONFIRM_ATTRIBUTE, "");
     button.textContent = CONFIRM_BUTTON;
     button.addEventListener("click", (click) => {
-      if (click.detail <= 1) void this.#apply(id, true);
+      if (click.detail <= 1) void this.#apply(wave.id, true);
     });
-    this.#say(CONFIRM_TEXT, button);
+    this.#say(confirmTextOf(wave), button);
   }
   async #apply(id, confirmed) {
     try {

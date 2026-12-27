@@ -43,7 +43,9 @@ A small caret at the edge of the button opens the list of the four toolbar waves
 wave icon, the name and a small preview; a check marks the current wave, and **Open VivArcDi
 Settings…** at the bottom opens the page. Choose a row to apply that wave at once. When your toolbar
 buttons were changed by hand and match no wave, VivArcDi asks first with the same text as the
-settings page and the **Replace my buttons** button, and keeps a copy. A choice closes the list,
+settings page and the **Replace my buttons** button, and keeps a copy. Specchio d'acqua puts back the
+buttons you had before the first wave, or Vivaldi's own: it asks only when changes you made after a
+wave would be lost, and says so, because no copy of them is kept. A choice closes the list,
 returns the focus to the button and updates its icon; from the Library item the menu stays open. The
 arrow keys move between the rows, Enter chooses, and Escape or a click outside closes the list; a
 click outside does not open the page.

@@ -15,9 +15,12 @@ class WavesClient {
   async current() {
     return await this.#caller.call(WAVES_CHANNEL, "current");
   }
-  /** @returns Whether a choice needs the user's confirmation. */
-  async needsConfirmation() {
-    return await this.#caller.call(WAVES_CHANNEL, "needsConfirmation");
+  /**
+   * @param id The wave the user wants.
+   * @returns Whether choosing it needs the user's confirmation.
+   */
+  async needsConfirmation(id) {
+    return await this.#caller.call(WAVES_CHANNEL, "needsConfirmation", { id });
   }
   /**
    * @param id The wave to choose.

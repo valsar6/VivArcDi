@@ -37,7 +37,7 @@ class WavesBridge {
       case "current":
         return Promise.resolve(service.current());
       case "needsConfirmation":
-        return Promise.resolve(service.needsConfirmation());
+        return new Promise((resolve) => resolve(service.needsConfirmation(String(request["id"]))));
       case "choose":
         return service.choose(String(request["id"]), { confirmed: request["confirmed"] === true });
       default:
