@@ -9,6 +9,7 @@ class DropTargets {
   #section;
   #header;
   #marked = null;
+  #target = null;
   /**
    * Finds what a point of the window stands for when a tab is released over the folders section
    * or its header, and marks it while the tab is dragged. The point is hit-tested against the
@@ -60,6 +61,7 @@ class DropTargets {
    */
   mark(target) {
     this.clear();
+    this.#target = target;
     const element = target === null ? null : this.#elementOf(target);
     if (element !== null && target !== null) {
       element.setAttribute(DROP_ATTRIBUTE, target.kind === "between" ? target.edge : "into");
@@ -67,11 +69,18 @@ class DropTargets {
     }
   }
   /**
+   * Marks the same target again after the rows were drawn again, which replaces the marked element.
+   */
+  restore() {
+    this.mark(this.#target);
+  }
+  /**
    * Removes the mark.
    */
   clear() {
     this.#marked?.removeAttribute(DROP_ATTRIBUTE);
     this.#marked = null;
+    this.#target = null;
   }
   #elementOf(target) {
     if (target.kind === "header") {

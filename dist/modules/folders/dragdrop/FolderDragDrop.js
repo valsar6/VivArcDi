@@ -1,4 +1,5 @@
 import { FavoriteDropZone } from "../../../shared/dragdrop/FavoriteDropZone.js";
+import { ROWS_DRAWN_EVENT } from "../../../shared/links/InPlaceEditor.js";
 import { LinkId } from "../../../shared/links/LinkId.js";
 import { LinkDropZone } from "../../../shared/dragdrop/LinkDropZone.js";
 import { RowDrag } from "../../../shared/dragdrop/RowDrag.js";
@@ -17,6 +18,9 @@ import { REMOVE_PIN_LABEL, TILE_TAB_LABEL } from "../../../shared/tabs/CommandLa
 import { RowMenu } from "../editing/RowMenu.js";
 import { TabDrops } from "./TabDrops.js";
 class FolderDragDrop {
+  #document;
+  #targets;
+  #onRowsDrawn = () => this.#targets.restore();
   #release;
   #rowDrag;
   #menus;
@@ -31,13 +35,16 @@ class FolderDragDrop {
    * of the section onto today's list or the Favorites grid, through `LinkRemoval`, which its
    * right-click menu also offers as Remove pin and Tile tab, and a folder row has its own right-click menu; the rows of a live folder are not
    * bookmarks and stay where they are. A pill with the icon and the title
-   * follows what is dragged. It marks the target under the pointer while either is dragged, and
+   * follows what is dragged. It marks the target under the pointer while either is dragged, also
+   * when the rows are drawn again under a pointer that does not move, and
    * offers the same places to the other modules through `LinkDropZone`.
    *
    * @param dependencies Everything it collaborates with.
    */
   constructor({ document, wrapperSelector, stripSelector, skipSelector, pill, menu, linkActions, folderActions, section, header, shown, tabs, writer, tabLinks, favorites, notify, indexBefore, logger }) {
     const targets = new DropTargets(section, header);
+    this.#document = document;
+    this.#targets = targets;
     const drops = new TabDrops({ tabs, favorites, indexBefore, logger });
     this.#release = new TabDragRelease({
       document,
@@ -92,6 +99,7 @@ class FolderDragDrop {
     this.#rowDrag.attach();
     this.#menus.forEach((menu) => menu.attach());
     this.#panelDrop.attach();
+    this.#document.addEventListener(ROWS_DRAWN_EVENT, this.#onRowsDrawn);
     this.#unregister = this.#zone.register(this.#linkTargets);
   }
   /**
@@ -102,6 +110,7 @@ class FolderDragDrop {
     this.#rowDrag.detach();
     this.#menus.forEach((menu) => menu.detach());
     this.#panelDrop.detach();
+    this.#document.removeEventListener(ROWS_DRAWN_EVENT, this.#onRowsDrawn);
     this.#unregister?.();
     this.#unregister = null;
   }
