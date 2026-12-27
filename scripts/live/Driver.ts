@@ -2,6 +2,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { isRemoteTruthy, throwIfThrown } from './cdp/RemoteValue.js';
 import { FailureShot } from './FailureShot.js';
+import { clickFrameSource } from './ClickFrame.js';
+import type { ClickFrame } from './ClickFrame.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
 import { pressKey } from './KeyPress.js';
 import type { Modifier } from './KeyPress.js';
@@ -17,31 +19,8 @@ const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const DRAG_STEPS = 8;
 const SETTLE_MS = 1_000;
-
-interface ClickRead { box: string | null; point: Point | null; hit: string | null; inside: boolean }
-interface ClickFrame { first: ClickRead; second: ClickRead }
-const clickFrameSource = (css: string, text: string): string => `(async () => {
-  const describe = (element) => {
-    if (element === null) return null;
-    const classes = [...element.classList].map((name) => '.' + name).join('');
-    return element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + classes;
-  };
-  const read = () => {
-    const element = [...document.querySelectorAll(${quoteForJavaScriptSource(css)})]
-      .find((candidate) => candidate.textContent.includes(${quoteForJavaScriptSource(text)})) ?? null;
-    if (element === null) {
-      const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-      return { box: null, point: null, hit: describe(hit), inside: false };
-    }
-    const rect = element.getBoundingClientRect();
-    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    const hit = document.elementFromPoint(point.x, point.y);
-    return { box: [rect.x, rect.y, rect.width, rect.height].join(','), point, hit: describe(hit), inside: hit !== null && element.contains(hit) };
-  };
-  const first = read();
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  return { first, second: read() };
-})()`;
+const HELD = 1;
+const RELEASED = 0;
 
 export interface TabTargets {
   /**
@@ -244,14 +223,20 @@ export class Driver {
    * @param to CSS selector of the drop target.
    */
   public async drag(from: string, to: string): Promise<void> {
-    const start = await this.centre(from);
-    const end = await this.centre(to);
-    await this.#mouse('mousePressed', start);
-    for (let step = 1; step <= DRAG_STEPS; step++) {
-      const ratio = step / DRAG_STEPS;
-      await this.#mouse('mouseMoved', { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio });
-    }
-    await this.#mouse('mouseReleased', end);
+    await this.#dragBetween(await this.centre(from), await this.centre(to));
+  }
+
+  /**
+   * Drags from the centre of an element to a point in small steps, holding the left button through every move.
+   * The last move is at the exact point; `beforeRelease` runs there, with the button still held, so a scenario
+   * can wait for what the drag shows before it lets go. The button is released also when that wait fails.
+   *
+   * @param from CSS selector of the dragged element.
+   * @param point Where the drag ends, in window.html coordinates.
+   * @param beforeRelease Runs after the last move and before the release; its failure is rethrown after the release.
+   */
+  public async dragToPoint(from: string, point: Point, beforeRelease?: () => Promise<void>): Promise<void> {
+    await this.#dragBetween(await this.centre(from), point, beforeRelease);
   }
 
   /**
@@ -340,7 +325,20 @@ export class Driver {
     return read.point;
   }
 
-  async #mouse(type: string, point: Point): Promise<CdpParams> {
-    return this.#cdp.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+  async #dragBetween(start: Point, end: Point, beforeRelease?: () => Promise<void>): Promise<void> {
+    await this.#mouse('mousePressed', start, HELD);
+    try {
+      for (let step = 1; step <= DRAG_STEPS; step++) {
+        const ratio = step / DRAG_STEPS;
+        await this.#mouse('mouseMoved', { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio }, HELD);
+      }
+      await beforeRelease?.();
+    } finally {
+      await this.#mouse('mouseReleased', end, RELEASED);
+    }
+  }
+
+  async #mouse(type: string, point: Point, buttons?: number): Promise<CdpParams> {
+    return this.#cdp.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1, ...(buttons === undefined ? {} : { buttons }) });
   }
 }
