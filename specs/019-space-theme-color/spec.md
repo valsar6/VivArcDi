@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed. The status changes with the design |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed, and Q-4 as proposed ("accetto il consiglio") |
 | Revised | 2026-12-27: brought up to date with 028, 029, 030 and 051, checks made automatic |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -130,7 +130,7 @@ also move with the arrow keys.
   theme. Measured on the lab Vivaldi 8.3.4191.64, macOS, on 2026-12-27, from the pixels of the window:
   - Themes with the unified mode (class `unified-ui-transparent` on `#browser`: Vivaldi, Dark and Sunset Forest were
     measured): the frame, the address bar and the bottom bar take `--vivarcdi-gradient`, like the tab bar.
-  - Other themes (Soft Pink, Subtle, and VivArcDi Light and Dark): only the tab bar takes the color. The page
+  - Other themes (Soft Pink, Subtle, and, up to 0.114.6, VivArcDi Light and Dark): only the tab bar takes the color. The page
     reaches the edge of the window, so there is no frame.
   - `--vivarcdi-space` alone colors only the tab bar in every theme. A space with one color needs a gradient of that
     color to reach the frame.
@@ -164,10 +164,13 @@ also move with the arrow keys.
   settings of 030, which already names this color. The older text kept it on each computer.
 - [x] **Q-3. What does a space without a color show?** Accepted (Tore, 2026-12-27): the palette chosen in VivArcDi
   Settings, so nobody sees a change until they pick a color.
-- [ ] **Q-4. Do the VivArcDi themes get the unified mode?** They have no `colorPosition`, so on Vivaldi 8.3 they show no
-  frame around the page, and the address bar is black in VivArcDi Light and white in VivArcDi Dark. A copy of VivArcDi Light and Dark with
-  `colorPosition: "unified"` and `alpha: 0` showed the frame and took the color on every surface. Proposed: yes, as a
-  fix of 029 and 051 that ships before this spec.
+- [x] **Q-4. Do the VivArcDi themes get the unified mode?** Accepted (Tore, 2026-12-27): yes. Up to 0.114.6 they had
+  no `colorPosition`, so on Vivaldi 8.3 they showed no frame around the page, and the address bar was black in VivArcDi
+  Light and white in VivArcDi Dark. A copy of VivArcDi Light and Dark with `colorPosition: "unified"` and `alpha: 0`
+  showed the frame and took the color on every surface. The fix is not part of this spec: it is 029 FR-6 to FR-8
+  (unified `colorPosition` and alpha 0 on every VivArcDi theme, the theme schedule off, the fixed ends of the sidebar
+  and the compact bar reading `--vivarcdi-gradient`), written and implemented in Draft PR #698 (0.114.7). The code of
+  this spec starts after that fix is in `main`.
 
 ## References
 
