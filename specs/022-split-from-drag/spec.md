@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Draft |
 | Phase | 2 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed. The status changes with the design |
 | Revised | 2026-12-27: how Vivaldi tiles is known, the drag comes first and the pinned split second |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
