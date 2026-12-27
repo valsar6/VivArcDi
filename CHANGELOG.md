@@ -7,11 +7,17 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.4"></a>
+## [0.114.4] - 2026-12-27
+
+### Fixed
+- The button that confirms a toolbar wave is no longer below the edge of the window when the popover opens beside the VivArcDi Settings button (spec 085).
+
 <a id="0.114.3"></a>
 ## [0.114.3] - 2026-12-26
 
 ### Fixed
-- The button that confirms a toolbar wave is no longer below the edge of the window when the popover opens beside the VivArcDi Settings button (spec 085).
+- The line that shows where a dragged tab will land no longer vanishes when a page finishes loading while the pointer is still (spec 012, #684).
 
 <a id="0.114.2"></a>
 ## [0.114.2] - 2026-12-26

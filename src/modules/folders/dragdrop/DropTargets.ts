@@ -27,6 +27,7 @@ export class DropTargets {
   #section: () => HTMLElement;
   #header: () => HTMLElement | null;
   #marked: HTMLElement | null = null;
+  #target: DropTarget | null = null;
 
   /**
    * Finds what a point of the window stands for when a tab is released over the folders section
@@ -82,6 +83,7 @@ export class DropTargets {
    */
   public mark(target: DropTarget | null): void {
     this.clear();
+    this.#target = target;
     const element = target === null ? null : this.#elementOf(target);
     if (element !== null && target !== null) {
       element.setAttribute(DROP_ATTRIBUTE, target.kind === 'between' ? target.edge : 'into');
@@ -90,11 +92,19 @@ export class DropTargets {
   }
 
   /**
+   * Marks the same target again after the rows were drawn again, which replaces the marked element.
+   */
+  public restore(): void {
+    this.mark(this.#target);
+  }
+
+  /**
    * Removes the mark.
    */
   public clear(): void {
     this.#marked?.removeAttribute(DROP_ATTRIBUTE);
     this.#marked = null;
+    this.#target = null;
   }
 
   #elementOf(target: DropTarget): HTMLElement | null {
