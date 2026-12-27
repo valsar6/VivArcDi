@@ -1,0 +1,59 @@
+@use 'tokens' as *;
+
+$drop-overlay: '[data-vivarcdi-drop-overlay]';
+$drop-area: '[data-vivarcdi-drop-area]';
+$drop-margin: 8px;
+$drop-border-width: 2px;
+$drop-fill: 22%;
+$drop-border: 70%;
+
+#{$root} #{$drop-overlay} {
+  --vivarcdi-drop-share: 0.5;
+
+  position: fixed;
+  background: transparent;
+  -webkit-app-region: no-drag;
+
+  #{$drop-area} {
+    position: absolute;
+    box-sizing: border-box;
+    border: $drop-border-width solid color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $drop-border, transparent);
+    border-radius: $dialog-radius;
+    background-color: color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $drop-fill, transparent);
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &[data-edge='left'],
+    &[data-edge='right'] {
+      top: $drop-margin;
+      bottom: $drop-margin;
+      width: calc(100% * var(--vivarcdi-drop-share) - #{$drop-margin * 2});
+    }
+
+    &[data-edge='top'],
+    &[data-edge='bottom'] {
+      right: $drop-margin;
+      left: $drop-margin;
+      height: calc(100% * var(--vivarcdi-drop-share) - #{$drop-margin * 2});
+    }
+
+    &[data-edge='left'] {
+      left: $drop-margin;
+    }
+
+    &[data-edge='right'] {
+      right: $drop-margin;
+    }
+
+    &[data-edge='top'] {
+      top: $drop-margin;
+    }
+
+    &[data-edge='bottom'] {
+      bottom: $drop-margin;
+    }
+  }
+}
