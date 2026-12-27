@@ -13,6 +13,8 @@ export interface TilingGroup {
   readonly plain: boolean;
 }
 
+const MIN_MEMBERS = 2;
+
 interface Member {
   readonly tabId: number;
   readonly tiling: Record<string, unknown>;
@@ -92,7 +94,7 @@ export class TilingGroups {
    * @param tab A tab of the window.
    * @param tabs Every tab of the window.
    * @param windowData The `vivExtData` text of the window, where Vivaldi keeps the directions of each group.
-   * @returns The group the tab belongs to, or null when it is in none.
+   * @returns The group the tab belongs to, or null when it is in none or alone in it.
    */
   public static of(tab: chrome.tabs.Tab, tabs: readonly chrome.tabs.Tab[], windowData?: string): TilingGroup | null {
     const id = tilingOf(tab)?.['id'];
@@ -100,6 +102,9 @@ export class TilingGroups {
       return null;
     }
     const members = membersOf(id, tabs);
+    if (members.length < MIN_MEMBERS) {
+      return null;
+    }
     const first = members[0]?.tiling ?? {};
     const layout = isLayout(first['layout']) ? first['layout'] : 'row';
     return {

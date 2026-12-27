@@ -45,6 +45,11 @@ test('tiling groups are not plain when indexes repeat or are not integers', () =
   assert.equal(TilingGroups.of(missing[0] as chrome.tabs.Tab, missing)?.plain, false);
 });
 
+test('tiling groups ignore a tab left alone in its group', () => {
+  const alone = tiled(1, 0);
+  assert.equal(TilingGroups.of(alone, [alone, tab(2, null), tiled(3, 0, 'row', 'other')]), null);
+});
+
 test('tiling groups are plain when the window keeps the same direction or no tree', () => {
   const tabs = [tiled(1, 0, 'column'), tiled(2, 1, 'column')];
   const first = tabs[0] as chrome.tabs.Tab;
