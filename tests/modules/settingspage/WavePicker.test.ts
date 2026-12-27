@@ -13,7 +13,7 @@ import {
   WAVE_STATUS_ATTRIBUTE,
   WavePicker,
 } from '../../../src/modules/settingspage/WavePicker.js';
-import { CONFIRM_BUTTON, CONFIRM_TEXT } from '../../../src/modules/settingspage/bridge/WavesProtocol.js';
+import { CONFIRM_BUTTON, CONFIRM_LOSS_TEXT, CONFIRM_TEXT } from '../../../src/modules/settingspage/bridge/WavesProtocol.js';
 import type { WaveInfo } from '../../../src/modules/settingspage/bridge/WavesProtocol.js';
 import { DomDocument, asDocument, asElement } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
@@ -21,16 +21,17 @@ import { SilentSink } from '../../loader/fakes.js';
 import { event } from '../pinned/fakes.js';
 
 const WAVES: readonly WaveInfo[] = [
-  { id: 'still-water', name: 'Still water', italianName: "Specchio d'acqua", icon: '<svg data-wave="still-water"></svg>', preview: { before: [], after: [] } },
-  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '<svg data-wave="ripple"></svg>', preview: { before: [], after: [] } },
-  { id: 'swell', name: 'Swell', italianName: 'Flutto', icon: '<svg data-wave="swell"></svg>', preview: { before: [], after: [] } },
-  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', icon: '<svg data-wave="breaking-wave"></svg>', preview: { before: [], after: [] } },
+  { id: 'still-water', name: 'Still water', italianName: "Specchio d'acqua", icon: '<svg data-wave="still-water"></svg>', keepsCopy: false, preview: { before: [], after: [] } },
+  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '<svg data-wave="ripple"></svg>', keepsCopy: true, preview: { before: [], after: [] } },
+  { id: 'swell', name: 'Swell', italianName: 'Flutto', icon: '<svg data-wave="swell"></svg>', keepsCopy: true, preview: { before: [], after: [] } },
+  { id: 'breaking-wave', name: 'Breaking wave', italianName: 'Cavallone', icon: '<svg data-wave="breaking-wave"></svg>', keepsCopy: true, preview: { before: [], after: [] } },
 ];
 
 class FakeWaves implements WavesService {
   public waves: readonly WaveInfo[] = WAVES;
   public chosen: Array<[string, boolean]> = [];
   public confirmation = false;
+  public asked: string[] = [];
   public failure: Error | null = null;
   #current: string | null;
 
@@ -42,7 +43,8 @@ class FakeWaves implements WavesService {
     return this.#current;
   }
 
-  public needsConfirmation(): boolean {
+  public needsConfirmation(id: string): boolean {
+    this.asked.push(id);
     return this.confirmation;
   }
 
@@ -175,6 +177,23 @@ test('asks before replacing custom lists in the popover', async () => {
   await settle();
   assert.deepEqual(setup.service.chosen, [['swell', true]]);
   assert.equal(setup.picker.isOpen, false);
+  setup.picker.stop();
+});
+
+test('the popover says when still water loses edits', async () => {
+  const setup = setUp('ripple');
+  setup.service.confirmation = true;
+  setup.picker.open();
+  rowByName(setup.host, 'still-water')?.click();
+  await settle();
+  assert.equal(CONFIRM_LOSS_TEXT, 'Choosing this wave replaces your toolbar buttons, and your latest changes to them are lost.');
+  assert.ok(statusOf(setup.host)?.textContent.includes(CONFIRM_LOSS_TEXT));
+  assert.equal(confirmOf(setup.host)?.textContent, CONFIRM_BUTTON);
+  rowByName(setup.host, 'swell')?.click();
+  await settle();
+  assert.ok(statusOf(setup.host)?.textContent.includes(CONFIRM_TEXT));
+  assert.deepEqual(setup.service.asked, ['still-water', 'swell']);
+  assert.deepEqual(setup.service.chosen, []);
   setup.picker.stop();
 });
 

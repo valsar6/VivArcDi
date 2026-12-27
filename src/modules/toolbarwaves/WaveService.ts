@@ -9,7 +9,7 @@ export const WAVE_SERVICE_KEY = Symbol.for('vivarcdi.waves');
 export interface WaveService {
   readonly waves: readonly WaveData[];
   current(): WaveId | null;
-  needsConfirmation(): boolean;
+  needsConfirmation(id: WaveId): boolean;
   choose(id: WaveId, choice: WaveChoice): Promise<void>;
   onChange(listener: (current: WaveId | null) => void): () => void;
 }

@@ -23,9 +23,12 @@ export class WavesClient implements WavesApi {
     return (await this.#caller.call(WAVES_CHANNEL, 'current')) as string | null;
   }
 
-  /** @returns Whether a choice needs the user's confirmation. */
-  public async needsConfirmation(): Promise<boolean> {
-    return (await this.#caller.call(WAVES_CHANNEL, 'needsConfirmation')) as boolean;
+  /**
+   * @param id The wave the user wants.
+   * @returns Whether choosing it needs the user's confirmation.
+   */
+  public async needsConfirmation(id: string): Promise<boolean> {
+    return (await this.#caller.call(WAVES_CHANNEL, 'needsConfirmation', { id })) as boolean;
   }
 
   /**

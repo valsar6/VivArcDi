@@ -40,12 +40,17 @@ class FakeRuntime implements WindowRuntime {
 }
 
 class FakeService implements WavesService {
-  public waves = [{ id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '', preview: { before: [], after: [] } }];
+  public waves = [{ id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '', keepsCopy: true, preview: { before: [], after: [] } }];
   public chosen: Array<[string, boolean]> = [];
   public listeners: Array<(current: string | null) => void> = [];
   public confirmation = false;
   public current = (): string | null => 'ripple';
-  public needsConfirmation = (): boolean => this.confirmation;
+  public needsConfirmation = (id: string): boolean => {
+    if (id !== 'ripple' && id !== 'swell') {
+      throw new Error(`there is no wave "${id}"`);
+    }
+    return this.confirmation;
+  };
   public choose = (id: string, choice: { confirmed: boolean }): Promise<void> =>
     this.confirmation && !choice.confirmed ? Promise.reject(new Error('needs a confirmation')) : (this.chosen.push([id, choice.confirmed]), Promise.resolve());
   public onChange = (listener: (current: string | null) => void): (() => void) => {
@@ -72,7 +77,13 @@ test('answers the list, the current wave and the confirmation flag from the serv
   const { runtime } = setUp(service);
   assert.deepEqual(await runtime.ask({ vivarcdi: 'waves', call: 'list' }), { ok: true, value: service.waves });
   assert.deepEqual(await runtime.ask({ vivarcdi: 'waves', call: 'current' }), { ok: true, value: 'ripple' });
-  assert.deepEqual(await runtime.ask({ vivarcdi: 'waves', call: 'needsConfirmation' }), { ok: true, value: false });
+  assert.deepEqual(await runtime.ask({ vivarcdi: 'waves', call: 'needsConfirmation', id: 'ripple' }), { ok: true, value: false });
+});
+
+test('answers an error when the confirmation of an unknown wave is asked', async () => {
+  const { runtime } = setUp(new FakeService());
+  const message = 'there is no wave "tsunami"';
+  assert.deepEqual(await runtime.ask({ vivarcdi: 'waves', call: 'needsConfirmation', id: 'tsunami' }), { ok: false, error: 'failed', message });
 });
 
 test('chooses a wave with the confirmation the page sends', async () => {

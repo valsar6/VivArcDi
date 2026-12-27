@@ -33,8 +33,8 @@ const PANEL_BAR = '#panels #switch .toolbar-panel';
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 const WAVES: readonly WaveInfo[] = [
-  { id: 'still-water', name: 'Still water', italianName: "Specchio d'acqua", icon: '<svg data-wave="still-water"></svg>', preview: { before: [], after: [] } },
-  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '<svg data-wave="ripple"></svg>', preview: { before: [], after: [] } },
+  { id: 'still-water', name: 'Still water', italianName: "Specchio d'acqua", icon: '<svg data-wave="still-water"></svg>', keepsCopy: false, preview: { before: [], after: [] } },
+  { id: 'ripple', name: 'Ripple', italianName: 'Increspatura', icon: '<svg data-wave="ripple"></svg>', keepsCopy: true, preview: { before: [], after: [] } },
 ];
 
 class FakeWaves implements WavesService {
