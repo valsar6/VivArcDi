@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-11-28 (in chat) |
-| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43), the current wave needs no confirmation (FR-22, AC-41, AC-42), and Still water chosen first leaves the user's own buttons (FR-23, AC-45; FR-6 and AC-7 changed). Approved by Tore, 2026-12-27 (in chat). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again). Second amendment of 2026-12-27, **awaits approval**: Still water says when it loses edits (FR-24 to FR-27, AC-46 to AC-54, Q-10 to Q-12). See [it](#second-amendment-of-2026-12-27-still-water-says-what-it-loses) |
+| Amended | 2026-12-27: choosing Still water while it is chosen changes nothing (FR-21, AC-40, AC-43), the current wave needs no confirmation (FR-22, AC-41, AC-42), and Still water chosen first leaves the user's own buttons (FR-23, AC-45; FR-6 and AC-7 changed). Approved by Tore, 2026-12-27 (in chat). See [the amendment](#amendment-of-2026-12-27-still-water-chosen-again). Second amendment of 2026-12-27: Still water says when it loses edits (FR-24 to FR-27, AC-46 to AC-54, Q-10 to Q-12). Approved by Tore, 2026-12-27 (in chat). See [it](#second-amendment-of-2026-12-27-still-water-says-what-it-loses) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -326,7 +326,7 @@ check ([#689](https://github.com/valsar6/VivArcDi/pull/689)).
 
 ## Second amendment of 2026-12-27: Still water says what it loses
 
-**Not approved yet.** Nothing below may be built before Tore approves it and answers Q-10 to Q-12.
+Approved by Tore, 2026-12-27 (in chat), with the recommended answers to Q-10 to Q-12.
 
 Still water is the way back: it writes the lists stored before the first wave, or Vivaldi's defaults (FR-6, FR-16).
 What the user changed after choosing a wave is in neither, so it is lost. The confirmation of FR-8 does not say so: it
@@ -361,9 +361,13 @@ way back.
 
 - **FR-24.** Choosing Still water **loses edits** when the lists it would write differ from the current ones, and one of
   these holds:
-  - no wave is chosen and there is a backup, so the user edited the lists after a wave (A, F);
+  - no wave is chosen, the lists equal no preset and there is a backup, so the user edited the lists after a wave
+    (A, F); an edit that the user undid is not one;
   - the current lists hold a button that is not in the lists to write and that waves do not put there (B, G). Waves put
     there the layout buttons and, when `AddressField` is in the lists, `Back`, `Forward` and `Reload` (FR-17).
+
+  A choice that FR-15 refuses, because the address field would be lost, writes nothing and so loses nothing: it is
+  refused at once, without a question.
 - **FR-25.** WHEN choosing Still water loses edits, the choice SHALL need a confirmation, with a text that says the
   edits are lost and promises no copy (Q-10). Without the confirmation, `choose` writes nothing and fails with a
   readable message, as in FR-8.
@@ -391,16 +395,17 @@ FR-21 and FR-22 stay: Still water chosen while it is chosen writes nothing and a
 
 ### Open questions of this amendment
 
-- [ ] **Q-10. The text.** Recommended: `Choosing this wave replaces your toolbar buttons, and your latest changes to them
-  are lost.`, with the same button, `Replace my buttons`. It names no wave, because the popover shows the Italian names
-  and the page the English ones, and it is true also without stored lists (G).
-- [ ] **Q-11. No question when nothing is lost.** Today H and I ask and speak of a replacement that does not happen.
-  Recommended: do not ask (FR-26, AC-50).
-- [ ] **Q-12. Buttons moved or removed.** While a preset wave is chosen, the user can also move or remove a button that
-  waves do not arrange. Still water then puts it back where it was. Recommended: do not ask, because no button is lost;
-  only its removal or its new place is.
+- [x] **Q-10. The text.** Answered (Tore, 2026-12-27): as recommended,
+  `Choosing this wave replaces your toolbar buttons, and your latest changes to them are lost.`, with the same button,
+  `Replace my buttons`. It names no wave, because the popover shows the Italian names and the page the English ones, and
+  it is true also without stored lists (G).
+- [x] **Q-11. No question when nothing is lost.** Answered (Tore, 2026-12-27): as recommended. Before, H and I asked and
+  spoke of a replacement that does not happen; now they do not ask (FR-26, AC-50).
+- [x] **Q-12. Buttons moved or removed.** Answered (Tore, 2026-12-27): as recommended. While a preset wave is chosen,
+  the user can also move or remove a button that waves do not arrange. Still water then puts it back where it was, and
+  does not ask, because no button is lost; only its removal or its new place is.
 
-The design, the tasks and the change to [the manual](../../docs/manual/settings.md) follow the approval.
+See the [design](design.md#still-water-says-what-it-loses) and tasks T28 to T32.
 
 ## Verification plan
 

@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Amended | 2026-12-27: Still water chosen again ([amendment](spec.md#amendment-of-2026-12-27-still-water-chosen-again), FR-21 to FR-23) |
+| Amended | 2026-12-27: Still water chosen again ([amendment](spec.md#amendment-of-2026-12-27-still-water-chosen-again), FR-21 to FR-23); Still water says what it loses ([amendment](spec.md#second-amendment-of-2026-12-27-still-water-says-what-it-loses), FR-24 to FR-27) |
 
 ## Approach
 
@@ -297,7 +297,7 @@ export class WaveController {
   public async start(): Promise<void>;
   public stop(): void;
   public current(): WaveId | null;
-  public needsConfirmation(): boolean;
+  public needsConfirmation(id: WaveId): boolean;
   public async choose(id: WaveId, choice: WaveChoice): Promise<void>;
   public onChange(listener: (current: WaveId | null) => void): () => void;
 }
@@ -307,7 +307,8 @@ export class WaveController {
   still agree with it, else to `waves.matching(lists)`, else null (AC-2); applies the marker;
   follows both preferences. It writes nothing (NFR-4).
 - A stored wave of a preset whose lists the user has since edited is dropped on start (FR-7).
-- `needsConfirmation` is true when the lists equal no preset and not the defaults (FR-8, AC-9).
+- `needsConfirmation(id)` is, for a wave that replaces the user's lists, true when the lists equal no preset and not the
+  defaults (FR-8, AC-9); for the other one see [below](#still-water-says-what-it-loses).
   `choose` throws when it is true and `choice.confirmed` is false.
 - The controller works only against `WaveStrategy`; no line of it names a wave id.
 - `choose(id)`:
@@ -332,6 +333,28 @@ export class WaveController {
   scenarios of AC-15 to AC-17 choose through the service. `start` is the one place that reads a wave
   from the lists (AC-2).
 - A write whose `onChanged` echo arrives with the expected pair keeps the current wave.
+
+### Still water says what it loses
+
+FR-24 to FR-27. The question depends on the wave, so `needsConfirmation` takes its id in `WaveService`, `WavesService`,
+`WavesApi` and `WavesClient`; the bridge request `needsConfirmation` carries `id`, and an unknown id is answered as an
+error, not thrown in the window.
+
+For a wave that does not replace the user's lists, `WaveController` answers in this order:
+
+1. False when the wave is the current one (FR-21) or only records the choice (FR-23): nothing is written.
+2. The lists to write are the wave's own: the backup or the defaults. False when they equal the current ones, or when
+   they lack the address field that the user has: `choose` then refuses with its own message (FR-15).
+3. True when no wave is chosen, the lists equal no preset and there is a backup.
+4. Else `ListComposer.losesButtons(written, current)`: a button of `current` is not in `written`, is not a layout button
+   and is not `Back`, `Forward` or `Reload` in lists that hold `AddressField`.
+
+`choose` asks the same method, so a missing confirmation fails before anything is stored or written. The controller still
+names no wave: the branch is on `replacesUserLists`.
+
+The text belongs to the wave. `WaveData` and `WaveInfo` gain `keepsCopy`, which is `replacesUserLists`, and
+`WavesProtocol.ts` gains `CONFIRM_LOSS_TEXT` and `confirmTextOf(wave)`: `CONFIRM_TEXT` when the wave keeps a copy, else
+`CONFIRM_LOSS_TEXT`. The popover and the page both call it; the button text does not change.
 
 ### Marker (`WaveMarker.ts`)
 
@@ -454,6 +477,15 @@ The T2 tests import these; T3 to T6 keep them:
 | AC-43 | `still water chosen again keeps the edited buttons` | `tests/live/scenarios/` |
 | AC-44 | `the backup holds the current lists after an edit is undone` | `WaveController.test.ts` |
 | AC-45 | `still water chosen first leaves the user's own buttons` | `WaveController.test.ts` |
+| AC-46 | `still water asks before it loses an edit made after a wave` | `tests/modules/toolbarwaves/StillWaterConfirmation.test.ts` |
+| AC-47 | `still water asks before it loses an added button` | same |
+| AC-48 | `still water writes nothing without the confirmation it needs` | same |
+| AC-49 | `still water does not ask after a wave the user left alone` | same |
+| AC-50 | `still water does not ask when it changes nothing` | same |
+| AC-51 | `a preset wave still asks and keeps a copy` | same |
+| AC-52 | `the popover says when still water loses edits` | `tests/modules/settingspage/WavePicker.test.ts` |
+| AC-53 | `the page says when still water loses edits` | `tests/settings/WavesSection.test.ts` |
+| AC-54 | `still water asks before it loses an added button` | `tests/live/scenarios/` |
 | AC-25 | `each wave gives the lists of its table` | `tests/modules/toolbarwaves/WaveStrategies.test.ts` (one case per `StillWaterWave`, `RippleWave`, `SwellWave`, `BreakingWave`) |
 | AC-26 | `builds the four waves in order` | `tests/modules/toolbarwaves/WaveFactory.test.ts` |
 | AC-28 | `keeps the buttons the wave does not manage` | `tests/modules/toolbarwaves/ListComposer.test.ts` |
