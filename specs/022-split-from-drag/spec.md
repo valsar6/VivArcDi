@@ -14,7 +14,8 @@ Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/RE
 
 In Arc the user drags a tab onto the edge of the page and the two pages sit side by side; a divider sets
 their widths, up to four panes work, and the combination can be kept as one pinned entry with a name and
-an icon. Vivaldi tiles pages too, but only from menus. This spec adds the gesture, in two steps that ship
+an icon. Vivaldi 8.3 already tiles a tab dropped near an edge of the page, but not a link of the folders or a
+Favorites tile, and it keeps no pinned split (see Q-6). This spec adds the gesture, in two steps that ship
 one after the other: **step 1** splits by dragging, **step 2** keeps a split as a pinned entry.
 
 Today VivArcDi already splits from the menu of a saved tab or tile
@@ -131,12 +132,12 @@ row removes it and leaves the open pages where they are.
 ## Open questions
 
 - [x] How does Vivaldi tile today? Probe and recording on Vivaldi 8.2 macOS (Tore, 2026-11-09): from the menu
-  item "Tile" of a stack; there is no drag to the edge of the page.
+  item "Tile" of a stack; there was no drag to the edge of the page. Vivaldi 8.3.4191.64 has one, on by default
+  (`vivaldi.tabs.tiling.drag_and_drop`): see Q-6.
 - [x] How does code trigger the tiling? By writing the same `tiling` group into the `vivExtData` of each tab, as
   the split of 056 does; confirmed on the lab Vivaldi on 2026-11-21 (056 design, F-1). No stack is needed, so the
-  older text that made one is gone. The direction `row` is in use; `column`, for one page above the other, is
-  reported to work on 8.3 by [Vivarc](https://github.com/KASOGIT/vivarc/blob/main/docs/HOW-IT-WORKS.md) and is
-  checked on the lab in the design phase.
+  older text that made one is gone. The direction `row` is in use; `column` puts the pages one above the other.
+  Measured on the lab Vivaldi 8.3.4191.64, macOS, on 2026-12-27: both directions work with two, three and four tabs.
 - [x] **Q-1. Is the pinned split a second step?** Accepted (Tore, 2026-12-27): yes. The drag is the part people look for when
   they come from Arc, and it needs none of step 2.
 - [x] **Q-2. Where is a pinned split shown?** Accepted (Tore, 2026-12-27): among the folders and links of the workspace. The
@@ -146,8 +147,18 @@ row removes it and leaves the open pages where they are.
 - [x] **Q-4. Does an open split show as one row, as in Arc?** Accepted (Tore, 2026-12-27): not in step 1. The rows of today's
   tabs are Vivaldi's; only the pinned split of step 2, drawn by VivArcDi, is one row.
 - [x] **Q-5. Does the page area receive the drag?** Accepted (Tore, 2026-12-27): the design phase probes it first, because a web page takes the drag events
-  for itself, so the drop areas need an element over the page that appears when the drag starts. Vivarc does it
-  this way with rows of its own, while the tabs of today are Vivaldi's and carry Vivaldi's own drag.
+  for itself, so the drop areas need an element over the page that appears when the drag starts. Measured on the lab
+  Vivaldi 8.3.4191.64, macOS, on 2026-12-27, with a mouse driven by the system:
+  - A link or a tile, which VivArcDi drags with the mouse: without an element over the page `window.html` stops
+    getting `mousemove` once the pointer is on the page; with one it gets every move and the `mouseup`.
+  - A tab of today: `window.html` gets `dragover` and `drop` over the page, with or without an element of ours.
+    When our element takes the `drop` and stops it, Vivaldi still moves the tab to a new window, because it does
+    so at the end of every drag that its own handlers did not see. When the `drop` goes on to Vivaldi, Vivaldi
+    can tile with the edge of the drag before. So an element of ours cannot replace Vivaldi's drop areas for a tab.
+- [ ] **Q-6. Does step 1 leave the tabs of today to Vivaldi?** Vivaldi 8.3 shows its own drop area when a tab is
+  dragged over the page: within 30% of an edge it tiles on that side, and in the middle it opens a new window.
+  It can mix rows and columns in one split, which this spec does not allow. Proposed: yes. VivArcDi adds the drop
+  areas only for links and tiles, and FR-1, FR-4, AC-1, AC-2 and AC-10 to AC-12 are rewritten to match.
 
 ## References
 
