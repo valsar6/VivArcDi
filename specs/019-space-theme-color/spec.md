@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Draft |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed. The status changes with the design |
 | Revised | 2026-12-27: brought up to date with 028, 029, 030 and 051, checks made automatic |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
