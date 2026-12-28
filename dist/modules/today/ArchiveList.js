@@ -1,3 +1,4 @@
+import { ChartMark } from "../../shared/icons/ChartMark.js";
 import { LinkIcon } from "../../shared/links/LinkIcon.js";
 import { ArchiveGroups } from "./ArchiveGroups.js";
 const ENTRY_ATTRIBUTE = "data-vivarcdi-archive-entry";
@@ -84,7 +85,7 @@ class ArchiveList {
   #empty() {
     const empty = this.#document.createElement("div");
     empty.className = "vivarcdi-archive-empty";
-    empty.textContent = EMPTY_TEXT;
+    empty.append(ChartMark.buoy(this.#document), this.#text("vivarcdi-archive-empty-text", EMPTY_TEXT));
     return empty;
   }
   static #hostOf(url) {

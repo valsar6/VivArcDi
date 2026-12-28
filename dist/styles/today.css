@@ -109,7 +109,15 @@
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-archive] .vivarcdi-archive-empty {
   padding: 8px;
+  text-align: center;
   opacity: 0.65;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-archive] .vivarcdi-archive-empty [data-vivarcdi-chart-mark] {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  pointer-events: none;
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-clear-row] {
