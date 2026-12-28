@@ -4,6 +4,7 @@ import { AddressActions } from "./addressactions/AddressActions.js";
 import { CallPip } from "./callpip/CallPip.js";
 import { CopyUrl } from "./copyurl/CopyUrl.js";
 import { BookmarkFolders } from "./folders/BookmarkFolders.js";
+import { DragSplit } from "./dragsplit/DragSplit.js";
 import { FavoritesGrid } from "./favorites/FavoritesGrid.js";
 import { FolderPreview } from "./folderpreview/FolderPreview.js";
 import { Incognito } from "./incognito/Incognito.js";
@@ -23,7 +24,7 @@ import { ToolbarWaves } from "./toolbarwaves/ToolbarWaves.js";
 import { WorkspaceLabel } from "./workspacelabel/WorkspaceLabel.js";
 import { WorkspaceSync } from "./workspacesync/WorkspaceSync.js";
 function createDefaultRegistry() {
-  return new ModuleRegistry().register(ActivationMarker).register(FavoritesGrid).register(Peek).register(PinnedTabs).register(ReopenPinned).register(BookmarkFolders).register(LiveFolders).register(FolderPreview).register(TodayArchive).register(CopyUrl).register(CallPip).register(SpaceHeader).register(Incognito).register(LittleArc).register(SidebarLook).register(ColumnScroll).register(WorkspaceSync).register(ToolbarWaves).register(WorkspaceLabel).register(AddressActions).register(SettingsPage).register(SingleColumn).register(UnreadDot);
+  return new ModuleRegistry().register(ActivationMarker).register(FavoritesGrid).register(Peek).register(PinnedTabs).register(ReopenPinned).register(BookmarkFolders).register(LiveFolders).register(FolderPreview).register(TodayArchive).register(CopyUrl).register(CallPip).register(SpaceHeader).register(Incognito).register(LittleArc).register(SidebarLook).register(ColumnScroll).register(WorkspaceSync).register(ToolbarWaves).register(WorkspaceLabel).register(AddressActions).register(SettingsPage).register(SingleColumn).register(UnreadDot).register(DragSplit);
 }
 export {
   createDefaultRegistry

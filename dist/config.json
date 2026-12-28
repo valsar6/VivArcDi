@@ -25,7 +25,8 @@
     "styles/site-controls.css",
     "styles/settings-button.css",
     "styles/single-column.css",
-    "styles/unread-dot.css"
+    "styles/unread-dot.css",
+    "styles/drag-split.css"
   ],
   "modules": {
     "activation-marker": {
@@ -43,6 +44,9 @@
     },
     "unread-dot": {
       "enabled": false
+    },
+    "drag-split": {
+      "enabled": true
     },
     "peek": {
       "enabled": true,

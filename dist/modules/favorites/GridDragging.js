@@ -68,7 +68,8 @@ class GridDragging {
       onMove: (favoriteId, x, y) => tileDrag.over(favoriteId, x, y),
       onDrop: (favoriteId, x, y) => void tileDrag.release(favoriteId, x, y),
       onEnd: () => tileDrag.clear(),
-      pill
+      pill,
+      announce: "tile"
     });
     const menu = new ContextMenu({ document, parent: () => document.querySelector(selectors.get("browser")) ?? document.body });
     const panels = TileWebPanels.of({ document, selectors, prefs, writer, logger }) ?? void 0;

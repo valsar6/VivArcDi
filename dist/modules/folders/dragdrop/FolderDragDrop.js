@@ -77,7 +77,8 @@ class FolderDragDrop {
       onMove: (_linkId, x, y) => removal.over(x, y),
       onDrop: (linkId, x, y) => void removal.release(linkId, x, y),
       onEnd: () => removal.clear(),
-      pill
+      pill,
+      announce: "link"
     });
     this.#menus = [new RowMenu({ document, menu, items: FolderDragDrop.#linkItems(linkActions, removal) }), new FolderMenu({ document, menu, items: new FolderMenuItems(folderActions) })];
     this.#zone = LinkDropZone.of(document);

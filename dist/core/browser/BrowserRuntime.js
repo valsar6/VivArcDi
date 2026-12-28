@@ -136,6 +136,13 @@ class BrowserRuntime {
     }
     return id;
   }
+  /**
+   * @returns The `vivExtData` text of this window, where Vivaldi keeps the directions of its splits.
+   * @throws {Error} When `chrome.windows.getCurrent` is missing or fails.
+   */
+  async currentWindowData() {
+    return (await this.#currentWindow()).vivExtData;
+  }
   #currentWindow() {
     const getCurrent = this.#windows?.getCurrent;
     if (getCurrent === void 0) {
