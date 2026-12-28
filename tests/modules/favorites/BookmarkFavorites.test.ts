@@ -77,8 +77,9 @@ test('opens a pinned linked tab for a favorite without one', async () => {
   ]);
   tabs.nextId = 50;
   await opener(tabs).open(whatsapp);
-  assert.deepEqual(tabs.actions()[0], ['create', { url: whatsapp.url, pinned: true, active: true }]);
+  assert.deepEqual(tabs.actions()[0], ['create', { url: whatsapp.url, active: true }]);
   assert.deepEqual(tabs.extData(50), { workspaceId: 7, vivarcdi: { favoriteId: 'w', pinnedUrl: whatsapp.url } });
+  assert.equal(tabs.tabs.get(50)?.pinned, true);
 });
 
 test('a Favorite opens in the shown workspace', async () => {
@@ -93,7 +94,7 @@ test('a Favorite opens in the shown workspace', async () => {
   const { linked, workspaceId } = await links.snapshot();
   assert.deepEqual([[...linked.keys()], workspaceId], [['r'], 7]);
   await shown.open(whatsapp);
-  assert.deepEqual(tabs.actions()[0], ['create', { url: whatsapp.url, pinned: true, active: true }]);
+  assert.deepEqual(tabs.actions()[0], ['create', { url: whatsapp.url, active: true }]);
   assert.deepEqual(tabs.extData(50), { workspaceId: 7, vivarcdi: { favoriteId: 'w', pinnedUrl: whatsapp.url } });
   await shown.open(reddit);
   assert.deepEqual(tabs.actions().at(-1), ['activate', 2]);

@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.115.1"></a>
+## [0.115.1] - 2026-12-28
+
+### Fixed
+- A Favorite opened with a click is a pinned tab again on Vivaldi 8.3, so Cmd+W or Ctrl+W no longer closes its page (spec 003).
+- A pinned tab that arrives from another computer is pinned here too on Vivaldi 8.3. Before, it opened as a normal tab and was then removed from the synced list (spec 030).
+
 <a id="0.115.0"></a>
 ## [0.115.0] - 2026-12-28
 

@@ -118,12 +118,14 @@ export class TabData {
    * Builds a new `vivExtData` that changes only VivArcDi's own key, keeping Vivaldi's keys as they are.
    *
    * @param tab The tab as just read.
-   * @param changes Values to set; `undefined` removes a value. The key goes away when it ends up empty.
+   * @param changes Values to set; `undefined` removes a value. When none is left the key is written as null, which
+   *   removes it: Vivaldi merges the keys it is given and keeps the ones left out.
    * @param extra Other top-level keys to set, such as `workspaceId`.
    * @returns The `vivExtData` text to write.
    */
   public static withOwn(tab: chrome.tabs.Tab, changes: OwnTabChanges, extra: Record<string, unknown> = {}): string {
     const data = TabData.extDataOf(tab);
+    const stored = OWN_KEY in data;
     delete data[OWN_KEY];
     const own: Record<string, string | number> = { ...TabData.ownOf(tab) };
     for (const [key, value] of Object.entries(changes)) {
@@ -133,7 +135,8 @@ export class TabData {
         own[key] = value;
       }
     }
-    return JSON.stringify({ ...data, ...extra, ...(Object.keys(own).length > 0 ? { [OWN_KEY]: own } : {}) });
+    const written = Object.keys(own).length > 0 ? { [OWN_KEY]: own } : stored ? { [OWN_KEY]: null } : {};
+    return JSON.stringify({ ...data, ...extra, ...written });
   }
 
   /**
