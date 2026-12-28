@@ -24,7 +24,7 @@ version. **T8** is last and runs alone.
   measurements are in `design.md`, including a probe of the hidden bookmark and native Translate item
   with their popups. No implementation task assumes a number before this is done. The existing
   `bookmark popup floats above the page` scenario is re-run in T6.
-- [ ] **T2.** `AddressIcons.ts` with `translate` and `info`, `PanelIcons.ts` pointing to
+- [x] **T2.** `AddressIcons.ts` with `translate` and `info`, `PanelIcons.ts` pointing to
   `AddressIcons.translate`, `AddressEditInfoButton.ts` drawing `AddressIcons.info` without changing its
   label or action, and the new `AddressEditInfoButton.test.ts`. Satisfies AC-1 (FR-1). Done when
   `the site information button draws its icon` passes and the existing panel icon tests still pass.
