@@ -19,6 +19,7 @@ export const FEATURE_TEXTS: Readonly<Record<string, string>> = {
   'little-arc': 'Opens external links in a small window that goes away.',
   'column-scroll': 'Scrolls the tab columns with the pointer.',
   'sidebar-look': 'Gives the sidebar and tab bar the Arc look.',
+  'space-theme': 'Gives each workspace its own colors. Needs the Arc look.',
   'toolbar-waves': 'Lays out the tab bar buttons in one of the wave layouts.',
   'workspace-label': 'Hides the workspace name on its button when the page asks for it.',
   'settings-page': 'Opens VivArcDi Settings with a shortcut.',
