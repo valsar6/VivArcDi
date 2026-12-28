@@ -223,8 +223,9 @@ the shortcut itself, which toggles.
 | `$command-bar-card` | `#f9f9f9` | card |
 | `$command-bar-divider` | `#e0e0e0` | divider |
 | `$command-bar-close-fill` | `#e7e7e7` | × button |
-| `$command-bar-selected` | `#9095fb` | selected row (FR-30) |
-| `$command-bar-host` | `#a8a8a8`, and `rgba(255,255,255,.65)` on the selected row | host text |
+| `$command-bar-selected` | `#4c50d9` | selected row (FR-30, amendment of 2026-12-28) |
+| `$command-bar-selected-ink` | `#fff` | title of the selected row (FR-22, amendment of 2026-12-28) |
+| `$command-bar-host` | `#a8a8a8`, and `rgb(255 255 255 / 85%)` on the selected row | host text |
 | `$command-bar-shadow` | `0 18px 50px rgba(0,0,0,.28)` | soft shadow |
 | `$command-bar-host-max` | `22ch` | host cut in the middle beyond this |
 

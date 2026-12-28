@@ -13,6 +13,18 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ### Changed
 - Text sizes and shadows come from named scales in the styles, so the same kind of floating surface casts the same shadow everywhere; the dialog and toast text grow from 12.5px to 13px and the Live label from 9px to 10px (spec 122).
 
+<a id="0.119.2"></a>
+## [0.119.2] - 2026-12-28
+
+### Fixed
+- The selected row of the command bar of Little Arc is readable: a darker indigo with a white title and a clearer host, the same in light and dark mode (spec 005).
+
+<a id="0.119.1"></a>
+## [0.119.1] - 2026-12-28
+
+### Fixed
+- In the folder preview panel, "never opened" shows only on the rows without a record when another shown row has a time. A folder whose tabs were never opened no longer repeats it on every line, and neither does a search that leaves only unrecorded rows (spec 008).
+
 <a id="0.119.0"></a>
 ## [0.119.0] - 2026-12-28
 
