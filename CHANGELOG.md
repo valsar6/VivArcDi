@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.116.0"></a>
+## [0.116.0] - 2026-12-28
+
+### Added
+- Small line drawings from a nautical chart in three quiet places, in the color of the text around them: a buoy in the empty archive, a spyglass when a folder search finds nothing and a lighthouse beside the name of VivArcDi Settings. The tab list does not change (spec 121).
+
 <a id="0.115.1"></a>
 ## [0.115.1] - 2026-12-28
 
