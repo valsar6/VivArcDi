@@ -10,7 +10,7 @@
   max-width: 100%;
   overflow: hidden auto;
   color: var(--colorFg, inherit);
-  font-size: 13px;
+  font-size: $text-base;
   user-select: none;
 
   &[hidden],
@@ -95,12 +95,11 @@
   .vivarcdi-folders-icon:not(img, .vivarcdi-folders-letter) {
     display: grid;
     place-items: center;
-    font-size: $folders-icon-size * 0.8;
     line-height: 1;
 
     > svg {
-      width: 1em;
-      height: 1em;
+      width: $folders-icon-glyph-size;
+      height: $folders-icon-glyph-size;
       color: currentcolor;
     }
   }
@@ -108,7 +107,7 @@
   .vivarcdi-folders-letter {
     display: grid;
     place-items: center;
-    font-size: 11px;
+    font-size: $text-2xs;
     font-weight: 600;
     background-color: var(--vivarcdi-folders-hover);
   }

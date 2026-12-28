@@ -13,7 +13,7 @@
   padding-inline: $gap;
   border-radius: var(--vivarcdi-radius);
   color: var(--colorFg, inherit);
-  font-size: 13px;
+  font-size: $text-base;
   cursor: default;
   user-select: none;
   transition: background-color var(--vivarcdi-transition);
@@ -53,13 +53,13 @@
     place-items: center;
     width: $space-icon-size;
     height: $space-icon-size;
-    font-size: 14px;
+    font-size: $text-md;
     line-height: 1;
   }
 
   .vivarcdi-space-letter {
     border-radius: 50%;
-    font-size: 11px;
+    font-size: $text-2xs;
     font-weight: 600;
     background-color: var(--vivarcdi-space-hover);
   }
@@ -80,7 +80,7 @@
     width: $space-icon-size;
     height: $space-icon-size;
     border-radius: 4px;
-    font-size: 16px;
+    font-size: $text-xl;
     line-height: 1;
     opacity: 0;
     transition: opacity var(--vivarcdi-transition), background-color var(--vivarcdi-transition);

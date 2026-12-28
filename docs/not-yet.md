@@ -44,7 +44,6 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | [102 Fewer whole-window style invalidations](../specs/102-whole-window-invalidations/spec.md) | A performance fix, not a behavior Arc has. |
 | [103 Horizontal tab bars keep their tabs](../specs/103-horizontal-tab-bars/spec.md) | A fix to Vivaldi's top and bottom tab bars, not a behavior Arc has. |
 | [120 Vivaldi theme skin and a readable sidebar](../specs/120-vivaldi-skin/spec.md) | A choice of VivArcDi for Vivaldi themes and a readability fix, not a behavior Arc has. |
-| [122 Text sizes and shadows in tokens](../specs/122-type-and-shadow-tokens/spec.md) | A style change to the text sizes and shadows of VivArcDi, not a behavior Arc has. |
 
 ## What will never come
 

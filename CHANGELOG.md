@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.120.0"></a>
+## [0.120.0] - 2026-12-28
+
+### Changed
+- Text sizes and shadows come from named scales in the styles, so the same kind of floating surface casts the same shadow everywhere; the dialog and toast text grow from 12.5px to 13px and the Live label from 9px to 10px (spec 122).
+
 <a id="0.119.2"></a>
 ## [0.119.2] - 2026-12-28
 

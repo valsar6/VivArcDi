@@ -22,7 +22,7 @@
     margin: $folders-padding;
     padding-inline: $gap;
     color: var(--colorFg, inherit);
-    font-size: 13px;
+    font-size: $text-base;
     user-select: none;
 
     .vivarcdi-incognito-title {
@@ -40,7 +40,7 @@
       background: transparent;
       color: inherit;
       font: inherit;
-      font-size: 12px;
+      font-size: $text-xs;
       opacity: 0;
       cursor: pointer;
       transition: opacity var(--vivarcdi-transition, #{$transition}), background-color var(--vivarcdi-transition, #{$transition});
@@ -70,7 +70,7 @@
     background: transparent;
     color: var(--colorFg, inherit);
     font: inherit;
-    font-size: 13px;
+    font-size: $text-base;
     text-align: start;
     cursor: pointer;
     transition: background-color var(--vivarcdi-transition, #{$transition});

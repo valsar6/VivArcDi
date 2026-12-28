@@ -30,7 +30,7 @@ $knob-offset: 2px;
 $row-padding: 12px;
 $icon-size: 28px;
 $glyph-size: 16px;
-$heading-size: 17px;
+$heading-size: tokens.$text-2xl;
 $heading-mark-size: 32px;
 
 *,
@@ -50,7 +50,7 @@ body {
   overflow: hidden;
   background: $bg;
   color: $fg;
-  font: 13px/1.5 system-ui, sans-serif;
+  font: #{tokens.$text-base}/1.5 system-ui, sans-serif;
 }
 
 #settings-heading {
@@ -106,7 +106,7 @@ body {
 
   h2 {
     margin: 0 0 $gap-small;
-    font-size: 11px;
+    font-size: tokens.$text-2xs;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -139,7 +139,7 @@ body {
 
   [data-vivarcdi-explanation] {
     color: $faded;
-    font-size: 12px;
+    font-size: tokens.$text-xs;
     font-style: italic;
   }
 }
@@ -227,7 +227,7 @@ body {
     height: $switch-height - $knob-offset * 2;
     border-radius: 50%;
     background: $bg-intense;
-    box-shadow: 0 1px 2px $soft;
+    box-shadow: tokens.elevation(1, $soft);
     transition: transform 0.15s;
   }
 
@@ -302,7 +302,7 @@ button[data-vivarcdi-card] {
   border-radius: 50%;
   background: $highlight;
   color: $bg-intense;
-  font-size: 12px;
+  font-size: tokens.$text-xs;
 }
 
 [data-vivarcdi-preview-row] {
@@ -406,7 +406,7 @@ pre {
   border-radius: $radius;
   background: $bg-intense;
   color: $fg;
-  font: 12px/1.5 ui-monospace, monospace;
+  font: #{tokens.$text-xs}/1.5 ui-monospace, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
