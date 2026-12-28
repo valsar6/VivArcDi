@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-27 (in chat: "approvo tutto"): every open question as proposed, and Q-4 as proposed ("accetto il consiglio") |
+| Revised | 2026-12-27: brought up to date with 028, 029, 030 and 051, checks made automatic |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -43,52 +44,96 @@ Space. "Edit Theme Color…" opens a small panel beside the tab bar, with:
 Closing the panel (click outside) keeps the color. Each space keeps its own color: switching to
 another space shows its color at once. A space that never got a color keeps Vivaldi's theme.
 
-In VivArcDi: the menu item sits in the context menu of the space header (011); the panel is drawn by
-VivArcDi in the style of the folder panel of [008](../008-folder-hover-preview/spec.md); the color is
-applied to the vertical tab bar, the bottom bar and the frame of the page area through CSS variables;
-colors are kept in the shared `chrome.storage.local` store, keyed by workspace id.
+In VivArcDi:
+
+- **Where it opens.** "Edit Theme Color…" is in the menu that a right click on the space header (011)
+  opens. The panel opens beside the tab bar, on the side of the page.
+- **Presets.** The arrows of the swatches move between three pages: Arc's nine colors, the six blue
+  palettes of [028](../028-arc-sidebar-look/spec.md), and the Arc themes of
+  [029](../029-arc-light-theme/spec.md) and [051](../051-more-themes/spec.md). A preset with a gradient
+  keeps it.
+- **One color or a gradient.** "+" adds a second and a third handle, and the colors of the handles make
+  a gradient; "−" removes the last one. With one handle the space has a single color.
+- **Light, dark, automatic.** Light and dark fix the variant of this space. Automatic follows the theme
+  in use, as the other surfaces of VivArcDi do (089).
+- **What changes color.** The tab bar with its top and bottom, the frame around the page where the
+  Vivaldi theme has one and leaves it transparent (see Q-4), and the Little Arc windows that open
+  into the space (005). Websites, Vivaldi's menus and its settings keep the theme of the browser.
+- **Switching.** The colors fade from one space to the next in 200 ms. With the system set to reduce
+  motion they change at once.
+- **No color.** A space without a color of its own keeps the look chosen in VivArcDi Settings. "Reset
+  color", at the bottom of the panel, goes back to it.
+- **Two computers.** The color belongs to the workspace, so it follows it through Vivaldi Sync, as the
+  other settings of a workspace do (030 FR-5).
+
+Escape closes the panel like a click outside, and both keep the color. The handles and the two controls
+also move with the arrow keys.
 
 ## Requirements
 
 ### Functional
 
-- **FR-1.** A `space-theme` module adds "Edit Theme Color…" to the context menu of the space header.
-- **FR-2.** The panel offers the three modes, the color area with "−" and "+", nine presets and the two
-  strength controls, and applies each change live.
-- **FR-3.** The color is stored per workspace id in `chrome.storage.local` and survives restarts.
-- **FR-4.** When the active workspace changes, the module applies the color of the new workspace within
-  300 ms; a workspace without a color has VivArcDi's variables removed.
-- **FR-5.** The module uses only CSS variables and a background layer: no Vivaldi theme is edited, so
-  removing the module restores the user's theme.
-- **FR-6.** Text and icons on the colored bar keep a readable contrast in both modes.
+- **FR-1.** A `space-theme` module adds "Edit Theme Color…" to the context menu of the space header, also
+  for the tabs outside any workspace.
+- **FR-2.** The panel offers the three modes, the color area with "−" and "+" for one to three colors,
+  the preset pages, intensity, grain and "Reset color", and applies each change live.
+- **FR-3.** The color is kept with the settings of the workspace of 030, under a key of its own: it
+  survives restarts and renames and reaches the other computers of the same Vivaldi account.
+- **FR-4.** When the shown workspace changes ([117](../117-shown-workspace/spec.md)), the module applies
+  its color within 300 ms; a workspace without a color gets the palette chosen in VivArcDi Settings.
+- **FR-5.** The module writes only the color variables that `sidebar-look` (028) already reads, and a
+  noise layer: no Vivaldi theme is edited, so turning the module off restores the user's look.
+- **FR-6.** The text color of the sidebar is picked for a contrast of at least 4.5:1 on every color of the
+  gradient, in both modes. Where no text color reaches it, the space colors are lightened or darkened
+  until one does.
+- **FR-7.** Grain is a still noise picture drawn by VivArcDi over the color, from 0 (none) to 100. It never
+  covers text or icons.
 
 ### Non-functional
 
-- **NFR-1.** Dragging the handle never drops frames on a 60 Hz display.
-- **NFR-2.** The module is off when `space-theme.enabled` is false in `config.json`.
+- **NFR-1.** While a handle moves, the colors are written at most once per frame, and the stored color only
+  when the handle is released.
+- **NFR-2.** The module is off when `space-theme.enabled` is false in `config.json` or in the Features
+  section of VivArcDi Settings, or when `sidebar-look` is off. The stored colors stay.
+- **NFR-3.** Works on macOS, Debian and Windows, with the tab bar on the left or the right.
 
 ## Acceptance criteria
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | WHEN the user chooses "Edit Theme Color…", THE panel SHALL open beside the tab bar. | manual |
-| AC-2 | WHEN the handle moves, THE tab bar, the bottom bar and the page frame SHALL change color live. | manual |
-| AC-3 | WHEN the user clicks a preset, THE handle SHALL jump to it and the colors SHALL follow. | manual |
-| AC-4 | WHEN the user switches workspace, THE module SHALL apply that workspace's color. | manual |
+| AC-1 | WHEN the user chooses "Edit Theme Color…", THE panel SHALL open beside the tab bar. | live: `edit theme color opens its panel beside the tab bar` |
+| AC-2 | WHEN the handle moves, THE tab bar, its top and bottom and the page frame SHALL change color live. | live: `the sidebar follows the handle of the color area`; manual: the frame of the page and how the colors look |
+| AC-3 | WHEN the user clicks a preset, THE handle SHALL jump to it and the colors SHALL follow. | auto: `a preset moves the handle and sets the colors` |
+| AC-4 | WHEN the user switches workspace, THE module SHALL apply that workspace's color. | live: `each workspace shows its own color` |
 | AC-5 | WHEN Vivaldi restarts, THE colors SHALL be as before. | manual |
-| AC-6 | THE module SHALL store one color per workspace id. | auto: `stores one color per workspace` |
+| AC-6 | THE module SHALL store one color per workspace. | auto: `stores one color per workspace` |
 | AC-7 | WHEN a color is chosen, THE text color SHALL be picked so that contrast is at least 4.5:1. | auto: `picks a readable text color` |
 | AC-8 | WHERE `space-theme.enabled` is false, THE module SHALL change nothing. | auto: `disabled module changes nothing` |
+| AC-9 | WHILE a workspace has no color, THE sidebar SHALL show the palette chosen in VivArcDi Settings. | auto: `a workspace without a color shows the chosen palette` |
+| AC-10 | WHEN "Reset color" is pressed, THE module SHALL remove the color of the workspace. | auto: `reset removes the color of the workspace` |
+| AC-11 | WHEN "+" or "−" is pressed, THE space SHALL gain or lose a color, between one and three. | auto: `a space has from one to three colors` |
+| AC-12 | WHILE a handle moves, THE module SHALL write the colors at most once per frame and store them on release. | auto: `writes once per frame and stores on release` |
+| AC-13 | WHEN the color of a workspace arrives through Vivaldi Sync, THE module SHALL apply it. | auto: `applies a color that arrives from another computer` |
+| AC-14 | WHERE the system reduces motion, THE colors SHALL change with no fade. | auto: `changes color with no fade when motion is reduced` |
+| AC-15 | WHILE the mode is automatic, THE module SHALL follow the light or dark theme in use. | auto: `automatic mode follows the theme in use` |
 
 ## Out of scope
 
 - Per-space profiles ("Set Profile"), sharing a space and exporting it into a folder.
-- Background images and gradients between two colors.
+- Background images.
+- A color for each Vivaldi profile, and tinting websites.
 
 ## Open questions
 
 - [x] Wave slider = intensity, dial = grain, both from 0 to 100: yes (Tore, 2026-11-08).
-- [ ] Does the color also tint the page frame in Vivaldi 8.2, or only the tab bar? To check with the probe.
+- [x] Does the color also tint the page frame, or only the tab bar? It depends on the coloring mode of the Vivaldi
+  theme. Measured on the lab Vivaldi 8.3.4191.64, macOS, on 2026-12-27, from the pixels of the window:
+  - Themes with the unified mode (class `unified-ui-transparent` on `#browser`: Vivaldi, Dark and Sunset Forest were
+    measured): the frame, the address bar and the bottom bar take `--vivarcdi-gradient`, like the tab bar.
+  - Other themes (Soft Pink, Subtle, and, up to 0.114.6, VivArcDi Light and Dark): only the tab bar takes the color. The page
+    reaches the edge of the window, so there is no frame.
+  - `--vivarcdi-space` alone colors only the tab bar in every theme. A space with one color needs a gradient of that
+    color to reach the frame.
 - [x] Does Vivaldi 8.2 tie a theme to a workspace natively? No. Probe on Vivaldi 8.2 macOS (Tore, 2026-11-08):
   editing a workspace offers only the name, a choice of icon or emoji (20 icons) and the Done button. The
   color is therefore kept entirely by VivArcDi (FR-3) and applied through CSS variables (FR-5).
@@ -108,12 +153,29 @@ colors are kept in the shared `chrome.storage.local` store, keyed by workspace i
   mark set the variables with `!important`, which wins over Vivaldi's inline values without rewriting them, so a
   theme or workspace change by Vivaldi does not undo it and the module only changes the variable values of its own
   rule. Option (b), a user theme per workspace, is dropped. Still to check in the design phase: that Vivaldi does not
-  rewrite the inline style in a way that defeats `!important` (it cannot, by CSS rules) and that the tab bar and the
-  page frame both follow the variables (see the first open question).
-- [ ] Grain and the wave slider have no native equivalent in Vivaldi: they are drawn by VivArcDi as a noise
-  layer over the bar.
+  rewrite the inline style in a way that defeats `!important` (it cannot, by CSS rules). Which surfaces follow the
+  variables is measured in the second open question.
+- [x] Grain and intensity have no native equivalent in Vivaldi: VivArcDi draws the grain as a noise layer
+  (FR-7) and computes the intensity in the color it writes.
+- [x] **Q-1. Do "−" and "+" add colors to a gradient?** The recording shows the two buttons but not what they
+  do. Accepted (Tore, 2026-12-27): yes, from one to three colors. It replaces "gradients between two colors", which was
+  out of scope before 029 and 051 brought gradients.
+- [x] **Q-2. Does the color follow the workspace to the other computers?** Accepted (Tore, 2026-12-27): yes, through the
+  settings of 030, which already names this color. The older text kept it on each computer.
+- [x] **Q-3. What does a space without a color show?** Accepted (Tore, 2026-12-27): the palette chosen in VivArcDi
+  Settings, so nobody sees a change until they pick a color.
+- [x] **Q-4. Do the VivArcDi themes get the unified mode?** Accepted (Tore, 2026-12-27): yes. Up to 0.114.6 they had
+  no `colorPosition`, so on Vivaldi 8.3 they showed no frame around the page, and the address bar was black in VivArcDi
+  Light and white in VivArcDi Dark. A copy of VivArcDi Light and Dark with `colorPosition: "unified"` and `alpha: 0`
+  showed the frame and took the color on every surface. The fix is not part of this spec: it is 029 FR-6 to FR-8
+  (unified `colorPosition` and alpha 0 on every VivArcDi theme, the theme schedule off, the fixed ends of the sidebar
+  and the compact bar reading `--vivarcdi-gradient`), written and implemented in Draft PR #698 (0.114.7). The code of
+  this spec starts after that fix is in `main`.
 
 ## References
 
 - Project files: `spaces/analisi-spaces-arc.md` (B11, Q4) and `video-arc/gap-list-arc-consolidata.md` (G1).
-- Specs [011](../011-space-header/spec.md), [012](../012-editable-folders/spec.md).
+- Specs [011](../011-space-header/spec.md), [012](../012-editable-folders/spec.md),
+  [028](../028-arc-sidebar-look/spec.md), [029](../029-arc-light-theme/spec.md),
+  [030](../030-workspace-sync/spec.md), [051](../051-more-themes/spec.md),
+  [117](../117-shown-workspace/spec.md).
