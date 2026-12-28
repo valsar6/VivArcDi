@@ -226,7 +226,7 @@ in-memory bookmark tree that records every call.
 | AC-1, AC-2, AC-15 | `tests/settings/ArcImportSection.test.ts` |
 | AC-18 | `tests/live/scenarios/an-imported-arc-space-shows-its-folders-and-favorites.live.ts` |
 | AC-19 | Added with 019 (Q-4) |
-| AC-20 | Manual, on Tore's Mac |
+| AC-20 | Manual, by a tester with a real file |
 
 The live scenario gives the made-up file to the page's file input through `DataTransfer`, because a script cannot
 drive the system's file dialog.

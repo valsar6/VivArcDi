@@ -35,5 +35,5 @@ types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T
   Measured in Chromium with bookmarks kept in memory: preview 61 ms, import of 2,100 links 12 s. Vivaldi is not measured.
 - [x] **T8.** `docs/manual/settings.md`, `docs/manual/getting-started.md`, `docs/not-yet.md` and the version
   bump. Done when `make check` passes.
-- [ ] **T9.** The manual checklist for AC-20, in Italian. Done when Tore has imported the file of the old Arc and says
-  that spaces, folders and Favorites match.
+- [ ] **T9.** The manual checklist for AC-20, in English. Done when a tester has imported the file of their old Arc and
+  says that spaces, folders and Favorites match.
