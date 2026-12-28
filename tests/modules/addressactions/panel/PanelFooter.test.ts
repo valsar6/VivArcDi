@@ -48,8 +48,8 @@ test('footer shows the connection state and its menu', async () => {
   const menu = found(setup.slot, '[data-vivarcdi-panel-menu="more"]');
   assert.equal(menu.parent, more(setup).parent);
   assert.deepEqual(items(setup), ['site-data', 'all-settings']);
-  assert.equal(item(setup, 'site-data').textContent, PANEL_ITEMS['site-data']);
-  assert.equal(item(setup, 'all-settings').textContent, PANEL_ITEMS['all-settings']);
+  assert.equal(item(setup, 'site-data').getAttribute('aria-label'), PANEL_ITEMS['site-data']);
+  assert.equal(item(setup, 'all-settings').getAttribute('aria-label'), PANEL_ITEMS['all-settings']);
 
   item(setup, 'site-data').click();
   assert.deepEqual(setup.browser.named('showSiteDataDialog'), [[TAB_ID]]);

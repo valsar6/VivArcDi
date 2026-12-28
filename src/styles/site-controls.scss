@@ -1,4 +1,3 @@
-@use 'sass:math';
 @use 'tokens' as *;
 
 #{$root}#{$page-buttons} #{$page-buttons-named} {
@@ -16,11 +15,11 @@
 #{$root} #{$site-controls} {
   --vivarcdi-panel-bg: var(--colorBg, #{$paper-fallback});
   --vivarcdi-panel-fg: var(--colorFg, #{$ink-fallback});
-  --vivarcdi-panel-border: var(--colorBorder, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 18%, transparent));
   --vivarcdi-panel-accent: var(--colorHighlightBg, #{$accent-fallback});
   --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-fill-tint}, transparent);
   --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-hover-tint}, transparent);
-  --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-faded-tint}, transparent);
+  --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-faded-tint}, var(--vivarcdi-panel-bg));
+  --vivarcdi-panel-shadow: #{$site-controls-shadow};
 
   position: fixed;
   top: var(--vivarcdi-popup-top);
@@ -34,12 +33,12 @@
   max-height: var(--vivarcdi-popup-max-height);
   padding: $site-controls-padding;
   overflow-y: auto;
-  border: $site-controls-line solid var(--vivarcdi-panel-border);
   border-radius: $site-controls-radius;
   background: var(--vivarcdi-panel-bg);
-  box-shadow: $address-panel-shadow;
+  box-shadow: var(--vivarcdi-panel-shadow);
   color: var(--vivarcdi-panel-fg);
   font-size: $site-controls-font-size;
+  line-height: $site-controls-line-height;
   text-align: left;
   -webkit-app-region: no-drag;
 }
@@ -50,9 +49,13 @@
 }
 
 #{$root} #{$site-controls} section :is(h2, h3, h4) {
-  margin: 0 0 $site-controls-gap;
+  display: flex;
+  align-items: center;
+  height: $site-controls-button-size;
+  margin: 0;
+  padding: 0 $site-controls-inset;
   color: var(--vivarcdi-panel-faded);
-  font-size: $site-controls-small-font-size;
+  font-size: $site-controls-secondary-font-size;
   font-weight: $site-controls-strong-weight;
 }
 
@@ -65,6 +68,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background-color $transition;
 }
 
 #{$root} #{$site-controls}:focus {
@@ -73,7 +77,11 @@
 
 #{$root} #{$site-controls} button:focus-visible {
   outline: $site-controls-ring solid var(--vivarcdi-panel-accent);
-  outline-offset: $site-controls-line;
+  outline-offset: $site-controls-ring-offset;
+}
+
+#{$root} #{$site-controls} button:not([aria-disabled='true']):hover {
+  background: var(--vivarcdi-panel-hover);
 }
 
 #{$root} #{$site-controls} button[aria-disabled='true'] {
@@ -82,22 +90,18 @@
 }
 
 #{$root} #{$site-controls} svg {
+  display: block;
   flex: none;
   width: $site-controls-glyph-size;
   height: $site-controls-glyph-size;
   pointer-events: none;
 }
 
-#{$root} #{$site-controls} #{$page-actions-row},
-#{$root} #{$site-controls} #{$extension-grid} {
+#{$root} #{$site-controls} #{$page-actions-row} {
   display: grid;
-  grid-template-columns: repeat($site-controls-columns, minmax(0, 1fr));
-  gap: $site-controls-gap;
-}
-
-#{$root} #{$site-controls} #{$page-actions-row} > :not(#{$panel-page-action}),
-#{$root} #{$site-controls} #{$extension-grid} > :not(#{$panel-extension-tile}, #{$panel-extension-add}) {
-  grid-column: 1 / -1;
+  grid-template-columns: repeat($site-controls-actions, minmax(0, 1fr));
+  border-radius: $site-controls-box-radius;
+  background: var(--vivarcdi-panel-fill);
 }
 
 #{$root} #{$site-controls} button#{$panel-page-action} {
@@ -105,18 +109,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: $site-controls-small-gap;
+  gap: $site-controls-inset;
   min-width: 0;
   min-height: $site-controls-action-height;
-  border: $site-controls-line solid var(--vivarcdi-panel-border);
   border-radius: $site-controls-box-radius;
   font-size: $site-controls-small-font-size;
-  line-height: $site-controls-line-height;
   text-align: center;
 }
 
-#{$root} #{$site-controls} button#{$panel-page-action}:not([aria-disabled='true']):hover {
-  background: var(--vivarcdi-panel-hover);
+#{$root} #{$site-controls} button#{$panel-page-action} svg {
+  width: $site-controls-action-glyph-size;
+  height: $site-controls-action-glyph-size;
 }
 
 #{$root} #{$site-controls} #{$panel-qr} {
@@ -124,9 +127,10 @@
   flex-direction: column;
   align-items: center;
   gap: $site-controls-gap;
+  margin-top: $site-controls-small-gap;
   padding: $site-controls-gap;
-  border: $site-controls-line solid var(--vivarcdi-panel-border);
   border-radius: $site-controls-box-radius;
+  background: var(--vivarcdi-panel-fill);
 }
 
 #{$root} #{$site-controls} #{$panel-qr} img {
@@ -136,29 +140,52 @@
 }
 
 #{$root} #{$site-controls} button#{$panel-qr-copy} {
-  padding: $site-controls-small-gap $site-controls-gap;
-  border: $site-controls-line solid var(--vivarcdi-panel-border);
-  border-radius: $site-controls-round;
+  min-height: $site-controls-item-height;
+  padding: 0 $site-controls-padding;
+  border-radius: $site-controls-item-radius;
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-tile},
+#{$root} #{$site-controls} #{$panel-extensions} {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+#{$root} #{$site-controls} #{$panel-extensions} > :not(h2, #{$panel-extension-add}) {
+  grid-column: 1 / -1;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-add},
+#{$root} #{$site-controls} button#{$panel-more} {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: $site-controls-button-size;
+  height: $site-controls-button-size;
+  border-radius: $site-controls-control-radius;
+}
+
 #{$root} #{$site-controls} button#{$panel-extension-add} {
+  margin-right: $site-controls-tile-gap;
+  color: var(--vivarcdi-panel-faded);
+}
+
+#{$root} #{$site-controls} #{$extension-grid} {
+  display: grid;
+  grid-template-columns: repeat($site-controls-columns, minmax(0, 1fr));
+  gap: $site-controls-tile-gap;
+  min-height: $site-controls-tile-height;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-tile} {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   min-width: 0;
   height: $site-controls-tile-height;
-  border-radius: $site-controls-box-radius;
-  background: var(--vivarcdi-panel-fill);
+  border-radius: $site-controls-control-radius;
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-tile}:hover,
-#{$root} #{$site-controls} button#{$panel-extension-add}:hover {
-  background: var(--vivarcdi-panel-hover);
-}
-
-#{$root} #{$site-controls} button#{$panel-extension-tile} img {
+#{$root} #{$site-controls} button#{$panel-extension-tile} :is(img, svg) {
   width: $site-controls-icon-size;
   height: $site-controls-icon-size;
   object-fit: contain;
@@ -168,100 +195,102 @@
 #{$root} #{$site-controls} button#{$panel-extension-tile}[data-vivarcdi-pinned]::after {
   content: '';
   position: absolute;
-  top: calc(50% + #{math.div($site-controls-icon-size, 2) - math.div($site-controls-dot-size, 2)});
-  left: calc(50% + #{math.div($site-controls-icon-size, 2) - math.div($site-controls-dot-size, 2)});
+  bottom: $site-controls-tile-gap;
+  left: calc(50% - #{$site-controls-dot-size} / 2);
   width: $site-controls-dot-size;
   height: $site-controls-dot-size;
-  border: $site-controls-line solid var(--vivarcdi-panel-bg);
   border-radius: 50%;
   background: var(--vivarcdi-panel-accent);
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-tile}[data-vivarcdi-off] img {
+#{$root} #{$site-controls} button#{$panel-extension-tile}[data-vivarcdi-off] :is(img, svg) {
   filter: grayscale(1);
-  opacity: $address-disabled-opacity;
+  opacity: $site-controls-off-opacity;
 }
 
 #{$root} #{$site-controls} button#{$panel-extension-tile}[aria-expanded='true'] {
-  box-shadow: inset 0 0 0 $site-controls-ring var(--vivarcdi-panel-accent);
+  background: var(--vivarcdi-panel-hover);
 }
 
 #{$root} #{$site-controls} #{$panel-menu} {
   display: flex;
   flex-direction: column;
-  gap: $site-controls-line;
-  margin-top: $site-controls-gap;
+  margin-top: $site-controls-small-gap;
   padding: $site-controls-small-gap;
-  border: $site-controls-line solid var(--vivarcdi-panel-border);
   border-radius: $site-controls-box-radius;
+  background: var(--vivarcdi-panel-fill);
 }
 
 #{$root} #{$site-controls} #{$panel-menu} #{$panel-menu-title} {
-  margin: 0;
-  padding: $site-controls-small-gap $site-controls-gap;
+  padding: $site-controls-inset $site-controls-gap $site-controls-small-gap;
   overflow: hidden;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
   font-weight: $site-controls-strong-weight;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #{$root} #{$site-controls} #{$panel-menu} button#{$panel-item} {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: $site-controls-padding;
   width: 100%;
   min-height: $site-controls-item-height;
   padding: 0 $site-controls-gap;
-  border-radius: $address-radius;
+  border-radius: $site-controls-item-radius;
   text-align: left;
 }
 
-#{$root} #{$site-controls} #{$panel-menu} button#{$panel-item}:not([aria-disabled='true']):hover {
-  background: var(--vivarcdi-panel-hover);
+#{$root} #{$site-controls} :is(#{$panel-item} > svg, #{$panel-setting} svg, #{$panel-connection} svg) {
+  color: var(--vivarcdi-panel-faded);
 }
 
 #{$root} #{$site-controls} button#{$panel-setting} {
+  position: relative;
   display: grid;
-  grid-template-columns: $site-controls-badge-size minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: $site-controls-gap;
+  column-gap: $site-controls-padding;
   width: 100%;
-  padding: $site-controls-small-gap;
-  border-radius: $site-controls-box-radius;
-  font-weight: $site-controls-strong-weight;
-  line-height: $site-controls-line-height;
+  min-height: $site-controls-row-height;
+  padding: 0 $site-controls-inset;
+  border-radius: $site-controls-control-radius;
   text-align: left;
-}
-
-#{$root} #{$site-controls} button#{$panel-setting}:not([aria-disabled='true']):hover {
-  background: var(--vivarcdi-panel-hover);
-}
-
-#{$root} #{$site-controls} button#{$panel-setting} > * {
-  grid-column: 2;
-}
-
-#{$root} #{$site-controls} button#{$panel-setting} > :first-child {
-  display: grid;
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  place-items: center;
-  box-sizing: border-box;
-  width: $site-controls-badge-size;
-  height: $site-controls-badge-size;
-  padding: math.div($site-controls-badge-size - $site-controls-glyph-size, 2);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--vivarcdi-panel-accent) #{$site-controls-badge-tint}, transparent);
-  color: var(--vivarcdi-panel-accent);
 }
 
 #{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-value} {
   color: var(--vivarcdi-panel-faded);
-  font-size: $site-controls-small-font-size;
-  font-weight: normal;
+  font-size: $site-controls-secondary-font-size;
+  transition: transform $transition;
+}
+
+#{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-chevron} {
+  position: absolute;
+  right: $site-controls-small-gap;
+  opacity: 0;
+  transition: opacity $transition;
+}
+
+#{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-chevron} svg {
+  width: $site-controls-chevron-size;
+  height: $site-controls-chevron-size;
+}
+
+#{$root} #{$site-controls} button#{$panel-setting}:not([aria-disabled='true']):is(:hover, :focus-visible) {
+  #{$panel-setting-value} {
+    transform: translateX(-$site-controls-chevron-size);
+  }
+
+  #{$panel-setting-chevron} {
+    opacity: 1;
+  }
 }
 
 #{$root} #{$site-controls} #{$panel-footer} {
-  padding-top: $site-controls-padding;
-  border-top: $site-controls-line solid var(--vivarcdi-panel-border);
+  margin: 0 (-$site-controls-padding) (-$site-controls-padding);
+  background: var(--vivarcdi-panel-fill);
 }
 
 #{$root} #{$site-controls} #{$panel-footer-bar} {
@@ -269,38 +298,36 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  padding: 0 $site-controls-padding 0 ($site-controls-padding + $site-controls-inset);
 }
 
 #{$root} #{$site-controls} #{$panel-footer-bar} > #{$panel-menu} {
   flex-basis: 100%;
+  margin: 0 0 $site-controls-gap (-$site-controls-gap);
+  padding: 0;
+  background: transparent;
 }
 
 #{$root} #{$site-controls} #{$panel-connection} {
   display: inline-flex;
   align-items: center;
-  gap: $site-controls-small-gap;
-  min-height: $site-controls-badge-size;
-  padding: 0 $site-controls-padding;
-  border-radius: $site-controls-round;
-  background: var(--vivarcdi-panel-fill);
+  gap: $site-controls-padding;
 }
 
 #{$root} #{$site-controls} button#{$panel-more} {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: $site-controls-badge-size;
-  height: $site-controls-badge-size;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--vivarcdi-panel-fill);
+  margin: $site-controls-gap 0 $site-controls-gap auto;
 }
 
-#{$root} #{$site-controls} button#{$panel-more}:hover {
-  background: var(--vivarcdi-panel-hover);
+#{$root} #{$site-controls} button#{$panel-more} svg {
+  stroke-width: $site-controls-dots-stroke;
 }
 
 #{$root} #{$site-controls} [hidden] {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$root} #{$site-controls} :is(button, #{$panel-setting-value}, #{$panel-setting-chevron}) {
+    transition: none;
+  }
 }

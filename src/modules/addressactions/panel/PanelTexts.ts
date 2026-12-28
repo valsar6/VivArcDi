@@ -14,14 +14,13 @@ export const PANEL_TEXTS = {
   javascript: 'JavaScript',
   popups: 'Pop-ups',
   sound: 'Sound',
-  blocking: 'Ad and tracker blocking',
-  secure: 'Secure',
+  blocking: 'Ads and trackers',
+  secure: 'Secure connection',
   notSecure: 'Not secure',
 } as const;
 
 /** The labels of the menu items, by item id. */
 export const PANEL_ITEMS = {
-  run: 'Run',
   pin: 'Pin to the address field',
   unpin: 'Unpin from the address field',
   'turn-off': 'Turn off',

@@ -27,10 +27,10 @@ function control(attribute: string, value: string, label: string): Draw {
 }
 
 function tiles(host: PanelHost, slot: PanelNode, section: FakeSection): void {
-  ['a', 'b', 'c', 'd', 'e'].forEach((id) => {
+  control('data-vivarcdi-extension-add', '', PANEL_TEXTS.addExtensions)(host, slot, section);
+  ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].forEach((id) => {
     control('data-vivarcdi-extension-tile', id, id)(host, slot, section);
   });
-  control('data-vivarcdi-extension-add', '', PANEL_TEXTS.addExtensions)(host, slot, section);
 }
 
 function built(withExtensions = true): Built {
@@ -84,7 +84,7 @@ test('site controls panel shows its four sections in order', () => {
 test('site controls panel is operable by keyboard', () => {
   const { document, panel, root, sections } = built();
   const controls = root.querySelectorAll('button');
-  assert.equal(controls.length, 9);
+  assert.equal(controls.length, 12);
   controls.forEach((button) => {
     assert.equal(button.getAttribute('type'), 'button');
     assert.ok(button.getAttribute('aria-label'));
@@ -97,9 +97,9 @@ test('site controls panel is operable by keyboard', () => {
   tile('a').fire('keydown', { key: 'ArrowRight' });
   assert.equal(document.activeElement, tile('b'));
   tile('b').fire('keydown', { key: 'ArrowDown' });
-  assert.equal(document.activeElement?.hasAttribute('data-vivarcdi-extension-add'), true);
-  document.activeElement.click();
-  assert.deepEqual(sections.extensions.activated, ['']);
+  assert.equal(document.activeElement, tile('h'));
+  document.activeElement?.click();
+  assert.deepEqual(sections.extensions.activated, ['h']);
 });
 
 test('site controls panel takes the focus itself, outside the tab order', () => {

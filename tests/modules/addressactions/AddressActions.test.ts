@@ -7,6 +7,7 @@ import { FakeClipboard } from '../copyurl/fakes.js';
 import type { CopyDocument } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { ExtensionIcon } from '../../../src/modules/addressactions/ExtensionIcon.js';
 import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
 import { NATIVE_PAGE_BUTTON_ATTRIBUTE, PAGE_BUTTONS_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
 import { PinnedExtensions } from '../../../src/modules/addressactions/PinnedExtensions.js';
@@ -271,10 +272,15 @@ async function openPanel({ box, root }: ExtensionSetup): Promise<PanelNode> {
   return panel;
 }
 
-function choose(panel: PanelNode, extension: string, item: string): void {
+function tileOf(panel: PanelNode, extension: string): PanelNode {
   const tile = panel.querySelector(`button[data-vivarcdi-extension-tile][data-extension-id="${extension}"]`);
   assert.ok(tile, `the grid has no tile ${extension}`);
-  if (tile.getAttribute('aria-expanded') !== 'true') tile.click();
+  return tile;
+}
+
+function choose(panel: PanelNode, extension: string, item: string): void {
+  const tile = tileOf(panel, extension);
+  if (tile.getAttribute('aria-expanded') !== 'true') tile.fire('contextmenu');
   const button = panel.querySelector(`button[data-vivarcdi-item="${item}"]`);
   assert.ok(button, `the menu has no item ${item}`);
   button.click();
@@ -358,8 +364,15 @@ test('extension shortcut shows the icon and tooltip of each pinned extension', a
   assert.deepEqual(fieldExtensions(box), ['first', 'second']);
   assert.equal(first?.getAttribute('aria-label'), 'First tip');
   assert.equal(second?.getAttribute('aria-label'), 'Extension second');
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/2'));
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/2'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/1'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/1'));
+  module.stop();
+});
+
+test('the pinned button of an extension with no icon shows the island', async () => {
+  const bare = { id: 'bare', name: 'Bare', type: 'extension', enabled: true, mayDisable: true, optionsUrl: '' };
+  const { box, module } = await startedWithExtension({ list: [], others: [bare], pins: ['bare'] });
+  assert.equal((buttonsOf(box) as PanelNode[])[0]?.innerHTML, ExtensionIcon.island(16));
   module.stop();
 });
 
@@ -439,9 +452,9 @@ test('turning an extension off in the panel drops its button', async () => {
   setup.module.stop();
 });
 
-test('run from the panel opens the popup of the extension through its native button', async () => {
+test('a click on a tile of the panel opens the popup of the extension through its native button', async () => {
   const setup = await startedWithExtension({ list: two(), pins: [], natives: ['def'] });
-  choose(await openPanel(setup), 'def', 'run');
+  tileOf(await openPanel(setup), 'def').click();
   await settle();
   assert.equal(panelOf(setup.root), null);
   assert.deepEqual(setup.natives[0]?.received, SEQUENCE);
@@ -449,9 +462,9 @@ test('run from the panel opens the popup of the extension through its native but
   setup.module.stop();
 });
 
-test('run without a native toolbar button runs the action in this window', async () => {
+test('a click on a tile without a native toolbar button runs the action in this window', async () => {
   const setup = await startedWithExtension({ pins: [] });
-  choose(await openPanel(setup), 'abc', 'run');
+  tileOf(await openPanel(setup), 'abc').click();
   await settle();
   assert.deepEqual(setup.extensions.executed, [['abc', WINDOW_ID]]);
   setup.module.stop();

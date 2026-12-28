@@ -8,6 +8,7 @@ import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 
 const ROW_ATTRIBUTE = 'data-vivarcdi-setting';
 const VALUE_ATTRIBUTE = 'data-vivarcdi-setting-value';
+const CHEVRON_ATTRIBUTE = 'data-vivarcdi-setting-chevron';
 const PERMISSIONS: readonly SitePermission[] = ['javascript', 'popups', 'sound'];
 const WEB_PROTOCOLS: readonly string[] = ['http:', 'https:'];
 const BLOCKING_GROUP = 'ad_blocking';
@@ -78,7 +79,10 @@ class SettingRow {
     name.textContent = PANEL_TEXTS[id];
     this.#text = document.createElement('span');
     this.#text.setAttribute(VALUE_ATTRIBUTE, '');
-    this.element.append(icon, name, this.#text);
+    const chevron = document.createElement('span');
+    chevron.setAttribute(CHEVRON_ATTRIBUTE, '');
+    chevron.innerHTML = PanelIcons.chevron;
+    this.element.append(icon, name, this.#text, chevron);
   }
 
   public turnOff(reason: string): void {

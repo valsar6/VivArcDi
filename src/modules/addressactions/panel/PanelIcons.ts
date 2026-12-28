@@ -1,3 +1,6 @@
+import { AddressIcons } from '../AddressIcons.js';
+import type { PANEL_ITEMS } from './PanelTexts.js';
+
 const SIZE = 16;
 const STROKE_WIDTH = 1.5;
 
@@ -44,10 +47,39 @@ const LOCK_PATHS = ['M3.5 7h9v6.5h-9z', 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'];
 
 const MORE_PATHS = ['M3.5 8h.01', 'M8 8h.01', 'M12.5 8h.01'];
 
+const CHEVRON_PATHS = ['M6.5 4l4 4-4 4'];
+
+const PIN_PATHS = ['M6 2.5h4l-.5 4 2.2 2.5H4.3l2.2-2.5z', 'M8 9v4.5'];
+
+const POWER_PATHS = ['M8 2.5v5', 'M5 4.4a4.7 4.7 0 1 0 6 0'];
+
+const OPTIONS_PATHS = ['M2.5 4.5h11', 'M2.5 8h11', 'M2.5 11.5h7'];
+
+const EMAIL_PATHS = ['M2.5 4h11v8.5h-11z', 'M2.5 4.5L8 9l5.5-4.5'];
+
+const SITE_DATA_PATHS = [
+  'M8 2.5a5.5 5.5 0 1 0 5.5 5.5 2.7 2.7 0 0 1-2.9-2.6A2.7 2.7 0 0 1 8 2.5z',
+  'M6 7h.01',
+  'M6.5 10.5h.01',
+  'M10 10h.01',
+];
+
 const svg = (paths: readonly string[]): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" ` +
   `stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
   `${paths.map((path) => `<path d="${path}"/>`).join('')}</svg>`;
+
+const ITEM_ICONS: Readonly<Record<keyof typeof PANEL_ITEMS, string>> = {
+  pin: svg(PIN_PATHS),
+  unpin: svg(PIN_PATHS),
+  'turn-off': svg(POWER_PATHS),
+  'turn-on': svg(POWER_PATHS),
+  options: svg(OPTIONS_PATHS),
+  'copy-link': AddressIcons.copyLink,
+  email: svg(EMAIL_PATHS),
+  'site-data': svg(SITE_DATA_PATHS),
+  'all-settings': AddressIcons.siteControls,
+};
 
 /** The drawings of the site controls panel, in the color of the text around them. */
 export class PanelIcons {
@@ -63,7 +95,7 @@ export class PanelIcons {
   /** The capture page action. */
   public static readonly capture = svg(CAPTURE_PATHS);
 
-  /** The tile that adds extensions. */
+  /** The button that adds extensions. */
   public static readonly add = svg(ADD_PATHS);
 
   /** The JavaScript row. */
@@ -78,9 +110,15 @@ export class PanelIcons {
   /** The ad and tracker blocking row. */
   public static readonly blocking = svg(BLOCKING_PATHS);
 
-  /** The lock of the connection pill. */
+  /** The lock of the connection state. */
   public static readonly lock = svg(LOCK_PATHS);
 
   /** The three dots of the More button. */
   public static readonly more = svg(MORE_PATHS);
+
+  /** The arrow of a setting row under the pointer. */
+  public static readonly chevron = svg(CHEVRON_PATHS);
+
+  /** The menu items, by item id. */
+  public static readonly items: Readonly<Partial<Record<string, string>>> = ITEM_ICONS;
 }
