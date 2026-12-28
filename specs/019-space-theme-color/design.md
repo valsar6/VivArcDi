@@ -99,7 +99,7 @@ the color is there within the 300 ms of FR-4. `space-theme` also listens to `Spa
 | `src/shared/look/SpaceColorStore.ts` | Local colors by workspace, with events | Repository |
 | `src/shared/panels/BesideTabBar.ts` | The placement of `PreviewPanelView.#place`, so 008 and this panel share it | Extracted |
 | `SpaceTheme.ts` | The module: store, shown workspace, theme, menu entry, panel; `id = 'space-theme'` | `Module` |
-| `SpaceColor.ts` | The stored value and its parser | Data |
+| `src/shared/look/SpaceColor.ts` | The stored value and its parser; the store and the sync of 030 read it too | Data |
 | `ColorMath.ts` | HSL and hex, mixing, `Palettes.contrast` reused | Pure functions |
 | `SpacePalette.ts` | `SpaceColor` and a scheme to a `Palette` (colors, ink, pill, contrast, grain image) | Pure function |
 | `ColorField.ts` | Position in the area to hue and saturation, and back | Pure function |

@@ -16,6 +16,9 @@
   "autoHideWrapper": {
     "notChecked": "needs Automatically hide UI on"
   },
+  "themeDark": {
+    "notChecked": "needs a dark theme"
+  },
   "callMeetInCall": {
     "notChecked": "a selector of Meet's page, not of Vivaldi's interface"
   },

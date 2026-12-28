@@ -34,7 +34,7 @@ follow T7; **T11** is last.
 - [x] **T4.** `SpaceColorStore.ts` and `ColorSync.ts`, with the start and apply calls in `WorkspaceSync.ts`.
   Satisfies AC-6, FR-3 and the carrying half of AC-13. Done when `SpaceColorStore.test.ts` and `ColorSync.test.ts`
   pass, with a case for a rename, for a value of another version and for a workspace not yet listed.
-- [ ] **T5.** `ThemeScheme.ts` with the `themeDark` selector in the three selector files, and `ColorFade.ts`.
+- [x] **T5.** `ThemeScheme.ts` with the `themeDark` selector in the three selector files, and `ColorFade.ts`.
   Satisfies AC-14 and the reading half of AC-15. Done when `ThemeScheme.test.ts` and `ColorFade.test.ts` pass.
 - [ ] **T6.** `BesideTabBar.ts` (extracted from `PreviewPanelView`, whose tests still pass), `ThemeEditor.ts`,
   `ThemePanel.ts` and `space-theme.scss`. Satisfies AC-10, AC-11, AC-12 (FR-2, NFR-1). Done when
