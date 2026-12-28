@@ -1,0 +1,199 @@
+@use 'tokens' as *;
+
+#{$look} > #{$theme-fade} {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--vivarcdi-space);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: $grain-tile $grain-tile, auto;
+  pointer-events: none;
+}
+
+#{$root} #{$theme-panel} {
+  --vivarcdi-theme-fill: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-field}, transparent);
+  --vivarcdi-theme-chosen: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-highlight}, transparent);
+
+  position: fixed;
+  z-index: $preview-layer;
+  display: flex;
+  flex-direction: column;
+  gap: $gap * 1.5;
+  box-sizing: border-box;
+  width: $theme-panel-width;
+  padding: $gap * 1.5;
+  border-radius: $preview-radius;
+  background-color: var(--colorBg, #222);
+  box-shadow: $preview-shadow;
+  color: var(--colorFg, inherit);
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+
+  button {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--vivarcdi-radius);
+    background: var(--vivarcdi-theme-fill);
+    color: inherit;
+    font: inherit;
+    cursor: default;
+
+    &:hover {
+      background-color: var(--vivarcdi-theme-chosen);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  :is(button, input, #{$theme-handle}):focus-visible {
+    outline: 2px solid var(--colorHighlightBg, currentcolor);
+    outline-offset: 2px;
+  }
+
+  .vivarcdi-theme-schemes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .vivarcdi-theme-scheme,
+  .vivarcdi-theme-reset {
+    height: $theme-button-size;
+  }
+
+  .vivarcdi-theme-scheme[aria-pressed='true'] {
+    background-color: var(--vivarcdi-theme-chosen);
+    font-weight: 600;
+  }
+
+  .vivarcdi-theme-colors {
+    position: relative;
+  }
+
+  #{$theme-field} {
+    position: relative;
+    height: $theme-field-height;
+    border-radius: var(--vivarcdi-radius);
+    background-image:
+      linear-gradient(to bottom, transparent, hsl(0deg 0% 82%)),
+      linear-gradient(
+        to right,
+        hsl(0deg 100% 82%),
+        hsl(60deg 100% 82%),
+        hsl(120deg 100% 82%),
+        hsl(180deg 100% 82%),
+        hsl(240deg 100% 82%),
+        hsl(300deg 100% 82%),
+        hsl(360deg 100% 82%)
+      );
+    touch-action: none;
+  }
+
+  #{$theme-handle} {
+    position: absolute;
+    box-sizing: border-box;
+    width: $theme-handle-size;
+    height: $theme-handle-size;
+    margin: $theme-handle-size * -0.5;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+  }
+
+  .vivarcdi-theme-count {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: flex;
+    gap: 4px;
+
+    button {
+      position: relative;
+      width: $theme-button-size;
+      height: $theme-button-size;
+      border-radius: 50%;
+      background-color: rgb(255 255 255 / 80%);
+      color: #212121;
+
+      &::before,
+      &.vivarcdi-theme-more::after {
+        position: absolute;
+        inset: 0;
+        width: 10px;
+        height: 2px;
+        margin: auto;
+        background-color: currentcolor;
+        content: '';
+      }
+
+      &.vivarcdi-theme-more::after {
+        rotate: 90deg;
+      }
+    }
+  }
+
+  .vivarcdi-theme-presets {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .vivarcdi-theme-swatches {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .vivarcdi-theme-swatch {
+    width: $theme-swatch-size;
+    height: $theme-swatch-size;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+
+    &[aria-pressed='true'] {
+      outline: 2px solid currentcolor;
+      outline-offset: 1px;
+    }
+  }
+
+  :is(.vivarcdi-theme-previous, .vivarcdi-theme-next) {
+    flex: none;
+    width: $theme-button-size;
+    height: $theme-button-size;
+
+    &::before {
+      display: block;
+      width: $chevron-size;
+      height: $chevron-size;
+      margin: auto;
+      background-color: currentcolor;
+      content: '';
+      mask: $chevron-glyph center / contain no-repeat;
+      rotate: -90deg;
+    }
+  }
+
+  .vivarcdi-theme-next::before {
+    rotate: 90deg;
+  }
+
+  .vivarcdi-theme-slider {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+
+    input {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--colorHighlightBg, auto);
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import { LinkIcon } from '../../shared/links/LinkIcon.js';
+import { BesideTabBar } from '../../shared/panels/BesideTabBar.js';
+import type { PanelPlacement } from '../../shared/panels/BesideTabBar.js';
 import { RelativeTime } from './RelativeTime.js';
 import type { PreviewSession } from './PreviewSession.js';
 import type { PreviewTexts } from './PreviewText.js';
@@ -7,13 +9,6 @@ import type { PreviewRow } from './PreviewRows.js';
 export interface PanelHandlers {
   onActivate: (row: PreviewRow) => void;
   onClose: () => void;
-}
-
-export interface PanelPlacement {
-  /** The folder row the panel is aligned with. */
-  row: DOMRect;
-  /** The tab bar, so that the panel opens on the side away from it. */
-  bar: DOMRect;
 }
 
 export interface PanelContent {
@@ -27,7 +22,6 @@ export interface PanelContent {
 const ROW_LIMIT = 100;
 const ICON_CLASS = 'vivarcdi-preview-icon';
 const LETTER_CLASS = 'vivarcdi-preview-icon vivarcdi-preview-letter';
-const EDGE_GAP = 8;
 
 export class PreviewPanelView {
   #document: Document;
@@ -85,7 +79,7 @@ export class PreviewPanelView {
     this.#parent.append(panel);
     this.#panel = panel;
     this.#render();
-    this.#place(panel, placement);
+    BesideTabBar.place(panel, placement);
     input.focus();
   }
 
@@ -163,13 +157,5 @@ export class PreviewPanelView {
       event.preventDefault();
       this.#handlers.onClose();
     }
-  }
-
-  #place(panel: HTMLElement, { row, bar }: PanelPlacement): void {
-    const view = this.#document.defaultView;
-    const onRight = view !== null && bar.left > view.innerWidth / 2;
-    const top = Math.max(EDGE_GAP, Math.min(row.top, (view?.innerHeight ?? row.top) - panel.offsetHeight - EDGE_GAP));
-    panel.style.setProperty('top', `${top}px`);
-    panel.style.setProperty(onRight ? 'right' : 'left', `${onRight ? (view?.innerWidth ?? 0) - bar.left : bar.right}px`);
   }
 }

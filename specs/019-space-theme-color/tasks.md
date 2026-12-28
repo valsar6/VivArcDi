@@ -36,7 +36,7 @@ follow T7; **T11** is last.
   pass, with a case for a rename, for a value of another version and for a workspace not yet listed.
 - [x] **T5.** `ThemeScheme.ts` with the `themeDark` selector in the three selector files, and `ColorFade.ts`.
   Satisfies AC-14 and the reading half of AC-15. Done when `ThemeScheme.test.ts` and `ColorFade.test.ts` pass.
-- [ ] **T6.** `BesideTabBar.ts` (extracted from `PreviewPanelView`, whose tests still pass), `ThemeEditor.ts`,
+- [x] **T6.** `BesideTabBar.ts` (extracted from `PreviewPanelView`, whose tests still pass), `ThemeEditor.ts`,
   `ThemePanel.ts` and `space-theme.scss`. Satisfies AC-10, AC-11, AC-12 (FR-2, NFR-1). Done when
   `ThemeEditor.test.ts` passes, with a case for the arrow keys and for Escape and a click outside.
 - [ ] **T7.** `SpaceTheme.ts`, the registration, `config.json`, `FeatureGroups.ts`, `FeatureTexts.ts`, and the two

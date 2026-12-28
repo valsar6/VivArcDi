@@ -106,7 +106,9 @@ the color is there within the 300 ms of FR-4. `space-theme` also listens to `Spa
 | `SpacePresets.ts` | The three pages of swatches and their handle positions | Data |
 | `ThemeScheme.ts` | Whether the theme in use is light or dark, and a change of it | Observer |
 | `ThemeEditor.ts` | The state while the panel is open: handles, mode, sliders, once-per-frame writes, store on release | Controller |
-| `ThemePanel.ts` | The panel's DOM, pointer and key handling; no color logic | View |
+| `ThemePanel.ts` | The panel's DOM, its modes, sliders and closing; no color logic | View |
+| `ColorArea.ts`, `PresetPages.ts`, `PanelDom.ts` | The area with its handles, pointer and arrow keys; the swatches; the elements they share | View |
+| `Grain.ts` | The noise picture | Pure function |
 | `ColorFade.ts` | The 200 ms fade between two spaces | Collaborator |
 | `src/modules/workspacesync/ColorSync.ts` | Carries the store through the settings of 030 | Collaborator |
 | `src/styles/space-theme.scss` | The panel, the swatches, the sliders; tokens of 008 | Style |
@@ -165,8 +167,9 @@ export class SidebarColors {
   (light) or the ink at 14% over `space` (dark), and its contrast with the ink is checked the same way.
   `Palettes.contrast` (`src/modules/sidebarlook/Palettes.ts:111`) exists and is reused: there is no new helper.
 - **Preset.** A palette of 028, 029 or 051 is used as it is, gradient included, and ignores scheme and intensity
-  but not the contrast rule. The handles are put at the closest positions of its stops (1 or 3). Moving a handle
-  drops `preset` and computes from the handles.
+  but not the contrast rule. The handles are put at the closest positions of its stops (1 or 3). Moving a handle or
+  the intensity, or choosing a mode, "+" or "−", drops `preset` and computes from the handles, so that every control
+  shows its effect at once (FR-2); the grain keeps it.
 - **Grain.** `grain` is 0 to 100. The picture is a still `feTurbulence` SVG, 128 px, as a `data:` URL with its alpha
   scaled by the value, and `none` at 0. It is written as `--vivarcdi-grain` (a new variable, owned by `SidebarColors`
   with the others), **a layer of the background, not an element**: `#browser`'s rule in `sidebar-look.scss` and the

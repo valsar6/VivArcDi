@@ -56,7 +56,7 @@ test('the stylesheet falls back to the arclight palette', () => {
 
 test('a gradient paints the browser and clears the tab bar background', () => {
   const css = compiled();
-  assert.match(css, /#browser\[data-vivarcdi-look\]\[data-vivarcdi-gradient\] \{\s*background: var\(--vivarcdi-gradient\) !important;/);
+  assert.match(css, /#browser\[data-vivarcdi-look\]\[data-vivarcdi-gradient\] \{\s*background: var\(--vivarcdi-grain, none\), var\(--vivarcdi-gradient\) !important;\s*background-size: 128px 128px, auto !important;/);
   assert.match(css, /\[data-vivarcdi-gradient\] #tabs-tabbar-container:is\(\.left, \.right\)[^{]*\{\s*background-color: transparent !important;/);
 });
 
@@ -85,7 +85,7 @@ test('the space name and the rows below keep the row spacing', () => {
 
 test('the bars revealed by Automatically hide UI keep the space color over the page', () => {
   const css = compiled();
-  assert.match(css, /#browser\[data-vivarcdi-look\]\.auto-hide \.auto-hide-wrapper\s*\{\s*--vivarcdi-gradient: none;\s*background-color: var\(--vivarcdi-space\) !important;/);
+  assert.match(css, /#browser\[data-vivarcdi-look\]\.auto-hide \.auto-hide-wrapper\s*\{\s*--vivarcdi-gradient: none;\s*--vivarcdi-grain: none;\s*background-color: var\(--vivarcdi-space\) !important;/);
 });
 
 test('draws the open tab close as an Arc X', () => {

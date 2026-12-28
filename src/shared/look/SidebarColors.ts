@@ -31,6 +31,13 @@ export class SidebarColors {
   }
 
   /**
+   * @returns The palette of the look, or null while the look is off.
+   */
+  public get base(): Palette | null {
+    return this.#base;
+  }
+
+  /**
    * @returns The palette on screen, or null while the look is off.
    */
   public get shown(): Palette | null {
