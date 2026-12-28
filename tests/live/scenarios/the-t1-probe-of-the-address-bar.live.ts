@@ -1,0 +1,407 @@
+import type { Driver } from '../../../scripts/live/Driver.js';
+import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { GROUP, TAB_BAR_FIELD, TRANSLATE_BUTTON, navigate, withAddressInTabBar } from './addressActions.js';
+import { INFO, PANEL, closePanel, gridHits, openPanel } from './addressEdit.js';
+import { ANY_POPUP, BOOKMARK_PAGE, closePopup, inPlacement, openBookmark, rectOf, waitStill } from './addressPopups.js';
+import { dragBarTo, keepingBarWidth } from './compactBar.js';
+import { insideProblems, windowSize } from './popupWindows.js';
+import { TRANSLATE_POPUP, openTranslatePage, startTranslatePage } from './translatePage.js';
+import { BREAKING_WAVE, Toolbars } from './toolbar.js';
+import type { ToolbarLists } from './toolbar.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
+
+const NARROW_WIDTH = 190;
+const POPUP_WAIT_MS = 3000;
+const DIALOG_WAIT_MS = 3000;
+const MAIN_BAR_FIELD = '.toolbar-mainbar.toolbar-addressbar .UrlBar-AddressField';
+const TAB_BOOKMARK = `${TAB_BAR_FIELD} .BookmarkButton`;
+const TAB_BOOKMARK_WRAPPER = `${TAB_BOOKMARK} .BookmarkButton-Button`;
+const TAB_BOOKMARK_BUTTON = `${TAB_BOOKMARK} .BookmarkButton-Button > button`;
+const MARKED_ITEM = '[data-vivarcdi-native-page-button]';
+const BUTTON = `${TAB_BAR_FIELD} ${GROUP} ${TRANSLATE_BUTTON}`;
+const NAVIGATION_LISTS: ToolbarLists = {
+  before: ['WorkspaceButton', 'TabButton', 'FlexibleSpacer', 'Back', 'Forward', 'Reload', 'AddressField', 'Spacer'],
+  after: ['NewTab'],
+};
+const COMPACT_NAVIGATION_LISTS: ToolbarLists = {
+  before: ['Spacer', 'Back', 'Forward', 'Reload', 'AddressField'],
+  after: BREAKING_WAVE.after,
+};
+const COMPACT_PLACEMENTS = ['left', 'right', 'compact'] as const;
+
+const READ_RECT = `const readRect = (element) => {
+  if (!element) return null;
+  const box = element.getBoundingClientRect();
+  return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height };
+};`;
+
+const READ_STYLE = `const readStyle = (element, names) => {
+  if (!element) return null;
+  const style = getComputedStyle(element);
+  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
+};`;
+
+const CENTER = `const readCenter = (element) => {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+};`;
+
+const STYLE_NAMES = `['width', 'min-width', 'max-width', 'height', 'padding', 'margin', 'border', 'box-sizing', 'display', 'visibility', 'position', 'flex', 'gap', 'row-gap', 'column-gap', 'overflow', 'outline', 'box-shadow', 'background-color', 'background-image', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-top-color', 'border-radius', 'top', 'right', 'bottom', 'left', 'position-anchor', 'position-area', 'transform', 'opacity', 'z-index']`;
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function noteJson(driver: Driver, label: string, source: string): Promise<void> {
+  try {
+    const text = await driver.evaluate<string | null>(`(() => {
+      try {
+        const value = (${source});
+        return value === null || value === undefined ? null : JSON.stringify(value);
+      } catch (error) {
+        return JSON.stringify({ error: String(error) });
+      }
+    })()`);
+    driver.note(`${label}: ${text ?? 'missing'}`);
+  } catch (error) {
+    driver.note(`${label}: unreadable (${messageOf(error)})`);
+  }
+}
+
+async function safely(driver: Driver, label: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    driver.note(`${label}: unavailable (${messageOf(error)})`);
+  }
+}
+
+function bookmarkSource(): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    const names = ${STYLE_NAMES};
+    const read = (element) => (element ? { rect: readRect(element), style: readStyle(element, names) } : null);
+    const mark = document.querySelector(${JSON.stringify(TAB_BOOKMARK)});
+    const wrapper = document.querySelector(${JSON.stringify(TAB_BOOKMARK_WRAPPER)});
+    const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+    const parent = mark ? mark.parentElement : null;
+    const mainField = document.querySelector(${JSON.stringify(MAIN_BAR_FIELD)});
+    const mainMark = mainField ? mainField.querySelector('.BookmarkButton') : null;
+    const mainButton = mainField ? mainField.querySelector('.BookmarkButton-Button button') : null;
+    return {
+      mark: read(mark),
+      wrapper: read(wrapper),
+      button: read(button),
+      parent: parent ? { tag: parent.tagName, className: String(parent.className), style: readStyle(parent, ['display', 'gap', 'row-gap', 'column-gap', 'width', 'padding', 'margin']) } : null,
+      mainField: mainField ? read(mainField) : null,
+      mainMark: read(mainMark),
+      mainButton: read(mainButton),
+    };
+  })()`;
+}
+
+function panelSource(driver: Driver): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    const panel = document.querySelector(${JSON.stringify(PANEL)});
+    if (!panel) return null;
+    const toolbar = panel.closest('.toolbar-tabbar-before');
+    const rows = [...document.querySelectorAll(${JSON.stringify(driver.selector('nestedButtons'))})];
+    const names = ['border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-top-color', 'border-bottom-style', 'border-bottom-color', 'outline', 'outline-width', 'outline-style', 'outline-color', 'outline-offset', 'box-shadow', 'background-color', 'background-image', 'width', 'height', 'position', 'top', 'left', 'border-radius', 'overflow'];
+    const matchedFor = (element) => {
+      const matched = [];
+      const collect = (rules) => {
+        for (const rule of rules) {
+          if (rule.selectorText) {
+            try {
+              if (!element.matches(rule.selectorText)) continue;
+            } catch {
+              continue;
+            }
+            const css = rule.style.cssText;
+            if (/border|outline|box-shadow|background/.test(css)) matched.push({ selector: rule.selectorText, css: css.slice(0, 300) });
+          } else if (rule.cssRules) {
+            collect(rule.cssRules);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try {
+          collect(sheet.cssRules);
+        } catch {
+          continue;
+        }
+      }
+      return matched.slice(-20);
+    };
+    return {
+      panel: readRect(panel),
+      style: readStyle(panel, names),
+      matched: matchedFor(panel),
+      toolbar: toolbar ? { rect: readRect(toolbar), style: readStyle(toolbar, names), matched: matchedFor(toolbar) } : null,
+      rows: rows.map((row) => ({
+        rect: readRect(row),
+        hasBack: row.querySelector('[data-name="Back"]') !== null,
+        hasForward: row.querySelector('[data-name="Forward"]') !== null,
+        hasReload: row.querySelector('[data-name="Reload"]') !== null,
+      })),
+    };
+  })()`;
+}
+
+function iconsSource(): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    ${CENTER}
+    const field = document.querySelector(${JSON.stringify(TAB_BAR_FIELD)});
+    const group = document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} ${GROUP}`)});
+    const info = document.querySelector(${JSON.stringify(INFO)});
+    const names = ['display', 'visibility', 'position', 'width', 'height', 'gap', 'top', 'right', 'left', 'bottom', 'z-index'];
+    const hitAtCenter = (element) => {
+      const center = readCenter(element);
+      const hit = document.elementFromPoint(center.x, center.y);
+      return hit !== null && (hit === element || element.contains(hit));
+    };
+    const entry = (element) => ({
+      id: element.getAttribute('data-vivarcdi-address-action'),
+      rect: readRect(element),
+      center: readCenter(element),
+      hit: hitAtCenter(element),
+      style: readStyle(element, names),
+    });
+    const actions = group ? [...group.querySelectorAll('[data-vivarcdi-address-action]')].map(entry) : [];
+    const infoEntry = info ? { id: 'info', rect: readRect(info), center: readCenter(info), hit: hitAtCenter(info), style: readStyle(info, names) } : null;
+    const visible = actions.filter((item) => item.style.display !== 'none' && item.rect && item.rect.width > 0).map((item) => ({ id: item.id, x: item.center.x }));
+    if (infoEntry && infoEntry.style.display !== 'none' && infoEntry.rect && infoEntry.rect.width > 0) visible.push({ id: 'info', x: infoEntry.center.x });
+    visible.sort((first, second) => first.x - second.x);
+    const offset = group ? group.offsetParent : null;
+    return {
+      field: readRect(field),
+      fieldStyle: readStyle(field, names),
+      group: { rect: readRect(group), style: readStyle(group, names) },
+      offsetParent: offset ? { tag: offset.tagName, id: offset.id, className: String(offset.className), rect: readRect(offset), style: readStyle(offset, names) } : null,
+      actions,
+      info: infoEntry,
+      steps: visible.slice(1).map((item, index) => ({ from: visible[index].id, to: item.id, dx: item.x - visible[index].x })),
+    };
+  })()`;
+}
+
+function restingSource(toggleTranslate: boolean): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    const field = document.querySelector(${JSON.stringify(TAB_BAR_FIELD)});
+    const group = document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} ${GROUP}`)});
+    const translate = document.querySelector(${JSON.stringify(`${TAB_BAR_FIELD} ${GROUP} ${TRANSLATE_BUTTON}`)});
+    const names = ['display', 'visibility', 'position', 'width', 'height', 'gap', 'right', 'top', 'left', 'flex', 'order', 'opacity', 'color', 'background-color'];
+    const readState = () => ({
+      field: readRect(field),
+      group: readRect(group),
+      groupStyle: readStyle(group, names),
+      translate: translate ? { rect: readRect(translate), style: readStyle(translate, names) } : null,
+      buttons: group ? [...group.querySelectorAll('button')].map((button) => ({ id: button.getAttribute('data-vivarcdi-address-action'), rect: readRect(button), display: getComputedStyle(button).display })) : [],
+    });
+    const tabBar = document.querySelector('#tabs-tabbar-container');
+    const withTranslate = readState();
+    let withoutTranslate = null;
+    if (${toggleTranslate} && translate) {
+      translate.style.setProperty('display', 'none', 'important');
+      withoutTranslate = readState();
+      translate.style.removeProperty('display');
+    }
+    return {
+      tabBar: tabBar ? { className: tabBar.className, rect: readRect(tabBar) } : null,
+      withTranslate,
+      withoutTranslate,
+      fieldWidth: field ? field.getBoundingClientRect().width : null,
+    };
+  })()`;
+}
+
+function nativeItemSource(): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    const item = document.querySelector(${JSON.stringify(MARKED_ITEM)});
+    const button = item ? item.querySelector('button') : null;
+    const names = ${STYLE_NAMES};
+    const offset = item ? item.offsetParent : null;
+    return {
+      item: item ? {
+        className: String(item.className),
+        rect: readRect(item),
+        style: readStyle(item, names),
+        offsetParent: offset ? { tag: offset.tagName, className: String(offset.className), rect: readRect(offset) } : null,
+      } : null,
+      button: button ? { rect: readRect(button), style: readStyle(button, names) } : null,
+      popupPresent: item ? item.querySelector('.button-popup') !== null : false,
+    };
+  })()`;
+}
+
+function dialogSource(): string {
+  return `(() => {
+    ${READ_RECT}
+    ${READ_STYLE}
+    const popup = document.querySelector(${JSON.stringify(TRANSLATE_POPUP)});
+    if (!popup) return null;
+    const wrapper = popup.closest('.button-popup') || popup.parentElement;
+    const item = document.querySelector(${JSON.stringify(MARKED_ITEM)});
+    const names = ['position', 'top', 'right', 'bottom', 'left', 'inset-block-start', 'inset-block-end', 'inset-inline-start', 'inset-inline-end', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'margin', 'transform', 'opacity', 'visibility', 'display', 'position-anchor', 'position-area', 'z-index'];
+    return {
+      popup: { rect: readRect(popup), style: readStyle(popup, names) },
+      wrapper: wrapper ? { rect: readRect(wrapper), style: readStyle(wrapper, names), floating: wrapper.hasAttribute('data-vivarcdi-floating'), className: String(wrapper.className) } : null,
+      item: item ? { rect: readRect(item), style: readStyle(item, names) } : null,
+    };
+  })()`;
+}
+
+async function closeTranslateDialog(driver: Driver): Promise<void> {
+  await closePopup(driver).catch(() => undefined);
+  const gone = (): Promise<boolean> => driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(TRANSLATE_POPUP)})`, DIALOG_WAIT_MS).then(() => true, () => false);
+  if (!(await gone())) {
+    await driver.click(driver.selector('tabStrip')).catch(() => undefined);
+    await gone();
+  }
+}
+
+async function probeBookmarkPopup(driver: Driver): Promise<void> {
+  let opened = false;
+  try {
+    await openBookmark(driver);
+    opened = true;
+    await waitStill(driver, ANY_POPUP);
+    await noteJson(driver, 't1 bookmark popup', `(() => {
+      ${READ_RECT}
+      ${READ_STYLE}
+      const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+      if (!popup) return null;
+      const wrapper = popup.parentElement;
+      const names = ['position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'margin', 'position-anchor', 'position-area', 'visibility', 'opacity', 'display', 'z-index'];
+      return {
+        popup: { rect: readRect(popup), style: readStyle(popup, names), floating: popup.hasAttribute('data-vivarcdi-floating') },
+        wrapper: wrapper ? { rect: readRect(wrapper), style: readStyle(wrapper, names) } : null,
+      };
+    })()`);
+    const grid = await gridHits(driver, ANY_POPUP).catch(() => null);
+    driver.note(`t1 bookmark popup grid: ${JSON.stringify(grid)}`);
+  } catch (error) {
+    driver.note(`t1 bookmark popup: unavailable (${messageOf(error)})`);
+  } finally {
+    if (opened) {
+      await closePopup(driver).catch(() => undefined);
+      await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(ANY_POPUP)})`, POPUP_WAIT_MS).catch(() => undefined);
+    }
+  }
+}
+
+async function probeBookmark(driver: Driver): Promise<void> {
+  await navigate(driver, BOOKMARK_PAGE);
+  await driver.waitForElement(TAB_BOOKMARK).catch(() => undefined);
+  await noteJson(driver, 't1 bookmark button', bookmarkSource());
+  await probeBookmarkPopup(driver);
+}
+
+async function probePanel(driver: Driver, placement: (typeof COMPACT_PLACEMENTS)[number]): Promise<void> {
+  await safely(driver, `t1 panel ${placement}`, async () => {
+    await inPlacement(driver, placement, async () => {
+      if (placement === 'compact') {
+        await new Toolbars(driver).write(COMPACT_NAVIGATION_LISTS);
+      }
+      await openPanel(driver);
+      try {
+        await noteJson(driver, `t1 panel ${placement}`, panelSource(driver));
+        if (placement === 'left') {
+          await noteJson(driver, 't1 open icons', iconsSource());
+        }
+      } finally {
+        await closePanel(driver);
+      }
+    });
+  });
+}
+
+async function probeRestingFull(driver: Driver): Promise<void> {
+  await noteJson(driver, 't1 resting full', restingSource(true));
+}
+
+async function probeRestingNarrow(driver: Driver): Promise<void> {
+  await noteJson(driver, 't1 resting 190', restingSource(false));
+}
+
+async function probeNativeItem(driver: Driver, label: string): Promise<void> {
+  await noteJson(driver, `t1 native item ${label}`, nativeItemSource());
+}
+
+async function probeDialog(driver: Driver, label: string): Promise<void> {
+  let opened = false;
+  try {
+    await driver.click(BUTTON);
+    await driver.waitFor(`document.querySelector(${JSON.stringify(TRANSLATE_POPUP)}) !== null`, DIALOG_WAIT_MS);
+    opened = true;
+    await waitStill(driver, TRANSLATE_POPUP);
+    await noteJson(driver, `t1 translate dialog ${label}`, dialogSource());
+    const grid = await gridHits(driver, TRANSLATE_POPUP).catch(() => null);
+    const rect = await rectOf(driver, TRANSLATE_POPUP).catch(() => null);
+    const size = await windowSize(driver).catch(() => null);
+    driver.note(`t1 translate dialog ${label} grid/window: ${JSON.stringify({ grid, rect, size, outside: rect && size ? insideProblems(rect, size) : null })}`);
+  } catch (error) {
+    driver.note(`t1 translate dialog ${label}: unavailable (${messageOf(error)})`);
+  } finally {
+    if (opened) {
+      await closeTranslateDialog(driver);
+    }
+  }
+}
+
+async function probeTranslate(driver: Driver, url: string): Promise<void> {
+  await safely(driver, 't1 translate page', async () => {
+    await openTranslatePage(driver, url);
+    await probeRestingFull(driver);
+    await probeNativeItem(driver, 'full');
+    await probeDialog(driver, 'full');
+    await safely(driver, 't1 narrow bar', async () => {
+      await keepingBarWidth(driver, async () => {
+        const width = await dragBarTo(driver, NARROW_WIDTH);
+        driver.note(`t1 narrow bar width: ${width}`);
+        await probeRestingNarrow(driver);
+        await probeNativeItem(driver, '190');
+        await probeDialog(driver, '190');
+      });
+    });
+  });
+}
+
+async function probePanels(driver: Driver, toolbars: Toolbars): Promise<void> {
+  await safely(driver, 't1 panel setup', async () => {
+    await toolbars.write(NAVIGATION_LISTS);
+    for (const placement of COMPACT_PLACEMENTS) {
+      await probePanel(driver, placement);
+    }
+  });
+}
+
+const scenario: Scenario = {
+  name: 't1 probe of the address bar',
+  spec: '119',
+  run: async (driver) => {
+    const page = await startTranslatePage();
+    try {
+      await withAddressInTabBar(driver, async (toolbars) => {
+        await safely(driver, 't1 bookmark', async () => {
+          await probeBookmark(driver);
+        });
+        await probeTranslate(driver, page.url);
+        await probePanels(driver, toolbars);
+      });
+    } finally {
+      await page.close();
+    }
+  },
+};
+
+export default scenario;

@@ -15,6 +15,7 @@ const SETTINGS_SPEC = '075';
 const PINNED_SPEC = '058';
 const PINNED_SCENARIO = 'the separator and the minus work on the pinned group';
 const SETTINGS_SCENARIOS = ['opens the VivArcDi Settings page', 'applies a wave layout from the settings page'];
+const DIAGNOSTIC_SPECS = ['119'];
 
 interface LiveCheck {
   specs: string[];
@@ -51,7 +52,7 @@ test('every live check has a scenario', async () => {
 
   const missing = [...checks].filter(([name, check]) => check.required && !provided.has(name)).map(([name]) => name);
   assert.deepEqual(missing, []);
-  for (const scenario of scenarios) {
+  for (const scenario of scenarios.filter((item) => !DIAGNOSTIC_SPECS.includes(item.spec))) {
     assert.ok(checks.get(scenario.name)?.specs.includes(scenario.spec), `${scenario.name} proves no criterion of spec ${scenario.spec}`);
   }
 });
