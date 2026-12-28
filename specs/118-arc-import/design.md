@@ -70,6 +70,7 @@ export interface ArcSpace {
   readonly name: string;
   readonly pinned: readonly ArcNode[];
   readonly open: readonly ArcNode[];
+  readonly color: SpaceColor | null;
 }
 
 export interface ArcSidebar {
@@ -170,7 +171,18 @@ that folder (AC-14). A node that is gone is skipped.
    once.
 5. The names not there are in the result (AC-8). Their entries stay, so 030 goes on trying.
 
-**ArcImport.** Runs the Favorites, then the spaces in order, then the workspaces. After each target it reports the
+**ArcColorReader.** The color of a space is in `customInfo.windowTheme.background`: `single._0` is one look,
+`appearanceBased` has a `light` and a `dark` one, and the light one is read first. In a look, `style.color._0` holds
+`blendedSingleColor._0.color` or `blendedGradient._0.baseColors`, with `modifiers.intensityFactor` and `noiseFactor` from
+0 to 1. A color is `red`, `green` and `blue`, which can go beyond 0 and 1 and are brought back. Up to three colors become
+handles of 019, and the mode is Auto. As for the rest of the file, this comes from public projects and waits for a real file.
+
+**SpaceColorRequests.** After the workspaces, it writes the color as the `themeColor` setting of 030, which `ColorSync`
+applies in the windows. It does not write `vivarcdi.spaceColors`: a window keeps those colors in memory and would
+overwrite the change. A workspace with a color in either place keeps it (FR-12). With the sync off, or a workspace that
+is missing, the color is left out and counted; importing the file again gives it.
+
+**ArcImport.** Runs the Favorites, then the spaces in order, then the workspaces and their colors. After each target it reports the
 name in progress. A failed write stops the import: the result has `complete: false`, the journal stays usable, and
 the section says that importing the same file again adds the rest.
 
@@ -225,7 +237,7 @@ in-memory bookmark tree that records every call.
 | AC-7, AC-8, AC-17 | `ArcImport.test.ts` |
 | AC-1, AC-2, AC-15 | `tests/settings/ArcImportSection.test.ts` |
 | AC-18 | `tests/live/scenarios/an-imported-arc-space-shows-its-folders-and-favorites.live.ts` |
-| AC-19 | Added with 019 (Q-4) |
+| AC-19 | `SpaceColorRequests.test.ts`, with the format in `ArcColorReader.test.ts` |
 | AC-20 | Manual, by a tester with a real file |
 
 The live scenario gives the made-up file to the page's file input through `DataTransfer`, because a script cannot

@@ -1,5 +1,5 @@
 import { StoredFormat } from '../../core/browser/StoredFormat.js';
-import type { Readout, VersionedStorage } from '../../core/browser/StoredFormat.js';
+import type { Readout, StoredReader, VersionedStorage } from '../../core/browser/StoredFormat.js';
 import type { SaveOutcome } from '../../core/browser/SavingStorage.js';
 import type { Logger } from '../../core/support/Logger.js';
 import { SpaceColors } from './SpaceColor.js';
@@ -62,6 +62,16 @@ export class SpaceColorStore {
     const created = new SpaceColorStore(storage, logger);
     SpaceColorStore.#instances.set(storage, created);
     return created;
+  }
+
+  /**
+   * Reads the saved colors as they are now, for a page that does not own them.
+   *
+   * @param storage Where the colors are saved.
+   * @returns The colors by workspace id; those that cannot be read are left out.
+   */
+  public static saved(storage: StoredReader): Readonly<Record<string, SpaceColor>> {
+    return storage.read(SPACE_COLORS_KEY, FORMAT).value;
   }
 
   /**

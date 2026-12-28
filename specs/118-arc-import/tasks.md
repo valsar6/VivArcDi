@@ -37,3 +37,5 @@ types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T
   bump. Done when `make check` passes.
 - [ ] **T9.** The manual checklist for AC-20, in English. Done when a tester has imported the file of their old Arc and
   says that spaces, folders and Favorites match.
+- [x] **T10.** `ArcColorReader.ts` and `SpaceColorRequests.ts`, since 019 is in `main`. Satisfies AC-19 (FR-12). Done when
+  `gives a workspace the color of its Arc space` passes.

@@ -1,3 +1,4 @@
+import { ArcColorReader } from './ArcColorReader.js';
 import type { ArcFolder, ArcNode, ArcSidebar, ArcSpace } from './ArcSidebar.js';
 
 type Json = Readonly<Record<string, unknown>>;
@@ -15,7 +16,7 @@ export class ArcFormatError extends Error {
   public override readonly name = 'ArcFormatError';
 }
 
-/** Reads Arc's `StorableSidebar.json`. The only class that knows its format. */
+/** Reads Arc's `StorableSidebar.json`. With `ArcColorReader`, the only class that knows its format. */
 export class ArcSidebarReader {
   readonly #items: ReadonlyMap<string, Json>;
 
@@ -44,7 +45,7 @@ export class ArcSidebarReader {
 
   #space(space: Json): ArcSpace {
     const { pinned, open } = ArcSidebarReader.#containers(listOf(space['newContainerIDs']));
-    return { name: textOf(space['title']), pinned: this.#inside(pinned), open: this.#inside(open) };
+    return { name: textOf(space['title']), pinned: this.#inside(pinned), open: this.#inside(open), color: ArcColorReader.read(space['customInfo']) };
   }
 
   #inside(id: unknown): readonly ArcNode[] {

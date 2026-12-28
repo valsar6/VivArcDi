@@ -3,11 +3,15 @@ import { BookmarkWriter } from '../../core/browser/bookmarks/BookmarkWriter.js';
 import { BrowserBookmarks } from '../../core/browser/bookmarks/BrowserBookmarks.js';
 import type { ChromeApi } from '../../core/browser/BrowserTabs.js';
 import { WorkspaceNames } from '../../core/workspaces/WorkspaceNames.js';
+import { SyncStore } from '../../modules/workspacesync/SyncStore.js';
+import { WorkspaceSettings } from '../../modules/workspacesync/WorkspaceSettings.js';
+import { SpaceColorStore } from '../../shared/look/SpaceColorStore.js';
 import { SpaceList } from '../../modules/workspacesync/SpaceList.js';
 import type { SettingsServices } from '../SettingsServices.js';
 import { ArcImport } from './ArcImport.js';
 import { ArcOptionsSource } from './ArcOptions.js';
 import type { ArcOptions } from './ArcOptions.js';
+import { SpaceColorRequests } from './SpaceColorRequests.js';
 import { SpaceRequests } from './SpaceRequests.js';
 
 const wait = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -36,6 +40,12 @@ export class ArcImportFactory {
         wait,
         newId: () => crypto.randomUUID(),
       });
-    return new ArcImport({ writer, options: new ArcOptionsSource(payload, services.choices, logger), requests, pause: () => wait(0), logger });
+    const colors = ({ syncFolder }: ArcOptions): SpaceColorRequests =>
+      new SpaceColorRequests({
+        names,
+        settings: syncFolder === null ? null : new WorkspaceSettings(new SyncStore(new BrowserBookmarks(chrome), writer, syncFolder), logger),
+        chosen: () => SpaceColorStore.saved(services.storage),
+      });
+    return new ArcImport({ writer, options: new ArcOptionsSource(payload, services.choices, logger), requests, colors, pause: () => wait(0), logger });
   }
 }

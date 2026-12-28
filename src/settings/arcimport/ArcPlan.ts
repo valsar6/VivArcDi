@@ -1,4 +1,5 @@
 import type { WorkspaceRoots } from '../../modules/folders/tree/WorkspaceRoots.js';
+import type { SpaceColor } from '../../shared/look/SpaceColor.js';
 import type { ArcNode, ArcSidebar } from './ArcSidebar.js';
 import { WebAddress } from './WebAddress.js';
 
@@ -40,6 +41,8 @@ export interface ImportTarget {
   /** The workspace that shows the folder, or null for the Favorites. */
   readonly workspace: string | null;
   readonly nodes: readonly ArcNode[];
+  /** The color the space had in Arc, or null. */
+  readonly color: SpaceColor | null;
 }
 
 export interface ImportPlan {
@@ -91,9 +94,9 @@ export class ArcPlan {
     const chosen = sidebar.spaces.flatMap((space, index) => (choices.spaces.has(index) ? [{ space, name: names[index] ?? NAMELESS_SPACE }] : []));
     const spaces = chosen.map(({ space, name }): ImportTarget => {
       const nodes = [...webOnly(space.pinned), ...(choices.openTabs ? ArcPlan.#openTabs(space.open) : [])];
-      return { path: ArcPlan.#rootOf(name, options), workspace: name, nodes };
+      return { path: ArcPlan.#rootOf(name, options), workspace: name, nodes, color: space.color };
     });
-    const favorites: ImportTarget[] = choices.favorites ? [{ path: options.favoritesFolder, workspace: null, nodes: ArcPlan.#favorites(sidebar) }] : [];
+    const favorites: ImportTarget[] = choices.favorites ? [{ path: options.favoritesFolder, workspace: null, nodes: ArcPlan.#favorites(sidebar), color: null }] : [];
     const read = [...(choices.favorites ? sidebar.favorites : []), ...chosen.flatMap(({ space }) => [...space.pinned, ...(choices.openTabs ? space.open : [])])];
     return {
       targets: [...favorites, ...spaces].filter(({ workspace, nodes }) => workspace !== null || nodes.length > 0),

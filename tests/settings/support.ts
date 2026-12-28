@@ -43,6 +43,7 @@ export function sectionSetUp(options: SectionOptions = {}): SectionSetup {
   const services: SettingsServices = {
     choices: new SettingsChoices(storage, priv),
     prefs: new BrowserPrefs(prefs),
+    storage,
     diagnostic: options.diagnostic ?? { read: () => Promise.resolve(undefined) },
     priv,
     logger,

@@ -122,6 +122,7 @@ export class PageStarter {
       choices: new SettingsChoices(storage, priv),
       prefs: new BrowserPrefs(prefs),
       diagnostic: new StoredDiagnostic(storage),
+      storage,
       priv,
       logger: this.#logger,
     };
