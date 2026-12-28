@@ -10,7 +10,12 @@ import { AddressActions } from '../../../src/modules/addressactions/AddressActio
 import { AddressIcons } from '../../../src/modules/addressactions/AddressIcons.js';
 import { ExtensionIcon } from '../../../src/modules/addressactions/ExtensionIcon.js';
 import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
-import { NATIVE_PAGE_BUTTON_ATTRIBUTE, PAGE_BUTTONS_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
+import {
+  NATIVE_PAGE_BUTTON_ATTRIBUTE,
+  NATIVE_PAGE_BUTTON_POPUP,
+  PAGE_BUTTONS_ATTRIBUTE,
+} from '../../../src/modules/addressactions/NativePageButtons.js';
+import type { FakeElement } from '../peek/fakes.js';
 import { PinnedExtensions } from '../../../src/modules/addressactions/PinnedExtensions.js';
 import type { VersionedStorage } from '../../../src/core/browser/StoredFormat.js';
 import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
@@ -21,6 +26,7 @@ import {
   EXTENSION_API_MISSING,
   ExtensionButton,
   ExtensionDocument,
+  FloatingRoot,
   FloatingScene,
   POPUP_SELECTOR,
   PointerFakes,
@@ -33,7 +39,7 @@ import {
   idsOf,
   toolbarExtension,
 } from './fakes.js';
-import type { ToolbarExtensionShape } from './fakes.js';
+import type { FloatingNode, ToolbarExtensionShape } from './fakes.js';
 import { ModuleDocument, ModuleExtensions, OWN_ID, WINDOW_ID, memoryStorage, windowServices } from './moduleFakes.js';
 import { PanelNode } from './panel/fakes.js';
 
@@ -714,6 +720,47 @@ async function startedWithPopup(available: boolean): Promise<{ scene: FloatingSc
   RecordingObserver.instances.forEach((observer) => observer.callback());
   return { scene, module };
 }
+
+class DualRoot extends FloatingRoot {
+  public popups = new Map<string, FloatingNode | null>();
+
+  public override querySelector(selector: string): FakeElement | null {
+    return this.popups.has(selector) ? (this.popups.get(selector) ?? null) : super.querySelector(selector);
+  }
+}
+
+test('address actions float the native translate popup', async () => {
+  await withFloatingGlobals(async () => {
+    const setup = setUp();
+    setup.tabs.available = true;
+    const scene = new FloatingScene();
+    const nativeScene = new FloatingScene({
+      wrapper: { left: 100, top: 200, width: 0, height: 22 },
+      place: { dx: 0, dy: 22, width: 300, height: 235 },
+      className: 'button-popup',
+    });
+    const root = new DualRoot();
+    root.popups.set(POPUP_SELECTOR, scene.popup);
+    root.popups.set(NATIVE_PAGE_BUTTON_POPUP, nativeScene.popup);
+    const document = setup.context.document as unknown as CopyDocument;
+    document.elements['#browser'] = root;
+    document.elements['#tabs-container'] = scene.column;
+    Object.assign(document, { documentElement: Reflect.get(scene.document, 'documentElement') });
+    Object.assign(document.defaultView, {
+      addEventListener: scene.view.addEventListener,
+      removeEventListener: scene.view.removeEventListener,
+    });
+    const module = new AddressActions();
+    await module.start(setup.context);
+    await settle();
+    RecordingObserver.instances.forEach((observer) => observer.callback());
+    assert.equal(nativeScene.popup.hasAttribute(FLOATING_ATTRIBUTE), true);
+    assert.equal(scene.column.scrollListeners(), 2);
+    module.stop();
+    assert.equal(nativeScene.popup.hasAttribute(FLOATING_ATTRIBUTE), false);
+    assert.equal(scene.column.scrollListeners(), 0);
+  });
+});
 
 test('address actions start and stop the floating popup', async () => {
   await withFloatingGlobals(async () => {

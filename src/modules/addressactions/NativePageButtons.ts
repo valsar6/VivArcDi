@@ -5,6 +5,7 @@ import type { FrameTiming } from '../../core/support/FrameTask.js';
 
 export const PAGE_BUTTONS_ATTRIBUTE = 'data-vivarcdi-page-buttons';
 export const NATIVE_PAGE_BUTTON_ATTRIBUTE = 'data-vivarcdi-native-page-button';
+export const NATIVE_PAGE_BUTTON_POPUP = `[${NATIVE_PAGE_BUTTON_ATTRIBUTE}] .button-popup`;
 
 const TOOLBAR_CLASS = 'button-toolbar';
 const TRANSLATE_CLASS_COUNT = 2;

@@ -91,6 +91,14 @@ test('the marked translate item takes no room while its popup stays visible', ()
   assert.equal(/display: none/.test(body), false);
   const popup = rulesWith('visibility: visible').find((selector) => selector.endsWith('.button-popup'));
   assert.ok(popup, 'the marked popup has a visible rule');
+  const popupBody = /^[^{]*\[data-vivarcdi-native-page-button\]\s+\.button-popup\s*\{([^}]*)\}/m.exec(stylesheet())?.[1] ?? '';
+  assert.match(popupBody, /width: max-content/);
+  assert.match(popupBody, /max-width: none/);
+  assert.match(popupBody, /height: auto/);
+  const floating = rulesWith('width: var(--vivarcdi-popup-width)').find(
+    (selector) => selector.includes(NATIVE_PAGE_BUTTON_ATTRIBUTE) && selector.endsWith('[data-vivarcdi-floating]'),
+  );
+  assert.ok(floating, 'the marked popup keeps the floating width');
 });
 
 test('find returns the button inside the marked translate item', () => {

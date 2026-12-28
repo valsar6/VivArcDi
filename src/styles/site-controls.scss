@@ -16,6 +16,13 @@
 
 #{$root}#{$page-buttons} #{$page-buttons-marked-popup} {
   visibility: visible;
+  width: max-content;
+  max-width: none;
+  height: auto;
+}
+
+#{$root}#{$page-buttons} #{$page-buttons-marked-popup}#{$floating-popup} {
+  width: var(--vivarcdi-popup-width);
 }
 
 #{$root} #{$site-controls} {

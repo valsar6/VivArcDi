@@ -9,7 +9,7 @@ import { ADDRESS_ACTIONS_OPTIONS } from './AddressActionsOptions.js';
 import type { AddressActionsOptions } from './AddressActionsOptions.js';
 import { AddressState } from './AddressState.js';
 import { FloatingPopup } from './FloatingPopup.js';
-import { NativePageButtons } from './NativePageButtons.js';
+import { NATIVE_PAGE_BUTTON_POPUP, NativePageButtons } from './NativePageButtons.js';
 import { NativePopupEscape } from './NativePopupEscape.js';
 import type { PopupCloser } from './NativePopupEscape.js';
 import { WindowIdentity } from './WindowIdentity.js';
@@ -23,6 +23,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
   #bar: AddressActionBar | null = null;
   #escapes: NativePopupEscape[] = [];
   #floating: FloatingPopup | null = null;
+  #nativeFloating: FloatingPopup | null = null;
   #pageButtons: NativePageButtons | null = null;
   #set: AddressActionSet | null = null;
   #state: AddressState | null = null;
@@ -113,13 +114,21 @@ export class AddressActions extends Module<AddressActionsOptions> {
   }
 
   #startPageParts({ document, selectors }: ModuleContext<AddressActionsOptions>, root: Element): void {
+    const container = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabsContainer'));
     this.#floating = new FloatingPopup({
       document,
       root,
       popup: selectors.get('bookmarkPopup'),
-      container: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabsContainer')),
+      container,
+    });
+    this.#nativeFloating = new FloatingPopup({
+      document,
+      root,
+      popup: NATIVE_PAGE_BUTTON_POPUP,
+      container,
     });
     this.#floating.start();
+    this.#nativeFloating.start();
     this.#escapes = [
       new NativePopupEscape({
         document,
@@ -140,6 +149,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#set?.stop();
     this.#escapes.forEach((escape) => escape.stop());
     this.#floating?.stop();
+    this.#nativeFloating?.stop();
     this.#pageButtons?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
@@ -153,6 +163,7 @@ export class AddressActions extends Module<AddressActionsOptions> {
     this.#bar = null;
     this.#escapes = [];
     this.#floating = null;
+    this.#nativeFloating = null;
     this.#pageButtons = null;
     this.#set = null;
     this.#toast = null;
