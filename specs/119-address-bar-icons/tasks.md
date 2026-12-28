@@ -53,7 +53,10 @@ version. **T8** is last and runs alone.
   `the open address keeps clear of the navigation row`, with the shared Translate page helper. Satisfies
   AC-5, AC-6, AC-7, AC-8 and AC-9 (FR-5 to FR-8, NFR-1, NFR-3 to NFR-5). Done when all five pass in the
   live lab on macOS and Debian, stable and snapshot, the bookmark popup scenario still passes, and the
-  run results are recorded.
+  run results are recorded. Run on 288afa3c in the GitHub lab (Debian): runs 52389524291 (stable, Vivaldi
+  8.3.4191.64) and 52390523723 (snapshot, Vivaldi 8.4.4255.6), 2 each; the five scenarios of 119 and
+  `bookmark popup floats above the page` pass in all four runs, with no console error. The GitHub lab
+  has no macOS runner and `npm run live` never runs on Tore's Mac: the macOS part is not run.
 - [x] **T7.** The docs and version task, owned by the lead: update `docs/architecture.md`'s
   `address-actions` row, remove the 119 row from `docs/not-yet.md`, update `specs/README.md` status,
   the manual pages if the lead finds a line to change, and bump `package.json` and
