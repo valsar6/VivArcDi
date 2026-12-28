@@ -57,7 +57,7 @@ on the left, the address field in it, the `sky` palette and a Vivaldi theme of t
 | Theme color per space | [What is missing](../not-yet.md#theme-color-per-space) | Planned | [019](../../specs/019-space-theme-color/spec.md) |
 | Drag a tab into the Favorites | [Favorites](tab-bar.md#favorites) | Available | [020](../../specs/020-drag-tab-to-favorites/spec.md) |
 | Sidebar that hides and shows at the edge | [What is missing](../not-yet.md#auto-hide-tab-bar) | Planned | [021](../../specs/021-auto-hide-tab-bar/spec.md) |
-| Split view by dragging a tab | [What is missing](../not-yet.md#split-view-by-drag) | Proposed | [022](../../specs/022-split-from-drag/spec.md) |
+| Split view by dragging a link or a tile | [What is missing](../not-yet.md#split-view-by-drag) | Planned | [022](../../specs/022-split-from-drag/spec.md) |
 | Command Bar with tab actions | [What is missing](../not-yet.md#command-panel) | Proposed | [023](../../specs/023-command-panel/spec.md) |
 | Boosts and Zap | [What is missing](../not-yet.md#boosts-and-zap) | Planned | [024](../../specs/024-site-boosts-and-zap/spec.md) |
 | Annotated screenshots | [What is missing](../not-yet.md#annotated-screenshots) | Planned | [025](../../specs/025-annotated-screenshots/spec.md) |

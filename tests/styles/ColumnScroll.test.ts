@@ -167,6 +167,16 @@ test('the bottom toolbar ends at the edge of the column with no margin of its ow
   assert.match(declarations, /margin-block:\s*auto 0/);
 });
 
+test('the fixed ends of the sidebar continue the gradient of the window', () => {
+  const css = compiled();
+  for (const selector of ['> [data-vivarcdi-fixed-top]', '> [data-vivarcdi-anchor=top]', '> [data-vivarcdi-fixed-bottom]']) {
+    const declarations = declarationsOf(css, `${MARK} ${selector}`);
+    assert.match(declarations, /background-color:\s*var\(--vivarcdi-space, var\(--colorBg\)\)/);
+    assert.match(declarations, /background-image:\s*var\(--vivarcdi-gradient, none\)/);
+    assert.match(declarations, /background-attachment:\s*fixed/);
+  }
+});
+
 test('only the rows keep clear of the fixed ends when the list scrolls to them', () => {
   const css = compiled();
   const column = declarationsOf(css, MARK);

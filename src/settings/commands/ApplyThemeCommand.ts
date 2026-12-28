@@ -4,9 +4,11 @@ import type { CommandOutcome } from './CommandOutcome.js';
 import type { SettingsCommand } from './SettingsCommand.js';
 
 export const CURRENT_THEME_KEY = 'vivaldi.themes.current';
+export const THEME_SCHEDULE_KEY = 'vivaldi.theme.schedule.enabled';
+export const THEME_SCHEDULE_OFF = 'off';
 export const THEME_COMMAND = 'python3 installer theme apply --theme';
 
-/** Selects a theme through Vivaldi's preferences, or names the installer command that does. */
+/** Turns the theme schedule off and selects a theme through Vivaldi's preferences, or names the installer command that does. */
 export class ApplyThemeCommand implements SettingsCommand {
   public readonly id = 'apply-theme';
 
@@ -34,6 +36,7 @@ export class ApplyThemeCommand implements SettingsCommand {
 
   public async execute(): Promise<CommandOutcome> {
     try {
+      this.#prefs.set(THEME_SCHEDULE_KEY, THEME_SCHEDULE_OFF);
       this.#prefs.set(CURRENT_THEME_KEY, this.#theme);
       return await Promise.resolve<CommandOutcome>({ kind: 'done' });
     } catch (error) {

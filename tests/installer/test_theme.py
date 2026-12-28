@@ -32,9 +32,15 @@ class FakePrompt:
         return self.choice
 
 
-def preferences_with(current="Vivaldi1", user=None):
+FRAME = {"colorPosition": "unified", "accentOnWindow": False, "alpha": 0, "blur": 0, "contrast": 0}
+
+
+def preferences_with(current="Vivaldi1", user=None, schedule=None):
     themes = {"current": current, "system": [], "user": user if user is not None else [{"id": "mine", "name": "Mine"}]}
-    return {"vivaldi": {"actions": [{}], "themes": themes}, "profile": {"name": "Tore"}}
+    vivaldi = {"actions": [{}], "themes": themes}
+    if schedule is not None:
+        vivaldi["theme"] = {"schedule": {"enabled": schedule}}
+    return {"vivaldi": vivaldi, "profile": {"name": "Tore"}}
 
 
 class ThemeTest(unittest.TestCase):
@@ -70,6 +76,9 @@ class ThemeTest(unittest.TestCase):
 
     def read_preferences(self):
         return json.loads(self.preferences.read_text())
+
+    def read_schedule(self):
+        return self.read_preferences()["vivaldi"].get("theme", {}).get("schedule", {}).get("enabled")
 
     def backups(self):
         return list((self.platform.data_dir / "preferences-backups").rglob("Preferences.*"))
@@ -166,6 +175,39 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(data["vivaldi"]["themes"]["current"], "Vivaldi1")
         self.assertEqual([entry["id"] for entry in data["vivaldi"]["themes"]["user"]], ["mine"])
         self.assertNotIn("previous", data["vivarcdi"]["theme"])
+
+    def test_turns_the_theme_schedule_off_and_restores_it(self):
+        for schedule in (None, 1, 2):
+            with self.subTest(schedule=schedule):
+                self.write_preferences(preferences_with(schedule=schedule))
+                self.run_theme("apply")
+                self.run_theme("apply", theme_id="vivarcdi-dark")
+                self.assertEqual(self.read_schedule(), 0)
+                self.run_theme("restore")
+                self.assertEqual(self.read_schedule(), schedule)
+                self.assertNotIn("previous_schedule", self.read_preferences()["vivarcdi"]["theme"])
+
+    def test_leaves_a_theme_schedule_that_is_already_off(self):
+        self.write_preferences(preferences_with(schedule=0))
+        self.run_theme("apply")
+        self.assertNotIn("previous_schedule", self.read_preferences()["vivarcdi"]["theme"])
+        self.run_theme("restore")
+        self.assertEqual(self.read_schedule(), 0)
+
+    def test_restore_keeps_the_schedule_off_for_a_theme_chosen_since(self):
+        self.write_preferences(preferences_with(schedule=1))
+        self.run_theme("apply")
+        data = self.read_preferences()
+        data["vivaldi"]["themes"]["current"] = "mine"
+        self.write_preferences(data)
+        self.run_theme("restore")
+        self.assertEqual((self.read_themes()["current"], self.read_schedule()), ("mine", 0))
+        self.assertNotIn("previous_schedule", self.read_preferences()["vivarcdi"]["theme"])
+
+    def test_every_theme_colors_the_window_around_the_page(self):
+        for theme in ThemeCatalog.load().themes:
+            with self.subTest(theme=theme["id"]):
+                self.assertEqual({key: theme[key] for key in FRAME}, FRAME)
 
     def test_restore_without_an_applied_theme_changes_nothing(self):
         self.write_preferences(preferences_with())

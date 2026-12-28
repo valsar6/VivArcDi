@@ -207,6 +207,8 @@ Rules:
 
 - A is above B (3 over 2), so a popup of the address field that reaches down over B stays visible; both
   are above the rows, which have no `z-index` in the column (FR-4).
+- Over that fill the ends show `--vivarcdi-gradient`, fixed to the window, so that they continue the
+  gradient of 029 instead of a band of one colour (029/FR-8, 2026-12-27).
 - The fill is the space colour of 028, as for the footer. `--colorTabBar` is not used: T1 read it empty
   on `#tabs-container` on both systems, while `--vivarcdi-space` was `#d0c9c5`, the footer fill.
 - No `:has()`, no transition, no rule on `#browser` or `body` (101 FR-1, FR-2, 102 FR-1): the states come
