@@ -197,6 +197,7 @@ export class AddressActionSet {
       page: (): HTMLElement | null => this.#visiblePage(),
       site: this.#siteWindow,
       dropdown: selectors.get('omniDropdown'),
+      navigation: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('nestedButtons')),
     });
   }
 
