@@ -1,3 +1,4 @@
+import { ChartMark } from '../../shared/icons/ChartMark.js';
 import { LinkIcon } from '../../shared/links/LinkIcon.js';
 import { BesideTabBar } from '../../shared/panels/BesideTabBar.js';
 import type { PanelPlacement } from '../../shared/panels/BesideTabBar.js';
@@ -101,10 +102,7 @@ export class PreviewPanelView {
     const { rows, highlighted } = content.session;
     const shown = rows.slice(0, ROW_LIMIT).map((row, position) => this.#row(row, position === highlighted, content));
     if (shown.length === 0) {
-      const empty = this.#document.createElement('div');
-      empty.className = 'vivarcdi-preview-empty';
-      empty.textContent = content.texts.empty;
-      shown.push(empty);
+      shown.push(this.#empty(content.texts.empty));
     }
     this.#list.replaceChildren(...shown);
     this.#list.querySelector('[data-vivarcdi-highlight]')?.scrollIntoView?.({ block: 'nearest' });
@@ -126,6 +124,15 @@ export class PreviewPanelView {
     text.append(title, time);
     element.append(LinkIcon.create(this.#document, row.link, ICON_CLASS), text);
     return element;
+  }
+
+  #empty(message: string): HTMLElement {
+    const empty = this.#document.createElement('div');
+    empty.className = 'vivarcdi-preview-empty';
+    const text = this.#document.createElement('span');
+    text.textContent = message;
+    empty.append(ChartMark.spyglass(this.#document), text);
+    return empty;
   }
 
   #click(event: Event): void {
