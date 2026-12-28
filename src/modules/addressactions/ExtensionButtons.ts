@@ -134,9 +134,9 @@ export class ExtensionButtons {
     return this.pinned !== null && this.#parts.context.options.extensionShortcut;
   }
 
-  #candidate({ id, name }: InstalledExtension, toolbar: readonly ToolbarExtension[]): Candidate {
-    const badgeTooltip = toolbar.find((entry) => entry.id === id)?.badgeTooltip ?? '';
-    return { id, action: this.#action({ id, name, badgeTooltip }) };
+  #candidate(extension: InstalledExtension, toolbar: readonly ToolbarExtension[]): Candidate {
+    const { badgeTooltip = '', badgeIcon = '' } = toolbar.find((entry) => entry.id === extension.id) ?? {};
+    return { id: extension.id, action: this.#action({ ...extension, badgeTooltip, badgeIcon }) };
   }
 
   #action(extension: ShortcutExtension): ExtensionShortcutAction {

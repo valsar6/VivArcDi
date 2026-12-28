@@ -22,7 +22,7 @@ Site controls button (078, press handling of 093 unchanged)
             reveal:  SiteControlsPanel built and appended to #browser
                      PageActionsRow | ExtensionGrid | SiteSettingsRows | PanelFooter
             close:   Escape, second click of the button -> node removed, focus back to the button
-                     outside press, page focus, tab change, page action, Run -> node removed only
+                     outside press, page focus, tab change, page action, extension run -> node removed only
 
 PinnedExtensions (chrome.storage.sync) -> AddressActionSet -> one button per pinned, enabled extension
 NativePageButtons -> hides Vivaldi's page buttons of the tab bar field with CSS
@@ -357,21 +357,32 @@ opens the options in a new active tab, so the panel then closes on the tab chang
   extension turned off, and after a manual reorder, the order is **not measured**.
 
 The grid calls `installed()` once per opening (NFR-1). A tile is a `button` with the 32 px icon
-(`iconUrl(id, 32)`), the name as `aria-label` and `title`, a dot at the bottom right of the icon when
+(`ExtensionIcon`, below), the name as `aria-label` and `title`, a dot at the bottom right of the icon when
 pinned, a faded look when off, an accent outline while its menu is open.
 
 | Item | Shown | Does |
 |---|---|---|
-| Run | only when enabled | closes the panel, then `ExtensionShortcutAction.run(siteControlsButton)` |
 | Pin or Unpin | always | `PinnedExtensions.pin` or `unpin`; the menu and the dot are redrawn |
 | Turn off or Turn on | always; disabled when `mayDisable` is false | `setEnabled`; the tile and the menu are redrawn and the field refreshed |
 | Options | only with a non-empty `optionsUrl` | `showExtensionOptions(id, windowId)` |
 
-- Run reuses 078 FR-4 and FR-4b: with the native toolbar button it opens the `ExtensionSettingsPopupWindow`
+- A click on the tile of an enabled extension closes the panel, then calls
+  `ExtensionShortcutAction.run(siteControlsButton)`; on a turned-off one it toggles the menu. `contextmenu`
+  on a tile toggles the menu too; the event also comes from the keyboard, so no key is read. The toolbar
+  entry has `visible: false` both without an action and with an action enabled per tab (measured on
+  8.3.4191.64), so the two cannot be told apart and the click always runs, as on Vivaldi's own button.
+- The run reuses 078 FR-4 and FR-4b: with the native toolbar button it opens the `ExtensionSettingsPopupWindow`
   of that id under the Site controls button; without it, `executeExtensionAction`, and for an action with a
   popup only the warning `extensionPopupGone`.
 - A failed `setEnabled` disables the item for the rest of the panel's life and is logged once per id:
   `could not turn <on|off> extension <id>`.
+- `ExtensionIcon.url(extension, size)` picks the match type of `chrome://extension-icon/<id>/<size>/<match>`
+  from the `icons` of `chrome.management`. Measured on 8.3.4191.64 with test extensions: match 1 finds the
+  closest bigger icon and match 2 the closest smaller, and each answers with the puzzle piece when it finds
+  none; an extension with only a 128 px icon showed the puzzle with match 2. `icons` is missing when the
+  manifest declares icons only for the action: `badgeIcon` of the toolbar entry (a 32 px PNG data URL)
+  replaces them, accepted only in that form because the pinned button writes it as markup. A turned-off
+  extension keeps its `icons` and has no `badgeIcon`.
 - The + tile calls `tabs.create({ url: 'vivaldi://extensions' })`.
 
 ## Pinned set (FR-8, Q-4)
@@ -588,7 +599,6 @@ For `site controls panel manages the fixture extension`
 
 | Item id | Label |
 |---|---|
-| `run` | Run |
 | `pin`, `unpin` | Pin to the address field, Unpin from the address field |
 | `turn-off`, `turn-on` | Turn off, Turn on |
 | `options` | Options |
@@ -622,7 +632,7 @@ Unit tests are in `tests/modules/addressactions/`.
 | AC-7 | `extensions section lists every user extension` | `panel/ExtensionGrid.test.ts` |
 | AC-8 | `extension tile shows pinned and turned off states` | `panel/ExtensionGrid.test.ts` |
 | AC-9 | `extension menu offers the items of its state` | `panel/ExtensionMenuItems.test.ts` |
-| AC-10 | `run in the extension menu runs the action` | `panel/ExtensionMenuItems.test.ts` |
+| AC-10 | `a click on an extension tile runs its action` | `panel/ExtensionGrid.test.ts` |
 | AC-11 | `pin and unpin update the address field` | `AddressActions.test.ts` |
 | AC-12 | `turn off and on call set enabled` | `panel/ExtensionMenuItems.test.ts` |
 | AC-13 | `an extension that cannot be turned off has a disabled item` | `panel/ExtensionMenuItems.test.ts` |
@@ -634,6 +644,8 @@ Unit tests are in `tests/modules/addressactions/`.
 | AC-18 | `site controls panel is operable by keyboard` | `panel/SiteControlsPanel.test.ts` |
 | AC-19 | `private window shows no extensions` | `AddressActions.test.ts` |
 | AC-20 | live: `site controls panel manages the fixture extension` | the scenario above |
+| AC-24, AC-24a | `extension icons match the closest declared size`, `an extension that declares no icon shows the icon of its action` | `ExtensionIcon.test.ts` |
+| AC-25 | live: `a click on an extension tile runs the extension` | `tests/live/scenarios/` |
 | AC-21 to AC-23 | manual | checklist of T14 |
 
 Other tests, named by the task: the new methods in `tests/core/browser/`, the sync area of

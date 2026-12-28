@@ -129,13 +129,13 @@ export interface ToolbarExtensionShape {
   visible: boolean;
   badgeText: string;
   badgeTooltip: string;
+  badgeIcon?: string;
   isOnToolbar?: boolean;
 }
 
 export interface ExtensionsShape {
   available(): boolean;
   toolbarExtensions(): Promise<ToolbarExtensionShape[]>;
-  iconUrl(id: string, size: number): string;
   execute(id: string, windowId: number): Promise<{ popupUrl?: string }>;
 }
 
@@ -191,10 +191,6 @@ export class FakeExtensions implements ExtensionsShape {
 
   public async toolbarExtensions(): Promise<ToolbarExtensionShape[]> {
     return this.list;
-  }
-
-  public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/2`;
   }
 
   public async execute(id: string, windowId: number): Promise<{ popupUrl?: string }> {

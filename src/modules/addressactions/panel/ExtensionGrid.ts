@@ -1,5 +1,7 @@
 import type { BrowserExtensions, InstalledExtension } from '../../../core/browser/BrowserExtensions.js';
 import type { BrowserTabs } from '../../../core/browser/BrowserTabs.js';
+import { ExtensionIcon } from '../ExtensionIcon.js';
+import type { ExtensionIconSource } from '../ExtensionIcon.js';
 import { ExtensionList } from '../ExtensionList.js';
 import { ExtensionMenuItems } from './ExtensionMenuItems.js';
 import type { ExtensionMenuParts } from './ExtensionMenuItems.js';
@@ -18,9 +20,8 @@ const EXPANDED_ATTRIBUTE = 'aria-expanded';
 const ICON_SIZE = 32;
 const EXTENSIONS_PAGE = 'vivaldi://extensions';
 
-export interface ExtensionGridParts extends Omit<ExtensionMenuParts, 'extensions' | 'run'> {
-  extensions: ExtensionMenuParts['extensions'] &
-    Pick<BrowserExtensions, 'installed' | 'toolbarExtensions' | 'iconUrl'>;
+export interface ExtensionGridParts extends Omit<ExtensionMenuParts, 'extensions'> {
+  extensions: ExtensionMenuParts['extensions'] & Pick<BrowserExtensions, 'installed' | 'toolbarExtensions'>;
   tabs: Pick<BrowserTabs, 'create'>;
   /** The id of the extension that hosts VivArcDi, which gets no tile. */
   ownId: string;
@@ -36,7 +37,7 @@ export class ExtensionGrid implements PanelSection {
 
   /**
    * The extensions section of the panel: a tile per installed extension, then the tile that adds some.
-   * A tile opens the menu of its extension under the grid.
+   * A click runs the extension; a right click, or a click on one that is off, opens its menu under the grid.
    *
    * @param host The panel of this opening.
    * @param parts The extensions, the pins and what the tiles and their menus do.
@@ -44,13 +45,7 @@ export class ExtensionGrid implements PanelSection {
   constructor(host: PanelHost, parts: ExtensionGridParts) {
     this.#host = host;
     this.#parts = parts;
-    this.#items = new ExtensionMenuItems({
-      ...parts,
-      run: (extension): void => {
-        host.close();
-        parts.run(extension, host.anchor);
-      },
-    });
+    this.#items = new ExtensionMenuItems(parts);
   }
 
   /**
@@ -79,7 +74,10 @@ export class ExtensionGrid implements PanelSection {
     try {
       const [installed, toolbar] = await Promise.all([extensions.installed(), extensions.toolbarExtensions()]);
       if (this.#stopped) return;
-      const tiles = ExtensionList.of(installed, toolbar, ownId).map((extension) => this.#tile(slot, extension));
+      const icons = new Map(toolbar.map(({ id, badgeIcon = '' }) => [id, badgeIcon]));
+      const tiles = ExtensionList.of(installed, toolbar, ownId).map((extension) =>
+        this.#tile(slot, extension, icons.get(extension.id) ?? ''),
+      );
       add.remove();
       grid.append(...tiles, add);
     } catch (error) {
@@ -87,7 +85,7 @@ export class ExtensionGrid implements PanelSection {
     }
   }
 
-  #tile(slot: HTMLElement, extension: InstalledExtension): HTMLElement {
+  #tile(slot: HTMLElement, extension: InstalledExtension, badgeIcon: string): HTMLElement {
     const { document, menu } = this.#host;
     const request = (): Parameters<typeof menu.show>[0] => ({
       kind: 'extension',
@@ -101,19 +99,33 @@ export class ExtensionGrid implements PanelSection {
       this.#mark(tile, extension);
       if (tile.getAttribute(EXPANDED_ATTRIBUTE) === 'true') menu.show(request());
     };
-    const tile: HTMLElement = panelButton(document, extension.name, () => menu.toggle(request()));
+    const tile: HTMLElement = panelButton(document, extension.name, () => {
+      if (extension.enabled) this.#run(extension);
+      else menu.toggle(request());
+    });
+    tile.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.toggle(request());
+    });
     tile.setAttribute(TILE_ATTRIBUTE, '');
     tile.setAttribute(ID_ATTRIBUTE, extension.id);
     tile.setAttribute('title', extension.name);
     tile.setAttribute(EXPANDED_ATTRIBUTE, 'false');
-    tile.append(this.#icon(extension.id));
+    tile.append(this.#icon({ ...extension, badgeIcon }));
     this.#mark(tile, extension);
     return tile;
   }
 
-  #icon(id: string): HTMLElement {
+  #run(extension: InstalledExtension): void {
+    this.#host.close();
+    this.#parts.run(extension, this.#host.anchor);
+  }
+
+  #icon(extension: ExtensionIconSource): HTMLElement {
     const icon = this.#host.document.createElement('img');
-    icon.setAttribute('src', this.#parts.extensions.iconUrl(id, ICON_SIZE));
+    icon.setAttribute('src', ExtensionIcon.url(extension, ICON_SIZE));
+    icon.setAttribute('srcset', ExtensionIcon.srcset(extension, ICON_SIZE));
     icon.setAttribute('alt', '');
     icon.setAttribute('draggable', 'false');
     return icon;

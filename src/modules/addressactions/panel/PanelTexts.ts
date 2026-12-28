@@ -21,7 +21,6 @@ export const PANEL_TEXTS = {
 
 /** The labels of the menu items, by item id. */
 export const PANEL_ITEMS = {
-  run: 'Run',
   pin: 'Pin to the address field',
   unpin: 'Unpin from the address field',
   'turn-off': 'Turn off',

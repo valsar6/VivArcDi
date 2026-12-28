@@ -5,7 +5,7 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed. Amended by Tore, 2026-12-28 (in chat): a click on a tile runs the extension with no Run to press, and every extension shows its icon (FR-5, FR-6, FR-7, FR-13, AC-9, AC-10, AC-24, AC-25) |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
@@ -72,9 +72,9 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
    the captures of [025](../025-annotated-screenshots/spec.md) then replace Vivaldi's capture.
 2. **Extensions**: a grid of four tiles per row, one tile per installed extension, in Vivaldi's order,
    then a **+** tile. A tile shows the icon of the extension; a pinned extension has a small dot on its
-   tile; a turned-off extension is shown greyed. A click on a tile opens its menu:
-   - **Run**: runs the action of the extension on the active tab, as 078 FR-4 does; its popup opens as
-     081 places it. Not offered for a turned-off extension.
+   tile; a turned-off extension is shown greyed. A click on a tile runs the action of the extension on
+   the active tab, as 078 FR-4 does; its popup opens as 081 places it. A right click on a tile, or a
+   click on a turned-off one, which has nothing to run, opens its menu:
    - **Pin to the address field** or **Unpin from the address field**.
    - **Turn off** or **Turn on**.
    - **Options**: opens the options of the extension as Vivaldi does; shown only when it has some.
@@ -87,7 +87,8 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
    is not in the panel (Tore, 2026-12-07): it stays in Vivaldi's own menus and commands.
 
 The panel closes on Escape, on a click outside it, when the active tab changes, and after a page action
-(except QR code, which shows its code in the panel) or Run, which open their own popup. It also closes on
+(except QR code, which shows its code in the panel) or a click that runs an extension, which open their
+own popup. It also closes on
 a second click of the Site controls button. A panel opened with the keyboard gives the focus to its first
 control and returns it to that button after Escape or that second click; a panel opened with the pointer
 gives the focus to the panel itself and leaves no focus on the button, so that the bar of the address
@@ -136,10 +137,12 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   `chrome.management.getAll` returns, except VivArcDi itself and Vivaldi's component extensions, each as
   a tile with its 32 px icon, its name as `aria-label` and `title`, a dot when it is pinned, and a greyed
   look when it is turned off. The list SHALL be read again each time the panel opens.
-- **FR-6.** WHEN a tile is clicked, THE module SHALL open the menu of that extension with the items Run,
-  Pin or Unpin, Turn off or Turn on, and Options, as described in Expected behavior.
-- **FR-7.** WHEN Run is chosen, THE module SHALL run the action of the extension as 078 FR-4 and FR-4b
-  do, and SHALL close the panel.
+- **FR-6.** WHEN a tile is right-clicked, or its context menu is asked with the keyboard, or the tile of a
+  turned-off extension is clicked, THE module SHALL open the menu of that extension with the items Pin or
+  Unpin, Turn off or Turn on, and Options, as described in Expected behavior, and SHALL keep Vivaldi's
+  own context menu closed. The same gesture on the tile of the open menu SHALL close it.
+- **FR-7.** WHEN the tile of a turned-on extension is clicked, THE module SHALL close the panel and run the
+  action of the extension as 078 FR-4 and FR-4b do.
 - **FR-8.** WHEN Pin or Unpin is chosen, THE module SHALL add the extension to the pinned set or remove it,
   and the address field SHALL show or drop its button within one frame. The pinned set SHALL be VivArcDi's own
   list of extension ids in its versioned storage under `chrome.storage.sync` (Q-4); an id whose extension
@@ -205,8 +208,8 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-6 | WHILE the address field is in the tab bar, Vivaldi's page buttons of that field SHALL be hidden and stay in the DOM; the field of the main bar SHALL keep them. | auto: `native page buttons are hidden in the tab bar field only` |
 | AC-7 | THE Extensions section SHALL show one tile per installed extension except VivArcDi and component extensions, then a + tile. | auto: `extensions section lists every user extension` |
 | AC-8 | A pinned extension's tile SHALL carry the pinned dot, and a turned-off extension's tile SHALL look greyed. | auto: `extension tile shows pinned and turned off states` |
-| AC-9 | WHEN a tile is clicked, THE menu SHALL offer Run, Pin or Unpin, Turn off or Turn on, and Options only when the extension has an options page; Run SHALL NOT be offered for a turned-off extension. | auto: `extension menu offers the items of its state` |
-| AC-10 | WHEN Run is chosen, THE module SHALL run the action of the extension and close the panel. | auto: `run in the extension menu runs the action` |
+| AC-9 | WHEN the menu of a tile opens, IT SHALL offer Pin or Unpin, Turn off or Turn on, and Options only when the extension has an options page. | auto: `extension menu offers the items of its state` |
+| AC-10 | WHEN the tile of a turned-on extension is clicked, THE module SHALL close the panel and run the action of the extension, with no menu; WHEN the tile of a turned-off one is clicked, IT SHALL open the menu. | auto: `a click on an extension tile runs its action` |
 | AC-11 | WHEN Pin is chosen, THE address field SHALL show the extension's button within one frame; WHEN Unpin is chosen, it SHALL drop it. | auto: `pin and unpin update the address field` |
 | AC-12 | WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` with the new state and update the tile. | auto: `turn off and on call set enabled` |
 | AC-13 | IF `setEnabled` fails or `mayDisable` is false, THEN the item SHALL be disabled with a tooltip and the error logged once. | auto: `an extension that cannot be turned off has a disabled item` |
@@ -221,7 +224,9 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-21 | On Tore's Vivaldi (macOS), the right end of the field no longer changes on hover, and Share and QR code work from the panel; Translate opens Vivaldi's translate dialog with the language choice, and translating from it changes the page; Capture works while the status bar is shown; Show original reverts the page. | manual |
 | AC-22 | On Tore's Vivaldi (macOS), his own extensions are listed, one can be turned off and on, and a pinned one appears in the field. | manual |
 | AC-23 | On Debian, AC-21 and AC-22 hold, and Share opens the fallback menu if the system has no share sheet. | manual |
-| AC-24 | THE icon of an extension, in a tile and in the pinned button of the address field, SHALL be asked with the match type that accepts a bigger size (`chrome://extension-icon/<id>/<size>/2`), so that an extension without an icon of exactly that size shows its closest icon and not the puzzle. Added for issue #651. | auto: `extension icons match the closest declared size` |
+| AC-24 | THE icon of an extension, in a tile and in the pinned button of the address field, SHALL be an icon the extension has: the smallest declared icon that covers the size (match type 1), else the biggest declared one (match type 2), so that no extension with an icon shows the puzzle. Added for issue #651, corrected on 2026-12-28: match type 2 alone finds only smaller icons. | auto: `extension icons match the closest declared size` |
+| AC-24a | WHERE an extension declares no icon and its action has one, THE tile and the pinned button SHALL show the icon of the action. | auto: `an extension that declares no icon shows the icon of its action` |
+| AC-25 | On a live Vivaldi, a click on the tile of an extension whose only icon is 128 px wide SHALL open its popup, and the tile SHALL show that icon. | live: `a click on an extension tile runs the extension` |
 
 ## Out of scope
 

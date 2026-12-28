@@ -271,10 +271,15 @@ async function openPanel({ box, root }: ExtensionSetup): Promise<PanelNode> {
   return panel;
 }
 
-function choose(panel: PanelNode, extension: string, item: string): void {
+function tileOf(panel: PanelNode, extension: string): PanelNode {
   const tile = panel.querySelector(`button[data-vivarcdi-extension-tile][data-extension-id="${extension}"]`);
   assert.ok(tile, `the grid has no tile ${extension}`);
-  if (tile.getAttribute('aria-expanded') !== 'true') tile.click();
+  return tile;
+}
+
+function choose(panel: PanelNode, extension: string, item: string): void {
+  const tile = tileOf(panel, extension);
+  if (tile.getAttribute('aria-expanded') !== 'true') tile.fire('contextmenu');
   const button = panel.querySelector(`button[data-vivarcdi-item="${item}"]`);
   assert.ok(button, `the menu has no item ${item}`);
   button.click();
@@ -439,9 +444,9 @@ test('turning an extension off in the panel drops its button', async () => {
   setup.module.stop();
 });
 
-test('run from the panel opens the popup of the extension through its native button', async () => {
+test('a click on a tile of the panel opens the popup of the extension through its native button', async () => {
   const setup = await startedWithExtension({ list: two(), pins: [], natives: ['def'] });
-  choose(await openPanel(setup), 'def', 'run');
+  tileOf(await openPanel(setup), 'def').click();
   await settle();
   assert.equal(panelOf(setup.root), null);
   assert.deepEqual(setup.natives[0]?.received, SEQUENCE);
@@ -449,9 +454,9 @@ test('run from the panel opens the popup of the extension through its native but
   setup.module.stop();
 });
 
-test('run without a native toolbar button runs the action in this window', async () => {
+test('a click on a tile without a native toolbar button runs the action in this window', async () => {
   const setup = await startedWithExtension({ pins: [] });
-  choose(await openPanel(setup), 'abc', 'run');
+  tileOf(await openPanel(setup), 'abc').click();
   await settle();
   assert.deepEqual(setup.extensions.executed, [['abc', WINDOW_ID]]);
   setup.module.stop();

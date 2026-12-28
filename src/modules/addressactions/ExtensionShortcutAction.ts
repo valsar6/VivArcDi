@@ -1,20 +1,23 @@
 import type { BrowserExtensions, ToolbarExtension } from '../../core/browser/BrowserExtensions.js';
 import type { Logger } from '../../core/support/Logger.js';
 import type { AddressAction } from './AddressAction.js';
+import { ExtensionIcon } from './ExtensionIcon.js';
+import type { ExtensionIconSource } from './ExtensionIcon.js';
 import type { PopupWindow } from './popups/PopupWindow.js';
 
-const SMALL = 16;
-const LARGE = 32;
+const ICON_SIZE = 16;
 
 export const extensionPopupGone = (id: string): string =>
   `extension ${id} has a popup and its toolbar button is gone: nothing was run`;
 
 /** What the shortcut shows of an extension; without a badge tooltip the name is the label. */
-export type ShortcutExtension = Pick<ToolbarExtension, 'id' | 'name'> & Partial<Pick<ToolbarExtension, 'badgeTooltip'>>;
+export type ShortcutExtension = Pick<ToolbarExtension, 'id' | 'name'> &
+  Partial<Pick<ToolbarExtension, 'badgeTooltip'>> &
+  ExtensionIconSource;
 
 export type ExtensionShortcutParts = [
   extension: ShortcutExtension,
-  extensions: Pick<BrowserExtensions, 'execute' | 'iconUrl'>,
+  extensions: Pick<BrowserExtensions, 'execute'>,
   find: (id: string) => HTMLElement | null,
   windowId: () => Promise<number>,
   logger: Logger,
@@ -51,9 +54,8 @@ export class ExtensionShortcutAction implements AddressAction {
     this.#window = window;
     this.label = extension.badgeTooltip || extension.name;
     this.attributes = { 'data-extension-id': extension.id };
-    const small = extensions.iconUrl(extension.id, SMALL);
-    const large = extensions.iconUrl(extension.id, LARGE);
-    this.icon = `<img src="${small}" srcset="${small} 1x, ${large} 2x" alt="" draggable="false">`;
+    const src = ExtensionIcon.url(extension, ICON_SIZE);
+    this.icon = `<img src="${src}" srcset="${ExtensionIcon.srcset(extension, ICON_SIZE)}" alt="" draggable="false">`;
   }
 
   /**

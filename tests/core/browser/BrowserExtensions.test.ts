@@ -14,7 +14,6 @@ interface Toolbar {
 interface ExtensionsShape {
   available(): boolean;
   toolbarExtensions(): Promise<Toolbar[]>;
-  iconUrl(id: string, size: number): string;
   execute(id: string, windowId: number): Promise<{ popupUrl?: string }>;
   installed(): Promise<Installed[]>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
@@ -129,14 +128,6 @@ test('rejects the toolbar list with the last error of the api', async () => {
   await assert.rejects(new BrowserExtensions(chromeApi, vivaldiApi).toolbarExtensions(), /boom/);
 });
 
-test('extension icons match the closest declared size', async () => {
-  const { BrowserExtensions } = await loadSource();
-  const { chromeApi, vivaldiApi } = apis();
-  const extensions = new BrowserExtensions(chromeApi, vivaldiApi);
-  assert.equal(extensions.iconUrl('abc', 16), 'chrome://extension-icon/abc/16/2');
-  assert.equal(extensions.iconUrl('abc', 32), 'chrome://extension-icon/abc/32/2');
-});
-
 test('runs the action of an extension in a window and returns the popup it gives', async () => {
   const { BrowserExtensions } = await loadSource();
   const plain = apis();
@@ -200,7 +191,6 @@ test('browser extensions changes an extension only through set enabled', async (
     'available',
     'constructor',
     'execute',
-    'iconUrl',
     'installed',
     'setEnabled',
     'showExtensionOptions',

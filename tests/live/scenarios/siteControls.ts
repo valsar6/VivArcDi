@@ -94,14 +94,28 @@ export async function closeSiteControls(driver: Driver): Promise<void> {
   await leaveBar(driver).catch(() => undefined);
 }
 
-async function clickShown(driver: Driver, css: string): Promise<void> {
+async function scrollTo(driver: Driver, css: string): Promise<void> {
   await expectThat(driver, `document.querySelector(${quoteForJavaScriptSource(css)})`, `${css} is not in the DOM`);
   await driver.evaluate(`document.querySelector(${quoteForJavaScriptSource(css)}).scrollIntoView({ block: 'nearest' })`);
-  await driver.click(css);
 }
 
 /**
- * Chooses an item in the menu of the fixture extension, in the open panel.
+ * Runs the fixture extension with a real click on its tile, in the open panel.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ * @throws {Error} When the tile is not there or the panel stays open.
+ */
+export async function runFromPanel(driver: Driver, fixture: Fixture): Promise<void> {
+  await scrollTo(driver, fixture.tile);
+  await driver.click(fixture.tile);
+  await driver
+    .waitFor(`!document.querySelector(${quoteForJavaScriptSource(CONTROLS_PANEL)})`, GONE_WAIT_MS)
+    .catch(() => Promise.reject(new Error('the site controls panel stays open after a click on a tile')));
+}
+
+/**
+ * Chooses an item in the menu of the fixture extension, in the open panel; a right click opens the menu.
  *
  * @param driver The lab driver.
  * @param fixture The fixture extension.
@@ -110,9 +124,12 @@ async function clickShown(driver: Driver, css: string): Promise<void> {
  */
 export async function chooseItem(driver: Driver, fixture: Fixture, item: string): Promise<void> {
   if (!(await driver.exists(MENU))) {
-    await clickShown(driver, fixture.tile);
+    await scrollTo(driver, fixture.tile);
+    await driver.rightClick(fixture.tile);
   }
-  await clickShown(driver, `${MENU} button[data-vivarcdi-item="${item}"]:not([aria-disabled="true"])`);
+  const button = `${MENU} button[data-vivarcdi-item="${item}"]:not([aria-disabled="true"])`;
+  await scrollTo(driver, button);
+  await driver.click(button);
 }
 
 /**

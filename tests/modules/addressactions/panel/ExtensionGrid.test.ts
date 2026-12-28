@@ -4,6 +4,7 @@ import { EXTENSION_GRID_ATTRIBUTE } from '../../../../src/modules/addressactions
 import { PanelIcons } from '../../../../src/modules/addressactions/panel/PanelIcons.js';
 import { PANEL_LOGS, PANEL_TEXTS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { filledGrid, installed, OWN_ID, settle, startGrid, WINDOW_ID } from './extensionFakes.js';
+import { handle } from './fakes.js';
 import type { PanelNode } from './fakes.js';
 
 const tileIds = (slot: PanelNode): Array<string | null> =>
@@ -43,6 +44,41 @@ test('extension tile shows pinned and turned off states', async () => {
   assert.deepEqual(pinned.ids(), ['a', 'gone']);
 });
 
+test('a click on an extension tile runs its action', async () => {
+  const setup = await filledGrid({ list: [installed('a'), installed('off', { enabled: false })] });
+  setup.tile('a').click();
+  assert.deepEqual(setup.events, ['close', 'run']);
+  assert.deepEqual(setup.ran, [['a', handle(setup.anchor)]]);
+  assert.deepEqual(setup.items(), []);
+  setup.tile('off').click();
+  assert.equal(setup.ran.length, 1);
+  assert.deepEqual(setup.items(), ['pin', 'turn-on']);
+  setup.tile('off').click();
+  assert.deepEqual(setup.items(), []);
+});
+
+test('a right click on a tile keeps the menu of vivaldi closed', async () => {
+  const { tile, ran } = await filledGrid({ list: [installed('a')] });
+  assert.deepEqual(tile('a').fire('contextmenu'), { prevented: true, stopped: true });
+  assert.deepEqual(ran, []);
+});
+
+test('extension tiles show the icon the extension has', async () => {
+  const actionIcon = 'data:image/png;base64,iVBORw0KGgo=';
+  const { tile } = await filledGrid({
+    list: [installed('big', { icons: [{ size: 128, url: '' }] }), installed('action')],
+    order: ['big', 'action'],
+    prepare: (extensions) => (extensions.actionIcon = actionIcon),
+  });
+  const icon = (id: string): PanelNode | null => tile(id).querySelector('img');
+  assert.equal(icon('big')?.getAttribute('src'), 'chrome://extension-icon/big/32/1');
+  assert.equal(
+    icon('big')?.getAttribute('srcset'),
+    'chrome://extension-icon/big/32/1 1x, chrome://extension-icon/big/64/1 2x',
+  );
+  assert.equal(icon('action')?.getAttribute('src'), actionIcon);
+});
+
 test('options and plus open the extension pages', async () => {
   const setup = await filledGrid({ list: [installed('a', { optionsUrl: 'chrome-extension://a/options.html' })] });
   setup.open('a');
@@ -56,7 +92,7 @@ test('options and plus open the extension pages', async () => {
   assert.deepEqual(setup.logger.errors, []);
 });
 
-test('a click on a tile toggles its menu under the grid', async () => {
+test('a right click on a tile toggles its menu under the grid', async () => {
   const { slot, tile, open } = await filledGrid({ list: [installed('a'), installed('b')] });
   open('a');
   const menu = slot.querySelector('[data-vivarcdi-panel-menu="extension"]');

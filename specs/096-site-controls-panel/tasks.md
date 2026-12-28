@@ -166,3 +166,10 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
      was not run.
   7. Docs and version as in T13; the manual item of T14 is checked with the dialog; the spec becomes
      `Implemented` with T14.
+- [ ] **T16. Direct run and the icons (AC-9, AC-10, AC-24, AC-24a, AC-25).** Branch
+  `fix/site-controls-extensions`.
+  1. `ExtensionIcon` in `src/modules/addressactions/` replaces `BrowserExtensions.iconUrl`, for the tiles and for the
+     pinned buttons of the address field.
+  2. `ExtensionGrid`: a click runs the extension, a right click opens the menu; Run leaves the menu.
+  3. Live: `Driver.rightClick`, a 128 px icon in the fixture extension, the scenario of AC-25.
+  4. Lab on Debian and Windows with `only=096`.
