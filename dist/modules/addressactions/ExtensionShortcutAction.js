@@ -1,5 +1,5 @@
-const SMALL = 16;
-const LARGE = 32;
+import { ExtensionIcon } from "./ExtensionIcon.js";
+const ICON_SIZE = 16;
 const extensionPopupGone = (id) => `extension ${id} has a popup and its toolbar button is gone: nothing was run`;
 class ExtensionShortcutAction {
   id = "extensionShortcut";
@@ -30,9 +30,14 @@ class ExtensionShortcutAction {
     this.#window = window;
     this.label = extension.badgeTooltip || extension.name;
     this.attributes = { "data-extension-id": extension.id };
-    const small = extensions.iconUrl(extension.id, SMALL);
-    const large = extensions.iconUrl(extension.id, LARGE);
-    this.icon = `<img src="${small}" srcset="${small} 1x, ${large} 2x" alt="" draggable="false">`;
+    this.icon = ExtensionShortcutAction.#iconOf(extension);
+  }
+  static #iconOf(extension) {
+    if (!ExtensionIcon.exists(extension)) {
+      return ExtensionIcon.island(ICON_SIZE);
+    }
+    const src = ExtensionIcon.url(extension, ICON_SIZE);
+    return `<img src="${src}" srcset="${ExtensionIcon.srcset(extension, ICON_SIZE)}" alt="" draggable="false">`;
   }
   /**
    * Opens or closes the popup window while the native toolbar button is there; when Vivaldi has

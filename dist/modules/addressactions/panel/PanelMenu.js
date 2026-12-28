@@ -1,3 +1,4 @@
+import { PanelIcons } from "./PanelIcons.js";
 import { PANEL_TEXTS } from "./PanelTexts.js";
 const MENU_ATTRIBUTE = "data-vivarcdi-panel-menu";
 const TITLE_ATTRIBUTE = "data-vivarcdi-menu-title";
@@ -27,7 +28,7 @@ class PanelMenu {
   #document;
   #open = null;
   /**
-   * The inline menu of the panel: an outlined box of buttons inside a section, one open at a time. An item
+   * The inline menu of the panel: a tinted box of buttons inside a section, one open at a time. An item
    * does not close it: what the item runs decides.
    *
    * @param document The document that creates the box.
@@ -94,7 +95,10 @@ class PanelMenu {
     const button = panelButton(this.#document, label, run);
     button.setAttribute("role", "menuitem");
     button.setAttribute(ITEM_ATTRIBUTE, id);
-    button.textContent = label;
+    button.innerHTML = PanelIcons.items[id] ?? "";
+    const name = this.#document.createElement("span");
+    name.textContent = label;
+    button.append(name);
     setPanelDisabled(button, disabledReason ?? null);
     return button;
   }

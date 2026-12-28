@@ -3,6 +3,7 @@ import { panelButton, setPanelDisabled } from "./PanelMenu.js";
 import { BLOCKING_VALUES, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS, PERMISSION_VALUES } from "./PanelTexts.js";
 const ROW_ATTRIBUTE = "data-vivarcdi-setting";
 const VALUE_ATTRIBUTE = "data-vivarcdi-setting-value";
+const CHEVRON_ATTRIBUTE = "data-vivarcdi-setting-chevron";
 const PERMISSIONS = ["javascript", "popups", "sound"];
 const WEB_PROTOCOLS = ["http:", "https:"];
 const BLOCKING_GROUP = "ad_blocking";
@@ -37,7 +38,10 @@ class SettingRow {
     name.textContent = PANEL_TEXTS[id];
     this.#text = document.createElement("span");
     this.#text.setAttribute(VALUE_ATTRIBUTE, "");
-    this.element.append(icon, name, this.#text);
+    const chevron = document.createElement("span");
+    chevron.setAttribute(CHEVRON_ATTRIBUTE, "");
+    chevron.innerHTML = PanelIcons.chevron;
+    this.element.append(icon, name, this.#text, chevron);
   }
   turnOff(reason) {
     setPanelDisabled(this.element, reason);

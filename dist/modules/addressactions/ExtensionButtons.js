@@ -96,9 +96,9 @@ class ExtensionButtons {
   #drawn() {
     return this.pinned !== null && this.#parts.context.options.extensionShortcut;
   }
-  #candidate({ id, name }, toolbar) {
-    const badgeTooltip = toolbar.find((entry) => entry.id === id)?.badgeTooltip ?? "";
-    return { id, action: this.#action({ id, name, badgeTooltip }) };
+  #candidate(extension, toolbar) {
+    const { badgeTooltip = "", badgeIcon = "" } = toolbar.find((entry) => entry.id === extension.id) ?? {};
+    return { id: extension.id, action: this.#action({ ...extension, badgeTooltip, badgeIcon }) };
   }
   #action(extension) {
     const { context, window } = this.#parts;

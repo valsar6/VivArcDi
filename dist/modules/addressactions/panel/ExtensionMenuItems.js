@@ -18,9 +18,8 @@ class ExtensionMenuItems {
    * @returns The items to show now, in order.
    */
   of(extension, redraw) {
-    const run = extension.enabled ? [item("run", () => this.#parts.run(extension))] : [];
     const options = extension.optionsUrl === "" ? [] : [item("options", () => void this.#options(extension.id))];
-    return [...run, this.#pin(extension.id, redraw), this.#turn(extension, redraw), ...options];
+    return [this.#pin(extension.id, redraw), this.#turn(extension, redraw), ...options];
   }
   #pin(id, redraw) {
     const { pinned } = this.#parts;

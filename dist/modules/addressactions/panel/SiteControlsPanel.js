@@ -3,7 +3,7 @@ import { PanelMenu } from "./PanelMenu.js";
 import { PANEL_TEXTS } from "./PanelTexts.js";
 const PANEL_ATTRIBUTE = "data-vivarcdi-site-controls";
 const SECTION_ATTRIBUTE = "data-vivarcdi-section";
-const TILES = "button[data-vivarcdi-extension-tile], button[data-vivarcdi-extension-add]";
+const TILES = "button[data-vivarcdi-extension-tile]";
 const SLOTS = [
   { key: "pageActions", id: "page-actions", heading: null },
   { key: "extensions", id: "extensions", heading: PANEL_TEXTS.extensions },

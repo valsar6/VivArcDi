@@ -1,4 +1,4 @@
-const COLUMNS = 4;
+const COLUMNS = 6;
 const STEPS = /* @__PURE__ */ new Map([
   ["ArrowLeft", -1],
   ["ArrowRight", 1],
