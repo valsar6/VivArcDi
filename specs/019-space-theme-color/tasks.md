@@ -48,11 +48,11 @@ follow T7; **T11** is last.
   and the grain on a 4K window with its paint cost.
   Done when the scenarios pass on Debian and Windows (the lab on GitHub has no macOS runner) and the numbers are
   written here.
-- [ ] **T9.** AC-19 of [118](../118-arc-import/spec.md): `gives a workspace the color of its Arc space`. It belongs
+- [x] **T9.** (118 is not merged on 2026-12-28, its pull request #697 is open: **118 owns it**) AC-19 of [118](../118-arc-import/spec.md): `gives a workspace the color of its Arc space`. It belongs
   to whichever of 118 and 019 is merged second: if 118's import is already in `main`, do it here, with the test in
   `tests/settings/arcimport/`; if not, 118 does it after this spec. Done when the test passes or this line says
   that 118 owns it.
-- [ ] **T10.** `docs/manual/tab-bar.md`, `docs/manual/README.md`, `docs/architecture.md`, `docs/not-yet.md`, the
+- [x] **T10.** `docs/manual/tab-bar.md`, `docs/manual/README.md`, `docs/architecture.md`, `docs/not-yet.md`, the
   README and the version bump, owned by the lead. Done when `make check` passes.
 - [ ] **T11.** The manual checklist for AC-2 (how the colors and the frame look) and AC-5 (after a restart), in
   Italian, on Tore's Mac. Done when Tore says that both match.

@@ -171,6 +171,7 @@ export class SidebarColors {
   the intensity, or choosing a mode, "+" or "−", drops `preset` and computes from the handles, so that every control
   shows its effect at once (FR-2); the grain keeps it.
 - **Grain.** `grain` is 0 to 100. The picture is a still `feTurbulence` SVG, 128 px, as a `data:` URL with its alpha
+  taken from the noise, spread around its middle value (T8: with a plain alpha the grain was a flat veil) and
   scaled by the value, and `none` at 0. It is written as `--vivarcdi-grain` (a new variable, owned by `SidebarColors`
   with the others), **a layer of the background, not an element**: `#browser`'s rule in `sidebar-look.scss` and the
   `fixed-fill` mixin of `column-scroll.scss` become `background-image: var(--vivarcdi-grain, none),
@@ -190,6 +191,13 @@ export class SidebarColors {
    (`SpaceHeader.#openMenu`, `SpaceHeader.ts:98-103`, asks for the items at each right click; the header row also
    shows for the area outside any workspace, FR-1).
 5. `stop` removes the listener, the entry, the fade and the panel and sets the override to null; the store stays.
+
+**Ink on the window frame.** On 8.3 the text and icons of the window frame, the address bar and the status bar take
+their color from Vivaldi's `--colorImage*Fg` variables, which know nothing of the space, so they stayed black on a dark
+space color (seen in T8). With `data-vivarcdi-palette='space'`, `space-theme.scss` sets the top, right, bottom and left
+ones to `--vivarcdi-ink` on the tab bar and the panels, and on the header, the address bar and the footer only when
+Vivaldi paints them transparent (`.unified-ui-transparent`). `--colorImageCenterFg` is left alone: the Start Page
+uses it on its own background.
 
 **ThemeEditor and ThemePanel.**
 
@@ -218,8 +226,9 @@ during a fade removes the old element first. Dragging a handle never fades. Reje
 on `#browser` (101, 102); `document.startViewTransition` (it freezes input while it runs); a canvas.
 `#browser` is **not** a stacking context (T1): a `z-index: -1` child is hidden behind its background. So
 `sidebar-look.scss` adds `isolation: isolate` to `#browser[data-vivarcdi-look]`, and the child then shows above the
-background and under the content. The fixed ends (105) paint the new gradient at once, so during the 200 ms they
-differ from the fading window; this needs the code of T5 and T7 to be seen, and is looked at in T8.
+background and under the content. The fixed ends (105) paint a background of their own, so they jumped to the new
+color while the window faded (seen in T8): a second layer with the old background goes inside each fixed end, and all
+of them fade together. A flat palette, on either side of the switch, has no gradient to hide and changes at once.
 
 **ThemeScheme.** `#browser` has `theme-light` or `theme-dark` (spec, probe of 2026-11-09, Vivaldi 8.2; measured on
 8.3 in T1: they follow a change of theme and the system appearance). A new selector `themeDark` (`.theme-dark`)
@@ -290,20 +299,20 @@ Vivaldi 8.3.4191.64 on macOS, a new profile **without** VivArcDi, 2026-12-27, wi
 | Item | Fact |
 |---|---|
 | (a) Stacking | `#browser` is `position: relative`, `z-index: auto`, `isolation: auto`. A `z-index: -1` child is hidden without `isolation: isolate` and shows between background and content with it |
-| (b) Fixed ends against the fade | **Not measured**: it needs the new code. Moved to T8 |
+| (b) Fixed ends against the fade | Without a layer of their own the ends jump to the new color; with one, window, frame and ends stay uniform (T8, photographs at opacity 0.75, 0.56, 0.38 and 0.20) |
 | (c) Theme classes | They change with `vivaldi.themes.current` (schedule `off`) and with the system appearance (schedule `system`) |
 | (d) Description | 2,038 characters, written with `chrome.bookmarks.update` on an ordinary bookmark, are the same length after a restart. 60,000 were accepted and read back, with no restart |
-| (e) Grain | No seam seen at 128 px at scale 1; the tile uses `stitchTiles='stitch'`. **Not measured**: a 4K window and the cost of paint. Moved to T8 |
+| (e) Grain | No seam seen at 128 px at scale 1; the tile uses `stitchTiles='stitch'`. At 4K (T8) no seam; a repaint at every frame takes a median of 33 ms with grain and 17 ms without, only while the color changes |
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| `isolation: isolate` on `#browser` changes what lies over what between its children and the elements outside it | T8 looks at the menus and the panels with the look on; else no fade |
-| The grain layer is drawn at 128 px with a seam, or costs paint time on a 4K window | No seam at scale 1 (T1); T8 looks at 4K and at the paint; the tile is static |
+| `isolation: isolate` on `#browser` changes what lies over what between its children and the elements outside it | T8: the menus, the workspace popup and the panel show correctly over it |
+| The grain layer is drawn at 128 px with a seam, or costs paint time on a 4K window | No seam at scale 1 (T1) nor at 4K (T8); the tile is static, so at rest it costs nothing |
 | A second window of the same profile does not see a change at once | As labels: it reads the store at its next start |
 | Two writers appear again later | `SidebarColors` is the only code that touches the variables; a test greps the module for `--vivarcdi-space` |
-| The 200 ms of fade shows a band at the fixed ends of 105 | T8 looks at it; if it shows, the fade is dropped (the colors change at once) or the ends fade too, and Tore decides |
+| The 200 ms of fade shows a band at the fixed ends of 105 | It showed (T8), so the ends fade too; Tore confirms the look in T11 |
 
 ## Doubts
 
