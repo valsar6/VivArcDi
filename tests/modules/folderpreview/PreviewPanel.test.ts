@@ -6,15 +6,16 @@ import { PreviewRows } from '../../../src/modules/folderpreview/PreviewRows.js';
 import type { PreviewRow } from '../../../src/modules/folderpreview/PreviewRows.js';
 import { PreviewSession } from '../../../src/modules/folderpreview/PreviewSession.js';
 import { PreviewText } from '../../../src/modules/folderpreview/PreviewText.js';
-import { DomDocument, asDocument, asElement } from '../../core/dom.js';
-import type { DomNode } from '../../core/dom.js';
+import { asDocument, asElement } from '../../core/dom.js';
+import type { DomDocument, DomNode } from '../../core/dom.js';
+import { SvgDocument } from '../../shared/icons/fakes.js';
 
 const link = (id: string): PreviewRow['link'] => ({ kind: 'link', id, title: `Link ${id}`, url: `https://${id}.example/`, key: `${id}.example`, depth: 0 });
 
 const rect = { top: 100, left: 0, right: 240, bottom: 130 } as DOMRect;
 
 function setup(): { dom: DomDocument; view: PreviewPanelView; activated: string[]; closed: number[]; content: PanelContent } {
-  const dom = new DomDocument();
+  const dom = new SvgDocument();
   dom.defaultView = { innerWidth: 1200, innerHeight: 800 };
   const activated: string[] = [];
   const closed: number[] = [];
@@ -69,4 +70,13 @@ test('opens on the side away from the tab bar', () => {
   view.close();
   view.open(content, { row: rect, bar: rect });
   assert.equal(panelOf(view, dom).properties.get('left'), '240px');
+});
+
+test('a search with no result shows a sea mark', () => {
+  const { dom, view, content } = setup();
+  content.session.setQuery('nothing like this');
+  view.open(content, { row: rect, bar: rect });
+  const empty = panelOf(view, dom).descendants().find((node) => node.className === 'vivarcdi-preview-empty');
+  assert.deepEqual(empty?.children.map((child) => child.getAttribute('data-vivarcdi-chart-mark') ?? child.textContent), ['spyglass', content.texts.empty]);
+  view.close();
 });

@@ -23,21 +23,21 @@ const CONTENT_CODE = `(() => ({
   mainButtons: document.querySelectorAll('#settings-main button').length,
 }))()`;
 
-function contentExpression(webview: string): string {
+function pageExpression(webview: string, code: string, missing: unknown): string {
   return `new Promise((resolve, reject) => {
     const view = document.querySelector(${JSON.stringify(webview)});
     if (!view) {
-      resolve(${JSON.stringify(NO_CONTENT)});
+      resolve(${JSON.stringify(missing)});
       return;
     }
     let settled = false;
     const finish = (results) => {
       if (settled) return;
       settled = true;
-      resolve(results && results[0] ? results[0] : ${JSON.stringify(NO_CONTENT)});
+      resolve(results && results[0] ? results[0] : ${JSON.stringify(missing)});
     };
     try {
-      const pending = view.executeScript({ code: ${JSON.stringify(CONTENT_CODE)} }, finish);
+      const pending = view.executeScript({ code: ${JSON.stringify(code)} }, finish);
       if (pending && typeof pending.then === 'function') {
         pending.then(finish, reject);
       }
@@ -142,7 +142,7 @@ export async function waitForSettingsContent(driver: Driver, tab: PageTab): Prom
   await driver.waitForElement(webview);
   const deadline = Date.now() + TAB_WAIT_MS;
   for (;;) {
-    const found = (await driver.evaluate<SettingsContent | null>(contentExpression(webview))) ?? NO_CONTENT;
+    const found = (await driver.evaluate<SettingsContent | null>(pageExpression(webview, CONTENT_CODE, NO_CONTENT))) ?? NO_CONTENT;
     if (found.readyState === 'complete' && (found.navChildren > 0 || found.mainButtons > 0)) {
       return;
     }
@@ -151,4 +151,16 @@ export async function waitForSettingsContent(driver: Driver, tab: PageTab): Prom
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+}
+
+/**
+ * Runs code in the settings page of a tab.
+ *
+ * @param driver The lab driver.
+ * @param tab The tab at the settings page.
+ * @param code An expression with a serializable value.
+ * @returns The value, or null when the page gives none.
+ */
+export async function readSettingsPage<T>(driver: Driver, tab: PageTab, code: string): Promise<T | null> {
+  return driver.evaluate<T | null>(pageExpression(`${driver.selector('tabWebview')}[tab_id="${tab.id}"]`, code, null));
 }

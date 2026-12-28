@@ -209,6 +209,7 @@ A deleted folder is not erased: restore it from the Trash in the Bookmarks panel
 Rest the pointer on a closed folder: a panel opens next to the tab bar with a search field and every
 link of the folder, the most recently opened first, each with the time since you last opened it. Type
 to filter, use Up and Down, and press Enter or click to open. Esc closes the panel.
+A search that finds nothing shows a spyglass above "No match".
 
 ![Resting on a closed folder opens its panel, typing narrows the links and Enter opens one](images/vivarcdi/folder-panel.gif)
 
