@@ -72,7 +72,7 @@ applies the new payload by itself, and macOS asks for App Management again after
 `livecheck` is not needed: the tap is updated by CI, not by Homebrew's bot.
 
 The tap repository holds `Casks/vivarcdi.rb` and a short README. `publish-tap` checks it out with the
-`HOMEBREW_TAP_TOKEN` secret, runs `cask.py`, and commits only when the file changed, authored by
+`HOMEBREW_TAP_DEPLOY_KEY` secret (the private half of a deploy key of the tap, over SSH), runs `cask.py`, and commits only when the file changed, authored by
 Salvatore, with the subject "Update VivArcDi to <version>" (AC-8). Before pushing it runs
 `ruby -c` on the file; `brew style` runs on the macOS runner in the pull request job. It takes the path without `--cask`, because `--cask` looks for the `homebrew/cask` tap, which current runners do not clone. `brew audit` refuses to load a cask from a tap that CI just created ("untrusted tap") even after `brew trust`, so the full audit is left to the first real release.
 
@@ -164,8 +164,8 @@ The detector is `InstallSource`, a small strategy with `HomebrewSource`, `AptSou
 One-time steps for the maintainer, each with its check (FR-12, AC-16):
 
 1. Create the empty public repository `valsar6/homebrew-vivarcdi`.
-2. Create a fine-grained token with Contents write on that repository only; add it as secret
-   `HOMEBREW_TAP_TOKEN`.
+2. Create a deploy key with write access on that repository; add its private half as secret
+   `HOMEBREW_TAP_DEPLOY_KEY`.
 3. Run `scripts/make-apt-key.sh`, which creates an Ed25519 key in a temporary home, commits nothing,
    writes the public keyring to `packaging/apt/` and prints the private key to paste as secret
    `APT_SIGNING_KEY`; then deletes the temporary home.
@@ -203,7 +203,7 @@ Not touched: no selector and no change to the loader.
 
 ## Configuration
 
-None in `config.json`. Secrets in GitHub Actions: `HOMEBREW_TAP_TOKEN`, `APT_SIGNING_KEY`.
+None in `config.json`. Secrets in GitHub Actions: `HOMEBREW_TAP_DEPLOY_KEY`, `APT_SIGNING_KEY`.
 Without them the two publish jobs report "not configured" and pass, so the release of a fork or of a
 repository that has not done the setup yet still succeeds.
 
@@ -224,8 +224,8 @@ repository that has not done the setup yet still succeeds.
   may not see it yet. Acceptable.
 - **Lost signing key**: users would have to install a `.deb` with a new key by hand. The runbook asks
   Tore to keep an offline copy of the private key.
-- **Token expiry**: a fine-grained token expires; `publish-tap` fails with the GitHub error and the
-  runbook says to renew it.
+- **Leaked deploy key**: it does not expire. It opens only the tap repository; the runbook says how to
+  replace it.
 - **Quarantine and App Management after `brew upgrade`**: unchanged from spec 016 and explained in
   the caveats.
 - **Detection of Homebrew installs**: the `Caskroom` check finds a cask installed once and removed by

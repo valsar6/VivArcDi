@@ -40,6 +40,13 @@ test('each channel is published when its own package is attached', () => {
   assert.ok(!apt.includes('package-macos') && !apt.includes('package-deb') && !apt.includes('outputs.dmg'));
 });
 
+test('the tap is published with its deploy key', () => {
+  const tap = tests.job('publish-tap');
+  assert.match(tap, /repository: valsar6\/homebrew-vivarcdi\n\s+ssh-key: \$\{\{ secrets\.HOMEBREW_TAP_DEPLOY_KEY \}\}/);
+  assert.equal(tap.split('{{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}').length - 1, 1);
+  assert.ok(!tests.text().includes('HOMEBREW_TAP_TOKEN'));
+});
+
 test('the asset check runs after a release and every day', () => {
   const check = tests.job('asset-check');
   assert.match(check, /!cancelled\(\)/);

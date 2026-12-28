@@ -9,6 +9,7 @@
 | Implemented | 2026-11-01 |
 | Amended by | [084 Updates keep the hook registered](../084-update-keeps-the-hook/spec.md) (2026-12-02): the cask keeps the launchd agent on `brew upgrade` and on `brew uninstall`; `brew uninstall --zap` (or the app's Uninstall) removes it. FR-3 and AC-2 no longer say that `brew uninstall` removes the agent. |
 | Amended by | [086 brew upgrade applies the new payload](../086-brew-upgrade-applies/spec.md) (2026-12-03): the cask removes the quarantine attribute and applies the new payload on `brew upgrade`; Q2 is reversed and AC-3 no longer asks for an "Open Anyway" step. |
+| Amended | 2026-12-27: CI writes to the tap with a deploy key in place of a personal token, which expired or was pasted wrong (FR-9, FR-12, AC-17). Accepted by Tore on 2026-12-27. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -118,12 +119,13 @@ Chocolatey, winget and Scoop install Windows software only, and Windows is out o
 - **FR-8.** CI publishes each release to the tap and to the apt repository after the packages are
   attached to the release, and does nothing on pull requests except validating the cask and the
   repository layout.
-- **FR-9.** The signing key and the tap token live only in GitHub Actions secrets; no private key or
-  token is ever committed or printed in logs.
+- **FR-9.** The signing key and the private half of the tap deploy key live only in GitHub Actions
+  secrets; no private key is ever committed or printed in logs. The deploy key can write to the tap
+  repository and to nothing else.
 - **FR-10.** The README Download section lists, per system, the package manager command first and
   the direct download second.
 - **FR-12.** A runbook in `docs/` lists every one-time step for the maintainer (tap repository,
-  token and secret, GitHub Pages, signing key and secret, key rotation) and how to check each one.
+  deploy key and secret, GitHub Pages, signing key and secret, key rotation) and how to check each one.
 - **FR-11.** The window of spec 016, when it reports a newer release (016 Q5), names the command
   that installs it for a package-manager install (`brew upgrade --cask vivarcdi`, or the software
   updater on Debian) instead of only the release link.
@@ -153,6 +155,7 @@ Chocolatey, winget and Scoop install Windows software only, and Windows is out o
 | AC-8 | IF a publish job runs twice for the same version, THEN the second run SHALL leave the tap and the repository unchanged. | auto: `test_publication_is_idempotent` |
 | AC-9 | WHEN the window reports a newer release for a Homebrew install, IT SHALL show `brew upgrade --cask vivarcdi`. | auto: `test_update_notice_names_the_package_manager_command` |
 | AC-16 | THE repository SHALL contain a runbook that names each one-time setup step and the secret it produces. | auto: `test_runbook_lists_every_one_time_setup_step` |
+| AC-17 | THE `publish-tap` job SHALL write to the tap with its deploy key and use no personal token. | auto: `the tap is published with its deploy key` |
 | AC-10 | WHEN a version is released, the tap SHALL show the new cask version and the apt repository SHALL list the new package. | manual: `brew info --cask valsar6/vivarcdi/vivarcdi` and the Pages site show the new version |
 | AC-11 | WHEN the user runs `brew install --cask valsar6/vivarcdi/vivarcdi`, `VivArcDi.app` SHALL be in Applications and Install SHALL work as in 016/AC-15. | manual |
 | AC-12 | WHEN a newer release exists, `brew upgrade --cask vivarcdi` SHALL install it and the app SHALL report it as current. | manual |
