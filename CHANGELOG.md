@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.119.0"></a>
+## [0.119.0] - 2026-12-28
+
+### Added
+- Import from Arc brings the color of each space, with its intensity and grain, to the workspace with its name. A workspace that already has a color keeps it, and the workspace sync must be on (spec 118).
+
 <a id="0.118.0"></a>
 ## [0.118.0] - 2026-12-28
 
