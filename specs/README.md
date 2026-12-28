@@ -125,6 +125,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [116 Unread dot on Favorite tiles](116-unread-dot/spec.md) | 5 | Implemented |
 | [117 The sidebar follows the workspace Vivaldi shows](117-shown-workspace/spec.md) | 3 | Implemented |
 | [118 Import from Arc](118-arc-import/spec.md) | 3 | Approved |
+| [121 Sea marks in the quiet moments](121-sea-moments/spec.md) | 3 | Draft |
 
 ## Layout
 
