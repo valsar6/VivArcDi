@@ -79,6 +79,15 @@ export const workspaceOfActiveTab = (tabs: { tabs: Map<number, FolderTab> }): ((
   return active === undefined ? null : TabData.of(active as chrome.tabs.Tab);
 };
 
+/** Vivaldi removes a key of `vivExtData` that is written as null. */
+function withoutNulls(properties: Record<string, unknown>): Record<string, unknown> {
+  if (typeof properties['vivExtData'] !== 'string') {
+    return properties;
+  }
+  const written = Object.entries(JSON.parse(properties['vivExtData']) as Record<string, unknown>);
+  return { ...properties, vivExtData: JSON.stringify(Object.fromEntries(written.filter(([, value]) => value !== null))) };
+}
+
 export class FolderTabs {
   public available = true;
   public tabs = new Map<number, FolderTab>();
@@ -146,7 +155,7 @@ export class FolderTabs {
     }
     const tab = this.tabs.get(tabId);
     if (tab !== undefined) {
-      this.tabs.set(tabId, { ...tab, ...properties });
+      this.tabs.set(tabId, { ...tab, ...withoutNulls(properties) });
     }
     return { ...this.tabs.get(tabId) } as chrome.tabs.Tab;
   }

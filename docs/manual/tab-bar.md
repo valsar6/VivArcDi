@@ -84,6 +84,23 @@ every workspace.
 
 The active tile is a light pill; dimmed tiles are unloaded or not open yet in this workspace.
 
+### Split view by drag
+
+Drag a link of your folders or a Favorites tile over the page to see both pages at once. Near an edge of the
+page an area shows where the page will go: release on the left or right edge to put the two side by side, on
+the top or bottom edge to put one above the other.
+
+- **What happens to the link or tile.** It stays where it is. Its open tab goes into the split; without one, the
+  page opens there, as with a click.
+- **A split that is already open.** The page joins it at the end where you drop it: left or right of pages side
+  by side, above or below pages in rows. A split holds at most four pages.
+- **When no area shows.** Nothing is dropped in the middle of the page, on a split of four, on a split that mixes
+  rows and columns, or when the page is already on screen.
+- **Change your mind.** Press Escape, or release anywhere but on an area.
+- **Tabs of today** keep Vivaldi's own areas, which appear when you drag a tab of the list over the page.
+
+To turn it off, use **Drag split** in the [settings page](settings.md).
+
 ### Unread dot
 
 Sites such as X, WhatsApp, Slack or Discord put a count in the page title, for example `(3) Home / X`.
@@ -170,7 +187,7 @@ Every change below is a real bookmark, so it shows in Vivaldi's Bookmarks panel:
 | Rename or re-icon a tile | Right-click the tile, then **Rename…** or **Change Icon…** |
 | Copy the address of a link | Right-click its row and choose **Copy Link** |
 | Change the address a link opens first | Right-click its row, **Edit Pinned Page**, then **Edit…** (or **Replace Pinned URL with Current**) |
-| Open a link beside the page you are on | Right-click its row and choose **Open in Split View** |
+| Open a link beside the page you are on | Right-click its row and choose **Open in Split View**, or [drag it to an edge of the page](#split-view-by-drag) |
 | Copy a link below itself | Right-click its row and choose **Duplicate** |
 | Move a link to another workspace | Right-click its row, **Move to**, then the workspace or **New Space…**; click the toast to follow it |
 | Keep the current page | Cmd/Ctrl+D adds it at the end of the workspace's folder; press it again to undo |

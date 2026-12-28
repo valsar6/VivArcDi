@@ -21,3 +21,12 @@ test('unread-dot is listed in the Settings features', async () => {
   assert.notEqual(entry.explanation, '');
   assert.equal(groupOf('unread-dot'), 'sidebar');
 });
+
+test('drag-split is listed in the Settings features, on, in the tabs group', async () => {
+  const entries = await new FeatureCatalog(shipped).read();
+  const entry = entries.find((candidate) => candidate.id === 'drag-split');
+  assert.ok(entry !== undefined);
+  assert.equal(entry.enabled, true);
+  assert.notEqual(entry.explanation, '');
+  assert.equal(groupOf('drag-split'), 'tabs');
+});
