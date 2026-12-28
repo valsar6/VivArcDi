@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | – |
+| Approved | Tore, 2026-12-28 (in chat: approved design and tasks) |
 
 It says **how**; the spec says **what**. File references are those of `9bf2d225` (0.118.0). The
 measurements marked **T1** are not known yet: they are taken on a real Vivaldi by T1 and written here
