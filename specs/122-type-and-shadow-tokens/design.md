@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
-| Approved | – |
+| Approved | Tore, 2026-12-28 (in chat: "approvo tutte, procedi con le implementazioni mancanti") |
 
 It says **how**; the spec says **what**. File references are those of `f21ebe06` (0.119.0).
 
