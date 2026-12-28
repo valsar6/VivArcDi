@@ -8,8 +8,6 @@ export interface ExtensionMenuParts {
   extensions: Pick<BrowserExtensions, 'setEnabled' | 'showExtensionOptions'>;
   pinned: Pick<PinnedExtensions, 'has' | 'pin' | 'unpin'>;
   windowId: () => Promise<number>;
-  /** Closes the panel and runs the action of the extension. */
-  run: (extension: InstalledExtension) => void;
   /** Called after an extension was turned on or off. */
   changed: () => void;
   logger: Logger;
@@ -39,9 +37,8 @@ export class ExtensionMenuItems {
    * @returns The items to show now, in order.
    */
   public of(extension: InstalledExtension, redraw: () => void): PanelMenuItem[] {
-    const run = extension.enabled ? [item('run', () => this.#parts.run(extension))] : [];
     const options = extension.optionsUrl === '' ? [] : [item('options', () => void this.#options(extension.id))];
-    return [...run, this.#pin(extension.id, redraw), this.#turn(extension, redraw), ...options];
+    return [this.#pin(extension.id, redraw), this.#turn(extension, redraw), ...options];
   }
 
   #pin(id: string, redraw: () => void): PanelMenuItem {

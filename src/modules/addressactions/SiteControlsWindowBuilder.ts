@@ -67,7 +67,6 @@ export class SiteControlsWindowBuilder {
         extensions: {
           installed: async () => (await reading).installed,
           toolbarExtensions: async () => (await reading).toolbar,
-          iconUrl: (id, size) => api.iconUrl(id, size),
           setEnabled: (id, enabled) => api.setEnabled(id, enabled),
           showExtensionOptions: (id, windowId) => api.showExtensionOptions(id, windowId),
         },

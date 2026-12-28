@@ -75,6 +75,7 @@ export class ModuleExtensions extends FakeExtensions {
       enabled: !this.off.has(id),
       mayDisable: true,
       optionsUrl: '',
+      icons: [{ size: 128, url: '' }],
     }));
     return [...listed, ...this.others];
   }
