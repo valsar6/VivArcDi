@@ -68,7 +68,7 @@
 
     &:has(#{$tab}#{$active}) {
       background-color: var(--vivarcdi-tile-bg-active) !important;
-      box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+      box-shadow: $elevation-2;
     }
   }
 
@@ -266,7 +266,7 @@ $tile-name-max-width: 240px;
   overflow: hidden;
   border-radius: 6px;
   background-color: var(--colorBg, #222);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  box-shadow: $elevation-2;
   color: var(--colorFg, #fff);
   font-size: $text-xs;
   text-overflow: ellipsis;

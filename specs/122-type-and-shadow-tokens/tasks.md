@@ -24,7 +24,7 @@ adds to `_tokens.scss` and to the same new test file and touches four stylesheet
   NFR-1, NFR-2). Done when `every text size comes from the type scale` and
   `the dialog, the toast and the live label take the scale steps` pass, and the existing
   `tests/styles/Today.test.ts` and `tests/styles/Folders.test.ts` tests still pass.
-- [ ] **T2.** The elevation scale and the shadow replacements of
+- [x] **T2.** The elevation scale and the shadow replacements of
   [design.md](design.md#the-elevation-scale-fr-3-fr-4-ac-2-ac-3): move `$arc-shadow-edge` to the top
   of `_tokens.scss`, add the `elevation()` function and `$elevation-1` to `$elevation-6`, turn every
   component shadow token into an alias or `elevation(N, ...)` call, replace the raw `box-shadow`

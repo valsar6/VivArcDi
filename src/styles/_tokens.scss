@@ -12,6 +12,48 @@ $text-xl: 16px;
 $text-2xl: 17px;
 $text-3xl: 18px;
 $text-4xl: 20px;
+$arc-shadow-edge: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 10%);
+
+@function elevation($level, $color: null) {
+  $shade: $color;
+
+  @if not $shade {
+    @if $level == 1 {
+      $shade: rgb(0 0 0 / 12%);
+    } @else if $level >= 2 and $level <= 4 {
+      $shade: rgb(40 30 60 / 12%);
+    } @else if $level == 5 {
+      $shade: rgb(0 0 0 / 35%);
+    } @else if $level == 6 {
+      $shade: rgb(0 0 0 / 45%);
+    } @else {
+      @error 'Unknown elevation level: #{$level}';
+    }
+  }
+
+  @if $level == 1 {
+    @return 0 1px 2px $shade;
+  } @else if $level == 2 {
+    @return #{$arc-shadow-edge}, 0 4px 12px $shade;
+  } @else if $level == 3 {
+    @return #{$arc-shadow-edge}, 0 8px 20px $shade;
+  } @else if $level == 4 {
+    @return #{$arc-shadow-edge}, 0 12px 32px $shade;
+  } @else if $level == 5 {
+    @return 0 16px 40px $shade;
+  } @else if $level == 6 {
+    @return 0 24px 64px $shade;
+  }
+
+  @error 'Unknown elevation level: #{$level}';
+}
+
+$elevation-1: elevation(1);
+$elevation-2: elevation(2);
+$elevation-3: elevation(3);
+$elevation-4: elevation(4);
+$elevation-5: elevation(5);
+$elevation-6: elevation(6);
 $root: '#{$browser}[data-vivarcdi-active]';
 $grid: '[data-vivarcdi-favorites]';
 $tile: '[data-vivarcdi-favorite]';
@@ -36,7 +78,7 @@ $tint-active: 26%;
 $default-columns: 3;
 $peek-open: '[data-vivarcdi-peek]';
 $peek-dim: rgb(0 0 0 / 35%);
-$peek-shadow: 0 24px 64px rgb(0 0 0 / 45%);
+$peek-shadow: $elevation-6;
 $peek-radius: 12px;
 $peek-action-gap: 8px;
 $peek-button-size: 32px;
@@ -118,7 +160,7 @@ $preview-layer: 40;
 $preview-row-height: 44px;
 $preview-icon-size: 18px;
 $preview-radius: 12px;
-$preview-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+$preview-shadow: $elevation-4;
 $preview-tint-highlight: 16%;
 $preview-tint-field: 8%;
 $theme-panel: '[data-vivarcdi-theme-panel]';
@@ -164,7 +206,7 @@ $hover-veil: 35%;
 $line-width: 1px;
 $scrollbar-width: 6px;
 $scrollbar-thumb: 35%;
-$pill-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+$pill-shadow: $elevation-1;
 $arclight-space: #d0c9c5;
 $arclight-pill: #fff;
 $arclight-ink: #212121;
@@ -189,7 +231,7 @@ $little-arc-dark-shade: 82%;
 $little-arc-dark-veil: 12%;
 $little-arc-dark-pill: 18%;
 $little-arc-dark-ink: #f2f2f2;
-$little-arc-button-shadow: 0 0 0 0.5px rgb(0 0 0 / 8%);
+$little-arc-button-shadow: $elevation-1;
 $command-bar-class: '.vivarcdi-command-bar';
 $command-bar-layer: 90;
 $command-bar-width: 580px;
@@ -219,7 +261,7 @@ $command-bar-selected: #9095fb;
 $command-bar-selected-ink: #fff;
 $command-bar-host: #a8a8a8;
 $command-bar-host-selected: rgb(255 255 255 / 65%);
-$command-bar-shadow: 0 18px 50px rgb(0 0 0 / 28%), 0 0 0 0.5px rgb(0 0 0 / 25%);
+$command-bar-shadow: $elevation-6;
 $command-bar-card-dark: #2a2a2c;
 $command-bar-text-dark: #f2f2f2;
 $command-bar-placeholder-dark: #9a9a9e;
@@ -233,14 +275,14 @@ $drag-pill-height: 32px;
 $drag-pill-max-width: 240px;
 $drag-pill-padding: 12px;
 $drag-pill-icon-size: 16px;
-$drag-pill-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+$drag-pill-shadow: $elevation-2;
 $menu: '[data-vivarcdi-menu]';
 $menu-layer: 75;
 $menu-min-width: 160px;
 $menu-padding: 4px;
 $menu-row-height: 28px;
 $menu-radius: 8px;
-$menu-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+$menu-shadow: $elevation-3;
 $menu-separator-height: 1px;
 $menu-separator-margin: 4px;
 $tint-separator: 15%;
@@ -264,7 +306,7 @@ $dialog-padding: 16px;
 $dialog-gap: 10px;
 $dialog-radius: 12px;
 $dialog-dim: rgb(0 0 0 / 30%);
-$dialog-shadow: 0 16px 40px rgb(0 0 0 / 35%);
+$dialog-shadow: $elevation-5;
 $dialog-field-height: 30px;
 $dialog-button-height: 30px;
 $dialog-title-size: $text-lg;
@@ -277,7 +319,7 @@ $picker-height: 360px;
 $picker-padding: 8px;
 $picker-gap: 6px;
 $picker-radius: 12px;
-$picker-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+$picker-shadow: $elevation-4;
 $picker-button-size: 28px;
 $picker-button-radius: 8px;
 $picker-cell-size: 32px;
@@ -366,9 +408,8 @@ $toast-error-ink: #c2412d;
 $toast-scale: 0.96;
 $toast-duration: 220ms;
 $toast-kind: 'data-vivarcdi-toast-kind';
-$arc-shadow-edge: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 10%);
-$toast-shadow: #{$arc-shadow-edge}, 0 8px 20px rgb(40 30 60 / 12%);
-$connect-panel-shadow: #{$arc-shadow-edge}, 0 12px 32px rgb(40 30 60 / 12%);
+$toast-shadow: $elevation-3;
+$connect-panel-shadow: $elevation-4;
 $github-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.55-.17.55-.38 0-.19-.01-.82-.01-1.490-2.010.37-2.530-.49-2.690-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.080.58 1.230.82.72 1.210 1.870.87 2.330.66.07-.52.28-.87.51-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.08-.2-.36-1.020.08-2.120 0 0 .67-.21 2.200.82a7.400 7.400 0 0 1 4 0c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.08 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480 0 1.070-.01 1.930-.01 2.200 0 .21.15.46.55.38A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z'/%3E%3C/svg%3E");
 $close-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1h1.2L6 4.8 9.8 1H11L7.2 6 11 11H9.8L6 7.2 2.2 11H1l3.8-5z'/%3E%3C/svg%3E");
 $close-glyph-size: 12px;
@@ -392,7 +433,7 @@ $inline-editor: '[data-vivarcdi-inline-editor]';
 $inline-editor-layer: 79;
 $inline-editor-radius: 4px;
 $inline-editor-padding: 0 6px;
-$inline-editor-shadow: #{$arc-shadow-edge}, 0 4px 12px rgb(40 30 60 / 12%);
+$inline-editor-shadow: $elevation-3;
 $breaking-wave: 'body[data-vivarcdi-wave="breaking-wave"]';
 $workspace-button: '.tabbar-workspace-button';
 $workspace-label: '.button-title';
@@ -421,7 +462,7 @@ $address-panel-info: '[data-vivarcdi-address-edit-info]';
 $address-panel-info-z-index: 3;
 $address-panel-dropdown: '.OmniDropdown';
 $address-panel-radius: 12px;
-$address-panel-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 24%, transparent);
+$address-panel-shadow: elevation(3, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 24%, transparent));
 $paper-fallback: #fff;
 $popup-window: '[data-vivarcdi-popup]';
 $popup-extension: '[data-vivarcdi-popup="extension"]';
@@ -497,7 +538,7 @@ $site-controls-hover-tint: 12%;
 $site-controls-faded-tint: 72%;
 $site-controls-off-opacity: 0.5;
 $site-controls-dots-stroke: 2;
-$site-controls-shadow: 0 1px 2px rgb(20 24 30 / 10%), 0 12px 32px rgb(20 24 30 / 28%);
+$site-controls-shadow: $elevation-4;
 $unread-mark: '[data-vivarcdi-unread]';
 $unread-dot-size: 8px;
 $unread-dot-inset-block: 2px;

@@ -192,6 +192,8 @@ Only stylesheets change; no TypeScript or config file changes.
 | `src/styles/today.scss` | Raw 13px, 12px and 11px text | Changed |
 | `tests/styles/Tokens.test.ts` | The four AC tests of both scales | New |
 | `tests/styles/SidebarLook.test.ts` | Expected `$pill-shadow` value is the alias | Changed |
+| `tests/styles/SiteControls.test.ts` | The literal-color check ignores `box-shadow` declarations, whose neutral edge comes from the elevation scale | Added during T2 |
+| `tests/styles/settings-button.test.ts` | The literal-color check ignores `box-shadow` declarations, whose neutral edge comes from the elevation scale | Added during T2 |
 
 `dialog.scss`, `toast.scss`, `live-folders.scss`, `base.scss`, `little-arc.scss`, `sidebar-look.scss`,
 `single-column.scss`, `icon-picker.scss`, `inline-editor.scss`, `drag-split.scss`,

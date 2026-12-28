@@ -227,7 +227,7 @@ body {
     height: $switch-height - $knob-offset * 2;
     border-radius: 50%;
     background: $bg-intense;
-    box-shadow: 0 1px 2px $soft;
+    box-shadow: tokens.elevation(1, $soft);
     transition: transform 0.15s;
   }
 
