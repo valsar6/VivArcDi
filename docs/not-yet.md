@@ -13,7 +13,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 |---|---|---|---|---|
 | [Theme color per space](#theme-color-per-space) | Each space has its own color, and a picker like Arc's sets it. | [019 Space theme color](../specs/019-space-theme-color/spec.md) | Draft | 019/AC-1, 019/AC-6 |
 | [Auto-hide tab bar](#auto-hide-tab-bar) | The vertical sidebar hides to give the page the width and returns when the pointer touches the left edge. | [021 Auto-hide tab bar](../specs/021-auto-hide-tab-bar/spec.md) | Approved | 021/AC-1, 021/AC-2 |
-| [Split view by drag](#split-view-by-drag) | Drag a tab to the edge of the page to tile the two side by side, and pin the pair with a name and an icon. | [022 Split from a dragged tab](../specs/022-split-from-drag/spec.md) | Draft | 022/AC-1, 022/AC-3 |
+| [Split view by drag](#split-view-by-drag) | Drag a link of your folders or a Favorites tile to the edge of the page to tile the two side by side, and pin the pair with a name and an icon. | [022 Split from a dragged tab](../specs/022-split-from-drag/spec.md) | Approved | 022/AC-1, 022/AC-3 |
 | [Command panel](#command-panel) | One shortcut opens a search box and an action list: run an action on the tab, switch to an open tab or search a site. | [023 Command panel with tab actions](../specs/023-command-panel/spec.md) | Draft | 023/AC-1, 023/AC-2 |
 | [Boosts and Zap](#boosts-and-zap) | Boost this site changes its colors and font, and Zap hides an element you click on every page of the site. | [024 Site boosts and zap](../specs/024-site-boosts-and-zap/spec.md) | Approved | 024/AC-1, 024/AC-3 |
 | [Annotated screenshots](#annotated-screenshots) | A capture opens an editor to draw on it before copying or saving. | [025 Annotated screenshots](../specs/025-annotated-screenshots/spec.md) | Approved | 025/AC-1, 025/AC-2 |
@@ -71,9 +71,10 @@ and the bar slides over the page; move away and it hides again. A button or Cmd/
 
 ## Split view by drag
 
-Drag a tab onto the left or right edge of the page to see both side by side, or onto the top or bottom
-edge to stack them. The pair shows as one row in the tab list, and **Pin split** keeps it as one pinned
-entry with its own name and icon.
+Drag a link of your folders or a Favorites tile onto the left or right edge of the page to see both side by
+side, or onto the top or bottom edge to put one above the other. Vivaldi 8.3 already does this for a tab of
+the list, so tabs keep Vivaldi's own areas. **Pin split** keeps the pair as one pinned row with its own name
+and icon.
 
 ## Command panel
 

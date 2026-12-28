@@ -60,10 +60,13 @@ Rejected:
 | `vivaldi.themes.user` | List of user themes; "VivArcDi Light" is added with id `vivarcdi-light` |
 | `vivaldi.themes.current` | Id of the selected theme |
 | `vivarcdi.theme.previous` | VivArcDi's own key: the id selected before `apply` |
+| `vivaldi.theme.schedule.enabled` | Set to `0` (`off`) by `apply`; the settings page writes `off` through `vivaldi.prefs`. Vivaldi's values are 0 `off`, 1 `system` (default), 2 `timeline` |
+| `vivarcdi.theme.previous_schedule` | VivArcDi's own key: the schedule found by `apply`, or `default` when it was not in the file |
 
 Theme fields used: `id`, `name`, `colorBg`, `colorFg`, `colorAccentBg`, `colorHighlightBg`,
 `colorWindowBg`, `radius`, `transparencyTabBar`, `transparencyTabs`, `simpleScrollbar`,
-`accentFromPage`, `engineVersion`, `version`.
+`accentFromPage`, `accentOnWindow`, `colorPosition`, `alpha`, `blur`, `contrast`, `engineVersion`,
+`version`.
 
 ## Configuration
 

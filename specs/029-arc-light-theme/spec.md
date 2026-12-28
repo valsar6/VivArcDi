@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-08 |
 | Implemented | 2026-11-08 |
+| Amended | 2026-12-27, for Vivaldi 8.3: the frame around the page, the theme schedule, the gradient behind the ends of the sidebar |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -55,10 +56,26 @@ selects it:
 | Transparent tab bar and tabs | on |
 | Simple scrollbars | on |
 | Accent from page | off |
+| Accent on window (`accentOnWindow`) | off |
+| Color position (`colorPosition`) | `unified` |
+| Opacity, blur, contrast (`alpha`, `blur`, `contrast`) | 0 |
 
 `theme restore` puts back the saved theme selection; `theme apply --dry-run` lists the changes. At the
 end of `install`, the installer asks "Apply the VivArcDi Light theme? [Y/n]" and runs `theme apply` on
 yes (Tore, 2026-11-08); `install --yes` applies it without asking, `install --no-theme` skips it.
+
+**The frame on Vivaldi 8.3.** Measured on 8.3.4191.64, 2026-12-27: Vivaldi leaves a frame around the
+page and lets the window show through the address and status bars only for a theme with
+`colorPosition: "unified"` and an opacity below 0.5. Without them the five themes colored only the tab
+bar: the page reached the edge of the window, and the address bar was black with Light and Pink and white
+with Dark. The last three rows of the table fix it, for this theme and for those of
+[051](../051-more-themes/spec.md).
+
+**Theme schedule.** Vivaldi 8.3 starts with a schedule that follows the system
+(`vivaldi.theme.schedule.enabled` is `system`), and while a schedule is on Vivaldi ignores
+`vivaldi.themes.current`. So choosing a VivArcDi theme, with `theme apply` or in the settings page of
+[075](../075-settings-page/spec.md), also turns the schedule off. `theme apply` remembers the earlier
+value and `theme restore` puts it back, unless the user has chosen another theme since.
 
 **Gradient.** `arclight` becomes the default palette of 028 (Tore, 2026-11-08; change request to 028).
 With the theme of 028 on and the palette `arclight`, the stylesheet paints
@@ -76,6 +93,9 @@ text `#212121`). The page frame shows the gradient through Vivaldi's own frame o
 - **FR-3.** At the end of `install` the installer asks whether to apply the theme (default yes); `--yes` applies it, `--no-theme` skips it.
 - **FR-4.** Palette `arclight` in `Palettes` (028) has a gradient (three stops, 135°), pill `#ffffff`, ink `#212121`, and is the default palette.
 - **FR-5.** With `arclight`, the tab bar and the window behind the page show the gradient; rows keep 028's sizes and states.
+- **FR-6.** Every VivArcDi theme has the values that make Vivaldi 8.3 color the window around the page.
+- **FR-7.** Choosing a VivArcDi theme turns Vivaldi's theme schedule off; `theme restore` puts back the schedule that `theme apply` found, when a VivArcDi theme is still selected.
+- **FR-8.** The fixed ends of the sidebar ([105](../105-fixed-sidebar-ends/spec.md)) continue the gradient of the window, with no band of another color.
 
 ### Non-functional
 
@@ -95,7 +115,13 @@ text `#212121`). The page frame shows the gradient through Vivaldi's own frame o
 | AC-6 | WHEN Tore runs `theme apply` and restarts Vivaldi, menus, address field and panels SHALL be light with dark text. | manual |
 | AC-8 | WHEN `install` ends and the user answers yes, THE installer SHALL run `theme apply`; WITH `--no-theme` it SHALL not ask. | auto: `install asks which theme starts as current` (051) |
 | AC-9 | WHILE no palette is configured, THE sidebar look SHALL use `arclight`. | auto: `uses the arclight palette by default` |
-| AC-7 | WHILE the palette is `arclight`, THE tab bar and the window around the page SHALL show the coral-to-aqua gradient. | manual |
+| AC-7 | WHILE the palette is `arclight`, THE tab bar and the window around the page SHALL show the coral-to-aqua gradient. | live: `a theme chosen in the settings page colors the window around the page` |
+| AC-10 | THE five themes SHALL have the values that color the window around the page on Vivaldi 8.3. | auto: `every theme colors the window around the page` |
+| AC-11 | WHEN `theme apply` runs while the theme schedule is on or unset, THE installer SHALL turn it off, and `theme restore` SHALL put it back. | auto: `turns the theme schedule off and restores it` |
+| AC-12 | IF the theme schedule is already off, THEN `theme apply` and `theme restore` SHALL leave it off. | auto: `leaves a theme schedule that is already off` |
+| AC-13 | IF the user has chosen another theme since `theme apply`, THEN `theme restore` SHALL keep that theme and leave the schedule off. | auto: `restore keeps the schedule off for a theme chosen since` |
+| AC-14 | WHEN a theme is chosen in the settings page, THE page SHALL turn the theme schedule off before it selects the theme. | auto: `turns the theme schedule off before it writes the current theme` |
+| AC-15 | WHILE a palette has a gradient, THE fixed ends of the sidebar SHALL continue the gradient of the window. | auto: `the fixed ends of the sidebar continue the gradient of the window` |
 
 ## Out of scope
 
