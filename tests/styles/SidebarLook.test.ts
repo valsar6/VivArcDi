@@ -85,7 +85,7 @@ test('the space name and the rows below keep the row spacing', () => {
 
 test('the bars revealed by Automatically hide UI keep the space color over the page', () => {
   const css = compiled();
-  assert.match(css, /#browser\[data-vivarcdi-look\]\.auto-hide \.auto-hide-wrapper\s*\{\s*background-color: var\(--vivarcdi-space\) !important;/);
+  assert.match(css, /#browser\[data-vivarcdi-look\]\.auto-hide \.auto-hide-wrapper\s*\{\s*--vivarcdi-gradient: none;\s*background-color: var\(--vivarcdi-space\) !important;/);
 });
 
 test('draws the open tab close as an Arc X', () => {

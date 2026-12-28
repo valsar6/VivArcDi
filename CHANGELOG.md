@@ -7,6 +7,14 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.114.7"></a>
+## [0.114.7] - 2026-12-27
+
+### Fixed
+- The five VivArcDi themes color the whole window on Vivaldi 8.3: the frame around the page, the address bar and the status bar follow the theme, and the address bar is no longer black or white. Run `theme apply` again to update the themes already in Vivaldi (specs 029 and 051).
+- Choosing a VivArcDi theme turns off Vivaldi's theme schedule, which is on in a new profile and ignored the choice; `theme restore` puts it back (spec 029).
+- The top and the bottom of the sidebar continue the gradient of the theme instead of showing a band of one color (spec 029).
+
 <a id="0.114.6"></a>
 ## [0.114.6] - 2026-12-27
 
