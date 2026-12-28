@@ -8,6 +8,8 @@ import { LinkLabels } from '../../core/browser/LinkLabels.js';
 import { Toast } from '../../core/dom/Toast.js';
 import { WorkspaceNames } from '../../core/workspaces/WorkspaceNames.js';
 import { WorkspaceTabs } from '../../core/workspaces/WorkspaceTabs.js';
+import { SpaceColorStore } from '../../shared/look/SpaceColorStore.js';
+import { ColorSync } from './ColorSync.js';
 import { Debounce } from './Debounce.js';
 import { LabelSync } from './LabelSync.js';
 import { LocalPinned } from './LocalPinned.js';
@@ -49,7 +51,7 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
   #names: WorkspaceNames | null = null;
   #toast: Toast | null = null;
   #retry: Debounce | null = null;
-  #labelSync: LabelSync | null = null;
+  #carriers: Array<LabelSync | ColorSync> = [];
 
   /**
    * Keeps the pinned tabs of each workspace the same on every computer of the same Vivaldi
@@ -70,11 +72,13 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
     this.#names = names;
     await names.start();
     const pass = this.#pass(context, names);
-    const labelSync = this.#labelSync = WorkspaceSync.#labelSyncOf(context, names);
-    labelSync.start();
+    const carriers = this.#carriers = [WorkspaceSync.#labelSyncOf(context, names), WorkspaceSync.#colorSyncOf(context, names)];
+    carriers.forEach((carrier) => carrier.start());
     const task = new SerialTask(async () => {
       await pass.run();
-      await labelSync.apply();
+      for (const carrier of carriers) {
+        await carrier.apply();
+      }
     }, (error) => logger.error('workspace sync failed', error));
     const trigger = new Debounce(() => task.request(), SYNC_DELAY_MS);
     this.#trigger = trigger;
@@ -91,8 +95,8 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
     this.#unsubscribe = [];
     this.#trigger?.cancel();
     this.#retry?.cancel();
-    this.#labelSync?.stop();
-    this.#labelSync = null;
+    this.#carriers.forEach((carrier) => carrier.stop());
+    this.#carriers = [];
     this.#names?.stop();
     this.#toast?.remove();
     this.#trigger = null;
@@ -148,6 +152,11 @@ export class WorkspaceSync extends Module<WorkspaceSyncOptions> {
       folders: { base: path('bookmark-folders', 'workspacesBase'), favorites: path('favorites-grid', 'folder') },
       logger,
     });
+  }
+
+  static #colorSyncOf({ bookmarks, bookmarkWriter, storage, logger, options }: ModuleContext<WorkspaceSyncOptions>, names: WorkspaceNames): ColorSync {
+    const settings = new WorkspaceSettings(new SyncStore(bookmarks, bookmarkWriter, options.folder), logger);
+    return new ColorSync({ colors: SpaceColorStore.of(storage, logger), settings, names, logger });
   }
 
   #menuParts({ document, selectors, shape, logger }: ModuleContext<WorkspaceSyncOptions>, names: WorkspaceNames): MenuParts {

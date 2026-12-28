@@ -7,6 +7,28 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.117.0"></a>
+## [0.117.0] - 2026-12-28
+
+### Added
+- Give each workspace its own color, like an Arc space: right click the space header, choose **Edit Theme Color…** and drag the handle, or pick a swatch. The tab bar, the frame around the page and the bottom bar take the color, with up to three colors, a strength and a grain, and it changes when you switch workspace. Turn it off with **Space theme color** in the settings page (spec 019).
+
+<a id="0.116.1"></a>
+## [0.116.1] - 2026-12-28
+
+### Changed
+- In the site controls panel a click on an extension runs it at once. A right click opens its menu, with pin, turn off and options; so does a click on an extension that is turned off (spec 096).
+- The site controls panel has a calmer look: one strip for the page actions, six extensions per row with the add button beside the title, one line per site setting, an icon on every menu item and no outlines (spec 096).
+
+### Fixed
+- The site controls panel and the pinned buttons of the address field show the icon of every extension that has one. Before, an extension with only a big icon, or with an icon only on its button, showed a puzzle piece. An extension with no icon at all shows a small island (spec 096).
+
+<a id="0.116.0"></a>
+## [0.116.0] - 2026-12-28
+
+### Added
+- Small line drawings from a nautical chart in three quiet places, in the color of the text around them: a buoy in the empty archive, a spyglass when a folder search finds nothing and a lighthouse beside the name of VivArcDi Settings. The tab list does not change (spec 121).
+
 <a id="0.115.1"></a>
 ## [0.115.1] - 2026-12-28
 

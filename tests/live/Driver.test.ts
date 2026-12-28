@@ -205,6 +205,17 @@ test('hover moves the mouse onto the centre of the element and presses nothing',
   assert.deepEqual(mouse, [['mouseMoved', 10, 20]]);
 });
 
+test('rightClick presses the right button at the centre of the element', async () => {
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? clickFrame(STILL, STILL) : {}));
+
+  await new Driver(cdp, {}).rightClick('.button');
+
+  assert.deepEqual(
+    mouseEvents(socket).map(({ type, button }) => [type, button]),
+    [['mouseMoved', 'left'], ['mousePressed', 'right'], ['mouseReleased', 'right']],
+  );
+});
+
 test('clickAt presses the point it is given', async () => {
   const fake = fakeCdp();
   const driver = new Driver(fake.cdp, {});

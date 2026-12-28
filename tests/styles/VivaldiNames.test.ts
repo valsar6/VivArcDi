@@ -13,7 +13,7 @@ type Catalogs = Record<string, Record<string, string>>;
 
 const MAPPING: Record<string, Mapping> = {
   browser: { rule: 'equals', name: 'browser' },
-  'theme-dark': { rule: 'style only' },
+  'theme-dark': { rule: 'equals', name: 'themeDark' },
   'tabs-container': { rule: 'equals', name: 'tabsContainer' },
   'tabs-tabbar-container': { rule: 'equals', name: 'tabBar' },
   'tab-bar': { rule: 'equals', name: 'verticalTabBar' },
@@ -55,6 +55,10 @@ const MAPPING: Record<string, Mapping> = {
   'ui-region-panel': { rule: 'style only' },
   'panel-group': { rule: 'style only' },
   'slide-bar': { rule: 'style only' },
+  'unified-ui': { rule: 'style only' },
+  'window-header': { rule: 'style only' },
+  mainbar: { rule: 'style only' },
+  'window-footer': { rule: 'style only' },
 };
 
 const read = (path: string): string => readFileSync(path, 'utf8');

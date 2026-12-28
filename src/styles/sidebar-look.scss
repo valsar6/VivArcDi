@@ -18,8 +18,11 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
     background-color: var(--vivarcdi-space) !important;
   }
 
+  isolation: isolate;
+
   &[data-vivarcdi-gradient] {
-    background: var(--vivarcdi-gradient) !important;
+    background: var(--vivarcdi-grain, none), var(--vivarcdi-gradient) !important;
+    background-size: $grain-tile $grain-tile, auto !important;
 
     #{$tab-bar},
     #{$tab-bar} #{$tabs-container},
@@ -32,6 +35,7 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
 
   &#{$auto-hide} #{$auto-hide-wrapper} {
     --vivarcdi-gradient: none;
+    --vivarcdi-grain: none;
 
     background-color: var(--vivarcdi-space) !important;
   }

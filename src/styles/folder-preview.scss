@@ -87,6 +87,15 @@
 
   .vivarcdi-preview-empty {
     padding: $gap;
+    text-align: center;
     opacity: 0.65;
+
+    #{$chart-mark} {
+      display: block;
+      width: $chart-mark-size;
+      height: $chart-mark-size;
+      margin: 0 auto $gap;
+      pointer-events: none;
+    }
   }
 }

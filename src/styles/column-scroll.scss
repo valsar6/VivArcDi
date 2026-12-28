@@ -2,7 +2,8 @@
 
 @mixin fixed-fill {
   background-color: $fixed-fill;
-  background-image: var(--vivarcdi-gradient, none);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: $grain-tile $grain-tile, auto;
   background-attachment: fixed;
 }
 
