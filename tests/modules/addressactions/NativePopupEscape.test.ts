@@ -108,6 +108,40 @@ test('native popup escape waits for the appearing animation before pressing its 
   pointers.restore();
 });
 
+test('native popup escape waits for a running animation before pressing its button', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  const animation: { playState: AnimationPlayState } = { playState: 'running' };
+  Object.assign(popup, { getAnimations: (): Array<typeof animation> => [animation] });
+  document.key('Escape');
+  timers.fire();
+  assert.deepEqual(button.received, []);
+  assert.equal(timers.pending.size, 1);
+  animation.playState = 'finished';
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
+test('native popup escape presses its button when the running animation never ends', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  const animation: { playState: AnimationPlayState } = { playState: 'running' };
+  Object.assign(popup, { getAnimations: (): Array<typeof animation> => [animation] });
+  document.key('Escape');
+  timers.fire();
+  for (let round = 0; round < 14; round++) {
+    assert.deepEqual(button.received, []);
+    timers.fire();
+  }
+  assert.deepEqual(button.received, []);
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
 test('native popup escape presses its button when the appearing animation never ends', () => {
   pointers.install();
   const { document, popup, button, timers, escape } = scene();
