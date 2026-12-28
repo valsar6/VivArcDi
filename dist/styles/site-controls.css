@@ -3,11 +3,25 @@
 }
 
 #browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] {
+  display: flex !important;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
   visibility: hidden;
 }
 
 #browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] .button-popup {
   visibility: visible;
+  width: max-content;
+  max-width: none;
+  height: auto;
+}
+
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField [data-vivarcdi-native-page-button] .button-popup[data-vivarcdi-floating] {
+  width: var(--vivarcdi-popup-width);
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-site-controls] {

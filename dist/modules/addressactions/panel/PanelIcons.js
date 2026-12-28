@@ -11,14 +11,6 @@ const QR_PATHS = [
   "M13.5 9.5v.5",
   "M9.5 13.5h.5"
 ];
-const TRANSLATE_PATHS = [
-  "M2 4h7",
-  "M5.5 2.5V4",
-  "M7.5 4c-.7 2.8-2.6 4.8-5 6",
-  "M3.8 6.5c.9 1.6 2.2 2.8 3.7 3.5",
-  "M8 14l3-7 3 7",
-  "M9.1 11.5h3.8"
-];
 const CAPTURE_PATHS = [
   "M2.5 5V2.5H5",
   "M11 2.5h2.5V5",
@@ -62,7 +54,7 @@ class PanelIcons {
   /** The QR code page action. */
   static qrCode = svg(QR_PATHS);
   /** The translate page action, also while it reads Show original. */
-  static translate = svg(TRANSLATE_PATHS);
+  static translate = AddressIcons.translate;
   /** The capture page action. */
   static capture = svg(CAPTURE_PATHS);
   /** The button that adds extensions. */

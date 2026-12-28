@@ -1,7 +1,10 @@
 import { systemTimers } from "../../core/support/Timers.js";
+import { isAppearing } from "./PopupAppearing.js";
 import { nativeClick } from "./NativeClick.js";
 import { isLeaving } from "./PopupLeaving.js";
 const ESCAPE = "Escape";
+const APPEAR_RETRY_MS = 50;
+const APPEAR_WAIT_MS = 750;
 class NativePopupEscape {
   #document;
   #popup;
@@ -10,10 +13,12 @@ class NativePopupEscape {
   #owned;
   #closer = null;
   #handle = null;
+  #waited = 0;
   /**
    * Closes a native popup with Escape when Vivaldi leaves it open: after the key has been handled, a
-   * press on the same native button that opened it closes the popup again. A popup that a popup window owns is
-   * closed through the close() of that window instead, so the native button is pressed once.
+   * press on the same native button that opened it closes the popup again. A button press while the popup
+   * is still appearing is ignored by Vivaldi, so it waits for the appearing to end. A popup that a popup
+   * window owns is closed through the close() of that window instead, so the native button is pressed once.
    *
    * @param options The document, the selector of the popup, the selector of its native button, the timers and
    * the lookup of the popup window that owns the popup, read when the key arrives.
@@ -44,6 +49,7 @@ class NativePopupEscape {
     if (popup === null || this.#handle !== null) return;
     event.preventDefault();
     this.#closer = this.#owned(popup);
+    this.#waited = 0;
     this.#handle = this.#timers.set(() => {
       this.#handle = null;
       this.#press();
@@ -51,11 +57,22 @@ class NativePopupEscape {
   };
   #press() {
     const popup = this.#document.querySelector(this.#popup);
+    if (popup === null || isLeaving(popup)) {
+      this.#closer = null;
+      return;
+    }
     const closer = this.#closer;
-    this.#closer = null;
-    if (popup === null || isLeaving(popup)) return;
     if (closer !== null) {
+      this.#closer = null;
       closer.close();
+      return;
+    }
+    if (isAppearing(popup) && this.#waited < APPEAR_WAIT_MS) {
+      this.#waited += APPEAR_RETRY_MS;
+      this.#handle = this.#timers.set(() => {
+        this.#handle = null;
+        this.#press();
+      }, APPEAR_RETRY_MS);
       return;
     }
     const button = this.#document.querySelector(this.#button);
@@ -67,6 +84,7 @@ class NativePopupEscape {
       this.#handle = null;
     }
     this.#closer = null;
+    this.#waited = 0;
   }
 }
 export {

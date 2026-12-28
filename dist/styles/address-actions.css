@@ -45,6 +45,27 @@
   object-fit: contain;
 }
 
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton,
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton .BookmarkButton-Button > button {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  visibility: hidden;
+}
+
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton .BookmarkButton-Button {
+  padding-left: 22px;
+}
+
+#browser[data-vivarcdi-active][data-vivarcdi-page-buttons] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .BookmarkButton .button-popup {
+  visibility: visible;
+}
+
 #browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton {
   flex: none;
   width: 0;
@@ -53,6 +74,11 @@
   margin: 0;
   padding: 0;
   visibility: hidden;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-address-actions] [data-vivarcdi-address-action=translate][aria-pressed=true] {
+  color: var(--colorHighlightBg, #3159ab);
+  background: color-mix(in srgb, var(--colorHighlightBg, #3159ab) 12%, transparent);
 }
 
 #browser[data-vivarcdi-active] :is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .SiteInfoButton .button-popup {
@@ -102,16 +128,46 @@
   display: none;
 }
 
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow:is(.left, .right) .UrlBar-AddressField [data-vivarcdi-address-action=translate] {
+  display: none;
+}
+
 #browser[data-vivarcdi-active] [data-vivarcdi-popup=address] {
   background: var(--colorBg, #fff);
   border: 1px solid var(--colorBorder, color-mix(in srgb, var(--colorFg, #212121) 12%, transparent));
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 20px color-mix(in srgb, var(--colorFg, #212121) 24%, transparent);
+  outline: none;
   overflow: visible;
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-actions] {
-  visibility: hidden;
+  visibility: visible;
+  position: absolute;
+  top: 4px;
+  right: calc(4px + 22px + 2px);
+  z-index: 3;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-action=extensionShortcut],
+#browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-action=siteControls] {
+  display: none;
+}
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow:is(.left, .right) .UrlBar-AddressField[data-vivarcdi-popup=address] [data-vivarcdi-address-actions] {
+  visibility: visible;
+  position: absolute;
+  inset: auto;
+  top: 4px;
+  right: calc(4px + 22px + 2px);
+  justify-content: flex-start;
+  margin: 0;
+  z-index: 3;
+}
+
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow:is(.left, .right) .UrlBar-AddressField[data-vivarcdi-popup=address] [data-vivarcdi-address-action=copyLink],
+#browser[data-vivarcdi-active] #tabs-tabbar-container.narrow:is(.left, .right) .UrlBar-AddressField[data-vivarcdi-popup=address] [data-vivarcdi-address-action=translate] {
+  display: inline-flex;
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-edit-info] {
@@ -119,8 +175,35 @@
   z-index: 3;
   top: 4px;
   right: 4px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: 22px;
   height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--colorFg, #212121) 70%, transparent);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-edit-info]:hover {
+  background: color-mix(in srgb, var(--colorFg, #212121) 12%, transparent);
+  color: var(--colorFg, #212121);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-edit-info]:focus-visible {
+  outline: 2px solid var(--colorHighlightBg, #3159ab);
+  outline-offset: 0;
+  color: var(--colorFg, #212121);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-popup=address] [data-vivarcdi-address-edit-info] svg {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-popup=address] .OmniDropdown {

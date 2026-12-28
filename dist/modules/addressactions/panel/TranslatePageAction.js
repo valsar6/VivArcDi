@@ -7,17 +7,20 @@ class TranslatedTabs {
   #pageTools;
   #tabs;
   #logger;
+  #onChange;
   #ids = /* @__PURE__ */ new Set();
   #stops = [];
   /**
    * @param pageTools Announces the translations and their failures.
    * @param tabs Announces the navigations, which end a translation.
    * @param logger Receives the failures.
+   * @param onChange Called once when a tab id is added to or removed from the set.
    */
-  constructor(pageTools, tabs, logger) {
+  constructor(pageTools, tabs, logger, onChange) {
     this.#pageTools = pageTools;
     this.#tabs = tabs;
     this.#logger = logger;
+    this.#onChange = onChange;
   }
   /**
    * Starts following the translations and the navigations.
@@ -26,7 +29,7 @@ class TranslatedTabs {
     this.#stops = [
       this.#pageTools.onTranslationChanged((tabId, translated, error) => this.#note(tabId, translated, error)),
       this.#tabs.onUpdated((tabId, change) => {
-        if (change.url !== void 0) this.#ids.delete(tabId);
+        if (change.url !== void 0 && this.#ids.delete(tabId)) this.#onChange?.();
       })
     ];
   }
@@ -47,11 +50,14 @@ class TranslatedTabs {
   }
   #note(tabId, translated, error) {
     if (error !== void 0) this.#logger.error(PANEL_LOGS.translationError(error));
-    if (translated) {
+    let changed = false;
+    if (translated && !this.#ids.has(tabId)) {
       this.#ids.add(tabId);
-    } else {
-      this.#ids.delete(tabId);
+      changed = true;
+    } else if (!translated) {
+      changed = this.#ids.delete(tabId);
     }
+    if (changed) this.#onChange?.();
   }
 }
 class TranslatePageAction {

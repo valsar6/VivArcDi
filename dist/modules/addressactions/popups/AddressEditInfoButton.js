@@ -1,3 +1,4 @@
+import { AddressIcons } from "../AddressIcons.js";
 const ADDRESS_EDIT_INFO_ATTRIBUTE = "data-vivarcdi-address-edit-info";
 const INFO_LABEL = "Site information";
 class AddressEditInfoButton {
@@ -17,6 +18,7 @@ class AddressEditInfoButton {
     button.setAttribute("aria-label", INFO_LABEL);
     button.setAttribute("title", INFO_LABEL);
     button.setAttribute(ADDRESS_EDIT_INFO_ATTRIBUTE, "");
+    button.innerHTML = AddressIcons.info;
     this.#parent = parent;
     this.#button = button;
     this.#onOpen = open;

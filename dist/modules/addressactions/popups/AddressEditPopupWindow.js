@@ -60,6 +60,7 @@ class AddressEditPopupWindow extends PopupWindow {
       elements,
       resting,
       side,
+      ...this.#parts.navigation === void 0 ? {} : { navigation: this.#parts.navigation },
       ...timing === void 0 ? {} : { timing },
       ...watchAttributes === void 0 ? {} : { watchAttributes }
     });

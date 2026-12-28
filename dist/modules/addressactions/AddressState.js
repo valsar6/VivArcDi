@@ -1,13 +1,15 @@
+const addressOf = (tab) => tab?.url || tab?.pendingUrl;
+const sameState = (last, next) => last !== null && last.id === next.id && last.address === next.address;
 class AddressState {
   #tabs;
   #onChange;
   #unsubscribe = [];
   #last = null;
   /**
-   * Follows whether the active tab has an address, with the rule of `UrlCopier`.
+   * Follows the active tab's id and address, with the address rule of `UrlCopier`.
    *
    * @param tabs Reads the active tab and reports tab changes.
-   * @param onChange Called when the answer changes.
+   * @param onChange Called when the active tab or its address changes.
    */
   constructor(tabs, onChange) {
     this.#tabs = tabs;
@@ -37,11 +39,10 @@ class AddressState {
   }
   async #refresh() {
     const [tab] = await this.#tabs.query({ active: true, currentWindow: true });
-    const has = Boolean(tab?.url || tab?.pendingUrl);
-    if (has !== this.#last) {
-      this.#last = has;
-      this.#onChange(has);
-    }
+    const next = { id: tab?.id, address: addressOf(tab) };
+    if (sameState(this.#last, next)) return;
+    this.#last = next;
+    this.#onChange(tab);
   }
 }
 export {

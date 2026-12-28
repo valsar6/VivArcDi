@@ -1,6 +1,6 @@
 import { watchSubtree } from "../../../core/dom/KeptElement.js";
 import { FrameTask } from "../../../core/support/FrameTask.js";
-import { DEFAULT_MARGIN, PopupPlacement } from "./PopupPlacement.js";
+import { DEFAULT_GAP, DEFAULT_MARGIN, PopupPlacement } from "./PopupPlacement.js";
 const MIN_PANEL_WIDTH = 240;
 const PANEL_ROOM_PROPERTY = "--vivarcdi-address-panel-room";
 const Z_INDEX = 99999;
@@ -55,7 +55,7 @@ class AddressFieldPanel {
     const { clientWidth, clientHeight } = this.#dependencies.document.documentElement;
     const toolbar = this.#elements.toolbar.getBoundingClientRect();
     const left = toolbar.left + this.#offset.left;
-    const top = toolbar.top + this.#offset.top;
+    const top = this.#restingTop(toolbar);
     const width = Math.min(Math.max(this.#size.width, MIN_PANEL_WIDTH), Math.max(0, clientWidth - 2 * DEFAULT_MARGIN));
     const anchor = { left, top, right: left + this.#size.width, bottom: top + this.#size.height };
     const placement = PopupPlacement.compute({
@@ -67,6 +67,19 @@ class AddressFieldPanel {
       margin: DEFAULT_MARGIN
     });
     return { placement, width };
+  }
+  #restingTop(toolbar) {
+    const top = toolbar.top + this.#offset.top;
+    const bottom = this.#navigationBottom();
+    return bottom === null ? top : Math.max(top, bottom + DEFAULT_GAP);
+  }
+  #navigationBottom() {
+    const navigation = this.#dependencies.navigation?.() ?? null;
+    if (navigation === null) {
+      return null;
+    }
+    const { bottom } = navigation.getBoundingClientRect();
+    return Number.isFinite(bottom) && bottom > 0 ? bottom : null;
   }
   #writeField({ placement, width }) {
     const { clientHeight } = this.#dependencies.document.documentElement;

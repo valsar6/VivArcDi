@@ -9,12 +9,25 @@ const SLIDERS_PATHS = [
   "M7.5 11H14",
   "M5.5 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"
 ];
+const TRANSLATE_PATHS = [
+  "M2 4h7",
+  "M5.5 2.5V4",
+  "M7.5 4c-.7 2.8-2.6 4.8-5 6",
+  "M3.8 6.5c.9 1.6 2.2 2.8 3.7 3.5",
+  "M8 14l3-7 3 7",
+  "M9.1 11.5h3.8"
+];
+const INFO_PATHS = ["M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z", "M8 7.2v3.8", "M8 5.2h.01"];
 const svg = (paths) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.map((path) => `<path d="${path}"/>`).join("")}</svg>`;
 class AddressIcons {
   /** The copy link icon: two chain links. */
   static copyLink = svg(LINK_PATHS);
   /** The site controls icon: two sliders. */
   static siteControls = svg(SLIDERS_PATHS);
+  /** The translate icon, also in the panel and while it reads Show original. */
+  static translate = svg(TRANSLATE_PATHS);
+  /** The site information icon: an i in a circle. */
+  static info = svg(INFO_PATHS);
 }
 export {
   AddressIcons

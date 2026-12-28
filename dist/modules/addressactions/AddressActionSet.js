@@ -9,8 +9,10 @@ import { AddressEditTrigger } from "./popups/AddressEditTrigger.js";
 import { POPUP_ATTRIBUTE } from "./popups/PopupWindow.js";
 import { PopupWindows } from "./popups/PopupWindows.js";
 import { SiteSettingsPopupWindow } from "./popups/SiteSettingsPopupWindow.js";
+import { NativePageButtons } from "./NativePageButtons.js";
 import { SiteControlsAction } from "./SiteControlsAction.js";
 import { SiteControlsWindowBuilder } from "./SiteControlsWindowBuilder.js";
+import { TranslateAction } from "./TranslateAction.js";
 const SITE_INFO_MISSING = "the site info button was not found: the site controls button is off";
 class AddressActionSet {
   #context;
@@ -23,6 +25,7 @@ class AddressActionSet {
   #controlsWindow = null;
   #addressWindow = null;
   #trigger = null;
+  #activeTab;
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
    * draws its native button, and one button per pinned extension.
@@ -36,7 +39,7 @@ class AddressActionSet {
     this.#copy = new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger);
     this.#popup = { document, root, windows: new PopupWindows(), logger, side: this.#side };
     this.#extensions = new ExtensionButtons({ context, popup: this.#popup, window, changed });
-    this.#translated = new TranslatedTabs(pageTools, tabs, logger);
+    this.#translated = new TranslatedTabs(pageTools, tabs, logger, changed);
     this.#buildPopups(window);
     this.#warnMissingSite();
   }
@@ -46,7 +49,7 @@ class AddressActionSet {
   start() {
     this.#trigger?.start();
     this.#extensions.start();
-    if (this.#controlsWindow !== null) {
+    if (this.#controlsWindow !== null || this.#context.options.translate) {
       this.#translated.start();
     }
   }
@@ -70,12 +73,34 @@ class AddressActionSet {
     return this.#extensions.refresh();
   }
   /**
+   * @param tab The active tab, read again when an action runs or is drawn.
+   */
+  setActiveTab(tab) {
+    this.#activeTab = tab;
+  }
+  /**
    * @returns The actions to draw now, in order.
    */
   current() {
     const copy = this.#context.options.copyLink ? this.#copy : null;
     const site = this.#find() === null ? null : this.#siteControls;
-    return [...this.#extensions.actions(), copy, site].filter((action) => action !== null);
+    return [this.#translate(), ...this.#extensions.actions(), copy, site].filter((action) => action !== null);
+  }
+  #translate() {
+    const { document, options, pageTools, logger } = this.#context;
+    if (!options.translate || !pageTools.canTranslate() || NativePageButtons.find(document) === null) {
+      return null;
+    }
+    return new TranslateAction({
+      activeTab: () => this.#activeTab,
+      pageTools,
+      translated: this.#translated,
+      translateButton: () => NativePageButtons.find(document),
+      closeAddress: () => {
+        this.#addressWindow?.close();
+      },
+      logger
+    });
   }
   #find = () => this.#context.document.querySelector(this.#context.selectors.get("siteInfoButton"));
   #side = () => this.#context.document.querySelector(this.#context.selectors.get("sidebarEnd")) === null ? "start" : "end";
@@ -131,7 +156,8 @@ class AddressActionSet {
       toolbar: (field) => field.closest(selectors.get("addressToolbar")),
       page: () => this.#visiblePage(),
       site: this.#siteWindow,
-      dropdown: selectors.get("omniDropdown")
+      dropdown: selectors.get("omniDropdown"),
+      navigation: () => document.querySelector(selectors.get("nestedButtons"))
     });
   }
   #buildTrigger(window) {

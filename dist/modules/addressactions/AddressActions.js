@@ -7,7 +7,7 @@ import { AddressActionBar } from "./AddressActionBar.js";
 import { ADDRESS_ACTIONS_OPTIONS } from "./AddressActionsOptions.js";
 import { AddressState } from "./AddressState.js";
 import { FloatingPopup } from "./FloatingPopup.js";
-import { NativePageButtons } from "./NativePageButtons.js";
+import { NATIVE_PAGE_BUTTON_POPUP, NativePageButtons } from "./NativePageButtons.js";
 import { NativePopupEscape } from "./NativePopupEscape.js";
 import { WindowIdentity } from "./WindowIdentity.js";
 class AddressActions extends Module {
@@ -17,6 +17,7 @@ class AddressActions extends Module {
   #bar = null;
   #escapes = [];
   #floating = null;
+  #nativeFloating = null;
   #pageButtons = null;
   #set = null;
   #state = null;
@@ -38,10 +39,12 @@ class AddressActions extends Module {
       logger.warn("chrome.tabs is missing: the address buttons are off");
       return;
     }
-    if (!options.copyLink && !options.siteControls && !options.extensionShortcut && !options.addressEdit) {
+    if (!options.copyLink && !options.siteControls && !options.extensionShortcut && !options.translate && !options.addressEdit) {
       return;
     }
     const root = document.querySelector(selectors.get("browser")) ?? document.body;
+    this.#task = new FrameTask(() => this.#redraw());
+    this.#startPageButtons(context, root);
     const set = await this.#createSet(context, root);
     const bar = new AddressActionBar({
       document,
@@ -50,10 +53,13 @@ class AddressActions extends Module {
       actions: set.current()
     });
     this.#bar = bar;
-    this.#task = new FrameTask(() => this.#redraw());
     this.#unwatch = watchSubtree()(root, () => this.#task?.request());
     this.#unwatchTabs = this.#followTabs(tabs, set);
-    this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
+    this.#state = new AddressState(tabs, (tab) => {
+      bar.setAddressAvailable(Boolean(tab?.url || tab?.pendingUrl));
+      set.setActiveTab(tab);
+      this.#redraw();
+    });
     bar.start();
     set.start();
     this.#startPageParts(context, root);
@@ -81,16 +87,31 @@ class AddressActions extends Module {
     await set.refresh();
     return set;
   }
+  #startPageButtons({ document, selectors }, root) {
+    this.#pageButtons = new NativePageButtons({
+      document,
+      root,
+      items: selectors.get("addressFieldItems"),
+      changed: () => this.#task?.request()
+    });
+    this.#pageButtons.start();
+  }
   #startPageParts({ document, selectors }, root) {
+    const container = () => document.querySelector(selectors.get("tabsContainer"));
     this.#floating = new FloatingPopup({
       document,
       root,
       popup: selectors.get("bookmarkPopup"),
-      container: () => document.querySelector(selectors.get("tabsContainer"))
+      container
+    });
+    this.#nativeFloating = new FloatingPopup({
+      document,
+      root,
+      popup: NATIVE_PAGE_BUTTON_POPUP,
+      container
     });
     this.#floating.start();
-    this.#pageButtons = new NativePageButtons({ document, root, items: selectors.get("addressFieldItems") });
-    this.#pageButtons.start();
+    this.#nativeFloating.start();
     this.#escapes = [
       new NativePopupEscape({
         document,
@@ -110,6 +131,7 @@ class AddressActions extends Module {
     this.#set?.stop();
     this.#escapes.forEach((escape) => escape.stop());
     this.#floating?.stop();
+    this.#nativeFloating?.stop();
     this.#pageButtons?.stop();
     this.#bar?.stop();
     this.#toast?.remove();
@@ -122,6 +144,7 @@ class AddressActions extends Module {
     this.#bar = null;
     this.#escapes = [];
     this.#floating = null;
+    this.#nativeFloating = null;
     this.#pageButtons = null;
     this.#set = null;
     this.#toast = null;
