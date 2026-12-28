@@ -317,11 +317,38 @@ function longListSource(driver: Driver): string {
         }
       }
     }
+    const chain = [];
+    let node = popup;
+    while (node && node !== document.body && node !== document.documentElement) {
+      const nodeStyle = getComputedStyle(node);
+      chain.push({ tag: node.tagName, id: node.id, className: String(node.className).slice(0, 90), rect: readRect(node), display: nodeStyle.display, visibility: nodeStyle.visibility, position: nodeStyle.position, zIndex: nodeStyle.zIndex, overflow: nodeStyle.overflow });
+      node = node.parentElement;
+    }
+    const read = (css) => {
+      const element = document.querySelector(css);
+      if (!element) return null;
+      const elementStyle = getComputedStyle(element);
+      return { rect: readRect(element), display: elementStyle.display, visibility: elementStyle.visibility, width: elementStyle.width, minWidth: elementStyle.minWidth, maxWidth: elementStyle.maxWidth };
+    };
+    const bookmark = {
+      mark: read(${JSON.stringify(TAB_BOOKMARK)}),
+      wrapper: read(${JSON.stringify(TAB_BOOKMARK_WRAPPER)}),
+      button: read(${JSON.stringify(TAB_BOOKMARK_BUTTON)}),
+    };
+    const popups = [...document.querySelectorAll(${JSON.stringify(`${TAB_BAR_FIELD} .button-popup`)})].map((element) => ({
+      className: String(element.className).slice(0, 90),
+      rect: readRect(element),
+      parentClass: element.parentElement ? String(element.parentElement.className).slice(0, 90) : null,
+      parentRect: element.parentElement ? readRect(element.parentElement) : null,
+    }));
     return {
       popup: readRect(popup),
       popupPosition: style.position,
       popupZIndex: style.zIndex,
       wrapper: popup.parentElement ? readRect(popup.parentElement) : null,
+      chain,
+      bookmark,
+      popups,
       column: column ? { rect: readRect(column), clientWidth: column.clientWidth, offsetWidth: column.offsetWidth, scrollTop: column.scrollTop } : null,
       hits,
       total,
