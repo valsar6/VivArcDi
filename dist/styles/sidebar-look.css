@@ -22,6 +22,7 @@
   background-color: transparent !important;
 }
 #browser[data-vivarcdi-look].auto-hide .auto-hide-wrapper {
+  --vivarcdi-gradient: none;
   background-color: var(--vivarcdi-space) !important;
 }
 #browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right) :is(.button-toolbar.newtab, .button-toolbar.toolbar-spacer-flexible):not(body[data-vivarcdi-wave] *) {

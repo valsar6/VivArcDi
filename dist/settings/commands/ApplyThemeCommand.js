@@ -1,4 +1,6 @@
 const CURRENT_THEME_KEY = "vivaldi.themes.current";
+const THEME_SCHEDULE_KEY = "vivaldi.theme.schedule.enabled";
+const THEME_SCHEDULE_OFF = "off";
 const THEME_COMMAND = "python3 installer theme apply --theme";
 class ApplyThemeCommand {
   id = "apply-theme";
@@ -23,6 +25,7 @@ class ApplyThemeCommand {
   }
   async execute() {
     try {
+      this.#prefs.set(THEME_SCHEDULE_KEY, THEME_SCHEDULE_OFF);
       this.#prefs.set(CURRENT_THEME_KEY, this.#theme);
       return await Promise.resolve({ kind: "done" });
     } catch (error) {
@@ -40,5 +43,7 @@ class ApplyThemeCommand {
 export {
   ApplyThemeCommand,
   CURRENT_THEME_KEY,
-  THEME_COMMAND
+  THEME_COMMAND,
+  THEME_SCHEDULE_KEY,
+  THEME_SCHEDULE_OFF
 };
