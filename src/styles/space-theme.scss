@@ -45,7 +45,7 @@
   background-color: var(--colorBg, #222);
   box-shadow: $preview-shadow;
   color: var(--colorFg, inherit);
-  font-size: 13px;
+  font-size: $text-base;
   -webkit-app-region: no-drag;
 
   button {

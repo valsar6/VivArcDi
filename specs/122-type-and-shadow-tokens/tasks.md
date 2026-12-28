@@ -15,7 +15,7 @@ adds to `_tokens.scss` and to the same new test file and touches four stylesheet
 **T3** (docs and version, owned by the lead) touches only docs, `specs/README.md`, `package.json` and
 `installer/vivarcdi/__init__.py`, so it can run beside T1 or T2 from the same base commit.
 
-- [ ] **T1.** The type scale and the text-size replacements of [design.md](design.md#the-type-scale-fr-1-fr-2-ac-1-ac-4):
+- [x] **T1.** The type scale and the text-size replacements of [design.md](design.md#the-type-scale-fr-1-fr-2-ac-1-ac-4):
   add `$text-hidden`, `$text-3xs` to `$text-4xl` and `$folders-icon-glyph-size` to `_tokens.scss`
   and turn every component font token into an alias; replace every raw `font-size` and the two raw
   `font:` shorthands in the stylesheets of the design's table (including the direct SVG size in

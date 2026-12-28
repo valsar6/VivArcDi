@@ -29,7 +29,7 @@ $popover-check-size: 14px;
 $popover-icon-size: 16px;
 $popover-preview-width: 44px;
 $popover-preview-height: 24px;
-$popover-status-size: 12px;
+$popover-status-size: $text-xs;
 $popover-confirm-height: 28px;
 $popover-rest-tint: 70%;
 $popover-hover-tint: 14%;
@@ -167,7 +167,7 @@ $preview-radius: 1px;
   background: var(--colorBgIntense, #{$surface-fallback});
   box-shadow: 0 8px 24px color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-shadow-tint, transparent);
   color: var(--colorFg, #{$ink-fallback});
-  font-size: 13px;
+  font-size: $text-base;
   -webkit-app-region: no-drag;
 }
 
