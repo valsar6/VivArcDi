@@ -56,16 +56,23 @@ version. **T8** is last and runs alone.
   run results are recorded. Run on 288afa3c in the GitHub lab (Debian): runs 52389524291 (stable, Vivaldi
   8.3.4191.64) and 52390523723 (snapshot, Vivaldi 8.4.4255.6), 2 each; the five scenarios of 119 and
   `bookmark popup floats above the page` pass in all four runs, with no console error. The GitHub lab
-  has no macOS runner and `npm run live` never runs on Tore's Mac: the macOS part is not run.
+  has no macOS runner and `npm run live` never runs on Tore's Mac: the macOS part is not run. Re-run
+  after merging main on 1be90179, runs 52407396239 (stable, payload 0.121.0) and 52407843220 (snapshot,
+  payload 0.121.0), 1 each: the five scenarios of AC-5 to AC-9 and the AC-11 scenario pass, with no
+  console error.
 - [x] **T7.** The docs and version task, owned by the lead: update `docs/architecture.md`'s
   `address-actions` row, remove the 119 row from `docs/not-yet.md`, update `specs/README.md` status,
   the manual pages if the lead finds a line to change, and bump `package.json` and
   `installer/vivarcdi/__init__.py` by the branch type at the time. Done when `make check` passes. It can
   run beside T6 from the same commit.
-- [ ] **T8.** The live scenario of AC-11,
+- [x] **T8.** The live scenario of AC-11,
   `the address bar icons stay clear in light and dark`, with the checks of the design: at rest and with
   the address open, in the light and dark themes, the visible icons share one 16 px drawing, equal
   steps and at least 3:1 contrast, and Translate lit as Show original differs from the rest color and
   stands out from its accent background at 3:1 or more. Satisfies AC-11 (NFR-3). Done when the
   scenario passes in the live lab on stable and snapshot, both themes included, and the run results
-  are recorded. Last task, alone.
+  are recorded. Last task, alone. Run on 0cd9b377 in the GitHub lab (Debian): runs 52406537175
+  (stable, 8.3.4191.64) and 52406896858 (snapshot, 8.4.4255.6), 2 each: pass in all four, no console
+  error. Re-run after merging main on 1be90179, runs 52407396239 (stable, 0.121.0) and 52407843220
+  (snapshot, 0.121.0): pass. Measured contrast: light rest 5.99:1 and lit 3.40:1; dark rest 8.94:1 at
+  rest and 8.33:1 with the address open, lit 5.14:1 and 4.35:1.

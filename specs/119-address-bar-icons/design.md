@@ -357,6 +357,9 @@ and `getComputedStyle`; the probe was removed before the last run.
   var(--colorHighlightBg); outline-offset: -2px }`; the light theme accent measured `rgb(93, 122, 238)`.
   `.unified-ui ...` sets `border-color: transparent`, and the panel rule puts the 1 px `--colorBorder`
   back. The panel rule adds `outline: none` and keeps the border, radius and soft shadow.
+- After merging [122](../122-type-and-shadow-tokens/spec.md), `$address-panel-shadow` follows the
+  shared `elevation(3)` scale: the panel keeps the 1 px theme border and adds the scale's edge and
+  `0 8px 20px` shadow; `tests/styles/AddressActions.test.ts` asserts that token's output.
 
 ### Navigation row
 
@@ -458,6 +461,10 @@ and `getComputedStyle`; the probe was removed before the last run.
   the accent. Resting icon color measured `color(srgb 0.219608 0.219608 0.219608 / 0.7)` (70% ink).
 - The lab runs the default light theme. The dark theme uses the same highlight and tint tokens; the
   AC-11 live scenario checks the resting, open and lit icons over the field in both themes.
+- AC-11 measured in the live lab on stable 8.3.4191.64 and snapshot 8.4.4255.6, two runs each:
+  `vivarcdi-light` rest and open icons `5.99:1`, lit Translate `3.40:1`; `vivarcdi-dark` rest icons
+  `8.94:1` at rest and `8.33:1` with the address open, lit Translate `5.14:1` at rest and `4.35:1`
+  with the address open. Every ratio is above the 3:1 threshold.
 
 ### Clarity in light and dark (AC-11)
 

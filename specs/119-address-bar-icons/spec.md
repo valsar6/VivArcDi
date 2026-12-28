@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-28 (in chat): Q-1 yes, the bookmark button leaves the sidebar address bar and Translate takes its place; Q-2 option A, our own Translate button in the address bar, and the Translate row of the 096 panel stays; the three points confirmed: Translate only while Vivaldi offers it with the other icons never moving, the `translate` option on by default, and Copy link copying the active tab's address without closing the address or taking its focus |

@@ -31,7 +31,6 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Reader Mode in the address pill | The first icon of the address pill is Vivaldi's Reader Mode, and it stays in a narrow bar. | [104 Reader Mode first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
 | Fixed sidebar ends | The address field and the Favorites stay at the top of the sidebar and the bottom row stays at the bottom; only the folders and the tabs in between scroll. | [105 Fixed sidebar ends](../specs/105-fixed-sidebar-ends/spec.md) | Approved | 105/AC-1, 105/AC-2 |
 | Import from Arc | Spaces, pinned tabs, folders and Favorites live in the sidebar file of Arc, which Vivaldi's importer does not read. | [118 Import from Arc](../specs/118-arc-import/spec.md) | In progress | 118/AC-3, 118/AC-7 |
-| Clear icons in the address bar | Small, evenly spaced icons sit at the right of the address, with an information icon while it is open. | [119 Clear icons in the address bar](../specs/119-address-bar-icons/spec.md) | In progress | 119/AC-1, 119/AC-5 |
 | Arc integrations | Calendars, mail, notes, badges, Picture in Picture, a Spotify player and previews of Notion, Confluence, Linear, GitHub and Figma, 16 in all besides Google Meet. | [107 Arc integrations](../specs/107-arc-integrations/spec.md) | Draft | 107/AC-1, 107/AC-10 |
 
 ## Not an Arc feature
