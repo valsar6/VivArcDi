@@ -126,6 +126,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [117 The sidebar follows the workspace Vivaldi shows](117-shown-workspace/spec.md) | 3 | Implemented |
 | [118 Import from Arc](118-arc-import/spec.md) | 3 | Approved |
 | [120 Vivaldi theme skin and a readable sidebar](120-vivaldi-skin/spec.md) | 3 | Approved |
+| [121 Sea marks in the quiet moments](121-sea-moments/spec.md) | 3 | Approved |
 
 ## Layout
 
