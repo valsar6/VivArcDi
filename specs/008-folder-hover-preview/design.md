@@ -27,8 +27,9 @@ subfolders alike (spec 009 asks for both).
    shared `PersistentStorage` of the modules (`chrome.storage.local`, key `vivarcdi.lastOpened`, address keys to times). A new `LastOpenedStore`
    is loaded at every opening, so dates recorded since the last opening are seen.
    `PreviewRows` sorts: recorded links by time, newest first, then the unrecorded ones in folder
-   order, which read "never opened". `RelativeTime` writes the time with `Intl.RelativeTimeFormat` in
-   the language of the interface (`document.defaultView.navigator.language`).
+   order. `PreviewPanelView` writes "never opened" under a row without a record only when at least one
+   of the rows shown has a time (amendment of 2026-12-28, FR-2, FR-8). `RelativeTime` writes the time
+   with `Intl.RelativeTimeFormat` in the language of the interface (`document.defaultView.navigator.language`).
 4. **Search and keys (FR-4, FR-5, AC-3, AC-4).** `PreviewSession` is the state of an open panel and has
    no DOM: the text typed, the rows left by the filter (title or address contains the text, ignoring
    case), the highlighted row, and `move`, `activate`. The panel opens with the first row
