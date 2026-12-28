@@ -217,6 +217,9 @@ test('secondary text is readable on every palette', () => {
   const share = /^\$sidebar-muted-ink: (\d+(?:\.\d+)?)%;$/m.exec(read('_tokens.scss'))?.[1];
   assert.ok(share !== undefined, 'the token of the sidebar muted ink is a percent');
   assert.ok(read('sidebar-look.scss').includes('color-mix(in srgb, var(--vivarcdi-ink) #{$sidebar-muted-ink}, transparent)'));
+  const subtitle = ruleBody(compiled(), /\[data-vivarcdi-folders\] \.vivarcdi-folders-subtitle \{([^}]*)\}/);
+  assert.match(subtitle, /color: var\(--vivarcdi-muted\);/);
+  assert.match(subtitle, /opacity: 1;/);
   for (const { name, space, ink, gradient } of Palettes.all) {
     for (const background of [space, ...(gradient?.stops ?? [])]) {
       const ratio = Palettes.contrast(over(ink, background, Number(share) / 100), background);

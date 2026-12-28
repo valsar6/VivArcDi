@@ -21,7 +21,9 @@ of `vivarcdi.settings` laid over `config.json` at boot, which needs a restart.
 
 Secondary text: the sidebar gets its own mix, `$sidebar-muted-ink: 75%`. The lowest ratio on the
 palettes is then 4.81:1 (`arcgreen`); at 60% it is 3.35:1 and at 72% still 4.47:1. The command bar
-keeps `$muted-ink`, it is out of scope.
+keeps `$muted-ink`, it is out of scope. The subtitle of a Live Folder row takes the same mix under
+the look mark: with `$subtitle-opacity` over the space color it measured 3.78:1 (`arcgreen` stop) to
+4.40:1 (`ice`) on the light palettes.
 
 With the `vivaldi` skin a theme may not reach 4.5:1. `VivaldiInk` then reads the computed colors and
 writes black or white as the ink, on each change of theme (FR-4, Q-4).
