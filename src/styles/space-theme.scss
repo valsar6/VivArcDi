@@ -45,7 +45,7 @@
   background-color: var(--colorBg, #222);
   box-shadow: $preview-shadow;
   color: var(--colorFg, inherit);
-  font-size: 13px;
+  font-size: $text-base;
   -webkit-app-region: no-drag;
 
   button {
@@ -121,7 +121,7 @@
     margin: $theme-handle-size * -0.5;
     border: 3px solid #fff;
     border-radius: 50%;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+    box-shadow: $elevation-1;
   }
 
   .vivarcdi-theme-count {

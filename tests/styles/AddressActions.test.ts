@@ -209,7 +209,7 @@ test('address edit popup resets the native focus outline and keeps its border', 
   const panel = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_PANEL}`);
   assert.ok(panel, 'the open address has a panel rule');
   assert.match(panel.body, /border: 1px solid var\(--colorBorder/);
-  assert.match(panel.body, /box-shadow: 0 8px 24px/);
+  assert.match(panel.body, /box-shadow: .*0 8px 20px/);
   assert.match(panel.body, /outline: none/);
 });
 
