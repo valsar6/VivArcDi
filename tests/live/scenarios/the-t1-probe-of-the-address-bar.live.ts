@@ -2,7 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, TRANSLATE_BUTTON, navigate, withAddressInTabBar } from './addressActions.js';
 import { INFO, PANEL, closePanel, gridHits, openPanel } from './addressEdit.js';
-import { ANY_POPUP, BOOKMARK_PAGE, closePopup, inPlacement, openBookmark, rectOf, waitStill } from './addressPopups.js';
+import { ANY_POPUP, BOOKMARK_PAGE, HAS_BOOKMARK_POPUP, PLACEMENTS, closePopup, inPlacement, openBookmark, rectOf, waitStill, withLongList } from './addressPopups.js';
 import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { insideProblems, windowSize } from './popupWindows.js';
 import { TRANSLATE_POPUP, openTranslatePage, startTranslatePage } from './translatePage.js';
@@ -230,6 +230,45 @@ function nativeItemSource(): string {
     const button = item ? item.querySelector('button') : null;
     const names = ${STYLE_NAMES};
     const offset = item ? item.offsetParent : null;
+    const describe = (element) => {
+      const style = getComputedStyle(element);
+      return { tag: element.tagName, className: String(element.className).slice(0, 90), rect: readRect(element), display: style.display, visibility: style.visibility, position: style.position, overflow: style.overflow, zIndex: style.zIndex, width: style.width, height: style.height };
+    };
+    const displayRules = (element) => {
+      const matched = [];
+      const collect = (rules) => {
+        for (const rule of rules) {
+          if (rule.selectorText) {
+            try {
+              if (!element.matches(rule.selectorText)) continue;
+            } catch {
+              continue;
+            }
+            if (rule.style.display) matched.push({ selector: rule.selectorText.slice(0, 160), display: rule.style.display + (rule.style.getPropertyPriority('display') ? ' !important' : '') });
+          } else if (rule.cssRules) {
+            collect(rule.cssRules);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try {
+          collect(sheet.cssRules);
+        } catch {
+          continue;
+        }
+      }
+      return matched.slice(0, 12);
+    };
+    const ancestors = [];
+    const chain = [];
+    let node = item ? item.parentElement : null;
+    while (node && node !== document.documentElement) {
+      ancestors.push(describe(node));
+      chain.push(node);
+      if (node.matches('.UrlBar-AddressField')) break;
+      node = node.parentElement;
+    }
+    const displayRulesByNode = [{ label: 'item', rules: item ? displayRules(item) : [] }, ...chain.map((element) => ({ label: element.tagName + '.' + String(element.className).split(/\\s+/).slice(0, 2).join('.'), rules: displayRules(element) }))].filter((entry) => entry.rules.length > 0);
     return {
       item: item ? {
         className: String(item.className),
@@ -238,9 +277,80 @@ function nativeItemSource(): string {
         offsetParent: offset ? { tag: offset.tagName, className: String(offset.className), rect: readRect(offset) } : null,
       } : null,
       button: button ? { rect: readRect(button), style: readStyle(button, names) } : null,
+      ancestors,
+      displayRules: displayRulesByNode,
       popupPresent: item ? item.querySelector('.button-popup') !== null : false,
     };
   })()`;
+}
+
+function longListSource(driver: Driver): string {
+  return `(() => {
+    ${READ_RECT}
+    const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+    const column = document.querySelector(${JSON.stringify(driver.selector('tabsContainer'))});
+    const describe = (element) => {
+      if (!element) return null;
+      const names = String(element.className || '').split(/\\s+/).filter(Boolean).slice(0, 3);
+      return element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + names.map((name) => '.' + name).join('');
+    };
+    if (!popup) return { error: 'no popup' };
+    const box = popup.getBoundingClientRect();
+    const style = getComputedStyle(popup);
+    const radii = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((corner) => parseFloat(style['border' + corner + 'Radius']) || 0);
+    const inset = Math.ceil(Math.max(...radii)) + 2;
+    const steps = 5;
+    const misses = [];
+    let hits = 0;
+    let total = 0;
+    for (let row = 0; row < steps; row++) {
+      for (let col = 0; col < steps; col++) {
+        const x = box.left + inset + ((box.width - 2 * inset) * col) / (steps - 1);
+        const y = box.top + inset + ((box.height - 2 * inset) * row) / (steps - 1);
+        const hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest('[data-vivarcdi-popup-close]')) continue;
+        total++;
+        if (hit && popup.contains(hit)) {
+          hits++;
+        } else {
+          misses.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, hit: describe(hit), insideColumn: column ? column.contains(hit) : false, stack: document.elementsFromPoint(x, y).slice(0, 5).map(describe) });
+        }
+      }
+    }
+    return {
+      popup: readRect(popup),
+      popupPosition: style.position,
+      popupZIndex: style.zIndex,
+      wrapper: popup.parentElement ? readRect(popup.parentElement) : null,
+      column: column ? { rect: readRect(column), clientWidth: column.clientWidth, offsetWidth: column.offsetWidth, scrollTop: column.scrollTop } : null,
+      hits,
+      total,
+      misses,
+    };
+  })()`;
+}
+
+async function probeBookmarkLongList(driver: Driver): Promise<void> {
+  await withLongList(driver, async () => {
+    for (const placement of PLACEMENTS.filter((entry) => HAS_BOOKMARK_POPUP[entry])) {
+      await inPlacement(driver, placement, async () => {
+        let opened = false;
+        try {
+          await openBookmark(driver);
+          opened = true;
+          await waitStill(driver, ANY_POPUP);
+          await noteJson(driver, `t1 bookmark long list ${placement}`, longListSource(driver));
+        } catch (error) {
+          driver.note(`t1 bookmark long list ${placement}: unavailable (${messageOf(error)})`);
+        } finally {
+          if (opened) {
+            await closePopup(driver).catch(() => undefined);
+            await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(ANY_POPUP)})`, POPUP_WAIT_MS).catch(() => undefined);
+          }
+        }
+      });
+    }
+  });
 }
 
 function dialogSource(): string {
@@ -394,6 +504,9 @@ const scenario: Scenario = {
       await withAddressInTabBar(driver, async (toolbars) => {
         await safely(driver, 't1 bookmark', async () => {
           await probeBookmark(driver);
+        });
+        await safely(driver, 't1 bookmark long list', async () => {
+          await probeBookmarkLongList(driver);
         });
         await probeTranslate(driver, page.url);
         await probePanels(driver, toolbars);
