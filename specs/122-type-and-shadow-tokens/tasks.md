@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -35,7 +35,7 @@ adds to `_tokens.scss` and to the same new test file and touches four stylesheet
   `every shadow comes from the elevation scale`, `the elevation scale keeps the depth order of the
   surfaces` and `tests/styles/SidebarLook.test.ts` pass, with the color-mix shadows keeping their
   colors.
-- [ ] **T3.** The docs and version task, owned by the lead: remove the 122 row from
+- [x] **T3.** The docs and version task, owned by the lead: remove the 122 row from
   `docs/not-yet.md`, update `specs/README.md` status to `Implemented`, the docs pages if the lead
   finds a line to change, and bump `package.json` and `installer/vivarcdi/__init__.py` by the branch
   type at the time. Done when `make check` passes. It can run beside T1 or T2 from the same base
