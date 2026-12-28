@@ -2,7 +2,8 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, TRANSLATE_BUTTON, navigate, withAddressInTabBar } from './addressActions.js';
 import { INFO, PANEL, closePanel, gridHits, openPanel } from './addressEdit.js';
-import { ANY_POPUP, BOOKMARK_PAGE, FOCUS_POPUP, HAS_BOOKMARK_POPUP, PLACEMENTS, closePopup, inPlacement, openBookmark, rectOf, waitStill, withLongList } from './addressPopups.js';
+import { ANY_POPUP, BOOKMARK_PAGE, FOCUS_POPUP, HAS_BOOKMARK_POPUP, PLACEMENTS, closePopup, floatReason, hiddenReason, inPlacement, movedRects, openBookmark, reachesPage, rectOf, scrollColumn, scrollDiffers, scrollState, settle, sidebarRects, waitStill, withLongList } from './addressPopups.js';
+import { settledStripReading, stripDiffers, stripReading } from './stripReading.js';
 import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { insideProblems, windowSize } from './popupWindows.js';
 import { TRANSLATE_POPUP, openTranslatePage, startTranslatePage } from './translatePage.js';
@@ -482,6 +483,65 @@ async function probeStep(driver: Driver, label: string): Promise<void> {
   driver.note(`t1 bookmark close ${label} events: ${await readEvents(driver)}`);
 }
 
+async function probeBookmarkCloseInScenario(driver: Driver): Promise<void> {
+  await withLongList(driver, async () => {
+    await inPlacement(driver, 'left', async () => {
+      await scrollColumn(driver, 30);
+      await settle(driver);
+      const reference = await settledStripReading(driver);
+      const before = await sidebarRects(driver);
+      const scrollBefore = await scrollState(driver);
+      await openBookmark(driver);
+      await settle(driver);
+      driver.note(`t1 close scenario hidden: ${await hiddenReason(driver, ANY_POPUP)}`);
+      driver.note(`t1 close scenario floating: ${await floatReason(driver)}`);
+      const popup = await rectOf(driver, ANY_POPUP);
+      const after = await sidebarRects(driver);
+      driver.note(`t1 close scenario reachesPage: ${reachesPage(popup, after.column, 'left')}`);
+      const problems = [...movedRects(before, after), ...scrollDiffers(scrollBefore, await scrollState(driver)), ...stripDiffers(reference, await stripReading(driver))];
+      driver.note(`t1 close scenario problems: ${JSON.stringify(problems)}`);
+      await probeStep(driver, 'scenario before close');
+      await driver.evaluate(`(() => {
+        window.__vivarcdiCloseEvents = [];
+        const record = (type) => (event) => {
+          const target = event.target;
+          window.__vivarcdiCloseEvents.push({
+            type,
+            target: target ? target.tagName + '.' + String(target.className).split(/\\s+/).slice(0, 3).join('.') : 'none',
+            pointerId: event.pointerId ?? null,
+            isPrimary: event.isPrimary ?? null,
+            clientX: event.clientX ?? null,
+            clientY: event.clientY ?? null,
+            button: event.button ?? null,
+            defaultPrevented: event.defaultPrevented,
+          });
+        };
+        const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+        document.addEventListener('keydown', (event) => record('keydown:' + event.key)(event), true);
+        if (button) ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((type) => button.addEventListener(type, record(type)));
+        return button !== null;
+      })()`);
+      await driver.evaluate(FOCUS_POPUP);
+      driver.note(`t1 close scenario after focus state: ${await driver.evaluate<string>(popupStateSource())}`);
+      await driver.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await noteJson(driver, 't1 close scenario after press', popupStateSource());
+      driver.note(`t1 close scenario after press events: ${await driver.evaluate<string>(`JSON.stringify(window.__vivarcdiCloseEvents || [])`)}`);
+      if (await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`)) {
+        await driver.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        await noteJson(driver, 't1 close scenario after direct keydown', popupStateSource());
+        driver.note(`t1 close scenario after direct keydown events: ${await driver.evaluate<string>(`JSON.stringify(window.__vivarcdiCloseEvents || [])`)}`);
+      }
+      if (await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`)) {
+        await driver.evaluate(`(() => { const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)}); if (button) button.click(); })()`);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        await noteJson(driver, 't1 close scenario after click cleanup', popupStateSource());
+      }
+    });
+  });
+}
+
 async function probeBookmarkClose(driver: Driver): Promise<void> {
   let opened = false;
   try {
@@ -635,6 +695,9 @@ const scenario: Scenario = {
     const page = await startTranslatePage();
     try {
       await withAddressInTabBar(driver, async (toolbars) => {
+        await safely(driver, 't1 bookmark close scenario', async () => {
+          await probeBookmarkCloseInScenario(driver);
+        });
         await safely(driver, 't1 bookmark close', async () => {
           await probeBookmarkClose(driver);
         });
