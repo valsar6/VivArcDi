@@ -2,7 +2,7 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { GROUP, TAB_BAR_FIELD, TRANSLATE_BUTTON, navigate, withAddressInTabBar } from './addressActions.js';
 import { INFO, PANEL, closePanel, gridHits, openPanel } from './addressEdit.js';
-import { ANY_POPUP, BOOKMARK_PAGE, HAS_BOOKMARK_POPUP, PLACEMENTS, closePopup, inPlacement, openBookmark, rectOf, waitStill, withLongList } from './addressPopups.js';
+import { ANY_POPUP, BOOKMARK_PAGE, FOCUS_POPUP, HAS_BOOKMARK_POPUP, PLACEMENTS, closePopup, inPlacement, openBookmark, rectOf, waitStill, withLongList } from './addressPopups.js';
 import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { insideProblems, windowSize } from './popupWindows.js';
 import { TRANSLATE_POPUP, openTranslatePage, startTranslatePage } from './translatePage.js';
@@ -443,6 +443,112 @@ async function probeBookmark(driver: Driver): Promise<void> {
   await probeBookmarkPopup(driver);
 }
 
+function popupStateSource(): string {
+  return `(() => {
+    const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+    const describe = (element) => (element ? element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + [...element.classList].map((name) => '.' + name).slice(0, 4).join('') : 'none');
+    const active = document.activeElement;
+    const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+    if (!popup) return { popup: null, active: describe(active), ariaExpanded: button ? button.getAttribute('aria-expanded') : 'no button' };
+    const style = getComputedStyle(popup);
+    const box = popup.getBoundingClientRect();
+    const wrapper = popup.parentElement;
+    const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
+    const mark = document.querySelector(${JSON.stringify(TAB_BOOKMARK)});
+    const markStyle = mark ? getComputedStyle(mark) : null;
+    const focusables = [...popup.querySelectorAll('input, textarea, select, button, [tabindex]')].map((element) => {
+      const elementStyle = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return { tag: element.tagName, type: element.getAttribute('type'), tabindex: element.getAttribute('tabindex'), disabled: element.disabled ?? null, visibility: elementStyle.visibility, display: elementStyle.display, width: rect.width, height: rect.height };
+    }).slice(0, 12);
+    return {
+      popup: { className: String(popup.className), visibility: style.visibility, display: style.display, opacity: style.opacity, pointerEvents: style.pointerEvents, rect: { left: box.left, top: box.top, right: box.right, bottom: box.bottom }, animations: popup.getAnimations().map((animation) => ({ playState: animation.playState, currentTime: animation.currentTime })) },
+      wrapper: wrapper ? { className: String(wrapper.className), visibility: wrapperStyle.visibility, display: wrapperStyle.display } : null,
+      mark: mark ? { className: String(mark.className), visibility: markStyle.visibility } : null,
+      active: describe(active),
+      activeInPopup: popup.contains(active),
+      focusables,
+      ariaExpanded: button ? button.getAttribute('aria-expanded') : 'no button',
+    };
+  })()`;
+}
+
+async function readEvents(driver: Driver): Promise<string> {
+  return driver.evaluate<string>(`JSON.stringify(window.__vivarcdiProbeEvents || [])`);
+}
+
+async function probeStep(driver: Driver, label: string): Promise<void> {
+  await noteJson(driver, `t1 bookmark close ${label}`, popupStateSource());
+  driver.note(`t1 bookmark close ${label} events: ${await readEvents(driver)}`);
+}
+
+async function probeBookmarkClose(driver: Driver): Promise<void> {
+  let opened = false;
+  try {
+    await openBookmark(driver);
+    opened = true;
+    await waitStill(driver, ANY_POPUP);
+    await driver.evaluate(`(() => {
+      window.__vivarcdiProbeEvents = [];
+      const record = (type) => (event) => {
+        const target = event.target;
+        window.__vivarcdiProbeEvents.push({
+          type,
+          target: target ? target.tagName + '.' + String(target.className).split(/\\s+/).slice(0, 3).join('.') : 'none',
+          pointerId: event.pointerId ?? null,
+          isPrimary: event.isPrimary ?? null,
+          clientX: event.clientX ?? null,
+          clientY: event.clientY ?? null,
+          button: event.button ?? null,
+          defaultPrevented: event.defaultPrevented,
+        });
+      };
+      const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+      document.addEventListener('keydown', (event) => record('keydown:' + event.key)(event), true);
+      if (button) ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((type) => button.addEventListener(type, record(type)));
+      return button !== null;
+    })()`);
+    await probeStep(driver, 'opened');
+    await driver.evaluate(FOCUS_POPUP);
+    await probeStep(driver, 'focused');
+    await driver.press('Escape');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await probeStep(driver, 'after press');
+    if (await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`)) {
+      await driver.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await probeStep(driver, 'after direct keydown');
+    }
+    if (await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`)) {
+      await driver.evaluate(`(() => {
+        const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+        if (!button) return 'no button';
+        const box = button.getBoundingClientRect();
+        const init = { bubbles: true, cancelable: true, composed: true, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+        button.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, isPrimary: true }));
+        button.dispatchEvent(new MouseEvent('mousedown', init));
+        button.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, isPrimary: true }));
+        button.dispatchEvent(new MouseEvent('mouseup', init));
+        button.dispatchEvent(new MouseEvent('click', init));
+        return 'sent';
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await probeStep(driver, 'after full click');
+    }
+    if (await driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`)) {
+      await driver.evaluate(`(() => { const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)}); if (button) button.click(); })()`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await probeStep(driver, 'after button click');
+    }
+  } catch (error) {
+    driver.note(`t1 bookmark close: unavailable (${messageOf(error)})`);
+  } finally {
+    if (opened) {
+      await driver.waitFor(`!document.querySelector(${quoteForJavaScriptSource(ANY_POPUP)})`, 1000).catch(() => undefined);
+    }
+  }
+}
+
 async function probePanel(driver: Driver, placement: (typeof COMPACT_PLACEMENTS)[number]): Promise<void> {
   await safely(driver, `t1 panel ${placement}`, async () => {
     await inPlacement(driver, placement, async () => {
@@ -529,6 +635,9 @@ const scenario: Scenario = {
     const page = await startTranslatePage();
     try {
       await withAddressInTabBar(driver, async (toolbars) => {
+        await safely(driver, 't1 bookmark close', async () => {
+          await probeBookmarkClose(driver);
+        });
         await safely(driver, 't1 bookmark', async () => {
           await probeBookmark(driver);
         });
