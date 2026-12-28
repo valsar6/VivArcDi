@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-28 (in chat: "approviamo", then the chart marks chosen on the mockup) |
-| Amendment | 2026-12-28: live checks for the empty archive and the empty folder panel (AC-6, AC-7): Draft, [amendment](#amendment-of-2026-12-28-live-checks-for-the-empty-archive-and-the-empty-folder-panel). Pending Tore's approval. |
+| Amendment | 2026-12-28: live checks for the empty archive and the empty folder panel (AC-6, AC-7): Approved 2026-12-28 (in chat: "puoi eseguirli"), [amendment](#amendment-of-2026-12-28-live-checks-for-the-empty-archive-and-the-empty-folder-panel). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -94,11 +94,12 @@ Two live scenarios on the lab Vivaldi, the same way as the existing ones of the 
 
 | Scenario | What it does |
 |---|---|
-| `the empty archive shows a buoy above its text` | Opens the archive panel from its footer button on a profile with an empty archive and reads `[data-vivarcdi-archive] .vivarcdi-archive-empty`: a `data-vivarcdi-chart-mark="buoy"` with a positive box, `aria-hidden="true"`, whose bottom is above the top of the non-empty text of the empty state |
+| `the empty archive shows a buoy above its text` | Saves the stored archive, makes it empty, opens the archive panel from its item in the Library menu of the footer (or from its own footer button when the Library is not there), and reads `[data-vivarcdi-archive] .vivarcdi-archive-empty`: a `data-vivarcdi-chart-mark="buoy"` with a positive box, `aria-hidden="true"`, whose bottom is above the top of the non-empty text of the empty state. At the end it puts the stored archive back |
 | `a folder search with no result shows a spyglass above its text` | Creates a bookmark folder with one link in the workspace folder, rests the pointer on its closed row, waits for the panel, types a query that matches no link, and reads `.vivarcdi-preview-empty`: a `data-vivarcdi-chart-mark="spyglass"` with a positive box, `aria-hidden="true"`, whose bottom is above the top of the non-empty text of the empty state |
 
-Each scenario removes what it created, so the next one starts from the same state. The scenario reads
-the text element, not its wording, so it holds in the language of the lab window.
+Each scenario puts back what it changed (the bookmark folder is removed, the stored archive
+restored), so the next one starts from the same state. The scenario reads the text element, not its
+wording, so it holds in the language of the lab window.
 
 ### Requirements
 
@@ -122,7 +123,8 @@ and AC-2 stay as they are.
 
 ### Open questions
 
-- [ ] Q-4. Do the two scenarios also check that the mark takes the colour of the text around it
+- [x] Q-4. Do the two scenarios also check that the mark takes the colour of the text around it
   (FR-3)? Reading the computed colour of a mark whose stroke is `currentcolor` is brittle on the lab,
   and AC-4 covers it. The proposal is to leave it out and check only the hidden attribute and the
-  position. (Proposed: leave the colour out.)
+  position. Answered (Tore, 2026-12-28): leave the colour out; the scenarios check only the hidden
+  attribute and the position.
