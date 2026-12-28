@@ -28,7 +28,7 @@ version. **T8** is last and runs alone.
   `AddressIcons.translate`, `AddressEditInfoButton.ts` drawing `AddressIcons.info` without changing its
   label or action, and the new `AddressEditInfoButton.test.ts`. Satisfies AC-1 (FR-1). Done when
   `the site information button draws its icon` passes and the existing panel icon tests still pass.
-- [ ] **T3.** `TranslateAction.ts`, `'translate'` in `AddressAction.ts`, the change callback of
+- [x] **T3.** `TranslateAction.ts`, `'translate'` in `AddressAction.ts`, the change callback of
   `TranslatedTabs` in `panel/TranslatePageAction.ts`, and `TranslateAction.test.ts` plus a callback test
   in `TranslatePageAction.test.ts`. Satisfies AC-3 and AC-4 (FR-3, FR-4, NFR-2). Done when the tests
   pass, with the close before the native pointer sequence, a translated tab reading Show original and

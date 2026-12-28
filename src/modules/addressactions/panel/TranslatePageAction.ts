@@ -17,6 +17,7 @@ export class TranslatedTabs {
   #pageTools: Pick<BrowserPageTools, 'onTranslationChanged'>;
   #tabs: Pick<BrowserTabs, 'onUpdated'>;
   #logger: Logger;
+  #onChange: (() => void) | undefined;
   #ids = new Set<number>();
   #stops: Array<() => void> = [];
 
@@ -24,15 +25,18 @@ export class TranslatedTabs {
    * @param pageTools Announces the translations and their failures.
    * @param tabs Announces the navigations, which end a translation.
    * @param logger Receives the failures.
+   * @param onChange Called once when a tab id is added to or removed from the set.
    */
   constructor(
     pageTools: Pick<BrowserPageTools, 'onTranslationChanged'>,
     tabs: Pick<BrowserTabs, 'onUpdated'>,
     logger: Logger,
+    onChange?: () => void,
   ) {
     this.#pageTools = pageTools;
     this.#tabs = tabs;
     this.#logger = logger;
+    this.#onChange = onChange;
   }
 
   /**
@@ -42,7 +46,7 @@ export class TranslatedTabs {
     this.#stops = [
       this.#pageTools.onTranslationChanged((tabId, translated, error) => this.#note(tabId, translated, error)),
       this.#tabs.onUpdated((tabId, change) => {
-        if (change.url !== undefined) this.#ids.delete(tabId);
+        if (change.url !== undefined && this.#ids.delete(tabId)) this.#onChange?.();
       }),
     ];
   }
@@ -66,11 +70,14 @@ export class TranslatedTabs {
 
   #note(tabId: number, translated: boolean, error: string | undefined): void {
     if (error !== undefined) this.#logger.error(PANEL_LOGS.translationError(error));
-    if (translated) {
+    let changed = false;
+    if (translated && !this.#ids.has(tabId)) {
       this.#ids.add(tabId);
-    } else {
-      this.#ids.delete(tabId);
+      changed = true;
+    } else if (!translated) {
+      changed = this.#ids.delete(tabId);
     }
+    if (changed) this.#onChange?.();
   }
 }
 
