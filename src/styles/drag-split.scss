@@ -12,6 +12,7 @@ $drop-border: 70%;
 
   position: fixed;
   background: transparent;
+  outline: none;
   -webkit-app-region: no-drag;
 
   #{$drop-area} {

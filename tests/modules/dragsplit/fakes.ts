@@ -16,6 +16,7 @@ export class FakeNode {
   public properties = new Map<string, string>();
   public listeners = new Map<string, Set<Listener>>();
   public attributeWrites = 0;
+  public ownerDocument: FakeDocument | null = null;
   public rectangle = { left: 0, top: 0, width: 0, height: 0 };
   public style = {
     setProperty: (name: string, value: string): Map<string, string> => this.properties.set(name, value),
@@ -54,6 +55,12 @@ export class FakeNode {
     }
   }
 
+  public focus(): void {
+    if (this.ownerDocument) {
+      this.ownerDocument.activeElement = this;
+    }
+  }
+
   public getBoundingClientRect(): FakeNode['rectangle'] {
     return { ...this.rectangle };
   }
@@ -79,10 +86,13 @@ export class FakeNode {
 
 export class FakeDocument extends FakeNode {
   public container: FakeNode | null = null;
+  public activeElement: FakeNode | null = null;
   public defaultView: FakeNode | null = new FakeNode();
 
   public createElement(): FakeNode {
-    return new FakeNode();
+    const node = new FakeNode();
+    node.ownerDocument = this;
+    return node;
   }
 
   public querySelector(): FakeNode | null {

@@ -28,6 +28,7 @@ export class DropAreaOverlay {
   #frame: FrameTask;
   #overlay: HTMLElement | null = null;
   #area: HTMLElement | null = null;
+  #focused: HTMLElement | null = null;
   #box: Box | null = null;
   #pointer: Point | null = null;
   #shown: Edge | null = null;
@@ -68,6 +69,7 @@ export class DropAreaOverlay {
 
   /**
    * Puts the overlay over the page area and starts listening for Escape, blur and a lost `mouseup`.
+   * The overlay takes the focus: while a web page has it, Vivaldi's window never receives the Escape key.
    * Does nothing after a cancel or when it is already started.
    */
   public start(): void {
@@ -80,8 +82,11 @@ export class DropAreaOverlay {
     overlay.setAttribute(OVERLAY_MARK, '');
     area.setAttribute(AREA_MARK, '');
     area.toggleAttribute('hidden', true);
+    overlay.setAttribute('tabindex', '-1');
     overlay.append(area);
     container.append(overlay);
+    this.#focused = document.activeElement as HTMLElement | null;
+    overlay.focus({ preventScroll: true });
     overlay.addEventListener('mousemove', this.#onMove);
     document.addEventListener('keydown', this.#onKey, true);
     view.addEventListener('blur', this.#onBlur);
@@ -133,7 +138,8 @@ export class DropAreaOverlay {
   }
 
   /**
-   * Removes the overlay and every listener. Safe to call more than once.
+   * Removes the overlay and every listener, and gives the focus back to the element that had it, unless
+   * something else took it in the meantime. Safe to call more than once.
    */
   public end(): void {
     this.#frame.cancel();
@@ -141,7 +147,10 @@ export class DropAreaOverlay {
     this.#overlay?.removeEventListener('mousemove', this.#onMove);
     document.removeEventListener('keydown', this.#onKey, true);
     view.removeEventListener('blur', this.#onBlur);
+    const focused = this.#overlay !== null && document.activeElement === this.#overlay ? this.#focused : null;
     this.#overlay?.remove();
+    focused?.focus({ preventScroll: true });
+    this.#focused = null;
     this.#overlay = null;
     this.#area = null;
     this.#pointer = null;

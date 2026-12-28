@@ -247,6 +247,31 @@ test('the escape listener is on the capture phase', () => {
   setup.overlay.end();
 });
 
+test('the overlay takes the focus from the page, so escape reaches the window, and gives it back', () => {
+  for (const finish of [
+    (setup: Setup): void => setup.document.dispatch('keydown', { key: 'Escape' }),
+    (setup: Setup): void => setup.overlay.end(),
+  ]) {
+    const setup = setUp();
+    const page = setup.document.createElement();
+    page.focus();
+    begin(setup);
+    assert.equal(setup.document.activeElement, overlayNode(setup));
+    finish(setup);
+    assert.equal(setup.document.activeElement, page);
+  }
+});
+
+test('the end leaves the focus to an element that took it during the drag', () => {
+  const setup = setUp();
+  setup.document.createElement().focus();
+  begin(setup);
+  const other = setup.document.createElement();
+  other.focus();
+  setup.overlay.end();
+  assert.equal(setup.document.activeElement, other);
+});
+
 test('blur of the window cancels the drag', () => {
   const setup = setUp();
   begin(setup);
