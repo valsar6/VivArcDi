@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-10-26 |
 | Implemented | 2026-10-27 |
+| Amendment | 2026-12-28: "never opened" is shown only when it says something (FR-2 replaced, FR-8, AC-9, AC-10, Q-1): Draft, [amendment](#amendment-of-2026-12-28-the-never-opened-subtitle). Pending Tore's approval. |
 
 ## Summary
 
@@ -85,6 +86,68 @@ started recording shows "never opened" and sits at the bottom.
   (Tore, 2026-10-26).
 - [x] Closed folders only? Yes (Tore, 2026-10-26).
 - [x] Delay before opening? 400 ms (Tore, 2026-10-26).
+
+## Amendment of 2026-12-28: the "never opened" subtitle
+
+Draft, pending Tore's approval. Found by the design critique of 2026-12-28 (finding F5): the panel
+writes "never opened" under every row of a folder whose tabs have no record, so the same two words
+repeat on every line and say nothing that the position (the last rows, FR-3) does not already say.
+The sentence of Expected behavior "A tab never opened ... shows 'never opened'" is replaced by FR-2
+of this amendment.
+
+### Measured
+
+From the code (`src/modules/folderpreview/PreviewPanelView.ts` line 121): a row whose `openedAt` is
+null shows `texts.never`, "never opened" in English and "mai aperto" in Italian, and every such row
+shows it, also when every row of the panel has no record. On a profile where the folder's tabs were
+never opened, every row of the panel shows it. Rows without a record sit last (FR-3), so their place
+already tells them apart when the folder has opened tabs too.
+
+### Alternatives
+
+| | 1. Only in a mixed list, recommended | 2. No subtitle without a record | 3. One heading for the unopened rows |
+|---|---|---|---|
+| No shown row has a record | No second line on any row | No second line | A heading "Never opened" above the rows |
+| Some shown rows have a time | "never opened" under the rows without a record | No second line under them | A heading above the rows without a record |
+| After a search that leaves only rows without a record | No second line | No second line | A heading above the shown rows |
+| Change | one condition in the view | drop the label | a new heading element and its text in both languages |
+
+### After
+
+With alternative 1 (the requirements below follow it):
+
+| Case | What happens after | Where |
+|---|---|---|
+| Shown rows, none with a time | No second line: favicon and title only | `PreviewPanelView.ts`, rule over the rows shown |
+| Shown rows, at least one with a time | Rows without a record show "never opened", as today | as today |
+| Sort and order | Unchanged: rows without a record last (FR-3) | `PreviewRows.ts` |
+
+### Requirements
+
+- **FR-2** (replaces the requirement): One row per tab of the folder: favicon, title, and the time
+  since its last opening from the 007 records, as relative time in the interface language. A row
+  without a record shows "never opened" in the interface language only when at least one of the rows
+  shown has a time; otherwise it has no second line.
+- **FR-8.** THE rule of FR-2 SHALL look at the rows shown: after a search filter (FR-4), "never
+  opened" appears only when at least one of the rows left has a time.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-9 | THE row without a record SHALL show "never opened" only when at least one of the rows shown has a time, and SHALL have no second line otherwise. | auto: `shows never opened only when a shown row has a time` |
+| AC-10 | WHEN a search leaves only rows without a record, THE rows SHALL have no second line. | auto: `shows no never opened after a search that leaves only unrecorded rows` |
+
+### Out of scope
+
+- The time format and the order of the rows (FR-3, AC-1, AC-2).
+- The size and color of the subtitle (spec 122, text sizes and shadows in tokens, when approved).
+
+### Open questions of this amendment
+
+- [ ] **Q-1. Where "never opened" stays.** Alternatives 1, 2 and 3 above. **Recommendation:** 1. It
+  removes the repeated words when they say nothing and keeps them in a mixed folder, where the row
+  with no time is the only sign that the tab was never opened.
 
 ## References
 

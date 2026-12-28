@@ -1,6 +1,7 @@
 import type { Logger } from '../support/Logger.js';
 import { LocalSavingStorage } from './LocalSavingStorage.js';
 import type { SaveOutcome, SavingStorage, StorageMode } from './SavingStorage.js';
+import type { StorageWatch, WatchingStorage } from './StoredFormat.js';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -42,7 +43,7 @@ const OPEN_WARNINGS: Record<StorageAreaName, { missing: string; unreadable: stri
   },
 };
 
-export class PersistentStorage implements SavingStorage {
+export class PersistentStorage implements SavingStorage, WatchingStorage {
   public readonly mode: StorageMode;
   #cache: Map<string, string>;
   #area: StorageArea | null;
@@ -50,6 +51,7 @@ export class PersistentStorage implements SavingStorage {
   #host: StorageHost | undefined;
   #logger: Logger;
   #warned = false;
+  #watchers = new Map<string, Set<StorageWatch>>();
   #onChanged: StorageChangeListener = (changes, areaName) => this.#follow(changes, areaName);
 
   /**
@@ -89,7 +91,7 @@ export class PersistentStorage implements SavingStorage {
   public static async open(document: Document, chromeApi: StorageHost | undefined, logger: Logger): Promise<SavingStorage> {
     const local = PersistentStorage.#workingLocalStorage(document);
     if (local !== null) {
-      return new LocalSavingStorage(local, logger);
+      return new LocalSavingStorage(local, logger, document.defaultView ?? null);
     }
     return PersistentStorage.#openArea('local', chromeApi, logger);
   }
@@ -173,6 +175,27 @@ export class PersistentStorage implements SavingStorage {
   }
 
   /**
+   * Calls a listener when the text of a key changes from outside this storage: written by another
+   * document, or taken from the medium again by `reload`. A value saved through this storage is
+   * written first, so its own change does not call the listener.
+   *
+   * @param key A key.
+   * @param listener Receives the new text, or null when the key is gone.
+   * @returns The function that stops watching.
+   */
+  public watch(key: string, listener: StorageWatch): () => void {
+    const watchers = this.#watchers.get(key) ?? new Set<StorageWatch>();
+    watchers.add(listener);
+    this.#watchers.set(key, watchers);
+    return (): void => {
+      watchers.delete(listener);
+      if (watchers.size === 0) {
+        this.#watchers.delete(key);
+      }
+    };
+  }
+
+  /**
    * Reads one key of the `chrome.storage` area into memory; without an area it does nothing.
    *
    * @param key A key.
@@ -183,6 +206,7 @@ export class PersistentStorage implements SavingStorage {
     if (area === null) {
       return;
     }
+    const previous = this.getItem(key);
     try {
       const items = await PersistentStorage.#read(area, this.#host, key);
       const value = items.get(key);
@@ -190,6 +214,10 @@ export class PersistentStorage implements SavingStorage {
         this.#cache.delete(key);
       } else {
         this.#cache.set(key, value);
+      }
+      const next = this.getItem(key);
+      if (next !== previous) {
+        this.#notify(key, next);
       }
     } catch (error) {
       this.#logger.warn(`could not read ${key} from chrome.storage.${this.#areaName}`, error);
@@ -233,12 +261,21 @@ export class PersistentStorage implements SavingStorage {
       if (!key.startsWith(KEY_PREFIX)) {
         continue;
       }
+      const previous = this.getItem(key);
       if (change.newValue === undefined) {
         this.#cache.delete(key);
       } else if (typeof change.newValue === 'string') {
         this.#cache.set(key, change.newValue);
       }
+      const next = this.getItem(key);
+      if (next !== previous) {
+        this.#notify(key, next);
+      }
     }
+  }
+
+  #notify(key: string, text: string | null): void {
+    this.#watchers.get(key)?.forEach((listener) => listener(text));
   }
 
   #warn(error: unknown): void {
