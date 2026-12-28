@@ -203,6 +203,58 @@ test('takes the value of a reloaded key from chrome.storage.local', async () => 
   assert.equal(storage.getItem('vivarcdi.a'), null);
 });
 
+test('tells a follower when another window changes a watched key', async () => {
+  const area = new FakeArea({ 'vivarcdi.a': '1' });
+  const storage = await openOnArea(area);
+  const seen: Array<string | null> = [];
+  const stop = storage.watch('vivarcdi.a', (text) => seen.push(text));
+  area.listeners[0]?.({ 'vivarcdi.a': { newValue: '2' } }, 'local');
+  area.listeners[0]?.({ 'vivarcdi.a': { newValue: '2' } }, 'local');
+  area.listeners[0]?.({ 'vivarcdi.other': { newValue: 'x' } }, 'local');
+  area.listeners[0]?.({ 'vivarcdi.a': { newValue: undefined } }, 'local');
+  assert.deepEqual(seen, ['2', null]);
+  stop();
+  area.listeners[0]?.({ 'vivarcdi.a': { newValue: '3' } }, 'local');
+  assert.deepEqual(seen, ['2', null]);
+});
+
+test('does not tell a follower of its own write nor of a reload that changes nothing', async () => {
+  const area = new FakeArea({ 'vivarcdi.a': '1' });
+  const storage = await openOnArea(area);
+  const seen: Array<string | null> = [];
+  storage.watch('vivarcdi.a', (text) => seen.push(text));
+  await storage.save('vivarcdi.a', '2');
+  area.listeners[0]?.({ 'vivarcdi.a': { newValue: '2' } }, 'local');
+  await storage.reload('vivarcdi.a');
+  assert.deepEqual(seen, []);
+  area.items = { 'vivarcdi.a': '3' };
+  await storage.reload('vivarcdi.a');
+  assert.deepEqual(seen, ['3']);
+});
+
+test('tells a follower when another document changes the shared localStorage', async () => {
+  const items = new Map<string, string>();
+  const listeners = new Set<(event: { key: string | null; newValue: string | null }) => void>();
+  const dom = localDocument(items);
+  const view = dom.defaultView ?? {};
+  const events = {
+    addEventListener: (_type: string, listener: (event: { key: string | null; newValue: string | null }) => void): void => void listeners.add(listener),
+    removeEventListener: (_type: string, listener: (event: { key: string | null; newValue: string | null }) => void): void => void listeners.delete(listener),
+  };
+  dom.defaultView = Object.assign(view, events);
+  const storage = await PersistentStorage.open(asDocument(dom), undefined, silentLogger());
+  const seen: Array<string | null> = [];
+  const fire = (key: string | null, newValue: string | null): void => listeners.forEach((listener) => listener({ key, newValue }));
+  const stop = storage.watch('vivarcdi.a', (text) => seen.push(text));
+  assert.equal(listeners.size, 1);
+  fire('vivarcdi.a', '2');
+  fire('vivarcdi.other', 'x');
+  fire(null, null);
+  assert.deepEqual(seen, ['2', null]);
+  stop();
+  assert.equal(listeners.size, 0);
+});
+
 test('keeps the value in memory when a reload fails', async () => {
   const area = new FakeArea({ 'vivarcdi.a': '1' });
   const storage = await openOnArea(area);

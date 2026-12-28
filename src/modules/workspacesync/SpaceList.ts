@@ -49,12 +49,25 @@ export class SpaceList {
     for (const [index, entry] of entries.entries()) {
       const existing = kept.find((node) => SpaceList.#idOf(node) === entry.syncId);
       if (existing === undefined) {
-        const node = await this.#writer.create({ parentId, index, title: entry.name, url: `${URL_PREFIX}${entry.syncId}` });
-        await this.#writer.describe(node.id, SpaceList.#describe(entry));
+        await this.#add(parentId, entry, index);
       } else {
         await this.#refresh(existing, entry);
       }
     }
+  }
+
+  /**
+   * Adds one workspace at the end of the list and touches no other.
+   *
+   * @param entry The workspace to add.
+   */
+  public async append(entry: SpaceEntry): Promise<void> {
+    await this.#add(await this.#writer.ensurePath([this.#folder, SPACES]), entry);
+  }
+
+  async #add(parentId: string, entry: SpaceEntry, index?: number): Promise<void> {
+    const node = await this.#writer.create({ parentId, index, title: entry.name, url: `${URL_PREFIX}${entry.syncId}` });
+    await this.#writer.describe(node.id, SpaceList.#describe(entry));
   }
 
   async #moveKept(parentId: string, kept: BookmarkNode[], entries: SpaceEntry[]): Promise<void> {

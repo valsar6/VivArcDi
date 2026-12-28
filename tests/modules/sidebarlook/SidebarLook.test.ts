@@ -19,6 +19,8 @@ import { SilentSink, silentNotices } from '../../loader/fakes.js';
 import { FolderTabs } from '../folders/fakes.js';
 import { BrowserNode, FieldNode, IncognitoDocument, runtimeOf } from '../incognito/fakes.js';
 import { settle } from '../reopen/fakes.js';
+import { OutcomeStorage } from '../today/fakes.js';
+import { SKIN_KEY } from '../../../src/modules/sidebarlook/SkinChoice.js';
 
 const SELECTORS = {
   browser: '#browser',
@@ -68,6 +70,7 @@ interface Setup {
   dom: LookDocument;
   browser: LookBrowser;
   tabs: FolderTabs;
+  storage: OutcomeStorage;
   context: ModuleContext<SidebarLookOptions>;
 }
 
@@ -87,8 +90,10 @@ function setup(t: TestContext, options: Partial<SidebarLookOptions> = {}, themeI
     prefsApi.values.set(THEME_KEY, themeId);
   }
   const dom = new LookDocument();
+  dom.defaultView = { getComputedStyle: (element: DomNode): { getPropertyValue: (name: string) => string } => ({ getPropertyValue: (name: string): string => element.properties.get(name) ?? '' }) };
   dom.field = new FieldNode('input', dom);
   const tabs = new FolderTabs([{ id: 1, active: true }]);
+  const storage = new OutcomeStorage();
   const context = {
     document: asDocument(dom),
     selectors: new SelectorCatalog(SELECTORS, 'test'),
@@ -96,10 +101,11 @@ function setup(t: TestContext, options: Partial<SidebarLookOptions> = {}, themeI
     options: { ...SIDEBAR_LOOK_OPTIONS.defaults, ...options },
     tabs,
     prefs: new BrowserPrefs(prefsApi),
+    storage,
     runtime: runtimeOf(7, false),
     notices: silentNotices(),
   } as unknown as ModuleContext<SidebarLookOptions>;
-  return { prefsApi, dom, browser: dom.browser, tabs, context };
+  return { prefsApi, dom, browser: dom.browser, tabs, storage, context };
 }
 
 const rowsOf = (dom: LookDocument): DomNode[] => dom.parent.children[0]?.children ?? [];
@@ -247,6 +253,65 @@ test('an untouched look is not painted again when the browser changes', async (t
 });
 
 const INSTALLED = JSON.parse(readFileSync(new URL('../../../src/config.json', import.meta.url), 'utf8')) as { modules: Record<string, Partial<SidebarLookOptions>> };
+
+test('the vivaldi skin wins over the palette of a theme', async (t) => {
+  const { browser, context } = setup(t, { palette: 'vivaldi' }, 'vivarcdi-pink');
+  await new SidebarLook().start(context);
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'vivaldi');
+  assert.equal(browser.properties.get('--vivarcdi-space'), 'var(--colorBg, #d0c9c5)');
+  assert.equal(browser.properties.get('--vivarcdi-pill'), 'var(--colorBgIntense, #ffffff)');
+  assert.equal(browser.properties.get('--vivarcdi-ink'), 'var(--colorFg, #212121)');
+  assert.equal(browser.hasAttribute(GRADIENT_ATTRIBUTE), false);
+});
+
+test('the stored skin wins over the palette option and the palette of a theme', async (t) => {
+  const { browser, context, storage } = setup(t, { palette: 'sky' }, 'vivarcdi-pink');
+  storage.items.set(SKIN_KEY, JSON.stringify('vivaldi'));
+  await new SidebarLook().start(context);
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'vivaldi');
+});
+
+test('a stored palette skin turns the vivaldi option off', async (t) => {
+  const { browser, context, storage } = setup(t, { palette: 'vivaldi' });
+  storage.items.set(SKIN_KEY, JSON.stringify('palette'));
+  await new SidebarLook().start(context);
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'arclight');
+});
+
+test('the sidebar follows a skin chosen in another document and stops on stop', async (t) => {
+  const { browser, context, storage } = setup(t, { palette: 'sky' });
+  const look = new SidebarLook();
+  await look.start(context);
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'sky');
+  storage.changed(SKIN_KEY, JSON.stringify('vivaldi'));
+  await settle();
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'vivaldi');
+  storage.changed(SKIN_KEY, JSON.stringify('palette'));
+  await settle();
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'sky');
+  look.stop();
+  assert.equal(browser.hasAttribute(LOOK_ATTRIBUTE), false);
+  storage.changed(SKIN_KEY, JSON.stringify('vivaldi'));
+  await settle();
+  assert.equal(browser.hasAttribute(LOOK_ATTRIBUTE), false);
+});
+
+test('the vivaldi skin writes a readable ink when the theme ink is not', async (t) => {
+  const { browser, context } = setup(t, { palette: 'vivaldi' });
+  browser.properties.set('--colorBg', '#ffffff');
+  browser.properties.set('--colorFg', '#bbbbbb');
+  await new SidebarLook().start(context);
+  assert.equal(browser.getAttribute(PALETTE_ATTRIBUTE), 'vivaldi');
+  assert.equal(browser.properties.get('--vivarcdi-ink'), '#000000');
+});
+
+test('the vivaldi skin keeps the theme ink when the secondary text is readable', async (t) => {
+  const { browser, context } = setup(t, { palette: 'vivaldi' });
+  browser.properties.set('--colorBg', '#363536');
+  browser.properties.set('--colorFg', '#d3d9e3');
+  await new SidebarLook().start(context);
+  assert.equal(browser.properties.get('--vivarcdi-ink'), 'var(--colorFg, #212121)');
+});
 
 test('a change of the workspace color changes the veil, pill and text', async (t) => {
   const { prefsApi, browser, context } = setup(t, {}, 'vivarcdi-green');
