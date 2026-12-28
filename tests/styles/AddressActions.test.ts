@@ -290,7 +290,7 @@ test('bookmark button leaves the tab-bar field and keeps its popup', () => {
     ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.endsWith('.BookmarkButton-Button'),
   );
   assert.ok(anchor, 'the hidden bookmark anchor keeps the width of the button it replaces');
-  assert.match(anchor.body, /padding-right: 22px/);
+  assert.match(anchor.body, /padding-left: 22px/);
   const popup = rules().find(
     ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton') && selector.endsWith('.button-popup'),
   );

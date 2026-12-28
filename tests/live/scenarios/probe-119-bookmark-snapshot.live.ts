@@ -144,7 +144,14 @@ const scenario: Scenario = {
             } catch (error) {
               driver.note(`[${placement}] failed ${messageOf(error)}`);
             } finally {
-              await closePopup(driver).catch(() => undefined);
+              for (let attempt = 0; attempt < 3; attempt++) {
+                const open = await driver.evaluate<boolean>(`Boolean(document.querySelector(${JSON.stringify(ANY_POPUP)}))`).catch(() => false);
+                if (!open) break;
+                await closePopup(driver).catch(() => undefined);
+                await new Promise((resolve) => setTimeout(resolve, 300));
+              }
+              const left = await driver.evaluate<boolean>(`Boolean(document.querySelector(${JSON.stringify(ANY_POPUP)}))`).catch(() => true);
+              if (left) driver.note(`[${placement}] popup still open after three closes`);
             }
           });
         }
