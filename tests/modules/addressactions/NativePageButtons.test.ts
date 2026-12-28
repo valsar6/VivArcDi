@@ -32,7 +32,7 @@ interface Setup {
   change: () => void;
 }
 
-function setUp(items: FakeElement[]): Setup {
+function setUp(items: FakeElement[], changed?: () => void): Setup {
   const root = new FakeElement('div');
   const document = {
     querySelectorAll: (selector: string): FakeElement[] => (selector === catalog['addressFieldItems'] ? [...items] : []),
@@ -44,6 +44,7 @@ function setUp(items: FakeElement[]): Setup {
     items: catalog['addressFieldItems'] ?? '',
     watch: watcher.watch,
     timing: immediateFrames,
+    ...(changed === undefined ? {} : { changed }),
   });
   return { buttons, root, items, change: watcher.change };
 }
@@ -111,6 +112,37 @@ test('native page buttons follow the items that Vivaldi adds and changes', async
 
   assert.deepEqual(marked(items), [false, true]);
   buttons.stop();
+});
+
+test('native page buttons report once when the marked set changes', async () => {
+  let changes = 0;
+  const { buttons, items, change } = setUp([], () => {
+    changes += 1;
+  });
+  buttons.start();
+  assert.equal(changes, 0);
+  const added = item(`button-toolbar ${UUID}`);
+  items.push(added);
+  change();
+  await settle();
+  assert.equal(changes, 1);
+  added.setAttribute('class', 'button-toolbar');
+  change();
+  await settle();
+  assert.equal(changes, 2);
+  added.setAttribute('class', `button-toolbar ${UUID}`);
+  change();
+  await settle();
+  assert.equal(changes, 3);
+  change();
+  await settle();
+  assert.equal(changes, 3);
+  items.splice(0, 1);
+  change();
+  await settle();
+  assert.equal(changes, 4);
+  buttons.stop();
+  assert.equal(changes, 4);
 });
 
 test('native page buttons are restored on stop', async () => {

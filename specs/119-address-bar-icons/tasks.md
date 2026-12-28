@@ -33,7 +33,7 @@ version. **T8** is last and runs alone.
   in `TranslatePageAction.test.ts`. Satisfies AC-3 and AC-4 (FR-3, FR-4, NFR-2). Done when the tests
   pass, with the close before the native pointer sequence, a translated tab reading Show original and
   reverting, and a rejected revert logged and not thrown.
-- [ ] **T4.** `translate: Option.boolean(true)` in `AddressActionsOptions.ts`, `"translate": true` in
+- [x] **T4.** `translate: Option.boolean(true)` in `AddressActionsOptions.ts`, `"translate": true` in
   `src/config.json`, `AddressState.ts` reporting the active tab, `AddressActionSet.setActiveTab` and the
   Translate action first in `current()`, `TranslatedTabs` started when Translate or the panel needs it,
   `NativePageButtons.changed`, the start order and guard of `AddressActions.ts`, and the updates to

@@ -16,8 +16,10 @@ import { PopupWindows } from './popups/PopupWindows.js';
 import type { SiteControlsPopupWindow } from './popups/SiteControlsPopupWindow.js';
 import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
 import type { PopupCloser } from './NativePopupEscape.js';
+import { NativePageButtons } from './NativePageButtons.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
 import { SiteControlsWindowBuilder } from './SiteControlsWindowBuilder.js';
+import { TranslateAction } from './TranslateAction.js';
 import type { WindowIdentity } from './WindowIdentity.js';
 
 export const SITE_INFO_MISSING = 'the site info button was not found: the site controls button is off';
@@ -46,6 +48,7 @@ export class AddressActionSet {
   #controlsWindow: SiteControlsPopupWindow | null = null;
   #addressWindow: AddressEditPopupWindow | null = null;
   #trigger: AddressEditTrigger | null = null;
+  #activeTab: chrome.tabs.Tab | undefined;
 
   /**
    * The actions that the options turn on and that can work now: site controls only while Vivaldi
@@ -60,7 +63,7 @@ export class AddressActionSet {
     this.#copy = new CopyLinkAction(UrlCopier.for(tabs, document, clipboard), toast, logger);
     this.#popup = { document, root, windows: new PopupWindows(), logger, side: this.#side };
     this.#extensions = new ExtensionButtons({ context, popup: this.#popup, window, changed });
-    this.#translated = new TranslatedTabs(pageTools, tabs, logger);
+    this.#translated = new TranslatedTabs(pageTools, tabs, logger, changed);
     this.#buildPopups(window);
     this.#warnMissingSite();
   }
@@ -71,7 +74,7 @@ export class AddressActionSet {
   public start(): void {
     this.#trigger?.start();
     this.#extensions.start();
-    if (this.#controlsWindow !== null) {
+    if (this.#controlsWindow !== null || this.#context.options.translate) {
       this.#translated.start();
     }
   }
@@ -98,12 +101,36 @@ export class AddressActionSet {
   }
 
   /**
+   * @param tab The active tab, read again when an action runs or is drawn.
+   */
+  public setActiveTab(tab: chrome.tabs.Tab | undefined): void {
+    this.#activeTab = tab;
+  }
+
+  /**
    * @returns The actions to draw now, in order.
    */
   public current(): AddressAction[] {
     const copy = this.#context.options.copyLink ? this.#copy : null;
     const site = this.#find() === null ? null : this.#siteControls;
-    return [...this.#extensions.actions(), copy, site].filter((action) => action !== null);
+    return [this.#translate(), ...this.#extensions.actions(), copy, site].filter((action) => action !== null);
+  }
+
+  #translate(): TranslateAction | null {
+    const { document, options, pageTools, logger } = this.#context;
+    if (!options.translate || !pageTools.canTranslate() || NativePageButtons.find(document) === null) {
+      return null;
+    }
+    return new TranslateAction({
+      activeTab: (): chrome.tabs.Tab | undefined => this.#activeTab,
+      pageTools,
+      translated: this.#translated,
+      translateButton: (): HTMLElement | null => NativePageButtons.find(document),
+      closeAddress: (): void => {
+        this.#addressWindow?.close();
+      },
+      logger,
+    });
   }
 
   readonly #find = (): HTMLElement | null =>

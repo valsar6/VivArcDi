@@ -45,10 +45,18 @@ export class AddressActions extends Module<AddressActionsOptions> {
       logger.warn('chrome.tabs is missing: the address buttons are off');
       return;
     }
-    if (!options.copyLink && !options.siteControls && !options.extensionShortcut && !options.addressEdit) {
+    if (
+      !options.copyLink &&
+      !options.siteControls &&
+      !options.extensionShortcut &&
+      !options.translate &&
+      !options.addressEdit
+    ) {
       return;
     }
     const root = document.querySelector(selectors.get('browser')) ?? document.body;
+    this.#task = new FrameTask(() => this.#redraw());
+    this.#startPageButtons(context, root);
     const set = await this.#createSet(context, root);
     const bar = new AddressActionBar({
       document,
@@ -57,10 +65,13 @@ export class AddressActions extends Module<AddressActionsOptions> {
       actions: set.current(),
     });
     this.#bar = bar;
-    this.#task = new FrameTask(() => this.#redraw());
     this.#unwatch = watchSubtree()(root, () => this.#task?.request());
     this.#unwatchTabs = this.#followTabs(tabs, set);
-    this.#state = new AddressState(tabs, (hasAddress) => bar.setAddressAvailable(hasAddress));
+    this.#state = new AddressState(tabs, (tab) => {
+      bar.setAddressAvailable(Boolean(tab?.url || tab?.pendingUrl));
+      set.setActiveTab(tab);
+      this.#redraw();
+    });
     bar.start();
     set.start();
     this.#startPageParts(context, root);
@@ -91,6 +102,16 @@ export class AddressActions extends Module<AddressActionsOptions> {
     return set;
   }
 
+  #startPageButtons({ document, selectors }: ModuleContext<AddressActionsOptions>, root: Element): void {
+    this.#pageButtons = new NativePageButtons({
+      document,
+      root,
+      items: selectors.get('addressFieldItems'),
+      changed: (): void => this.#task?.request(),
+    });
+    this.#pageButtons.start();
+  }
+
   #startPageParts({ document, selectors }: ModuleContext<AddressActionsOptions>, root: Element): void {
     this.#floating = new FloatingPopup({
       document,
@@ -99,8 +120,6 @@ export class AddressActions extends Module<AddressActionsOptions> {
       container: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('tabsContainer')),
     });
     this.#floating.start();
-    this.#pageButtons = new NativePageButtons({ document, root, items: selectors.get('addressFieldItems') });
-    this.#pageButtons.start();
     this.#escapes = [
       new NativePopupEscape({
         document,

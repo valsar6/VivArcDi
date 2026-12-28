@@ -20,6 +20,12 @@ export interface NativePageButtonsDependencies {
   watch?: SubtreeWatcher;
   /** Frame scheduling for the checks, replaceable in tests. */
   timing?: FrameTiming;
+  /** Called once when the set of marked items changes. */
+  changed?: () => void;
+}
+
+function sameElements(first: ReadonlySet<Element>, second: ReadonlySet<Element>): boolean {
+  return first.size === second.size && [...first].every((element) => second.has(element));
 }
 
 function isTranslateButton(element: Element): boolean {
@@ -31,6 +37,7 @@ export class NativePageButtons {
   #dependencies: NativePageButtonsDependencies;
   #task: FrameTask;
   #unwatch: (() => void) | null = null;
+  #marked = new Set<Element>();
 
   /**
    * Vivaldi draws the item as a `.button-toolbar` div whose inner button holds the click handlers.
@@ -72,11 +79,23 @@ export class NativePageButtons {
     this.#unwatch = null;
     this.#task.cancel();
     this.#dependencies.root.removeAttribute(PAGE_BUTTONS_ATTRIBUTE);
-    this.#items().forEach((element) => element.removeAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE));
+    new Set([...this.#items(), ...this.#marked]).forEach((element) => element.removeAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE));
+    this.#marked = new Set<Element>();
   }
 
   #mark(): void {
-    this.#items().forEach((element) => element.toggleAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE, isTranslateButton(element)));
+    const marked = new Set<Element>();
+    this.#items().forEach((element) => {
+      const translate = isTranslateButton(element);
+      element.toggleAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE, translate);
+      if (translate) marked.add(element);
+    });
+    const changed = !sameElements(this.#marked, marked);
+    this.#marked.forEach((element) => {
+      if (!marked.has(element)) element.removeAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE);
+    });
+    this.#marked = marked;
+    if (changed) this.#dependencies.changed?.();
   }
 
   #items(): Element[] {
