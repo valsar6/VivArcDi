@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-28 (in chat: "approvo la 122"): every open question as proposed |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -102,10 +102,11 @@ of the tokens repeat the same two layers with different numbers and two of them 
 
 ## Open questions
 
-- [ ] **Q-1. The two sizes outside the scale.** Proposal: 12.5px (dialog text and toast) becomes
+- [x] **Q-1. The two sizes outside the scale.** Proposal: 12.5px (dialog text and toast) becomes
   13px (`$text-base`), and 9px (the Live label) becomes 10px (`$text-3xs`). Alternative: 12.5px to
   12px and 9px to 11px. The first keeps the dialog and the toast where they are within half a pixel.
-- [ ] **Q-2. The elevation levels.** Proposal, from the tokens of today: `$elevation-1`
+  Answered (Tore, 2026-12-28): 12.5px becomes 13px (`$text-base`) and 9px becomes 10px (`$text-3xs`).
+- [x] **Q-2. The elevation levels.** Proposal, from the tokens of today: `$elevation-1`
   `0 1px 2px rgb(0 0 0 / 12%)` (pill, switch knob); `$elevation-2` `$arc-shadow-edge, 0 4px 12px
   rgb(40 30 60 / 12%)` (inline editor, tooltip, drag pill, highlighted tile); `$elevation-3`
   `$arc-shadow-edge, 0 8px 20px rgb(40 30 60 / 12%)` (menu, address panel, toast); `$elevation-4`
@@ -114,9 +115,12 @@ of the tokens repeat the same two layers with different numbers and two of them 
   `0 24px 64px rgb(0 0 0 / 45%)` (command bar, Peek). The mapping of the surfaces to the levels is
   the proposal of FR-4; the numbers follow the tokens already in use, so most surfaces keep their
   shadow.
-- [ ] **Q-3. Component tokens.** Proposal: the component tokens keep their names as aliases of the
+  Answered (Tore, 2026-12-28): the six levels `$elevation-1` to `$elevation-6` as proposed; the
+  mapping of the surfaces to the levels follows FR-4, as proposed.
+- [x] **Q-3. Component tokens.** Proposal: the component tokens keep their names as aliases of the
   scale (`$row-font-size: $text-md`, `$dialog-text-size: $text-base`), so the styles that name them
   do not change; the scale is the only place where a number is written.
+  Answered (Tore, 2026-12-28): component tokens keep their names as aliases of the scale tokens.
 
 ## References
 
