@@ -45,7 +45,7 @@ its own worktree from the same base commit. **T5** needs the types of T3. **T6**
 - [x] **T7.** `Driver.dragToPoint` with its test, and the six live scenarios of AC-1, AC-2, AC-8 and AC-9 (side edges and
   top and bottom, with a link and with a tile). Done when each passes on Debian and Windows in the GitHub lab (it has no macOS runner), read in
   `report.json`.
-- [ ] **T8.** (owned by the lead) `docs/manual/`, `docs/not-yet.md`, `docs/manual/README.md`, the README, the index and the
+- [x] **T8.** (owned by the lead) `docs/manual/`, `docs/not-yet.md`, `docs/manual/README.md`, the README, the index and the
   version bump. Done when `make check` passes.
 - [ ] **T9.** The manual checklist for AC-15, in Italian: drag a link and a tile with the mouse and with the trackpad
   and watch the area follow without flicker. Done when Tore has done it and says so.

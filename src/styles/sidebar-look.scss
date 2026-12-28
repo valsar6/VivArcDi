@@ -31,6 +31,8 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
   }
 
   &#{$auto-hide} #{$auto-hide-wrapper} {
+    --vivarcdi-gradient: none;
+
     background-color: var(--vivarcdi-space) !important;
   }
 

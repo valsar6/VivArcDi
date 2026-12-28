@@ -26,7 +26,7 @@ test('writes the theme when the preferences accept it', async () => {
   await settle();
   cards(setup.host)[1]?.click();
   await settle();
-  assert.deepEqual(setup.sets, [{ path: 'vivaldi.themes.current', value: 'vivarcdi-pink' }]);
+  assert.deepEqual(setup.sets, [{ path: 'vivaldi.theme.schedule.enabled', value: 'off' }, { path: 'vivaldi.themes.current', value: 'vivarcdi-pink' }]);
   assert.deepEqual(marked(setup.host), ['vivarcdi-pink']);
 });
 

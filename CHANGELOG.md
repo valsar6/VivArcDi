@@ -13,6 +13,14 @@ Versions before 0.88.0 are not listed here; their notes are in the
 ### Added
 - Drag a link of your folders or a Favorites tile onto an edge of the page to see both pages at once: side by side on the left and right edges, one above the other on the top and bottom ones. An area shows where the page will go, and the link or tile stays where it is. Turn it off with **Drag split** in the settings page (spec 022).
 
+<a id="0.114.7"></a>
+## [0.114.7] - 2026-12-27
+
+### Fixed
+- The five VivArcDi themes color the whole window on Vivaldi 8.3: the frame around the page, the address bar and the status bar follow the theme, and the address bar is no longer black or white. Run `theme apply` again to update the themes already in Vivaldi (specs 029 and 051).
+- Choosing a VivArcDi theme turns off Vivaldi's theme schedule, which is on in a new profile and ignored the choice; `theme restore` puts it back (spec 029).
+- The top and the bottom of the sidebar continue the gradient of the theme instead of showing a band of one color (spec 029).
+
 <a id="0.114.6"></a>
 ## [0.114.6] - 2026-12-27
 
