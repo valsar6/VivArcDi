@@ -310,6 +310,14 @@ button[data-vivarcdi-card]:focus-visible, button[data-vivarcdi-card][aria-presse
   background: linear-gradient(90deg, #111 30%, #000 30%);
 }
 
+[data-vivarcdi-drop-area] {
+  justify-content: center;
+  padding: 32px;
+  border: 1px dashed var(--colorBorder, #d0d0d6);
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--colorFg, #1a1a1a) 60%, transparent);
+}
+
 #settings-main section > div > p {
   margin: 0;
   color: color-mix(in srgb, var(--colorFg, #1a1a1a) 60%, transparent);
@@ -317,6 +325,10 @@ button[data-vivarcdi-card]:focus-visible, button[data-vivarcdi-card][aria-presse
 
 #settings-main section > div > p:empty {
   display: none;
+}
+
+#settings-main #import-from-arc > div > :is(p, button) {
+  margin: 0 8px 16px 0;
 }
 
 [data-vivarcdi-confirm],
