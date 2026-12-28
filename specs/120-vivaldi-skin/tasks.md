@@ -15,4 +15,4 @@ Start after #703 is merged.
 - [x] **T4.** The `vivaldi` palette and its precedence, with the test and two scenarios. Satisfies AC-1, AC-2, AC-3.
 - [x] **T5.** `VivaldiInk` and the readability scenario. Satisfies AC-6.
 - [x] **T6.** `SkinChoice`, the switch in Settings and its scenario. Satisfies AC-4.
-- [ ] **T7.** `docs/manual`, version, and the live lab on GitHub.
+- [x] **T7.** `docs/manual`, version, and the live lab on GitHub.
