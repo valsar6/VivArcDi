@@ -65,6 +65,6 @@ icons of [095](../095-sea-folder-icons/spec.md) stay as they are.
 
 ## Open questions
 
-- [ ] Q-1. Which drawing where? Proposed: a mockup with three marks before approval, chosen by Tore.
-- [ ] Q-2. Are these three moments enough, or also the installer window and an empty workspace?
-- [ ] Q-3. May the words take a light sea tone ("Nothing in the logbook")? Proposed: no, the texts stay.
+- [ ] Q-1. Which drawing where? Proposed: a mockup with three marks before approval, chosen by Tore (agreed 2026-12-28; the choice is still to be made).
+- [x] Q-2. Are these three moments enough? Yes (Tore, 2026-12-28).
+- [x] Q-3. May the words take a light sea tone? No, the texts stay (Tore, 2026-12-28).
