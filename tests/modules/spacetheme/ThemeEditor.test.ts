@@ -38,8 +38,8 @@ function setUp({ stored, bar = LEFT_BAR }: { stored?: SpaceColor; bar?: DOMRect 
   store.onChange((): void => void (saves += 1));
   const frames = new Frames();
   const previews: SpaceColor[] = [];
-  const editor = new ThemeEditor({ workspace: '7', store, look: Palettes.byName('arclight'), preview: (color) => previews.push(color), timing: frames.timing });
-  const panel = new ThemePanel(asDocument(document), editor, () => (closed += 1));
+  const editor = new ThemeEditor({ workspace: '7', store, look: Palettes.byName('arclight'), preview: (color): void => void previews.push(color), timing: frames.timing });
+  const panel = new ThemePanel(asDocument(document), editor, (): void => void (closed += 1));
   panel.open(asElement(document.browser), { row: ROW, bar });
   const find = (attribute: string, value?: string): ThemeNode[] =>
     (document.browser.descendants() as ThemeNode[]).filter((node) => node.hasAttribute(attribute) && (value === undefined || node.getAttribute(attribute) === value));

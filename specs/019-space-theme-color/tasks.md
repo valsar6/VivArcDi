@@ -39,7 +39,7 @@ follow T7; **T11** is last.
 - [x] **T6.** `BesideTabBar.ts` (extracted from `PreviewPanelView`, whose tests still pass), `ThemeEditor.ts`,
   `ThemePanel.ts` and `space-theme.scss`. Satisfies AC-10, AC-11, AC-12 (FR-2, NFR-1). Done when
   `ThemeEditor.test.ts` passes, with a case for the arrow keys and for Escape and a click outside.
-- [ ] **T7.** `SpaceTheme.ts`, the registration, `config.json`, `FeatureGroups.ts`, `FeatureTexts.ts`, and the two
+- [x] **T7.** `SpaceTheme.ts`, the registration, `config.json`, `FeatureGroups.ts`, `FeatureTexts.ts`, and the two
   `background-image` changes (`sidebar-look.scss` and the `fixed-fill` mixin) with `--vivarcdi-grain: none` in the
   Automatically hide UI rule. Satisfies AC-8, AC-9, AC-13 (FR-1, FR-4, FR-5). Done when `SpaceTheme.test.ts` and
   the style tests pass and `make check` is clean.
