@@ -63,7 +63,7 @@ export class FakeNames {
   }
 }
 
-/** Pinned tabs of one window in a known order, which honor `create` and `move`. */
+/** Pinned tabs of one window in a known order, which honor `create` and `move`; like Vivaldi 8.3, a new tab is never pinned. */
 export class PinningTabs extends LinkingTabs {
   public order: number[];
   public moved = new Set<TabMovedListener>();
@@ -76,7 +76,7 @@ export class PinningTabs extends LinkingTabs {
   public override async create(properties: chrome.tabs.CreateProperties): Promise<chrome.tabs.Tab> {
     const created = await super.create(properties);
     const id = created.id as number;
-    this.tabs.set(id, { ...(this.tabs.get(id) as FolderTab), pinned: properties.pinned === true, active: properties.active === true, windowId: properties.windowId ?? 1 });
+    this.tabs.set(id, { ...(this.tabs.get(id) as FolderTab), pinned: false, active: properties.active === true, windowId: properties.windowId ?? 1 });
     this.order.push(id);
     return { ...this.tabs.get(id) } as chrome.tabs.Tab;
   }
