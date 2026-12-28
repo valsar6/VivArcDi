@@ -7,6 +7,7 @@ import type { StoredFormat, StoredRead, VersionedStorage } from '../../src/core/
 import type { SaveOutcome } from '../../src/core/browser/SavingStorage.js';
 import { LinkLabels } from '../../src/core/browser/LinkLabels.js';
 import { LastOpenedStore } from '../../src/shared/links/LastOpenedStore.js';
+import { SpaceColorStore } from '../../src/shared/look/SpaceColorStore.js';
 import { CreatedLinks } from '../../src/modules/folders/favoritelinks/CreatedLinks.js';
 import { OpenFolders } from '../../src/modules/folders/tree/OpenFolders.js';
 import { GithubConnection } from '../../src/modules/livefolders/GithubConnection.js';
@@ -68,6 +69,7 @@ const readEveryStore = (log: ReadLog): void => {
   const unused = (): Promise<never> => Promise.reject(new Error('unused'));
   void new GithubConnection({ storage: log, logger, send: unused, renewal: { renew: unused }, lock: lockFor(undefined) }).token;
   new LastOpenedStore(log, logger).load(new Date());
+  SpaceColorStore.of(log, logger);
   LinkLabels.of(log, logger).all();
   const open = new OpenFolders(log, logger);
   open.load();

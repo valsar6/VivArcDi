@@ -31,7 +31,7 @@ follow T7; **T11** is last.
   tests. Satisfies AC-3, AC-7, AC-15 (the scheme argument) and FR-6, FR-7. Done when `SpacePalette.test.ts` and
   `SpacePresets.test.ts` pass, with a case for a single color, for three colors, for a stop with no readable ink and for the middle
   of a gradient.
-- [ ] **T4.** `SpaceColorStore.ts` and `ColorSync.ts`, with the start and apply calls in `WorkspaceSync.ts`.
+- [x] **T4.** `SpaceColorStore.ts` and `ColorSync.ts`, with the start and apply calls in `WorkspaceSync.ts`.
   Satisfies AC-6, FR-3 and the carrying half of AC-13. Done when `SpaceColorStore.test.ts` and `ColorSync.test.ts`
   pass, with a case for a rename, for a value of another version and for a workspace not yet listed.
 - [ ] **T5.** `ThemeScheme.ts` with the `themeDark` selector in the three selector files, and `ColorFade.ts`.
