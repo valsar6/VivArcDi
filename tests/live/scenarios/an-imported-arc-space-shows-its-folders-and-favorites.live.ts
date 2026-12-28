@@ -7,6 +7,7 @@ import { closeSettingsTabs, pressSettingsShortcut, waitForSettingsContent, waitF
 
 const LISTED_WAIT_MS = 40_000;
 const SHOWN_WAIT_MS = 15_000;
+const SHOWS_OWN_COLOR = `document.querySelector('#browser').getAttribute('data-vivarcdi-palette') === 'space'`;
 
 async function expectShown(driver: Driver, url: string, attribute: string): Promise<void> {
   const id = await bookmarkIdOf(driver, url);
@@ -38,6 +39,7 @@ const scenario: Scenario = {
         await expectShown(driver, FAVORITE_LINK, 'data-vivarcdi-tile');
         await expectFolder(driver);
         await expectShown(driver, FOLDER_LINK, 'data-vivarcdi-link-id');
+        await driver.waitFor(SHOWS_OWN_COLOR, SHOWN_WAIT_MS);
       });
     } finally {
       await removeImported(driver);
