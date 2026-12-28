@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-11-20 |
 | Implemented | 2026-11-20 |
+| Amended | 2026-12-27: the frame and the theme schedule on Vivaldi 8.3, in [029](../029-arc-light-theme/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND } from '../../../src/settings/commands/ApplyThemeCommand.js';
+import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND, THEME_SCHEDULE_KEY, THEME_SCHEDULE_OFF } from '../../../src/settings/commands/ApplyThemeCommand.js';
 import { quietLogger } from './fakes.js';
 
 const INSTALLER_TEXT = `To select this theme, run: ${THEME_COMMAND} vivarcdi-dark`;
@@ -17,12 +17,12 @@ function prefs(canSet: boolean, writes: unknown[][] = [], fail = false): { canSe
   };
 }
 
-test('writes the current theme and reports done', async () => {
+test('turns the theme schedule off before it writes the current theme', async () => {
   const writes: unknown[][] = [];
   const command = new ApplyThemeCommand(prefs(true, writes), false, 'vivarcdi-dark', quietLogger().logger);
   assert.equal(command.unavailableReason(), null);
   assert.deepEqual(await command.execute(), { kind: 'done' });
-  assert.deepEqual(writes, [[CURRENT_THEME_KEY, 'vivarcdi-dark']]);
+  assert.deepEqual(writes, [[THEME_SCHEDULE_KEY, THEME_SCHEDULE_OFF], [CURRENT_THEME_KEY, 'vivarcdi-dark']]);
 });
 
 test('names the installer command in a private window', () => {

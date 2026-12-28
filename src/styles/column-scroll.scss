@@ -1,5 +1,11 @@
 @use 'tokens' as *;
 
+@mixin fixed-fill {
+  background-color: $fixed-fill;
+  background-image: var(--vivarcdi-gradient, none);
+  background-attachment: fixed;
+}
+
 #{$root} #{$tabs-container}#{$column-scroll} {
   overflow: hidden auto;
   overflow-anchor: none;
@@ -8,14 +14,16 @@
     position: sticky;
     z-index: $fixed-top-layer;
     top: 0;
-    background-color: $fixed-fill;
+
+    @include fixed-fill;
   }
 
   > #{$anchor-top} {
     position: sticky;
     z-index: $fixed-tiles-layer;
     top: var(--vivarcdi-fixed-top-bar, 0);
-    background-color: $fixed-fill;
+
+    @include fixed-fill;
   }
 
   > #{$fixed-bottom} {
@@ -23,7 +31,8 @@
     z-index: $fixed-bottom-layer;
     bottom: var(--vivarcdi-fixed-footer, 0);
     margin-block: auto 0;
-    background-color: $fixed-fill;
+
+    @include fixed-fill;
   }
 
   :is(#{$fixed-top}, #{$fixed-bottom}) :is(button, input, #{$address-field}) {
@@ -52,7 +61,8 @@
     position: sticky;
     z-index: $fixed-bottom-layer;
     bottom: 0;
-    background-color: $fixed-fill;
+
+    @include fixed-fill;
   }
 
   &::-webkit-scrollbar {
