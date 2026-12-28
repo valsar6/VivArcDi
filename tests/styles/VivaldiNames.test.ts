@@ -55,6 +55,10 @@ const MAPPING: Record<string, Mapping> = {
   'ui-region-panel': { rule: 'style only' },
   'panel-group': { rule: 'style only' },
   'slide-bar': { rule: 'style only' },
+  'unified-ui': { rule: 'style only' },
+  'window-header': { rule: 'style only' },
+  mainbar: { rule: 'style only' },
+  'window-footer': { rule: 'style only' },
 };
 
 const read = (path: string): string => readFileSync(path, 'utf8');

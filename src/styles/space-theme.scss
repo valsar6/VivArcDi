@@ -1,5 +1,22 @@
 @use 'tokens' as *;
 
+#{$look}[data-vivarcdi-palette='space'] {
+  :is(#{$tab-bar}, #{$panels-container}),
+  &#{$unified-ui} :is(#{$window-header}, #{$mainbar}, #{$window-footer}) {
+    --colorImageFg: var(--vivarcdi-ink);
+    --colorImageTopFg: var(--vivarcdi-ink);
+    --colorImageRightFg: var(--vivarcdi-ink);
+    --colorImageBottomFg: var(--vivarcdi-ink);
+    --colorImageLeftFg: var(--vivarcdi-ink);
+    --colorImageBg: var(--vivarcdi-hover);
+  }
+
+  #{$tab-bar},
+  #{$tab-bar} #{$tab} {
+    color: var(--vivarcdi-ink) !important;
+  }
+}
+
 #{$look} > #{$theme-fade} {
   position: absolute;
   z-index: -1;

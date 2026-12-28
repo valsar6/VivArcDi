@@ -89,8 +89,8 @@ test('a preset of another version falls back to the handles', () => {
 test('the grain is a picture that grows with its value and is absent at zero', () => {
   assert.equal(SpacePalette.from(color([BLUE]), false).grain, undefined);
   const matrix = (grain: number, scheme: 'light' | 'dark'): string => /values="([^"]+)"/.exec(decodeURIComponent(SpacePalette.from(color([BLUE], { grain, scheme }), false).grain ?? ''))?.[1] ?? '';
-  assert.equal(matrix(100, 'light'), '0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.450 0');
-  assert.equal(matrix(50, 'dark'), '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.225 0');
+  assert.equal(matrix(100, 'light'), '0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.500 0 0 0 -0.555');
+  assert.equal(matrix(50, 'dark'), '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.750 0 0 0 -0.277');
   assert.match(SpacePalette.from(color([BLUE], { grain: 1 }), false).grain ?? '', /^url\("data:image\/svg\+xml,[^"' ]+"\)$/);
 });
 
