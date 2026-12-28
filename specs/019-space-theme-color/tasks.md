@@ -43,11 +43,21 @@ follow T7; **T11** is last.
   `background-image` changes (`sidebar-look.scss` and the `fixed-fill` mixin) with `--vivarcdi-grain: none` in the
   Automatically hide UI rule. Satisfies AC-8, AC-9, AC-13 (FR-1, FR-4, FR-5). Done when `SpaceTheme.test.ts` and
   the style tests pass and `make check` is clean.
-- [ ] **T8.** The three live scenarios of AC-1, AC-2 and AC-4, and a check of 101 and 102 on the style benchmark.
+- [x] **T8.** (done 2026-12-28) The three live scenarios of AC-1, AC-2 and AC-4, and a check of 101 and 102 on the style benchmark.
   Also, in the macOS VM: the fixed ends of 105 during the fade, the menus and panels over the isolated `#browser`,
   and the grain on a 4K window with its paint cost.
   Done when the scenarios pass on Debian and Windows (the lab on GitHub has no macOS runner) and the numbers are
   written here.
+  - Lab on GitHub at `0401e478`: Debian (8.3.4191.64) and Windows (8.3.4191.57), 63 passed and 0 failed on each,
+    the three scenarios of this spec included.
+  - Style benchmark, 30 cycles, 6 runs each in balanced order: mean 1205 ms with this spec and no color, 1278 ms on
+    `main`; about 44,300 to 46,700 and 44,400 to 45,600 elements. No measurable cost.
+  - Ends of 105: they showed as a band, so they fade with the rest; sampled during the fade, the opacity is the same.
+  - Over the isolated `#browser`: the workspace popup and the site controls panel are on top at 81 of 81 sampled
+    points. No visible element lies outside `#browser`, so there is nothing the isolation can put under or over it.
+    Not opened in this check: the quick commands and the context menu.
+  - Grain at 4K: no seam. A repaint takes a median of 33 ms with grain and 17 ms without, only while the color
+    changes. A handle drag at 1440 × 2286 has a median frame of 16.7 ms and a p95 of 35.9 ms (33.9 without grain).
 - [x] **T9.** (118 is not merged on 2026-12-28, its pull request #697 is open: **118 owns it**) AC-19 of [118](../118-arc-import/spec.md): `gives a workspace the color of its Arc space`. It belongs
   to whichever of 118 and 019 is merged second: if 118's import is already in `main`, do it here, with the test in
   `tests/settings/arcimport/`; if not, 118 does it after this spec. Done when the test passes or this line says
