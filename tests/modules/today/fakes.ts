@@ -1,4 +1,4 @@
-import type { StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
+import type { StorageWatch, StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
 import { DomDocument, DomNode } from '../../core/dom.js';
 import { LinkingTabs } from '../favorites/linked.js';
 import type { ArchiveEntry } from '../../../src/modules/today/ArchiveStore.js';
@@ -90,6 +90,7 @@ export class OutcomeStorage {
   public items = new Map<string, string>();
   public outcome: SaveOutcome = 'saved';
   public hold: Promise<void> | null = null;
+  #watchers = new Map<string, Set<StorageWatch>>();
 
   public getItem(key: string): string | null {
     return this.items.get(key) ?? null;
@@ -111,5 +112,27 @@ export class OutcomeStorage {
 
   public reload(): Promise<void> {
     return Promise.resolve();
+  }
+
+  public watch(key: string, listener: StorageWatch): () => void {
+    const watchers = this.#watchers.get(key) ?? new Set<StorageWatch>();
+    watchers.add(listener);
+    this.#watchers.set(key, watchers);
+    return (): void => void watchers.delete(listener);
+  }
+
+  /**
+   * Writes as another document would: the text changes and the watchers are called.
+   *
+   * @param key A key.
+   * @param value The new text, or null to remove the key.
+   */
+  public changed(key: string, value: string | null): void {
+    if (value === null) {
+      this.items.delete(key);
+    } else {
+      this.items.set(key, value);
+    }
+    this.#watchers.get(key)?.forEach((listener) => listener(value));
   }
 }

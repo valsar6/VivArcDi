@@ -1,4 +1,5 @@
 import type { SaveOutcome, SavingStorage, StorageMode } from '../browser/SavingStorage.js';
+import type { StorageWatch } from '../browser/StoredFormat.js';
 import type { NoticeBoard } from '../dom/Notices.js';
 
 const STORAGE_MEMORY_KEY = 'storage-memory';
@@ -76,5 +77,16 @@ export class NoticedStorage implements SavingStorage {
    */
   public reload(key: string): Promise<void> {
     return this.#inner.reload(key);
+  }
+
+  /**
+   * Calls a listener when the text of a key changes from outside this storage.
+   *
+   * @param key A key.
+   * @param listener Receives the new text, or null when the key is gone.
+   * @returns The function that stops watching.
+   */
+  public watch(key: string, listener: StorageWatch): () => void {
+    return this.#inner.watch(key, listener);
   }
 }

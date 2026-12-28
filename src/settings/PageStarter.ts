@@ -10,6 +10,7 @@ import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
 import { ResourceLoader } from '../core/boot/ResourceLoader.js';
 import { TextCopier } from '../shared/clipboard/TextCopier.js';
+import { SkinChoice } from '../shared/look/SkinChoice.js';
 import { BridgeCaller } from './BridgeCaller.js';
 import { FeatureCatalog } from './FeatureCatalog.js';
 import { SettingsApp } from './SettingsApp.js';
@@ -112,6 +113,7 @@ export class PageStarter {
       choices: new SettingsChoices(storage, priv),
       prefs: new BrowserPrefs(prefs),
       diagnostic: new StoredDiagnostic(storage),
+      skin: SkinChoice.of(storage, this.#logger),
       priv,
       logger: this.#logger,
     };

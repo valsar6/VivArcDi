@@ -46,6 +46,27 @@ and makes `SidebarColors` the one writer of the window's colors.
 Theme variables `--colorBg`, `--colorBgIntense`, `--colorFg`, `--colorHighlightBg` on `#browser`, each
 with a fallback. T1 checks them on the lab, light and dark. No new selector.
 
+Measured by the T1 probe on Vivaldi 8.3.4191.64 (Debian, payload 0.117.0): the theme variables are
+inline on `#browser`, `:root` has none, and the computed values equal the inline ones.
+`--colorWindowBg` is not set. The classes of `#browser` carry `theme-id-<theme>`.
+
+| Theme | Classes | `--colorBg` | `--colorBgIntense` | `--colorFg` | `--colorHighlightBg` |
+|---|---|---|---|---|---|
+| Vivaldi1, stock light | `theme-id-Vivaldi1 theme-light color-accent-from-page` | `#f5f5f5` | `#ffffff` | `#383838` | `#5d7aee` |
+| Vivaldi2, stock dark | `theme-id-Vivaldi2 theme-dark color-accent-from-page` | `#363536` | `#232223` | `#d3d9e3` | `#7aa0ff` |
+| vivarcdi-light, unified | `theme-id-vivarcdi-light theme-light` | `#ffffff` | `#ffffff` | `#212121` | `#4c7fd9` |
+| vivarcdi-dark, unified | `theme-id-vivarcdi-dark theme-dark` | `#1e1224` | `#0b0012` | `#f2f2f2` | `#b46ad0` |
+
+The secondary text of the theme's ink (`$sidebar-muted-ink: 75%`) on the space color measures 5.17:1
+on Vivaldi1, 5.61:1 on Vivaldi2, 7.06:1 on vivarcdi-light and 9.37:1 on vivarcdi-dark: `VivaldiInk`
+keeps the theme ink on these four.
+
+Storage: `window.html` and the settings page share the origin
+`chrome-extension://mpognobbkildjkofajifpdfhcoklimli`; in both `localStorage` is null and
+`chrome.storage.local` with `chrome.storage.onChanged` is present. A write made in the settings page
+reached the window's `chrome.storage.onChanged` listener and `chrome.storage.local.get`; no `storage`
+event fired. A change made in another document reaches a window storage through `chrome.storage.onChanged`.
+
 ## Pressed Vivaldi elements
 
 None.
