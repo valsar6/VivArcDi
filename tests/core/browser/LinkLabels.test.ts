@@ -34,6 +34,10 @@ class FailingStorage implements VersionedStorage {
   public reload(): Promise<void> {
     return Promise.resolve();
   }
+
+  public watch(): () => void {
+    return (): void => undefined;
+  }
 }
 
 const saved = (storage: MemoryStorage): unknown => JSON.parse(storage.items.get(LABELS_STORAGE_KEY) ?? 'null');

@@ -364,6 +364,14 @@ button[data-vivarcdi-card] {
   background: linear-gradient(90deg, #111 30%, #000 30%);
 }
 
+[data-vivarcdi-drop-area] {
+  justify-content: center;
+  padding: $gap * 2;
+  border: $rule dashed $border;
+  border-radius: $radius;
+  color: $faded;
+}
+
 #settings-main section > div > p {
   margin: 0;
   color: $faded;
@@ -371,6 +379,10 @@ button[data-vivarcdi-card] {
 
 #settings-main section > div > p:empty {
   display: none;
+}
+
+#settings-main #import-from-arc > div > :is(p, button) {
+  margin: 0 $gap-small $gap 0;
 }
 
 [data-vivarcdi-confirm],

@@ -1,11 +1,19 @@
+import { Palettes } from '../../shared/look/Palettes.js';
 import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND } from '../commands/ApplyThemeCommand.js';
 import { CommandRunner } from '../commands/CommandRunner.js';
 import { CardGroup } from '../widgets/CardGroup.js';
 import type { Card } from '../widgets/CardGroup.js';
+import { SettingsCard } from '../widgets/SettingsCard.js';
+import { SwitchRow } from '../widgets/SwitchRow.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 
 export { CURRENT_THEME_KEY };
+
+export const SKIN_LABEL = 'Colors from the Vivaldi theme';
+export const SKIN_EXPLANATION = 'The tab bar and the sidebar take the colors of the active Vivaldi theme, also when it changes. Off, they take the colors of your VivArcDi theme.';
+export const SKIN_PRIVATE_REASON = 'This option cannot be changed in a private window.';
+export const SKIN_SAVE_FAILED = 'The choice could not be saved.';
 
 /** The VivArcDi themes of spec 051, in the order of `theme list`. */
 export const THEMES: ReadonlyArray<{ readonly id: string; readonly name: string }> = [
@@ -24,13 +32,15 @@ export class ThemesSection implements SettingsSection {
   public readonly description = 'The VivArcDi themes for Vivaldi. The installer adds them with theme apply.';
 
   /**
-   * Draws the five themes as cards, marks the current one and, when Vivaldi accepts the write,
-   * selects a theme on click; otherwise it names the command that does.
+   * Draws the switch "Colors from the Vivaldi theme" above the cards and the five themes as cards,
+   * marks the current one and, when Vivaldi accepts the write, selects a theme on click; otherwise
+   * it names the command that does.
    *
    * @param host Empty element below the title and description.
    * @param services What the section may use.
    */
   public render(host: HTMLElement, services: SettingsServices): void {
+    this.#drawSkin(host, services);
     const group = new CardGroup();
     const note = host.ownerDocument.createElement('p');
     const grid = host.ownerDocument.createElement('div');
@@ -38,6 +48,27 @@ export class ThemesSection implements SettingsSection {
     group.render(grid, cards, '', (id) => this.#choose(id, group, note, services));
     host.append(grid, note);
     void this.#markCurrent(group, services);
+  }
+
+  #drawSkin(host: HTMLElement, services: SettingsServices): void {
+    const staging = host.ownerDocument.createElement('div');
+    const toggle = SwitchRow.render(staging, {
+      label: SKIN_LABEL,
+      explanation: SKIN_EXPLANATION,
+      checked: services.skin.get() === Palettes.vivaldiName,
+      disabled: services.priv,
+      ...(services.priv ? { reason: SKIN_PRIVATE_REASON } : {}),
+      onChange: (checked: boolean): void => void this.#chooseSkin(toggle, checked, services),
+    });
+    SettingsCard.render(host, [toggle.parentElement as HTMLElement]);
+  }
+
+  async #chooseSkin(toggle: HTMLElement, checked: boolean, services: SettingsServices): Promise<void> {
+    const outcome = await services.skin.set(checked ? Palettes.vivaldiName : 'palette');
+    if (outcome === 'failed') {
+      SwitchRow.setChecked(toggle, !checked);
+      SwitchRow.setNote(toggle, SKIN_SAVE_FAILED);
+    }
   }
 
   async #markCurrent(group: CardGroup, services: SettingsServices): Promise<void> {

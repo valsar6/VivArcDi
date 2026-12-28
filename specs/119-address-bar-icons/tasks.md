@@ -1,0 +1,65 @@
+# 119 Clear icons in the address bar: tasks
+
+| | |
+|---|---|
+| Status | Approved |
+| Spec | [spec.md](spec.md) |
+| Design | [design.md](design.md) |
+
+Branch `features/address-bar-icons` from `origin/main`, after the design is approved (a feature: minor
+bump). The checks are written red first. `npm run live` runs only with Tore's agreement, on the GitHub
+live lab; never on Tore's Mac.
+
+Order: **T1** and **T2** run in parallel from the same base commit, the commit that adds this design.
+**T3** follows T2. **T5** starts after T1 has written its measurements and T2 has landed, and runs in
+parallel with T3 and T4 from the same base commit. **T4** follows T3. **T6** runs alone after T4 and
+T5 are merged, and **T7** can run beside it from that same commit because it touches only docs and
+version. **T8** is last and runs alone.
+
+- [ ] **T1.** Measure on a real Vivaldi the rows of the T1 table in [design.md](design.md): the open
+  panel's computed border, outline and shadow, the panel and navigation-row rects in left, right and
+  compact placements, the open-panel group containing block and icon rects, the hidden bookmark and
+  native Translate item with their popups, and the Translate page and dialog selectors. Record the
+  values and the chosen declarations in the design and correct it where they differ. Done when the
+  measurements are in `design.md`, including a probe of the hidden bookmark and native Translate item
+  with their popups. No implementation task assumes a number before this is done. The existing
+  `bookmark popup floats above the page` scenario is re-run in T6.
+- [ ] **T2.** `AddressIcons.ts` with `translate` and `info`, `PanelIcons.ts` pointing to
+  `AddressIcons.translate`, `AddressEditInfoButton.ts` drawing `AddressIcons.info` without changing its
+  label or action, and the new `AddressEditInfoButton.test.ts`. Satisfies AC-1 (FR-1). Done when
+  `the site information button draws its icon` passes and the existing panel icon tests still pass.
+- [ ] **T3.** `TranslateAction.ts`, `'translate'` in `AddressAction.ts`, the change callback of
+  `TranslatedTabs` in `panel/TranslatePageAction.ts`, and `TranslateAction.test.ts` plus a callback test
+  in `TranslatePageAction.test.ts`. Satisfies AC-3 and AC-4 (FR-3, FR-4, NFR-2). Done when the tests
+  pass, with the close before the native pointer sequence, a translated tab reading Show original and
+  reverting, and a rejected revert logged and not thrown.
+- [ ] **T4.** `translate: Option.boolean(true)` in `AddressActionsOptions.ts`, `"translate": true` in
+  `src/config.json`, `AddressState.ts` reporting the active tab, `AddressActionSet.setActiveTab` and the
+  Translate action first in `current()`, `TranslatedTabs` started when Translate or the panel needs it,
+  `NativePageButtons.changed`, the start order and guard of `AddressActions.ts`, and the updates to
+  `fakes.ts`, `AddressActions.test.ts` and `NativePageButtons.test.ts`. Satisfies AC-2 and AC-10 (FR-2,
+  FR-9, NFR-2, NFR-4). Done when the tests pass for a marked and an unmarked native item, the option off,
+  first place, and a redraw when the mark changes.
+- [ ] **T5.** The stylesheet work of [design.md](design.md#rules): info icon reset in the open panel,
+  open-panel row with Copy link and Translate visible and the other buttons taking no room, lit
+  Translate, hidden bookmark in the tab-bar field, marked native Translate item taking no room, panel
+  border and navigation clearance from T1, and the narrow rules. Update `tests/styles/AddressActions.test.ts`
+  and replace the 082 test `address edit popup hides the pill buttons while open and restores them` with
+  the 119 open-panel test. Satisfies the visual side of FR-1, FR-5 to FR-8 and NFR-1, NFR-3, NFR-4; AC-5,
+  AC-7 and AC-9 are proved in T6. Done when the style tests pass and every T1 measurement is applied.
+- [ ] **T6.** The `live` scenarios of AC-5 to AC-9: `the open address shows evenly spaced icons`,
+  `copy link works while the address is open`, `the bookmark button leaves the sidebar address bar`,
+  `the translate dialog is visible from the address bar` and
+  `the open address keeps clear of the navigation row`, with the shared Translate page helper. Satisfies
+  AC-5, AC-6, AC-7, AC-8 and AC-9 (FR-5 to FR-8, NFR-1, NFR-3 to NFR-5). Done when all five pass in the
+  live lab on macOS and Debian, stable and snapshot, the bookmark popup scenario still passes, and the
+  run results are recorded.
+- [ ] **T7.** The docs and version task, owned by the lead: update `docs/architecture.md`'s
+  `address-actions` row, remove the 119 row from `docs/not-yet.md`, update `specs/README.md` status,
+  the manual pages if the lead finds a line to change, and bump `package.json` and
+  `installer/vivarcdi/__init__.py` by the branch type at the time. Done when `make check` passes. It can
+  run beside T6 from the same commit.
+- [ ] **T8.** The Italian manual checklist built from the one `manual` criterion, AC-11, in the PR
+  description: on Tore's Vivaldi, at rest and with the address open, in light and dark, the icons are
+  clear at a glance and well spaced, including the info icon and Translate lit as Show original. Done
+  when the checklist is written in Italian and Tore can tick each line. Last task, alone.

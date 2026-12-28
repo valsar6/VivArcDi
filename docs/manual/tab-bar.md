@@ -340,6 +340,12 @@ titles centered in their row, a scroll bar that shows only while scrolling, and 
 `palette` option. This is the sidebar look ([spec 028](../../specs/028-arc-sidebar-look/spec.md)), and
 the [Arc Light theme](../../specs/029-arc-light-theme/spec.md) extends it to the rest of Vivaldi.
 
+The switch **Colors from the Vivaldi theme**, at the top of the Themes section of VivArcDi Settings,
+gives the tab bar and the sidebar the space, the pill and the text of the active Vivaldi theme instead
+of a palette, and follows a change of theme without a restart ([spec 120](../../specs/120-vivaldi-skin/spec.md)).
+A workspace with its own [theme color](#theme-color) keeps it. The grey text of the sidebar is
+readable on every look, and the active row of a folder shows the same pill as an active Today row.
+
 Hovering a row shows Arc's `×` on the close button of an open tab: a dark glyph on row hover, with a
 light rounded badge when you point at the button itself. The pinned row's minus uses the same badge.
 A title reaches the row's end while its control is hidden and gives up the control's space when the

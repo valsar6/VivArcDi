@@ -25,7 +25,7 @@ test('a preset moves the handle and sets the colors', () => {
 
 test('the pages are the nine colors of Arc, the six blue palettes and the five Arc themes', () => {
   assert.deepEqual(arc.map(({ label }) => label), ['White', 'Pink', 'Purple', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Indigo']);
-  assert.deepEqual([...blue, ...themes].map(({ palette }) => palette).sort(), [...Palettes.names].sort());
+  assert.deepEqual([...blue, ...themes].map(({ palette }) => palette).sort(), Palettes.all.map(({ name }) => name).sort());
   assert.deepEqual(themes.map(({ handles }) => handles.length), [3, 3, 3, 3, 1]);
 });
 
