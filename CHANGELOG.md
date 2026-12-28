@@ -7,11 +7,17 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.119.2"></a>
+## [0.119.2] - 2026-12-28
+
+### Fixed
+- The selected row of the command bar of Little Arc is readable: a darker indigo with a white title and a clearer host, the same in light and dark mode (spec 005).
+
 <a id="0.119.1"></a>
 ## [0.119.1] - 2026-12-28
 
 ### Fixed
-- The selected row of the command bar of Little Arc is readable: a darker indigo with a white title and a clearer host, the same in light and dark mode (spec 005).
+- In the folder preview panel, "never opened" shows only on the rows without a record when another shown row has a time. A folder whose tabs were never opened no longer repeats it on every line, and neither does a search that leaves only unrecorded rows (spec 008).
 
 <a id="0.119.0"></a>
 ## [0.119.0] - 2026-12-28
