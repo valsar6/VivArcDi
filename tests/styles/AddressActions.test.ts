@@ -205,6 +205,14 @@ test('address edit popup shows Copy link and Translate beside the info icon', ()
   assert.match(narrowGroup.body, /justify-content: flex-start/);
 });
 
+test('address edit popup resets the native focus outline and keeps its border', () => {
+  const panel = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_PANEL}`);
+  assert.ok(panel, 'the open address has a panel rule');
+  assert.match(panel.body, /border: 1px solid var\(--colorBorder/);
+  assert.match(panel.body, /box-shadow: 0 8px 24px/);
+  assert.match(panel.body, /outline: none/);
+});
+
 test('the site information button keeps its place with the group button look', () => {
   const info = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(PANEL_INFO));
   assert.ok(info, 'the info icon has a rule in the address panel');
