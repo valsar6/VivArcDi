@@ -28,6 +28,10 @@ class Keeping implements SavingStorage {
   public reload(): Promise<void> {
     return Promise.resolve();
   }
+
+  public watch(): () => void {
+    return (): void => undefined;
+  }
 }
 
 test('saves the boot summary for the settings page', async () => {

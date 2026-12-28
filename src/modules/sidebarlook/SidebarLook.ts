@@ -8,13 +8,24 @@ import { NewTabRow } from '../../shared/newtab/NewTabRow.js';
 import { TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { SidebarColors } from '../../shared/look/SidebarColors.js';
 import { Palettes } from '../../shared/look/Palettes.js';
+import type { Palette } from '../../shared/look/Palettes.js';
+import { SkinChoice } from './SkinChoice.js';
 import { ScrollMark } from './ScrollMark.js';
 import { SIDEBAR_LOOK_OPTIONS } from './SidebarLookOptions.js';
 import type { SidebarLookOptions } from './SidebarLookOptions.js';
 import { ThemePalettes } from './ThemePalettes.js';
+import { VivaldiInk } from './VivaldiInk.js';
 
 const THEME_KEY = 'vivaldi.themes.current';
 const NEW_TAB_ORDER = 30;
+
+interface PaletteSource {
+  document: Document;
+  browser: Element;
+  prefs: BrowserPrefs;
+  fallback: string;
+  skin: SkinChoice;
+}
 
 export class SidebarLook extends Module<SidebarLookOptions> {
   public static override id = 'sidebar-look';
@@ -31,12 +42,16 @@ export class SidebarLook extends Module<SidebarLookOptions> {
    *
    * @param context What the module may use.
    */
-  public override async start({ document, selectors, options, prefs, tabs, runtime, logger }: ModuleContext<SidebarLookOptions>): Promise<void> {
-    const colors = SidebarColors.of(document, DomQuery.require(document, selectors.get('browser')));
+  public override async start({ document, selectors, options, prefs, storage, tabs, runtime, logger }: ModuleContext<SidebarLookOptions>): Promise<void> {
+    const browser = DomQuery.require(document, selectors.get('browser'));
+    const colors = SidebarColors.of(document, browser);
+    const skin = SkinChoice.of(storage, logger);
+    const source: PaletteSource = { document, browser, prefs, fallback: options.palette, skin };
     this.#stops.push(() => colors.setBase(null));
-    const paint = async (): Promise<void> => colors.setBase(Palettes.byName(await this.#paletteName(prefs, options.palette)));
+    const paint = async (): Promise<void> => colors.setBase(await this.#palette(source));
     await paint();
     this.#follow(prefs, () => void paint().catch((error: unknown) => logger.warn('the palette could not follow the theme', error)));
+    this.#stops.push(skin.onChange(() => void paint().catch((error: unknown) => logger.warn('the palette could not follow the skin', error))));
 
     const scroll = new ScrollMark(document, selectors.get('tabBar'));
     scroll.start();
@@ -61,11 +76,23 @@ export class SidebarLook extends Module<SidebarLookOptions> {
     this.#stops = [];
   }
 
-  async #paletteName(prefs: BrowserPrefs, fallback: string): Promise<string> {
-    if (!prefs.available) {
-      return fallback;
+  async #palette({ document, browser, prefs, fallback, skin }: PaletteSource): Promise<Palette> {
+    const name = await this.#paletteName(prefs, fallback, skin);
+    const palette = Palettes.byName(name);
+    const ink = name === Palettes.vivaldiName ? VivaldiInk.override(document, browser) : null;
+    return ink === null ? palette : { ...palette, ink };
+  }
+
+  async #paletteName(prefs: BrowserPrefs, fallback: string, skin: SkinChoice): Promise<string> {
+    const stored = skin.get();
+    const option = stored === 'palette' && fallback === Palettes.vivaldiName ? Palettes.defaultName : fallback;
+    if (stored === Palettes.vivaldiName || option === Palettes.vivaldiName) {
+      return Palettes.vivaldiName;
     }
-    return ThemePalettes.paletteFor(await prefs.get(THEME_KEY)) ?? fallback;
+    if (!prefs.available) {
+      return option;
+    }
+    return ThemePalettes.paletteFor(await prefs.get(THEME_KEY)) ?? option;
   }
 
   #follow(prefs: BrowserPrefs, repaint: () => void): void {

@@ -1,4 +1,4 @@
-import type { StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
+import type { StorageWatch, StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
 import type { TabActivatedListener, TabCreatedListener } from '../../../src/core/browser/BrowserTabs.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { SilentSink } from '../../loader/fakes.js';
@@ -77,5 +77,9 @@ export class MemoryStorage {
 
   public reload(): Promise<void> {
     return Promise.resolve();
+  }
+
+  public watch(_key: string, _listener: StorageWatch): () => void {
+    return (): void => undefined;
   }
 }

@@ -19,6 +19,7 @@ const TOKENS: Array<[string, string]> = [
   ['$hover-veil', '35%'],
   ['$scrollbar-width', '6px'],
   ['$pill-shadow', '0 1px 2px rgb(0 0 0 / 12%)'],
+  ['$sidebar-muted-ink', '75%'],
 ];
 
 test('sidebar look uses tokens', () => {
@@ -197,6 +198,40 @@ test('an active Favorites tile uses the light pill and no accent color', () => {
   for (const body of [wrapper, own, colors]) {
     assert.equal(/colorHighlightBg|colorAccent|accent/i.test(body), false, body);
   }
+});
+
+const READABLE = 4.5;
+
+function channelsOf(color: string): [number, number, number] {
+  return [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16)) as [number, number, number];
+}
+
+function over(ink: string, background: string, share: number): string {
+  const back = channelsOf(background);
+  const front = channelsOf(ink);
+  const mixed = back.map((channel, index) => Math.round(channel * (1 - share) + (front[index] ?? 0) * share));
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
+test('secondary text is readable on every palette', () => {
+  const share = /^\$sidebar-muted-ink: (\d+(?:\.\d+)?)%;$/m.exec(read('_tokens.scss'))?.[1];
+  assert.ok(share !== undefined, 'the token of the sidebar muted ink is a percent');
+  assert.ok(read('sidebar-look.scss').includes('color-mix(in srgb, var(--vivarcdi-ink) #{$sidebar-muted-ink}, transparent)'));
+  for (const { name, space, ink, gradient } of Palettes.all) {
+    for (const background of [space, ...(gradient?.stops ?? [])]) {
+      const ratio = Palettes.contrast(over(ink, background, Number(share) / 100), background);
+      assert.ok(ratio >= READABLE, `${name}: secondary text on ${background} is ${ratio.toFixed(2)}:1`);
+    }
+  }
+});
+
+test('the active folder row shows the pill with the shadow of an active Today row', () => {
+  const css = compiled();
+  const active = ruleBody(css, /\[data-vivarcdi-folders\] > \[data-vivarcdi-link-active\] \{([^}]*)\}/);
+  assert.match(active, /background-color: var\(--vivarcdi-pill\) !important;/);
+  const today = /box-shadow: ([^;]+);/.exec(rowRule(css, ':has\\(\\.tab\\.active\\)'))?.[1];
+  assert.ok(today !== undefined, 'the active Today row has a shadow');
+  assert.match(active, new RegExp(`box-shadow: ${today.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 });
 
 test('the veil and the hover follow the space color and the text follows the palette', () => {

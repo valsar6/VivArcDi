@@ -1,4 +1,5 @@
 import type { KeyValueStorage } from './PersistentStorage.js';
+import type { WatchingStorage } from './StoredFormat.js';
 
 /**
  * Where a storage keeps what it is given: `persistent` survives a restart of Vivaldi, `memory`
@@ -13,7 +14,7 @@ export type StorageMode = 'persistent' | 'memory';
 export type SaveOutcome = 'saved' | 'failed' | 'memory';
 
 /** A key-value storage that also tells what became of a write. */
-export interface SavingStorage extends KeyValueStorage {
+export interface SavingStorage extends KeyValueStorage, WatchingStorage {
   readonly mode: StorageMode;
 
   /**

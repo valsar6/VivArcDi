@@ -1,4 +1,4 @@
-import type { StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
+import type { StorageWatch, StoredFormat, StoredRead } from '../../../src/core/browser/StoredFormat.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import type { LogSink } from '../../../src/core/support/Logger.js';
 import { CODE_URL, TOKEN_URL } from '../../../src/modules/livefolders/GithubDeviceFlow.js';
@@ -165,6 +165,10 @@ export class MemoryStorage {
 
   public reload(_key: string): Promise<void> {
     return Promise.resolve();
+  }
+
+  public watch(_key: string, _listener: StorageWatch): () => void {
+    return (): void => undefined;
   }
 }
 

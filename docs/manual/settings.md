@@ -75,7 +75,9 @@ The name of the page stands above the list of sections, beside a lighthouse.
 
 - **Tab bar**: the workspace icon option and the four toolbar waves, as cards. See
   [The tab bar](tab-bar.md) for what the waves change.
-- **Themes**: the VivArcDi themes.
+- **Themes**: the VivArcDi themes, and at the top the switch **Colors from the Vivaldi theme**, which
+  gives the sidebar the colors of the active Vivaldi theme; see
+  [The Arc look](tab-bar.md#the-arc-look).
 - **Website appearance**: Light, Dark or Auto for the websites you open. See
   [Website appearance](#website-appearance).
 - **Features**: every feature of VivArcDi with a switch, in a card per group (sidebar, address bar,
