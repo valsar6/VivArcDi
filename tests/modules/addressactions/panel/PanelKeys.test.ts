@@ -6,7 +6,7 @@ import { handle, PanelDocument, PanelNode } from './fakes.js';
 function built(): { document: PanelDocument; grid: PanelNode; tiles: PanelNode[]; other: PanelNode; keys: PanelKeys } {
   const document = new PanelDocument();
   const grid = new PanelNode('section', document);
-  const tiles = Array.from({ length: 6 }, () => document.createElement('button'));
+  const tiles = Array.from({ length: 8 }, () => document.createElement('button'));
   tiles.forEach((tile) => tile.setAttribute('data-tile', ''));
   const other = document.createElement('button');
   grid.append(...tiles, other);
@@ -20,10 +20,10 @@ test('arrow keys move among the tiles by one and by a row and stop at the ends',
   const steps: Array<[number, string, number]> = [
     [0, 'ArrowRight', 1],
     [1, 'ArrowLeft', 0],
-    [1, 'ArrowDown', 5],
-    [5, 'ArrowUp', 1],
+    [1, 'ArrowDown', 7],
+    [7, 'ArrowUp', 1],
     [0, 'ArrowLeft', 0],
-    [5, 'ArrowRight', 5],
+    [7, 'ArrowRight', 7],
     [3, 'ArrowDown', 3],
     [2, 'ArrowUp', 2],
   ];

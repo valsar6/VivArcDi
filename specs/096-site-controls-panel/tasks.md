@@ -173,3 +173,8 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
   2. `ExtensionGrid`: a click runs the extension, a right click opens the menu; Run leaves the menu.
   3. Live: `Driver.rightClick`, a 128 px icon in the fixture extension, the scenario of AC-25.
   4. Lab on Debian and Windows with `only=096`.
+- [ ] **T17. The calm look and the island (AC-7, AC-14, AC-24b, AC-26, AC-27).** Same branch.
+  1. `ExtensionIcon.exists` and `ExtensionIcon.island`, in the tiles and in the pinned buttons.
+  2. The + button beside the title, six tiles per row, `PanelKeys` by six, an icon on every menu item, the
+     setting rows on one line, the footer band.
+  3. Look checked on Vivaldi 8.3.4191.64 in a macOS virtual machine, in the light and the dark theme.

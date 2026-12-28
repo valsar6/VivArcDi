@@ -13,7 +13,7 @@ test('extension menu offers the items of its state', async () => {
     pins: ['pinned'],
   });
   const labels = (): Array<string | null> =>
-    setup.slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => node.textContent);
+    setup.slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => node.getAttribute('aria-label'));
   setup.open('on');
   assert.deepEqual(setup.items(), ['pin', 'turn-off', 'options']);
   assert.deepEqual(labels(), [PANEL_ITEMS.pin, PANEL_ITEMS['turn-off'], PANEL_ITEMS.options]);

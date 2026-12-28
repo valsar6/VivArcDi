@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ExtensionIcon } from '../../../../src/modules/addressactions/ExtensionIcon.js';
 import { EXTENSION_GRID_ATTRIBUTE } from '../../../../src/modules/addressactions/panel/ExtensionGrid.js';
 import { PanelIcons } from '../../../../src/modules/addressactions/panel/PanelIcons.js';
 import { PANEL_LOGS, PANEL_TEXTS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
@@ -22,12 +23,12 @@ test('extensions section lists every user extension', async () => {
   assert.equal(add.getAttribute('aria-label'), PANEL_TEXTS.addExtensions);
   assert.equal(add.getAttribute('title'), PANEL_TEXTS.addExtensions);
   assert.equal(add.innerHTML, PanelIcons.add);
-  assert.equal(tile('a').parent, add.parent);
-  assert.equal(add.parent?.parent, slot);
-  assert.equal(add.parent?.children.at(-1), add);
+  assert.equal(add.parent, slot);
+  assert.equal(slot.children[0], add);
+  assert.equal(tile('a').parent, slot.children[1]);
   assert.equal(tile('a').getAttribute('aria-label'), 'Extension a');
   assert.equal(tile('a').getAttribute('title'), 'Extension a');
-  assert.equal(tile('a').querySelector('img')?.getAttribute('src'), 'chrome://extension-icon/a/32/2');
+  assert.equal(tile('a').querySelector('img')?.getAttribute('src'), 'chrome://extension-icon/a/24/1');
   assert.equal(tile('a').querySelector('img')?.getAttribute('alt'), '');
 });
 
@@ -66,17 +67,24 @@ test('a right click on a tile keeps the menu of vivaldi closed', async () => {
 test('extension tiles show the icon the extension has', async () => {
   const actionIcon = 'data:image/png;base64,iVBORw0KGgo=';
   const { tile } = await filledGrid({
-    list: [installed('big', { icons: [{ size: 128, url: '' }] }), installed('action')],
+    list: [installed('big', { icons: [{ size: 128, url: '' }] }), installed('action', { icons: [] })],
     order: ['big', 'action'],
     prepare: (extensions) => (extensions.actionIcon = actionIcon),
   });
   const icon = (id: string): PanelNode | null => tile(id).querySelector('img');
-  assert.equal(icon('big')?.getAttribute('src'), 'chrome://extension-icon/big/32/1');
+  assert.equal(icon('big')?.getAttribute('src'), 'chrome://extension-icon/big/24/1');
   assert.equal(
     icon('big')?.getAttribute('srcset'),
-    'chrome://extension-icon/big/32/1 1x, chrome://extension-icon/big/64/1 2x',
+    'chrome://extension-icon/big/24/1 1x, chrome://extension-icon/big/48/1 2x',
   );
   assert.equal(icon('action')?.getAttribute('src'), actionIcon);
+});
+
+test('an extension with no icon shows the island', async () => {
+  const { tile } = await filledGrid({ list: [installed('bare', { icons: [] }), installed('a')] });
+  assert.equal(tile('bare').innerHTML, ExtensionIcon.island(24));
+  assert.equal(tile('bare').querySelector('img'), null);
+  assert.equal(tile('a').innerHTML, '');
 });
 
 test('options and plus open the extension pages', async () => {
@@ -107,7 +115,7 @@ test('a right click on a tile toggles its menu under the grid', async () => {
   assert.equal(slot.querySelector('[data-vivarcdi-panel-menu]'), null);
 });
 
-test('the add tile is there before the list arrives and stays when it cannot be read', async () => {
+test('the add button is there before the list arrives and stays when it cannot be read', async () => {
   const setup = startGrid({ list: [installed('a')], prepare: (extensions) => extensions.failing.add('installed') });
   assert.ok(setup.slot.querySelector('button[data-vivarcdi-extension-add]'));
   await settle();
@@ -142,7 +150,5 @@ test('a page of the extensions that does not open is logged', async () => {
 
 test('the extension grid marks itself', async () => {
   const { slot } = await filledGrid();
-  const grid = slot.children.find((child) => child.querySelector('button[data-vivarcdi-extension-add]') !== null);
-  assert.ok(grid);
-  assert.equal(grid.hasAttribute(EXTENSION_GRID_ATTRIBUTE), true);
+  assert.equal(slot.children.at(-1)?.hasAttribute(EXTENSION_GRID_ATTRIBUTE), true);
 });

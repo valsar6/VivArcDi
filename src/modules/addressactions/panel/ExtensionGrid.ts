@@ -17,7 +17,7 @@ const ID_ATTRIBUTE = 'data-extension-id';
 const PINNED_ATTRIBUTE = 'data-vivarcdi-pinned';
 const OFF_ATTRIBUTE = 'data-vivarcdi-off';
 const EXPANDED_ATTRIBUTE = 'aria-expanded';
-const ICON_SIZE = 32;
+const ICON_SIZE = 24;
 const EXTENSIONS_PAGE = 'vivaldi://extensions';
 
 export interface ExtensionGridParts extends Omit<ExtensionMenuParts, 'extensions'> {
@@ -36,7 +36,8 @@ export class ExtensionGrid implements PanelSection {
   #stopped = false;
 
   /**
-   * The extensions section of the panel: a tile per installed extension, then the tile that adds some.
+   * The extensions section of the panel: the button that adds some beside the title, then a tile per
+   * installed extension.
    * A click runs the extension; a right click, or a click on one that is off, opens its menu under the grid.
    *
    * @param host The panel of this opening.
@@ -49,17 +50,15 @@ export class ExtensionGrid implements PanelSection {
   }
 
   /**
-   * Draws the grid with its add tile at once, and the extensions when they are read.
+   * Draws the add button and the empty grid at once, and the extensions when they are read.
    *
    * @param slot The section of the panel.
    */
   public start(slot: HTMLElement): void {
     const grid = this.#host.document.createElement('div');
     grid.setAttribute(EXTENSION_GRID_ATTRIBUTE, '');
-    const add = this.#addTile();
-    grid.append(add);
-    slot.append(grid);
-    void this.#fill(slot, grid, add);
+    slot.append(this.#addButton(), grid);
+    void this.#fill(slot, grid);
   }
 
   /**
@@ -69,7 +68,7 @@ export class ExtensionGrid implements PanelSection {
     this.#stopped = true;
   }
 
-  async #fill(slot: HTMLElement, grid: HTMLElement, add: HTMLElement): Promise<void> {
+  async #fill(slot: HTMLElement, grid: HTMLElement): Promise<void> {
     const { extensions, ownId, logger } = this.#parts;
     try {
       const [installed, toolbar] = await Promise.all([extensions.installed(), extensions.toolbarExtensions()]);
@@ -78,8 +77,7 @@ export class ExtensionGrid implements PanelSection {
       const tiles = ExtensionList.of(installed, toolbar, ownId).map((extension) =>
         this.#tile(slot, extension, icons.get(extension.id) ?? ''),
       );
-      add.remove();
-      grid.append(...tiles, add);
+      grid.append(...tiles);
     } catch (error) {
       logger.error(PANEL_LOGS.extensionsUnread, error);
     }
@@ -112,7 +110,7 @@ export class ExtensionGrid implements PanelSection {
     tile.setAttribute(ID_ATTRIBUTE, extension.id);
     tile.setAttribute('title', extension.name);
     tile.setAttribute(EXPANDED_ATTRIBUTE, 'false');
-    tile.append(this.#icon({ ...extension, badgeIcon }));
+    this.#drawIcon(tile, { ...extension, badgeIcon });
     this.#mark(tile, extension);
     return tile;
   }
@@ -122,13 +120,17 @@ export class ExtensionGrid implements PanelSection {
     this.#parts.run(extension, this.#host.anchor);
   }
 
-  #icon(extension: ExtensionIconSource): HTMLElement {
+  #drawIcon(tile: HTMLElement, extension: ExtensionIconSource): void {
+    if (!ExtensionIcon.exists(extension)) {
+      tile.innerHTML = ExtensionIcon.island(ICON_SIZE);
+      return;
+    }
     const icon = this.#host.document.createElement('img');
     icon.setAttribute('src', ExtensionIcon.url(extension, ICON_SIZE));
     icon.setAttribute('srcset', ExtensionIcon.srcset(extension, ICON_SIZE));
     icon.setAttribute('alt', '');
     icon.setAttribute('draggable', 'false');
-    return icon;
+    tile.append(icon);
   }
 
   #mark(tile: HTMLElement, { id, enabled }: InstalledExtension): void {
@@ -136,7 +138,7 @@ export class ExtensionGrid implements PanelSection {
     tile.toggleAttribute(OFF_ATTRIBUTE, !enabled);
   }
 
-  #addTile(): HTMLElement {
+  #addButton(): HTMLElement {
     const add = panelButton(this.#host.document, PANEL_TEXTS.addExtensions, () => void this.#openExtensionsPage());
     add.setAttribute(ADD_ATTRIBUTE, '');
     add.setAttribute('title', PANEL_TEXTS.addExtensions);

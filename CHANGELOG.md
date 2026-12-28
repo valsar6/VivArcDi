@@ -12,9 +12,10 @@ Versions before 0.88.0 are not listed here; their notes are in the
 
 ### Changed
 - In the site controls panel a click on an extension runs it at once. A right click opens its menu, with pin, turn off and options; so does a click on an extension that is turned off (spec 096).
+- The site controls panel has a calmer look: one strip for the page actions, six extensions per row with the add button beside the title, one line per site setting, an icon on every menu item and no outlines (spec 096).
 
 ### Fixed
-- The site controls panel and the pinned buttons of the address field show the icon of every extension that has one. Before, an extension with only a big icon, or with an icon only on its button, showed a puzzle piece (spec 096).
+- The site controls panel and the pinned buttons of the address field show the icon of every extension that has one. Before, an extension with only a big icon, or with an icon only on its button, showed a puzzle piece. An extension with no icon at all shows a small island (spec 096).
 
 <a id="0.115.1"></a>
 ## [0.115.1] - 2026-12-28

@@ -33,7 +33,8 @@ on the left or on the right keeps site controls alone.
 
 The site controls button opens a panel with your extensions. Click one to run it; its popup opens under
 the button. Right-click it to pin it to the address field, to turn it off or to open its options. A click
-on an extension that is turned off, shown in gray, opens the same menu, with **Turn on**.
+on an extension that is turned off, shown in gray, opens the same menu, with **Turn on**. An extension that has no
+icon shows a small island. The **+** beside the title opens Vivaldi's extensions page.
 
 ## Favorites
 

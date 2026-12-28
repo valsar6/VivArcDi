@@ -39,7 +39,7 @@ outside press, the page-focus close and the second click come from the base clas
 | `popups/SiteControlsPopupWindow.ts` | `SiteControlsPopupWindow` | Hooks, Escape, tab change, focus return |
 | `popups/SiteControlsPlacer.ts` | `SiteControlsPlacer` | Places our node with `PopupPlacement` |
 | `panel/SiteControlsPanel.ts` | `SiteControlsPanel` | The root node and the sections in order |
-| `panel/PanelMenu.ts` | `PanelMenu` | An inline outlined box of `button` items |
+| `panel/PanelMenu.ts` | `PanelMenu` | An inline tinted box of `button` items with an icon |
 | `panel/PanelKeys.ts` | `PanelKeys` | Arrow keys of the extension grid |
 | `panel/PanelTexts.ts` | constants | Every string of the panel |
 | `panel/PanelIcons.ts` | `PanelIcons` | SVG icons |
@@ -191,19 +191,20 @@ needs Tore's agreement (T11).
 
 ## The panel
 
-Mockup of direction A: one rounded panel under the button.
+Mockup: look A, "Acqua calma" (canvas <https://claude.ai/artifact/JFpPj7E9yuE3Qx5jKVsq6s>, Tore, 2026-12-28). One rounded
+panel under the button, flat: areas are told apart by a tint of the text color, never by an outline.
 
 | Section | Content |
 |---|---|
-| Page actions | Four equal outlined buttons in one row, icon above a short label |
-| Extensions | Heading "Extensions"; four filled tiles per row, icon centered; the + tile last; under the grid the inline menu of the selected extension |
-| Site settings | Heading "Site settings"; rows of a round colored icon, the name in bold and the value on a second line |
-| Footer | A separator; at the left a pill with a lock and the state; at the right a round ··· button |
+| Page actions | One tinted strip with four equal buttons 54 px high, an 18 px icon above an 11 px label |
+| Extensions | Heading "Extensions" with the 28 px + button at its right; six tiles per row, 40 px high, transparent, a 24 px icon centered; under the grid the inline menu of the selected extension |
+| Site settings | Heading "Site settings"; rows of one line, 34 px high: a 16 px icon, the name, the value at the right; under the pointer or the focus the value moves left for a chevron |
+| Footer | A tinted band across the panel: a lock and the state at the left, the ··· button at the right |
 
-Menus are never floating popups: `PanelMenu` is an outlined box inside the panel that pushes what follows
+Menus are never floating popups: `PanelMenu` is a tinted box inside the panel that pushes what follows
 down. `core/dom/ContextMenu` is not used: its rows are not `button` elements and have no keyboard use
 (FR-14). One menu is open at a time; the same opener closes it. A menu has a header only for an extension
-(its name).
+(its name). An item has an icon, found by its id in `PanelIcons.items`.
 
 ```ts
 export interface PanelMenuItem {
@@ -219,7 +220,7 @@ ignores activation. It stays focusable so that a keyboard user can read why.
 
 Keyboard (FR-14, AC-18): every control is a `button type="button"` in tab order with an `aria-label` and a
 `:focus-visible` outline; Enter and Space come from the element. `PanelKeys` moves the focus among the
-tiles: Left and Right by one, Up and Down by four, stopping at the ends.
+tiles: Left and Right by one, Up and Down by six, a row, stopping at the ends. The + button is outside the grid: Tab reaches it.
 
 ## Page actions (FR-3)
 
@@ -356,9 +357,9 @@ opens the options in a new active tab, so the panel then closes on the tab chang
   have the same order, and an extension without an action is listed too (`visible: false`). With an
   extension turned off, and after a manual reorder, the order is **not measured**.
 
-The grid calls `installed()` once per opening (NFR-1). A tile is a `button` with the 32 px icon
-(`ExtensionIcon`, below), the name as `aria-label` and `title`, a dot at the bottom right of the icon when
-pinned, a faded look when off, an accent outline while its menu is open.
+The grid calls `installed()` once per opening (NFR-1). A tile is a `button` with the 24 px icon
+(`ExtensionIcon`, below), the name as `aria-label` and `title`, a 4 px dot under the icon when
+pinned, a faded look when off, a stronger tint while its menu is open.
 
 | Item | Shown | Does |
 |---|---|---|
@@ -383,7 +384,10 @@ pinned, a faded look when off, an accent outline while its menu is open.
   manifest declares icons only for the action: `badgeIcon` of the toolbar entry (a 32 px PNG data URL)
   replaces them, accepted only in that form because the pinned button writes it as markup. A turned-off
   extension keeps its `icons` and has no `badgeIcon`.
-- The + tile calls `tabs.create({ url: 'vivaldi://extensions' })`.
+- An extension with neither (`ExtensionIcon.exists` is false) shows `ExtensionIcon.island(size)`, a drawing
+  in `currentColor`, in the tile and in the pinned button (AC-24b). An extension whose only icon is on its
+  action shows it too while it is turned off, because Vivaldi gives no `badgeIcon` then.
+- The + button calls `tabs.create({ url: 'vivaldi://extensions' })`.
 
 ## Pinned set (FR-8, Q-4)
 
@@ -482,7 +486,7 @@ export class BrowserSiteSettings {
 | Row | Read | Write |
 |---|---|---|
 | JavaScript, Pop-ups, Sound | the override of the origin, else `chrome.contentSettings.<name>.get` | `setSitePermission(origin, "*", permission, setting)` |
-| Ad and tracker blocking | `getEffectiveBlockingCategories(url)` | `overrideBlockingCategoryForDomain("ad_blocking", hostname, choice)` |
+| Ads and trackers | `getEffectiveBlockingCategories(url)` | `overrideBlockingCategoryForDomain("ad_blocking", hostname, choice)` |
 
 - `chrome.contentSettings` is only read: the class has no `set` or `clear` of it.
 - Measured: the permissions are `javascript`, `popups`, `sound`; the settings used are `allow` and `block`,
@@ -505,7 +509,7 @@ export class BrowserSiteSettings {
 
 ## Footer (FR-12)
 
-- The pill: "Secure" or "Not secure" for web pages from `isSecure` of `getSecurityInfo(tabId)`; for any
+- The state: "Secure connection" or "Not secure" for web pages from `isSecure` of `getSecurityInfo(tabId)`; for any
   other page the scheme (`file`, `vivaldi`), without a call. Measured: an `https` page is encrypted with
   `isSecure` true; `http`, `file` and `chrome` pages are unencrypted with `isSecure` false.
 - The ··· button opens a `PanelMenu`: "Cookies and site data" (`showSiteDataDialog(tabId)`, whose callback
@@ -553,7 +557,7 @@ the field as tokens, as the other address rules do.
 - Options: `extensionId` removed; no new option. `siteControls` off means no button and no panel.
 - `src/styles/site-controls.scss`, added as `styles/site-controls.css` to `styles` in `config.json`. Every
   rule starts from `#{$root}`, no literal color. The panel declares `--vivarcdi-panel-*` variables from
-  `--colorBg`, `--colorFg`, `--colorBorder` and `--colorHighlightBg` with the token fallbacks (NFR-3); the
+  `--colorBg`, `--colorFg` and `--colorHighlightBg` with the token fallbacks (NFR-3); the
   sidebar's `--vivarcdi-*` theme variables are not in scope under `#browser`. Width 280 px, rounded,
   `overflow-y: auto` under `--vivarcdi-popup-max-height`. The enter animation is the one of
   `[data-vivarcdi-popup]`.
@@ -589,11 +593,11 @@ For `site controls panel manages the fixture extension`
 | QR box | `[data-vivarcdi-qr] img`, `button[data-vivarcdi-qr-copy]` | Copy image |
 | Extension tile | `button[data-vivarcdi-extension-tile][data-extension-id="<id>"]` | the extension name |
 | Tile states | `[data-vivarcdi-pinned]`, `[data-vivarcdi-off]`, `aria-expanded="true"` while its menu is open | – |
-| + tile | `button[data-vivarcdi-extension-add]` | Add extensions |
+| + button, before the grid | `button[data-vivarcdi-extension-add]` | Add extensions |
 | Menu (`role="menu"`) | `[data-vivarcdi-panel-menu="extension"]`, `="share"`, `="more"`; header `[data-vivarcdi-menu-title]` | the header, "Share" or "More" |
 | Menu item (`role="menuitem"`) | `button[data-vivarcdi-item="<id>"]` | the label |
 | Setting row | `button[data-vivarcdi-setting="javascript"]`, `="popups"`, `="sound"`, `="blocking"`; value in `[data-vivarcdi-setting-value]` | `<name>: <value>` |
-| Connection pill | `[data-vivarcdi-connection]` | – |
+| Connection state | `[data-vivarcdi-connection]` | – |
 | ··· button | `button[data-vivarcdi-more]` | More |
 | Pinned field button | `[data-vivarcdi-address-actions] button[data-vivarcdi-address-action="extensionShortcut"][data-extension-id="<id>"]` | the badge tooltip, else the name |
 
@@ -645,6 +649,8 @@ Unit tests are in `tests/modules/addressactions/`.
 | AC-19 | `private window shows no extensions` | `AddressActions.test.ts` |
 | AC-20 | live: `site controls panel manages the fixture extension` | the scenario above |
 | AC-24, AC-24a | `extension icons match the closest declared size`, `an extension that declares no icon shows the icon of its action` | `ExtensionIcon.test.ts` |
+| AC-24b | `an extension with no icon shows the island` | `panel/ExtensionGrid.test.ts`; the pinned button in `AddressActions.test.ts` |
+| AC-26, AC-27 | `site controls lay out four page actions and six tiles per row`, `site controls panel is flat, without outlines` | `tests/styles/SiteControls.test.ts` |
 | AC-25 | live: `a click on an extension tile runs the extension` | `tests/live/scenarios/` |
 | AC-21 to AC-23 | manual | checklist of T14 |
 

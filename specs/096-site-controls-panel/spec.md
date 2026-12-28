@@ -5,10 +5,10 @@
 | Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed. Amended by Tore, 2026-12-28 (in chat): a click on a tile runs the extension with no Run to press, and every extension shows its icon (FR-5, FR-6, FR-7, FR-13, AC-9, AC-10, AC-24, AC-25) |
+| Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed. Amended by Tore, 2026-12-28 (in chat): a click on a tile runs the extension with no Run to press, and every extension shows its icon (FR-5, FR-6, FR-7, FR-13, AC-9, AC-10, AC-24, AC-25). Look amended and approved by Tore, 2026-12-28 (in chat): the calm look A, with an island in place of the puzzle for an extension with no icon (Expected behavior, FR-5, FR-10, FR-14, AC-7, AC-14, AC-24b, AC-26, AC-27) |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
-| Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07 |
+| Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07. The look of the panel since 2026-12-28: canvas <https://claude.ai/artifact/JFpPj7E9yuE3Qx5jKVsq6s>, artboards "A · Acqua calma" and "A · Stati" |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -56,7 +56,7 @@ hover; what they do moves into the panel.
 A click on Site controls opens the **site controls panel**, anchored to the button and drawn outside the
 sidebar as every `PopupWindow` of 081. From top to bottom:
 
-1. **Page actions**: a row of square buttons with an icon and a short name: **Share**, **QR code**,
+1. **Page actions**: one tinted strip of four equal buttons with an icon and a short name: **Share**, **QR code**,
    **Translate**, **Capture**.
    - **Share** opens the share sheet of the system with the address and title of the page. Where the
      system has none (Debian, Q-6), it opens a small menu with **Copy link** and **Send by email**.
@@ -70,19 +70,20 @@ sidebar as every `PopupWindow` of 081. From top to bottom:
      and its tooltip says so.
    Boost ([024](../024-site-boosts-and-zap/spec.md)) joins this row when its spec is implemented, and
    the captures of [025](../025-annotated-screenshots/spec.md) then replace Vivaldi's capture.
-2. **Extensions**: a grid of four tiles per row, one tile per installed extension, in Vivaldi's order,
-   then a **+** tile. A tile shows the icon of the extension; a pinned extension has a small dot on its
-   tile; a turned-off extension is shown greyed. A click on a tile runs the action of the extension on
+2. **Extensions**: the title with a **+** button at its right, then a grid of six tiles per row, one tile
+   per installed extension, in Vivaldi's order. A tile shows the icon of the extension, or a small island
+   with a palm when the extension has none; a pinned extension has a small dot under its icon; a
+   turned-off extension is shown greyed. A click on a tile runs the action of the extension on
    the active tab, as 078 FR-4 does; its popup opens as 081 places it. A right click on a tile, or a
    click on a turned-off one, which has nothing to run, opens its menu:
    - **Pin to the address field** or **Unpin from the address field**.
    - **Turn off** or **Turn on**.
    - **Options**: opens the options of the extension as Vivaldi does; shown only when it has some.
-   The **+** tile opens Vivaldi's extensions page in a new tab.
-3. **Site settings**: the permissions of the current site, one row each with its name and its value:
-   JavaScript, Pop-ups and Sound, and the ad and tracker blocking level. A click changes the value for the site. Any other
+   The **+** button opens Vivaldi's extensions page in a new tab.
+3. **Site settings**: the permissions of the current site, one line each with its icon, its name
+   and its value: JavaScript, Pop-ups and Sound, and the ad and tracker blocking level (Ads and trackers). A click changes the value for the site. Any other
    permission is in "All site settings" (Q-2).
-4. **Footer**: the connection state of the page (Secure, Not secure, or the scheme of a local page), and
+4. **Footer**: a tinted band with the connection state of the page (Secure connection, Not secure, or the scheme of a local page), and
    a **···** button whose menu holds **Cookies and site data** and **All site settings**. Install as app
    is not in the panel (Tore, 2026-12-07): it stays in Vivaldi's own menus and commands.
 
@@ -135,7 +136,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   button SHALL leave its dialog able to open and be seen (Q-7).
 - **FR-5.** THE Extensions section SHALL list every installed item of type `extension` that
   `chrome.management.getAll` returns, except VivArcDi itself and Vivaldi's component extensions, each as
-  a tile with its 32 px icon, its name as `aria-label` and `title`, a dot when it is pinned, and a greyed
+  a tile with its 24 px icon, or the island of AC-24b when it has none, its name as `aria-label` and `title`, a dot when it is pinned, and a greyed
   look when it is turned off. The list SHALL be read again each time the panel opens.
 - **FR-6.** WHEN a tile is right-clicked, or its context menu is asked with the keyboard, or the tile of a
   turned-off extension is clicked, THE module SHALL open the menu of that extension with the items Pin or
@@ -153,7 +154,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   once.
 - **FR-10.** WHEN Options is chosen, THE module SHALL call
   `vivaldi.extensionActionUtils.showExtensionOptions` for the extension, so the options open as Vivaldi
-  opens them; the item is shown only when the extension has an `optionsUrl`. WHEN the **+** tile is clicked, THE module SHALL open `vivaldi://extensions` in a
+  opens them; the item is shown only when the extension has an `optionsUrl`. WHEN the **+** button is clicked, THE module SHALL open `vivaldi://extensions` in a
   new tab.
 - **FR-11.** THE address field SHALL show one button per pinned extension that is turned on, in Vivaldi's
   order, before Copy link. This replaces the single extension of 078 FR-4a; the option `extensionId`
@@ -177,8 +178,8 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   closed with Escape or with the button, focus SHALL return to the Site controls button; a panel opened
   with the pointer SHALL leave no focus on that button when it closes, and in every other case the module
   SHALL NOT move the focus.
-- **FR-14.** Every button, tile and menu item SHALL be a `button`, reachable with Tab and the arrow keys
-  inside the grid, operable with Enter and Space, with an `aria-label` and a visible focus ring.
+- **FR-14.** Every button, tile and menu item SHALL be a `button`, reachable with Tab and, for the tiles, the
+  arrow keys (Left and Right by one, Up and Down by a row of six), operable with Enter and Space, with an `aria-label` and a visible focus ring.
 
 ### Non-functional
 
@@ -206,7 +207,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-4c | WHEN Capture is clicked, THE module SHALL press Vivaldi's `CaptureImages` button and close the panel. | auto: `capture presses the native capture button` |
 | AC-5 | IF the API or native button of a page action is missing, THEN its button SHALL be disabled with a tooltip and one warning logged. | auto: `page action without its api is disabled` |
 | AC-6 | WHILE the address field is in the tab bar, Vivaldi's page buttons of that field SHALL be hidden and stay in the DOM; the field of the main bar SHALL keep them. | auto: `native page buttons are hidden in the tab bar field only` |
-| AC-7 | THE Extensions section SHALL show one tile per installed extension except VivArcDi and component extensions, then a + tile. | auto: `extensions section lists every user extension` |
+| AC-7 | THE Extensions section SHALL show one tile per installed extension except VivArcDi and component extensions, and a + button beside its title. | auto: `extensions section lists every user extension` |
 | AC-8 | A pinned extension's tile SHALL carry the pinned dot, and a turned-off extension's tile SHALL look greyed. | auto: `extension tile shows pinned and turned off states` |
 | AC-9 | WHEN the menu of a tile opens, IT SHALL offer Pin or Unpin, Turn off or Turn on, and Options only when the extension has an options page. | auto: `extension menu offers the items of its state` |
 | AC-10 | WHEN the tile of a turned-on extension is clicked, THE module SHALL close the panel and run the action of the extension, with no menu; WHEN the tile of a turned-off one is clicked, IT SHALL open the menu. | auto: `a click on an extension tile runs its action` |
@@ -226,7 +227,10 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-23 | On Debian, AC-21 and AC-22 hold, and Share opens the fallback menu if the system has no share sheet. | manual |
 | AC-24 | THE icon of an extension, in a tile and in the pinned button of the address field, SHALL be an icon the extension has: the smallest declared icon that covers the size (match type 1), else the biggest declared one (match type 2), so that no extension with an icon shows the puzzle. Added for issue #651, corrected on 2026-12-28: match type 2 alone finds only smaller icons. | auto: `extension icons match the closest declared size` |
 | AC-24a | WHERE an extension declares no icon and its action has one, THE tile and the pinned button SHALL show the icon of the action. | auto: `an extension that declares no icon shows the icon of its action` |
+| AC-24b | WHERE an extension has no icon, neither declared nor on its action, THE tile and the pinned button SHALL show a small island with a palm, in the color of the text, and never the puzzle piece of Chromium. | auto: `an extension with no icon shows the island` |
 | AC-25 | On a live Vivaldi, a click on the tile of an extension whose only icon is 128 px wide SHALL open its popup, and the tile SHALL show that icon. | live: `a click on an extension tile runs the extension` |
+| AC-26 | THE panel SHALL show four page actions and six tiles per row. | auto: `site controls lay out four page actions and six tiles per row` |
+| AC-27 | THE panel SHALL be flat: tinted areas and no outlines. | auto: `site controls panel is flat, without outlines` |
 
 ## Out of scope
 

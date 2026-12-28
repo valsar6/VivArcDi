@@ -20,7 +20,16 @@ const NO_NOTICES: NoticeBoard = { once: (): void => undefined, show: (): void =>
 export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 export function installed(id: string, overrides: Partial<InstalledExtension> = {}): InstalledExtension {
-  return { id, name: `Extension ${id}`, type: 'extension', enabled: true, mayDisable: true, optionsUrl: '', ...overrides };
+  return {
+    id,
+    name: `Extension ${id}`,
+    type: 'extension',
+    enabled: true,
+    mayDisable: true,
+    optionsUrl: '',
+    icons: [{ size: 128, url: '' }],
+    ...overrides,
+  };
 }
 
 export class GridExtensions {

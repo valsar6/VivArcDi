@@ -7,6 +7,7 @@ import { FakeClipboard } from '../copyurl/fakes.js';
 import type { CopyDocument } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { ExtensionIcon } from '../../../src/modules/addressactions/ExtensionIcon.js';
 import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
 import { NATIVE_PAGE_BUTTON_ATTRIBUTE, PAGE_BUTTONS_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
 import { PinnedExtensions } from '../../../src/modules/addressactions/PinnedExtensions.js';
@@ -363,8 +364,15 @@ test('extension shortcut shows the icon and tooltip of each pinned extension', a
   assert.deepEqual(fieldExtensions(box), ['first', 'second']);
   assert.equal(first?.getAttribute('aria-label'), 'First tip');
   assert.equal(second?.getAttribute('aria-label'), 'Extension second');
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/2'));
-  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/2'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/16/1'));
+  assert.ok(first?.innerHTML.includes('chrome://extension-icon/first/32/1'));
+  module.stop();
+});
+
+test('the pinned button of an extension with no icon shows the island', async () => {
+  const bare = { id: 'bare', name: 'Bare', type: 'extension', enabled: true, mayDisable: true, optionsUrl: '' };
+  const { box, module } = await startedWithExtension({ list: [], others: [bare], pins: ['bare'] });
+  assert.equal((buttonsOf(box) as PanelNode[])[0]?.innerHTML, ExtensionIcon.island(16));
   module.stop();
 });
 

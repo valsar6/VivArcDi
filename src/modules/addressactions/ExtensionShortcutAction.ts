@@ -54,8 +54,15 @@ export class ExtensionShortcutAction implements AddressAction {
     this.#window = window;
     this.label = extension.badgeTooltip || extension.name;
     this.attributes = { 'data-extension-id': extension.id };
+    this.icon = ExtensionShortcutAction.#iconOf(extension);
+  }
+
+  static #iconOf(extension: ShortcutExtension): string {
+    if (!ExtensionIcon.exists(extension)) {
+      return ExtensionIcon.island(ICON_SIZE);
+    }
     const src = ExtensionIcon.url(extension, ICON_SIZE);
-    this.icon = `<img src="${src}" srcset="${ExtensionIcon.srcset(extension, ICON_SIZE)}" alt="" draggable="false">`;
+    return `<img src="${src}" srcset="${ExtensionIcon.srcset(extension, ICON_SIZE)}" alt="" draggable="false">`;
   }
 
   /**

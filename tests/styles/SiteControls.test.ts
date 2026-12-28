@@ -9,7 +9,7 @@ const CONFIG = fileURLToPath(new URL('../../src/config.json', import.meta.url));
 const ROOT = '#browser[data-vivarcdi-active]';
 const PANEL = `${ROOT} [data-vivarcdi-site-controls]`;
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|(?<![\w-])(?:white|black|red|green|blue|gray|grey)(?![\w-])/;
-const VARIABLES = ['--colorBg', '--colorFg', '--colorBorder', '--colorHighlightBg'];
+const VARIABLES = ['--colorBg', '--colorFg', '--colorHighlightBg'];
 
 interface Rule {
   selector: string;
@@ -72,15 +72,23 @@ test('site controls panel is placed from the popup variables and scrolls', () =>
   }
 });
 
-test('site controls lay out four page actions and four tiles per row', () => {
+test('site controls lay out four page actions and six tiles per row', () => {
   assert.match(bodyOf(`${PANEL} [data-vivarcdi-page-actions]`), /grid-template-columns: repeat\(4, /);
-  assert.match(bodyOf(`${PANEL} [data-vivarcdi-extension-grid]`), /grid-template-columns: repeat\(4, /);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-extension-grid]`), /grid-template-columns: repeat\(6, /);
 });
 
 test('site controls tiles show the pinned, turned off and selected states', () => {
   assert.match(bodyOf('[data-vivarcdi-pinned]::after'), /background: var\(--vivarcdi-panel-accent\)/);
-  assert.match(bodyOf('[data-vivarcdi-off] img'), /grayscale/);
-  assert.match(bodyOf('[data-vivarcdi-extension-tile][aria-expanded=true]'), /var\(--vivarcdi-panel-accent\)/);
+  assert.match(bodyOf('[data-vivarcdi-off] :is(img, svg)'), /grayscale/);
+  assert.match(bodyOf('[data-vivarcdi-extension-tile][aria-expanded=true]'), /background: var\(--vivarcdi-panel-hover\)/);
+});
+
+test('site controls panel is flat, without outlines', () => {
+  rules().forEach(({ selector, body }) => assert.doesNotMatch(body, /border(?:-top)?: (?!0)/, selector));
+});
+
+test('site controls panel does not move for a user who asks for less motion', () => {
+  assert.match(compiled(), /prefers-reduced-motion: reduce\) \{[^}]*transition: none/);
 });
 
 test('site controls stylesheet is part of the payload', () => {

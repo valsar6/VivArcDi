@@ -22,6 +22,16 @@ test('an extension that declares no icon shows the icon of its action', () => {
   assert.equal(ExtensionIcon.url({ id: 'abc', icons: [], badgeIcon: ACTION }, 32), ACTION);
   assert.equal(ExtensionIcon.url({ id: 'abc', badgeIcon: ACTION }, 32), ACTION);
   assert.equal(ExtensionIcon.url({ ...declared(128), badgeIcon: ACTION }, 32), 'chrome://extension-icon/abc/32/1');
-  assert.equal(ExtensionIcon.url({ id: 'abc', badgeIcon: '' }, 32), 'chrome://extension-icon/abc/32/2');
-  assert.equal(ExtensionIcon.url({ id: 'abc', badgeIcon: `${ACTION}" onerror="x` }, 32), 'chrome://extension-icon/abc/32/2');
+});
+
+test('an extension without any icon is told apart', () => {
+  assert.equal(ExtensionIcon.exists(declared(16)), true);
+  assert.equal(ExtensionIcon.exists({ id: 'abc', badgeIcon: ACTION }), true);
+  assert.equal(ExtensionIcon.exists({ id: 'abc', icons: [], badgeIcon: '' }), false);
+  assert.equal(ExtensionIcon.exists({ id: 'abc', badgeIcon: `${ACTION}" onerror="x` }), false);
+});
+
+test('the island is drawn in the color of the text with thicker lines when small', () => {
+  assert.match(ExtensionIcon.island(24), /width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5"/);
+  assert.match(ExtensionIcon.island(16), /width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/);
 });
