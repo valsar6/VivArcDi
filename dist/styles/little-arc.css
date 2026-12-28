@@ -279,11 +279,11 @@
   white-space: nowrap;
 }
 #browser .vivarcdi-command-bar-catcher .vivarcdi-command-bar-row[aria-selected=true] {
-  background-color: #9095fb;
+  background-color: #4c50d9;
   color: #fff;
 }
 #browser .vivarcdi-command-bar-catcher .vivarcdi-command-bar-row[aria-selected=true] .vivarcdi-command-bar-host {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.85);
 }
 #browser .vivarcdi-command-bar-catcher .vivarcdi-command-bar-icon,
 #browser .vivarcdi-command-bar-catcher .vivarcdi-command-bar-letter {
