@@ -72,7 +72,8 @@ Rejected:
 
 Approximations read from the screenshots, to be tuned on a real Vivaldi in T8. Common to all five:
 `radius` 14, `transparencyTabBar` and `transparencyTabs` on, `simpleScrollbar` on, `accentFromPage`
-off, `version` 1, `engineVersion` 1.
+and `accentOnWindow` off, `colorPosition` `unified`, `alpha`, `blur` and `contrast` 0, `version` 1,
+`engineVersion` 1.
 
 | id | `colorBg` | `colorFg` | `colorAccentBg` | `colorHighlightBg` | `colorWindowBg` |
 |---|---|---|---|---|---|

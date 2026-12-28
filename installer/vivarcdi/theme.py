@@ -16,6 +16,10 @@ THEMES_KEY = "vivaldi.themes"
 USER_THEMES_KEY = "vivaldi.themes.user"
 CURRENT_THEME_KEY = "vivaldi.themes.current"
 PREVIOUS_THEME_KEY = "vivarcdi.theme.previous"
+SCHEDULE_KEY = "vivaldi.theme.schedule.enabled"
+PREVIOUS_SCHEDULE_KEY = "vivarcdi.theme.previous_schedule"
+SCHEDULE_OFF = 0
+SCHEDULE_UNSET = "default"
 ALREADY_SET = "already set"
 SYNC_NOTE = "If Vivaldi Sync carries themes, another device may overwrite them."
 
@@ -138,6 +142,7 @@ class ThemeService:
         if current not in ours and current is not None and document.value(PREVIOUS_THEME_KEY) is None:
             wanted.append((PREVIOUS_THEME_KEY, None, current))
         wanted.append((CURRENT_THEME_KEY, current, theme_id))
+        wanted.extend(self._schedule_off(document))
         return [change for change in wanted if change[1] != change[2]]
 
     def _restore_to(self, document: PreferencesDocument) -> list[tuple[str, Any, Any]]:
@@ -150,9 +155,30 @@ class ThemeService:
         current = document.value(CURRENT_THEME_KEY)
         if current in ours:
             changes.append((CURRENT_THEME_KEY, current, previous))
+        changes.extend(self._schedule_back(document, selected=current in ours))
         if previous is not None:
             changes.append((PREVIOUS_THEME_KEY, previous, None))
         return [change for change in changes if change[1] != change[2]]
+
+    @staticmethod
+    def _schedule_off(document: PreferencesDocument) -> list[tuple[str, Any, Any]]:
+        schedule = document.value(SCHEDULE_KEY)
+        if schedule == SCHEDULE_OFF:
+            return []
+        remembered = document.value(PREVIOUS_SCHEDULE_KEY)
+        kept = SCHEDULE_UNSET if schedule is None else schedule
+        return [(PREVIOUS_SCHEDULE_KEY, remembered, kept), (SCHEDULE_KEY, schedule, SCHEDULE_OFF)]
+
+    @staticmethod
+    def _schedule_back(document: PreferencesDocument, selected: bool) -> list[tuple[str, Any, Any]]:
+        remembered = document.value(PREVIOUS_SCHEDULE_KEY)
+        if remembered is None:
+            return []
+        changes = [(PREVIOUS_SCHEDULE_KEY, remembered, None)]
+        if selected:
+            previous = None if remembered == SCHEDULE_UNSET else remembered
+            changes.append((SCHEDULE_KEY, document.value(SCHEDULE_KEY), previous))
+        return changes
 
     def _write(self, profile: Profile, document: PreferencesDocument, changes: list, dry_run: bool) -> None:
         if not changes:
