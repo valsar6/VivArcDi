@@ -5,6 +5,7 @@
 }
 
 #{$root}#{$page-buttons} #{$page-buttons-marked} {
+  display: flex !important;
   width: 0;
   min-width: 0;
   max-width: 0;

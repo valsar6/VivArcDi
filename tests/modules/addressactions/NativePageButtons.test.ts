@@ -88,6 +88,7 @@ test('the marked translate item takes no room while its popup stays visible', ()
   assert.match(body, /padding: 0/);
   assert.match(body, /overflow: visible/);
   assert.match(body, /visibility: hidden/);
+  assert.match(body, /display: flex !important/);
   assert.equal(/display: none/.test(body), false);
   const popup = rulesWith('visibility: visible').find((selector) => selector.endsWith('.button-popup'));
   assert.ok(popup, 'the marked popup has a visible rule');
