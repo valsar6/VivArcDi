@@ -7,6 +7,16 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.120.0"></a>
+## [0.120.0] - 2026-12-28
+
+### Added
+- A **Translate** button in the address bar of the sidebar opens Vivaldi's translate dialog for a page in another language, and reads **Show original** while the page is translated (spec 119).
+
+### Changed
+- The icons at the right of the address field are clear and evenly spaced: the site information button is an "i" in a circle, the bookmark button leaves the sidebar's address bar, and while the address is open **Copy link** stays visible and copies the page's address without closing the field (spec 119).
+- The open address has a thin border and no longer overlaps the back, forward and reload row (spec 119).
+
 <a id="0.119.0"></a>
 ## [0.119.0] - 2026-12-28
 

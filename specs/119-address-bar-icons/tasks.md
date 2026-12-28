@@ -54,7 +54,7 @@ version. **T8** is last and runs alone.
   AC-5, AC-6, AC-7, AC-8 and AC-9 (FR-5 to FR-8, NFR-1, NFR-3 to NFR-5). Done when all five pass in the
   live lab on macOS and Debian, stable and snapshot, the bookmark popup scenario still passes, and the
   run results are recorded.
-- [ ] **T7.** The docs and version task, owned by the lead: update `docs/architecture.md`'s
+- [x] **T7.** The docs and version task, owned by the lead: update `docs/architecture.md`'s
   `address-actions` row, remove the 119 row from `docs/not-yet.md`, update `specs/README.md` status,
   the manual pages if the lead finds a line to change, and bump `package.json` and
   `installer/vivarcdi/__init__.py` by the branch type at the time. Done when `make check` passes. It can
