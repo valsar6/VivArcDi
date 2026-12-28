@@ -27,7 +27,7 @@ follow T7; **T11** is last.
   differs), add `SidebarColors.ts`, change `SidebarLook.ts` to call `setBase`, and move the tests of the two classes.
   Satisfies the ownership of FR-5 and NFR-2. Done when `SidebarColors.test.ts`, the moved tests and
   `tests/modules/sidebarlook/SidebarLook.test.ts` pass.
-- [ ] **T3.** `SpaceColor.ts`, `ColorMath.ts`, `ColorField.ts`, `SpacePalette.ts`, `SpacePresets.ts` with their
+- [x] **T3.** `SpaceColor.ts`, `ColorMath.ts`, `ColorField.ts`, `SpacePalette.ts`, `SpacePresets.ts` with their
   tests. Satisfies AC-3, AC-7, AC-15 (the scheme argument) and FR-6, FR-7. Done when `SpacePalette.test.ts` and
   `SpacePresets.test.ts` pass, with a case for a single color, for three colors, for a stop with no readable ink and for the middle
   of a gradient.
