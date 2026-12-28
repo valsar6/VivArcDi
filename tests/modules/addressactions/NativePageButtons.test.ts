@@ -76,6 +76,23 @@ test('native page buttons are hidden in the tab bar field only', () => {
   buttons.stop();
 });
 
+test('the marked translate item takes no room while its popup stays visible', () => {
+  const scope = `${ROOT}[${PAGE_BUTTONS_ATTRIBUTE}] ${FIELD}`;
+  const marked = rulesWith('visibility: hidden').find((selector) => selector === `${scope} [${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`);
+  assert.ok(marked, 'the marked item has a hidden rule');
+  const body = /^[^{]*\[data-vivarcdi-native-page-button\]\s*\{([^}]*)\}/m.exec(stylesheet())?.[1] ?? '';
+  assert.match(body, /width: 0/);
+  assert.match(body, /min-width: 0/);
+  assert.match(body, /max-width: 0/);
+  assert.match(body, /margin: 0/);
+  assert.match(body, /padding: 0/);
+  assert.match(body, /overflow: visible/);
+  assert.match(body, /visibility: hidden/);
+  assert.equal(/display: none/.test(body), false);
+  const popup = rulesWith('visibility: visible').find((selector) => selector.endsWith('.button-popup'));
+  assert.ok(popup, 'the marked popup has a visible rule');
+});
+
 test('find returns the button inside the marked translate item', () => {
   const inner = { tagName: 'BUTTON' } as unknown as HTMLElement;
   const marked = { querySelector: (selector: string): HTMLElement | null => (selector === 'button' ? inner : null) };
