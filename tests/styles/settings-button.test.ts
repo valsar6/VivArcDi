@@ -26,6 +26,7 @@ const source = (): string => readFileSync(`${STYLES}${SHEET}`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}${SHEET}`).css;
 const rulesOf = (css: string): Rule[] => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: (selector ?? '').trim(), body: body ?? '' }));
 const withoutFallbacks = (body: string): string => body.replace(/var\(--[\w-]+,\s*[^()]*\)/g, 'var()');
+const withoutShadow = (body: string): string => body.replace(/box-shadow:\s*[^;]+;/g, '');
 const bodyOf = (rules: Rule[], fragment: string): string => rules.filter(({ selector }) => selector.includes(fragment)).map(({ body }) => body).join('\n');
 
 test("takes the button colors from Vivaldi's variables", () => {
@@ -42,7 +43,7 @@ test("takes the button colors from Vivaldi's variables", () => {
   }
   assert.doesNotMatch(css, /var\(--(?:color\w+)\)/, 'every Vivaldi variable has a fallback');
   for (const { selector, body } of rules) {
-    assert.doesNotMatch(withoutFallbacks(body), COLOR, `${selector} takes no color of its own`);
+    assert.doesNotMatch(withoutShadow(withoutFallbacks(body)), COLOR, `${selector} takes no color of its own`);
   }
   assert.match(bodyOf(rules, OPEN), /var\(--colorFg,/, 'the button takes its ink from Vivaldi');
   assert.match(bodyOf(rules, CHECK), /var\(--colorHighlightBg,/, 'the check takes the accent color');

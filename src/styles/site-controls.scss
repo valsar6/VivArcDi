@@ -19,7 +19,6 @@
   --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-fill-tint}, transparent);
   --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-hover-tint}, transparent);
   --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-faded-tint}, var(--vivarcdi-panel-bg));
-  --vivarcdi-panel-shadow: #{$site-controls-shadow};
 
   position: fixed;
   top: var(--vivarcdi-popup-top);
@@ -35,7 +34,7 @@
   overflow-y: auto;
   border-radius: $site-controls-radius;
   background: var(--vivarcdi-panel-bg);
-  box-shadow: var(--vivarcdi-panel-shadow);
+  box-shadow: $site-controls-shadow;
   color: var(--vivarcdi-panel-fg);
   font-size: $site-controls-font-size;
   line-height: $site-controls-line-height;

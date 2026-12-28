@@ -18,7 +18,7 @@ const TOKENS: Array<[string, string]> = [
   ['$veil', '22%'],
   ['$hover-veil', '35%'],
   ['$scrollbar-width', '6px'],
-  ['$pill-shadow', '0 1px 2px rgb(0 0 0 / 12%)'],
+  ['$pill-shadow', '$elevation-1'],
   ['$sidebar-muted-ink', '75%'],
 ];
 
