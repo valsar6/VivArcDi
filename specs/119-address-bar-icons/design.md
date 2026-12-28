@@ -7,9 +7,9 @@
 | Approved | Tore, 2026-12-28 (in chat: approved design and tasks) |
 
 It says **how**; the spec says **what**. File references are those of `9bf2d225` (0.118.0). The
-measurements marked **T1** were taken on a real Vivaldi and are recorded in [Measured](#measured);
-they corrected the bookmark anchor, the native Translate item in a narrow bar and the panel outline.
-No number below is guessed.
+measurements marked **T1** were taken on real Vivaldi (stable 8.3 and snapshot 8.4) and are recorded in
+[Measured](#measured); they corrected the bookmark anchor, the native Translate item in a narrow bar,
+the panel outline and the popup appearing check. No number below is guessed.
 
 ## Approach
 
@@ -50,6 +50,7 @@ and `TranslatedTabs` behavior stay as 096 describes.
 | `src/modules/addressactions/AddressActions.ts` | Starts marks before the bar, includes `translate` in the guard, passes the active tab, redraws on mark changes | Changed |
 | `src/modules/addressactions/AddressActionsOptions.ts` | `translate: Option.boolean(true)` | Changed |
 | `src/modules/addressactions/NativePopupEscape.ts` | Waits for the appearing animation before pressing the native button, so Escape closes a popup pressed right after opening | Changed |
+| `src/modules/addressactions/PopupAppearing.ts` | `isAppearing` also true while a popup animation is running (Vivaldi 8.4 Web Animations API) | Changed |
 | `src/modules/addressactions/NativePageButtons.ts` | Tells when the marks change; same mark rule | Changed |
 | `src/modules/addressactions/panel/TranslatePageAction.ts` | `TranslatedTabs` accepts an optional change callback, called only when the set changes | Changed |
 | `src/modules/addressactions/AddressIcons.ts` | `translate` (moved from `PanelIcons`) and `info` drawings | Changed |
@@ -254,10 +255,14 @@ action reads `activeTab()` at run time.
   `NativePopupEscape` keep working with the existing `bookmarkPopup` and `bookmarkButton` selectors.
   T1 found that a collapsed wrapper (0 px wide) moves Vivaldi's popup centering left by 11 px, so the
   popup crosses the column's 6 px scrollbar strip and loses points to it; the rule gives
-  `.BookmarkButton-Button` `padding-right: $address-button-size` (22 px) so its box keeps the width and
-  center of the native button it replaces and the popup opens at its previous place. T1 also found that
-  Vivaldi ignores a press on the native button while the popup is still in its appearing animation
-  (`button-popup-appear` without `button-popup-appear-done`), so `NativePopupEscape` waits for
+  `.BookmarkButton-Button` `padding-left: $address-button-size` (22 px): its 22 px border box stays the
+  box Vivaldi 8.3 centers the popup on, while the zero-width inner button that Vivaldi 8.4 uses as the
+  CSS anchor (`anchor-name`) moves to the wrapper's right edge, the place of the native button's right
+  edge, so the popup opens at `107 → 463` in stable and `118 → 474` in snapshot left placement, and
+  `838 → 1194` in both right placements, all with 25/25 grid points. T1 also found that Vivaldi ignores
+  a press on the native button while the popup is in its appearing animation: 8.3 marks it with
+  `button-popup-appear` without `button-popup-appear-done`, and 8.4 plays it as Web Animations API
+  animations without those classes; `isAppearing` accepts either, and `NativePopupEscape` waits for
   `isAppearing` to end (polling every 50 ms, at most 750 ms) before pressing. Probes are in
   [Measured](#measured); the existing `bookmark popup floats above the page` scenario is run in T6.
 - Native Translate item: the existing marked rule in `site-controls.scss` lines 7-9 stays
@@ -374,27 +379,43 @@ and `getComputedStyle`; the probe was removed before the last run.
 
 ### Bookmark
 
-- Collapsed sidebar bookmark in left placement with the long list: `.BookmarkButton` width 0 at x 274,
-  `visibility: hidden`; inner `button` width 0; wrapper `.BookmarkButton-Button` `274, 132 → 296, 154`
-  (22×22, `padding-right: 22px`), `visibility: hidden`, `overflow: visible`.
-- Popup rect left placement `107, 160 → 463, 725.47` (356×565.47), `position: fixed`, z-index 10,
+- Stable 8.3, collapsed sidebar bookmark in left placement with the long list: `.BookmarkButton` width 0
+  at x 274, `visibility: hidden`; wrapper `.BookmarkButton-Button` `274, 132 → 296, 154` (22×22,
+  `padding-left: 22px`), `visibility: hidden`, `overflow: visible`; inner `button` width 0 at 296 (right
+  edge of the wrapper); Vivaldi does not use CSS anchoring.
+- Stable 8.3 popup rect left placement `107, 160 → 463, 725.47` (356×565.47), `position: fixed`, z-index 10,
   `visibility: visible`; grid 25/25 points hit.
-- Popup rect right placement `838, 160 → 1194, 725.47`; wrapper `1172, 132 → 1194, 154`; grid 25/25.
+- Stable 8.3 popup rect right placement `838, 160 → 1194, 725.47`; wrapper `1172, 132 → 1194, 154`;
+  grid 25/25.
 - Before the anchor, wrapper width 0 put the left popup at `96, 160 → 452, 725.47`: column `1 → 361`
   with 6 px scrollbar strip (clientWidth 354, offsetWidth 360), the grid hit 20/25 and the misses hit
-  `div#tabs-container.left` (the scrollbar strip). `padding-right: 22px` on `.BookmarkButton-Button`
-  restores the wrapper box center and gives 25/25; the rule resets only the wrapper padding, not the
-  button.
-- Main bar bookmark unchanged: field `241, 9 → 1012, 39`; mark `986, 13 → 1008, 35` (22×22, visible);
-  inner button `987, 14 → 1007, 34` (20×20, visible).
-- Escape timing: the bookmark popup enters with `button-popup-appear button-popup-appear-active`
-  (~305 ms, opacity 12% → 100%) and ends with `button-popup-appear-done button-popup-enter-done`. A
-  native button press while the popup is still appearing is ignored by Vivaldi; a press after
-  `enter-done` closes it (both with the product pointer sequence and with the live helper's). The
-  Escape keydown reaches VivArcDi's document capture listener even when the focus is on the page's
-  `webview`. `NativePopupEscape` therefore waits for `isAppearing(popup)` to become false (polling
-  every 50 ms, at most 750 ms) before pressing the button; if the popup closes or leaves during the
-  wait, it does not press.
+  `div#tabs-container.left` (the scrollbar strip). The 22 px box on `.BookmarkButton-Button` restores
+  the popup center and gives 25/25; the rule resets only the wrapper padding, not the button.
+- Snapshot 8.4, left placement: field `7, 120 → 349, 150` (342×30, 6 px narrower than 8.3);
+  wrapper `274, 124 → 296, 146`; Vivaldi sets `anchor-name: --button-popup-anchor-N` on the inner
+  `button`, which with `padding-left: 22px` sits at `296, 124 → 296, 146` (0 wide, right edge of the
+  wrapper). With its previous `padding-right: 22px` the inner button stayed at 274 and the left popup
+  opened at `96 → 452` with grid 20/25, all misses at `x = 358` hitting `div#tabs-container.left`.
+  With `padding-left: 22px` the left popup is `118, 141.71 → 474, 717.21` (356×575.5), `position: fixed`,
+  z-index 50, and the right popup `838, 141.71 → 1194, 717.21`; grid 25/25 both. The wrapper border box
+  is the same `274 → 296` in both versions, so 8.3 keeps its 25/25.
+- Stable and snapshot main-bar bookmark unchanged: stable field `241, 9 → 1012, 39`; mark
+  `986, 13 → 1008, 35` (22×22, visible); inner button `987, 14 → 1007, 34` (20×20, visible).
+- Escape timing on stable 8.3: the bookmark popup enters with `button-popup-appear
+  button-popup-appear-active` (~305 ms, opacity 12% → 100%) and ends with `button-popup-appear-done
+  button-popup-enter-done`. A native button press while the popup is still appearing is ignored by
+  Vivaldi; a press after `enter-done` closes it (both with the product pointer sequence and with the
+  live helper's).
+- Escape timing on snapshot 8.4: the popup enters through the Web Animations API (two running
+  animations, ~300 ms, opacity 0.23 → 1, transform `translateY(-3.29px)` → `none`) with no appear
+  classes in `className`; `getAnimations()` is empty once it finishes. A press during the animation
+  (opacity 0.34) is ignored and the popup stays open; a press after the animations end closes it. The
+  live Escape at 28194 ms reached the capture listener with target `webview`; `NativePopupEscape`
+  pressed the native button at 28465 ms, after the animations ended, and the popup closed.
+- `isAppearing` therefore returns true for the appear class without `button-popup-appear-done` or while
+  `getAnimations()` has a `running` animation. `NativePopupEscape` waits for `isAppearing(popup)` to
+  become false (polling every 50 ms, at most 750 ms) before pressing the button; if the popup closes or
+  leaves during the wait, it does not press.
 
 ### Native Translate item
 
