@@ -16,7 +16,7 @@ parallel with T3 and T4 from the same base commit. **T4** follows T3. **T6** run
 T5 are merged, and **T7** can run beside it from that same commit because it touches only docs and
 version. **T8** is last and runs alone.
 
-- [ ] **T1.** Measure on a real Vivaldi the rows of the T1 table in [design.md](design.md): the open
+- [x] **T1.** Measure on a real Vivaldi the rows of the T1 table in [design.md](design.md): the open
   panel's computed border, outline and shadow, the panel and navigation-row rects in left, right and
   compact placements, the open-panel group containing block and icon rects, the hidden bookmark and
   native Translate item with their popups, and the Translate page and dialog selectors. Record the
@@ -40,7 +40,7 @@ version. **T8** is last and runs alone.
   `fakes.ts`, `AddressActions.test.ts` and `NativePageButtons.test.ts`. Satisfies AC-2 and AC-10 (FR-2,
   FR-9, NFR-2, NFR-4). Done when the tests pass for a marked and an unmarked native item, the option off,
   first place, and a redraw when the mark changes.
-- [ ] **T5.** The stylesheet work of [design.md](design.md#rules): info icon reset in the open panel,
+- [x] **T5.** The stylesheet work of [design.md](design.md#rules): info icon reset in the open panel,
   open-panel row with Copy link and Translate visible and the other buttons taking no room, lit
   Translate, hidden bookmark in the tab-bar field, marked native Translate item taking no room, panel
   border and navigation clearance from T1, and the narrow rules. Update `tests/styles/AddressActions.test.ts`
