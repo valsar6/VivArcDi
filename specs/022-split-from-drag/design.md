@@ -102,6 +102,9 @@ tile drag starts and removes it when the drag ends:
 - it ends on the first of: the `row-drag-end` event, `Escape` (keydown in the capture phase), `blur` of the
   window, and a `mousemove` with `buttons === 0` on the overlay (a lost `mouseup`). A watchdog timer is rejected:
   four events already cover the cases.
+- the overlay takes the focus at the start and gives it back at the end, unless something else took it. While a web
+  page has the focus, the keys go to that page and `window.html` never sees `Escape`: measured on 2026-12-28 on
+  macOS with keys sent by the system, 4 drags of 4. The lab cannot see this, because it sends the key to the window.
 - after `Escape` the session is **cancelled**: the overlay is removed and nothing is drawn for the rest of that
   drag, even if the pointer returns to the page. `RowDrag` itself has no Escape handling today and keeps the drag
   alive; a later release over the sidebar does what it does today, one over the page does nothing (AC-7).

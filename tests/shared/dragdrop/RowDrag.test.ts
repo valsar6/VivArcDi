@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DRAG_PILL_ATTRIBUTE, DragPill } from '../../../src/shared/dragdrop/DragPill.js';
 import { DRAGGING_ATTRIBUTE, RowDrag } from '../../../src/shared/dragdrop/RowDrag.js';
+import { ROW_DRAG_END, ROW_DRAG_MOVE, ROW_DRAG_RELEASE, ROW_DRAG_START } from '../../../src/shared/dragdrop/RowDragEvents.js';
+import type { RowDragEvent } from '../../../src/shared/dragdrop/RowDragEvents.js';
 import { asDocument, asElement, DomDocument } from '../../core/dom.js';
 import type { DomNode } from '../../core/dom.js';
 
@@ -207,4 +209,127 @@ test('does not start a drag on an element that accepts refuses', () => {
   }
   assert.deepEqual(events, ['move 11', 'drop 11', 'end']);
   assert.equal(refused.hasAttribute(DRAGGING_ATTRIBUTE), false);
+});
+
+interface Announced {
+  dom: DomDocument;
+  tile: DomNode;
+  log: string[];
+  pill: () => DomNode | undefined;
+  down: () => void;
+  move: (x: number, y: number) => void;
+  up: (x: number, y: number) => void;
+  click: () => number;
+}
+
+function announced(announce: 'link' | 'tile' | undefined, prevent: boolean): Announced {
+  const dom = new DomDocument();
+  dom.list.rect = { left: 0, right: 300, top: 0, bottom: 600 };
+  const grid = dom.createElement('div');
+  const tile = dom.createElement('div');
+  tile.setAttribute(ROW_ATTRIBUTE, 'f1');
+  grid.append(tile);
+  const log: string[] = [];
+  dom.dispatchEvent = (event: Event): boolean => {
+    const { kind, id, x, y } = (event as RowDragEvent).detail;
+    log.push(`${event.type} ${kind} ${id} ${x},${y}`);
+    if (prevent && event.type === ROW_DRAG_RELEASE) {
+      event.preventDefault();
+    }
+    return !event.defaultPrevented;
+  };
+  const frames: Array<() => void> = [];
+  const pill = new DragPill({ document: asDocument(dom), parentSelector: '#browser', tabBarSelector: '#bar', timing: { schedule: (run): number => frames.push(run) } });
+  new RowDrag({
+    document: asDocument(dom),
+    container: (): HTMLElement => asElement(grid),
+    selector: `[${ROW_ATTRIBUTE}]`,
+    idAttribute: ROW_ATTRIBUTE,
+    ...(announce === undefined ? {} : { announce }),
+    onMove: (id, x, y): void => void log.push(`onMove ${id} ${x},${y}`),
+    onDrop: (id, x, y): void => void log.push(`onDrop ${id} ${x},${y}`),
+    onEnd: (): void => void log.push('onEnd'),
+    pill,
+  }).attach();
+  return {
+    dom,
+    tile,
+    log,
+    pill: (): DomNode | undefined => dom.created.findLast((node) => node.hasAttribute(DRAG_PILL_ATTRIBUTE)),
+    down: (): void => dom.emit('mousedown', { button: 0, buttons: 1, clientX: 10, clientY: 10, target: tile }),
+    move: (x, y): void => {
+      dom.emit('mousemove', { buttons: 1, clientX: x, clientY: y });
+      frames.splice(0).forEach((run) => run());
+    },
+    up: (x, y): void => dom.emit('mouseup', { buttons: 0, clientX: x, clientY: y }),
+    click: (): number => {
+      let stopped = 0;
+      dom.emit('click', { preventDefault: (): void => undefined, stopPropagation: (): number => (stopped += 1) });
+      return stopped;
+    },
+  };
+}
+
+test('dispatches nothing when the drag is not announced', () => {
+  const { log, down, move, up } = announced(undefined, false);
+  down();
+  move(10, 40);
+  up(10, 40);
+  assert.deepEqual(log, ['onMove f1 10,40', 'onDrop f1 10,40', 'onEnd']);
+});
+
+test('announces the start, each move, the release and the end of a drag in order', () => {
+  const { log, down, move, up } = announced('tile', false);
+  down();
+  move(10, 40);
+  move(20, 50);
+  up(20, 50);
+  assert.deepEqual(log, [
+    `${ROW_DRAG_START} tile f1 10,40`,
+    `${ROW_DRAG_MOVE} tile f1 10,40`,
+    'onMove f1 10,40',
+    `${ROW_DRAG_MOVE} tile f1 20,50`,
+    'onMove f1 20,50',
+    `${ROW_DRAG_RELEASE} tile f1 20,50`,
+    'onDrop f1 20,50',
+    `${ROW_DRAG_END} tile f1 20,50`,
+    'onEnd',
+  ]);
+});
+
+test('announces the start only once', () => {
+  const { log, down, move } = announced('link', false);
+  down();
+  move(10, 40);
+  move(20, 50);
+  assert.equal(log.filter((entry) => entry.startsWith(ROW_DRAG_START)).length, 1);
+  assert.ok(log.every((entry) => !entry.includes(' tile ')));
+});
+
+test('a prevented release skips onDrop but still ends the drag, hides the pill and swallows the click', () => {
+  const { tile, log, pill, down, move, up, click } = announced('tile', true);
+  down();
+  move(10, 40);
+  up(10, 40);
+  assert.equal(log.includes('onDrop f1 10,40'), false);
+  assert.equal(log.at(-1), 'onEnd');
+  assert.equal(pill()?.parentElement, null);
+  assert.equal(tile.hasAttribute(DRAGGING_ATTRIBUTE), false);
+  assert.equal(click(), 1);
+});
+
+test('a release that is not prevented calls onDrop', () => {
+  const { log, down, move, up } = announced('tile', false);
+  down();
+  move(10, 40);
+  up(10, 40);
+  assert.equal(log.includes('onDrop f1 10,40'), true);
+});
+
+test('a press that never became a drag announces nothing', () => {
+  const { log, down, move, up } = announced('tile', false);
+  down();
+  move(13, 12);
+  up(13, 12);
+  assert.deepEqual(log, []);
 });

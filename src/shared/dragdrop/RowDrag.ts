@@ -1,4 +1,6 @@
 import { DragPill } from './DragPill.js';
+import { ROW_DRAG_END, ROW_DRAG_MOVE, ROW_DRAG_RELEASE, ROW_DRAG_START } from './RowDragEvents.js';
+import type { RowDragDetail } from './RowDragEvents.js';
 
 export const DRAGGING_ATTRIBUTE = 'data-vivarcdi-dragging';
 
@@ -21,6 +23,8 @@ export interface RowDragDependencies {
   onEnd: () => void;
   /** Shows what is dragged while it is over the tab bar; without it no pill is drawn. */
   pill?: Pick<DragPill, 'show' | 'move' | 'hide'>;
+  /** Announces the drag on the document as `vivarcdi:row-drag-*` events of this kind; without it nothing is dispatched. */
+  announce?: RowDragDetail['kind'];
 }
 
 interface Press {
@@ -29,6 +33,7 @@ interface Press {
   x: number;
   y: number;
   dragging: boolean;
+  at: { x: number; y: number };
 }
 
 const DRAG_DISTANCE_PX = 6;
@@ -85,7 +90,7 @@ export class RowDrag {
     const element = this.#elementOf(event.target);
     const id = element?.getAttribute(this.#deps.idAttribute) ?? null;
     const accepted = element !== null && id !== null && (this.#deps.accepts?.(id) ?? true);
-    return accepted ? { element, id, x: event.clientX, y: event.clientY, dragging: false } : null;
+    return accepted ? { element, id, x: event.clientX, y: event.clientY, dragging: false, at: { x: event.clientX, y: event.clientY } } : null;
   }
 
   #move(event: MouseEvent): void {
@@ -101,9 +106,12 @@ export class RowDrag {
       press.dragging = true;
       press.element.setAttribute(DRAGGING_ATTRIBUTE, '');
       this.#deps.pill?.show(DragPill.contentOf(press.element), event.clientX, event.clientY);
+      this.#announce(ROW_DRAG_START, press.id, event.clientX, event.clientY);
     }
     if (press.dragging) {
+      press.at = { x: event.clientX, y: event.clientY };
       this.#deps.pill?.move(event.clientX, event.clientY);
+      this.#announce(ROW_DRAG_MOVE, press.id, event.clientX, event.clientY);
       this.#deps.onMove(press.id, event.clientX, event.clientY);
     }
   }
@@ -112,7 +120,11 @@ export class RowDrag {
     const press = this.#press;
     if (press?.dragging === true) {
       this.#deps.document.addEventListener('click', this.#onClick, true);
-      this.#deps.onDrop(press.id, event.clientX, event.clientY);
+      const claimed = !this.#announce(ROW_DRAG_RELEASE, press.id, event.clientX, event.clientY);
+      if (!claimed) {
+        this.#deps.onDrop(press.id, event.clientX, event.clientY);
+      }
+      press.at = { x: event.clientX, y: event.clientY };
     }
     this.#end();
   }
@@ -123,8 +135,18 @@ export class RowDrag {
     press?.element.removeAttribute(DRAGGING_ATTRIBUTE);
     if (press?.dragging === true) {
       this.#deps.pill?.hide();
+      this.#announce(ROW_DRAG_END, press.id, press.at.x, press.at.y);
       this.#deps.onEnd();
     }
+  }
+
+  #announce(type: string, id: string, x: number, y: number): boolean {
+    const kind = this.#deps.announce;
+    if (kind === undefined) {
+      return true;
+    }
+    const detail: RowDragDetail = { kind, id, x, y };
+    return this.#deps.document.dispatchEvent(new CustomEvent(type, { detail, cancelable: type === ROW_DRAG_RELEASE }));
   }
 
   #swallow(event: Event): void {

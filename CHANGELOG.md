@@ -7,11 +7,17 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
-<a id="0.115.0"></a>
-## [0.115.0] - 2026-12-27
+<a id="0.116.0"></a>
+## [0.116.0] - 2026-12-28
 
 ### Added
 - Import from Arc, in VivArcDi Settings: choose the sidebar file of Arc and get its Favorites, spaces, folders and pinned links in Vivaldi. It shows what is in the file first, only adds, and can be undone (spec 118).
+
+<a id="0.115.0"></a>
+## [0.115.0] - 2026-12-28
+
+### Added
+- Drag a link of your folders or a Favorites tile onto an edge of the page to see both pages at once: side by side on the left and right edges, one above the other on the top and bottom ones. An area shows where the page will go, and the link or tile stays where it is. Turn it off with **Drag split** in the settings page (spec 022).
 
 <a id="0.114.7"></a>
 ## [0.114.7] - 2026-12-27

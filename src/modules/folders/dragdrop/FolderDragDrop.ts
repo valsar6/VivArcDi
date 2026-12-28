@@ -105,8 +105,7 @@ export class FolderDragDrop {
       ...new TabDragPill({ document, wrapperSelector, tabs, pill, logger }).hooks(),
     });
     const removal = new LinkRemoval({
-      tabs, shown,
-      writer, links: tabLinks, favorites,
+      tabs, shown, writer, links: tabLinks, favorites,
       grid: FavoriteDropZone.of(document),
       today: new TodayList({ document, stripSelector, wrapperSelector, skipSelector }),
       notify,
@@ -122,6 +121,7 @@ export class FolderDragDrop {
       onDrop: (linkId, x, y): void => void removal.release(linkId, x, y),
       onEnd: (): void => removal.clear(),
       pill,
+      announce: 'link',
     });
     this.#menus = [new RowMenu({ document, menu, items: FolderDragDrop.#linkItems(linkActions, removal) }), new FolderMenu({ document, menu, items: new FolderMenuItems(folderActions) })];
     this.#zone = LinkDropZone.of(document);

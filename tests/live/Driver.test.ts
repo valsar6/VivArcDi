@@ -215,6 +215,55 @@ test('clickAt presses the point it is given', async () => {
   assert.deepEqual(mouse, [['mouseMoved', 12, 34], ['mousePressed', 12, 34], ['mouseReleased', 12, 34]]);
 });
 
+const mouseEvents = (socket: FakeSocket): Array<Record<string, unknown>> =>
+  socket.sent.filter(({ method }) => method === 'Input.dispatchMouseEvent').map(({ params }) => params);
+
+test('dragToPoint holds the button through every move and ends at the exact point', async () => {
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+
+  await new Driver(cdp, {}).dragToPoint('.row', { x: 113, y: 77 });
+
+  const events = mouseEvents(socket);
+  assert.deepEqual(events.map(({ type }) => type), ['mousePressed', ...Array<string>(8).fill('mouseMoved'), 'mouseReleased']);
+  assert.deepEqual(events.slice(0, -1).map(({ buttons }) => buttons), Array<number>(9).fill(1));
+  assert.equal(events.at(-1)?.['buttons'], 0);
+  assert.deepEqual([events[0]?.['x'], events[0]?.['y']], [10, 20]);
+  assert.deepEqual([events.at(-2)?.['x'], events.at(-2)?.['y']], [113, 77]);
+  assert.deepEqual([events.at(-1)?.['x'], events.at(-1)?.['y']], [113, 77]);
+});
+
+test('dragToPoint runs the wait after the last move and before the release', async () => {
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+  let seen: string[] = [];
+
+  await new Driver(cdp, {}).dragToPoint('.row', { x: 50, y: 60 }, async () => {
+    seen = mouseEvents(socket).map(({ type }) => String(type));
+  });
+
+  assert.equal(seen.length, 9);
+  assert.equal(seen.at(-1), 'mouseMoved');
+  assert.equal(mouseEvents(socket).at(-1)?.['type'], 'mouseReleased');
+});
+
+test('dragToPoint releases the button when the wait fails and rethrows the failure', async () => {
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+
+  await assert.rejects(
+    new Driver(cdp, {}).dragToPoint('.row', { x: 50, y: 60 }, () => Promise.reject(new Error('no area'))),
+    /no area/,
+  );
+
+  assert.equal(mouseEvents(socket).at(-1)?.['type'], 'mouseReleased');
+});
+
+test('drag holds the button through every move too', async () => {
+  const { cdp, socket } = fakeCdp((method) => (method === 'Runtime.evaluate' ? { result: { value: { x: 10, y: 20 } } } : {}));
+
+  await new Driver(cdp, {}).drag('.from', '.to');
+
+  assert.deepEqual(mouseEvents(socket).slice(0, -1).map(({ buttons }) => buttons), Array<number>(9).fill(1));
+});
+
 interface ClickRead {
   box: string | null;
   point: { x: number; y: number } | null;
