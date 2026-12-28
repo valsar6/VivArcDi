@@ -11,4 +11,4 @@
 - [x] **T3.** The spyglass in a folder search with no result. Satisfies AC-2.
 - [x] **T4.** The heading of Settings with the lighthouse, and its scenario. Satisfies AC-3.
 - [x] **T5.** The scenario of the tab list without marks. Satisfies AC-5.
-- [ ] **T6.** `docs/manual`, version, and the live lab on GitHub.
+- [x] **T6.** `docs/manual`, version, and the live lab on GitHub.
