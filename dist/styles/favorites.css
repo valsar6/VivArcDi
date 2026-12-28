@@ -57,7 +57,7 @@
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-favorite] .tab-wrapper:has(.tab.active) {
   background-color: var(--vivarcdi-tile-bg-active) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(40, 30, 60, 0.12);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-favorite] .tab,
 #browser[data-vivarcdi-active] [data-vivarcdi-favorite] .tab-header {
@@ -255,7 +255,7 @@
   overflow: hidden;
   border-radius: 6px;
   background-color: var(--colorBg, #222);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(40, 30, 60, 0.12);
   color: var(--colorFg, #fff);
   font-size: 12px;
   text-overflow: ellipsis;

@@ -17,7 +17,6 @@
   --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) 6%, transparent);
   --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) 12%, transparent);
   --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) 72%, var(--vivarcdi-panel-bg));
-  --vivarcdi-panel-shadow: 0 1px 2px rgba(20, 24, 30, 0.1), 0 12px 32px rgba(20, 24, 30, 0.28);
   position: fixed;
   top: var(--vivarcdi-popup-top);
   left: var(--vivarcdi-popup-left);
@@ -32,7 +31,7 @@
   overflow-y: auto;
   border-radius: 14px;
   background: var(--vivarcdi-panel-bg);
-  box-shadow: var(--vivarcdi-panel-shadow);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
   color: var(--vivarcdi-panel-fg);
   font-size: 13px;
   line-height: 1.3;
