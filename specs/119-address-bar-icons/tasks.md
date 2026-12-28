@@ -62,7 +62,10 @@ version. **T8** is last and runs alone.
   the manual pages if the lead finds a line to change, and bump `package.json` and
   `installer/vivarcdi/__init__.py` by the branch type at the time. Done when `make check` passes. It can
   run beside T6 from the same commit.
-- [ ] **T8.** The Italian manual checklist built from the one `manual` criterion, AC-11, in the PR
-  description: on Tore's Vivaldi, at rest and with the address open, in light and dark, the icons are
-  clear at a glance and well spaced, including the info icon and Translate lit as Show original. Done
-  when the checklist is written in Italian and Tore can tick each line. Last task, alone.
+- [ ] **T8.** The live scenario of AC-11,
+  `the address bar icons stay clear in light and dark`, with the checks of the design: at rest and with
+  the address open, in the light and dark themes, the visible icons share one 16 px drawing, equal
+  steps and at least 3:1 contrast, and Translate lit as Show original differs from the rest color and
+  stands out from its accent background at 3:1 or more. Satisfies AC-11 (NFR-3). Done when the
+  scenario passes in the live lab on stable and snapshot, both themes included, and the run results
+  are recorded. Last task, alone.

@@ -283,7 +283,7 @@ action reads `activeTab()` at run time.
   of the hover tint), with the icon stroke already `currentColor`. The selector beats the base hover and
   focus rules, so the lit state stays visible under the pointer; the 2 px focus outline is unchanged.
   T1 measured the light theme accent `rgb(93,122,238)` and the 12% tint; the dark theme shares the
-  same highlight token formula and is checked by AC-11.
+  same highlight token formula, and AC-11 checks both themes.
 - Narrow vertical bars keep the 080 rules: Copy link and extension shortcuts hidden, group centered,
   Site controls alone among our buttons. A narrow rule hides `$address-translate` with
   `display: none` too. When the address is open in such a bar, the panel-specific rule restores the
@@ -456,8 +456,23 @@ and `getComputedStyle`; the probe was removed before the last run.
 - Light theme `--colorHighlightBg` measured `rgb(93, 122, 238)`; the lit background is
   `color-mix(in srgb, var(--colorHighlightBg) 12%, transparent)` and the icon uses `currentColor` in
   the accent. Resting icon color measured `color(srgb 0.219608 0.219608 0.219608 / 0.7)` (70% ink).
-- The lab runs the default light theme. The dark theme uses the same highlight and tint tokens; its
-  legibility is part of the AC-11 manual checklist.
+- The lab runs the default light theme. The dark theme uses the same highlight and tint tokens; the
+  AC-11 live scenario checks the resting, open and lit icons over the field in both themes.
+
+### Clarity in light and dark (AC-11)
+
+- The live scenario `the address bar icons stay clear in light and dark` runs on the Translate page
+  with the address in the tab bar, once in `vivarcdi-light` and once in `vivarcdi-dark`. In each theme
+  it reads the rest icons (Translate, any pinned extensions, Copy link, Site controls) and the
+  open-panel icons (Translate, Copy link, Site information).
+- It checks that each visible button is 22×22 px and holds a 16×16 px `svg` with
+  `viewBox="0 0 16 16"`, `stroke="currentColor"`, `stroke-width="1.5"`, `fill="none"`, round caps and
+  joins, `aria-hidden="true"`, at least one non-empty path and a drawing centred in the button; that
+  the icons share a row and equal steps; that the resting color composited over the field has at
+  least 3:1 contrast; and that Translate with `aria-pressed="true"` differs from the rest color and
+  has at least 3:1 contrast against its tinted background. The colors are resolved with a canvas and
+  composited over the ancestor backgrounds over `--colorBg`; the reading notes the ratios in the lab
+  report.
 
 ## Acceptance criteria to checks
 
@@ -473,7 +488,7 @@ and `getComputedStyle`; the probe was removed before the last run.
 | AC-8 | `the translate dialog is visible from the address bar` | `tests/live/scenarios/the-translate-dialog-is-visible-from-the-address-bar.live.ts` (new) |
 | AC-9 | `the open address keeps clear of the navigation row` | `tests/live/scenarios/the-open-address-keeps-clear-of-the-navigation-row.live.ts` (new) |
 | AC-10 | `translate is not drawn when its option is off` | `tests/modules/addressactions/AddressActions.test.ts` |
-| AC-11 | Italian manual checklist | Last task of [tasks.md](tasks.md) |
+| AC-11 | `the address bar icons stay clear in light and dark` | `tests/live/scenarios/the-address-bar-icons-stay-clear-in-light-and-dark.live.ts` (new) |
 
 The live scenarios use the helpers of `tests/live/scenarios/addressActions.ts`, `addressEdit.ts`,
 `addressPopups.ts` and `compactBar.ts`; the Translate page is served by a new helper beside them so
@@ -496,4 +511,4 @@ points hit the dialog.
   other address action options do; no switch exists in the Settings page, because 075 supports only
   `enabled`. A settings toggle needs a 075 amendment and is not in this spec.
 - **Light and dark themes.** The accent and tint formulas exist in the tokens; the visual contrast of
-  the lit Translate button and the info icon is checked by T1 and by the AC-11 checklist.
+  the lit Translate button and the info icon is checked by T1 and by the AC-11 live scenario.

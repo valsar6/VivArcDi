@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-28 (in chat): Q-1 yes, the bookmark button leaves the sidebar address bar and Translate takes its place; Q-2 option A, our own Translate button in the address bar, and the Translate row of the 096 panel stays; the three points confirmed: Translate only while Vivaldi offers it with the other icons never moving, the `translate` option on by default, and Copy link copying the active tab's address without closing the address or taking its focus |
 | Amends | [082](../082-address-edit-popup/spec.md): FR-5 and AC-6, the info icon gets a drawing; FR-10 and AC-11, Copy link stays visible and usable in the open panel while the other buttons hide and take no room. [078](../078-url-pill-actions/spec.md): FR-1, Translate joins the group and comes first, and the bookmark button leaves the field. [096](../096-site-controls-panel/spec.md): FR-4, the hidden Translate item takes no room. |
+| Amendment | 2026-12-29: AC-11 replaces the manual checklist with a live check: at rest and with the address open, in the light and dark themes, the icons keep one 16 px drawing and equal steps, stand out from the field at 3:1 or more, and the lit Translate button stands out at 3:1 or more from its accent background. Approved by Tore, 2026-12-29 (in chat). |
 | Relates to | [104](../104-pill-page-actions/spec.md) (Draft): its Translate part moves here (Q-2); Reader Mode stays there. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -103,7 +104,7 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 | AC-8 | WHEN Translate is pressed in a narrow sidebar on a page in another language, THE dialog SHALL be fully visible. | live: `the translate dialog is visible from the address bar` |
 | AC-9 | WHILE the address is open, ITS border SHALL be 1 px and it SHALL NOT overlap the Back, Forward and Reload row. | live: `the open address keeps clear of the navigation row` |
 | AC-10 | WHERE the option `translate` is off, THE Translate button SHALL NOT be drawn. | auto: `translate is not drawn when its option is off` |
-| AC-11 | On Tore's Vivaldi, THE icons SHALL be clear at a glance and well spaced, at rest and with the address open, in light and dark. | manual |
+| AC-11 | At rest and with the address open, in the light and dark themes, THE visible icons SHALL hold one 16 px drawing with one stroke and equal steps between them, SHALL stand out from the field at a contrast of at least 3:1, and the lit Translate button SHALL stand out from its accent background at a contrast of at least 3:1. | live: `the address bar icons stay clear in light and dark` |
 
 ## Out of scope
 
