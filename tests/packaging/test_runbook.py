@@ -10,7 +10,7 @@ class RunbookTest(unittest.TestCase):
         text = RUNBOOK.read_text()
         for needle in (
             "valsar6/homebrew-vivarcdi",
-            "HOMEBREW_TAP_TOKEN",
+            "HOMEBREW_TAP_DEPLOY_KEY",
             "APT_SIGNING_KEY",
             "scripts/make-apt-key.sh",
             "packaging/apt/vivarcdi-archive-keyring.gpg",

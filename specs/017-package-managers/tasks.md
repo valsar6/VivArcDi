@@ -46,3 +46,6 @@ renamed `test_cask_zap_removes_agent_and_keeps_backups`.
   site lists the new package.
 - [ ] **T9.** Write the manual verification checklist for Tore, in Italian, from AC-10 to AC-15
   (`package-managers/verifica-package-manager.md` in the project files).
+- [x] **T10.** Write to the tap with a deploy key: `publish-tap` in `.github/workflows/tests.yml` and the
+  runbook. Satisfies FR-9, FR-12, AC-17. Done when `the tap is published with its deploy key` and
+  `test_runbook_lists_every_one_time_setup_step` pass.
