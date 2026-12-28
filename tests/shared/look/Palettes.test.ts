@@ -51,6 +51,17 @@ test('the palettes are arclight, the four arc themes and the six blues, and arcl
   assert.equal(Palettes.byName(Palettes.defaultName).name, 'arclight');
 });
 
+test('the vivaldi skin takes the colors of the theme, with the arclight colors behind', () => {
+  const vivaldi = Palettes.byName('vivaldi');
+  assert.equal(vivaldi.name, 'vivaldi');
+  assert.equal(vivaldi.space, 'var(--colorBg, #d0c9c5)');
+  assert.equal(vivaldi.pill, 'var(--colorBgIntense, #ffffff)');
+  assert.equal(vivaldi.ink, 'var(--colorFg, #212121)');
+  assert.equal(vivaldi.gradient, undefined);
+  assert.ok(Palettes.names.includes(Palettes.vivaldiName));
+  assert.equal(Palettes.all.some(({ name }) => name === Palettes.vivaldiName), false);
+});
+
 test('an unknown palette name gives the default palette', () => {
   assert.equal(Palettes.byName('neon').name, 'arclight');
   assert.equal(Palettes.byName(undefined).name, 'arclight');

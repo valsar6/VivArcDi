@@ -42,6 +42,7 @@ class WriteLog {
       throw new Error('storage must not be written');
     },
     reload: () => Promise.resolve(),
+    watch: () => () => undefined,
   };
 
   public tabsApi(): TabsApi {

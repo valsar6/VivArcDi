@@ -34,6 +34,13 @@ const GAMMA_SCALE = 1.055;
 const GAMMA = 2.4;
 const CONTRAST_OFFSET = 0.05;
 
+const VIVALDI_PALETTE: Palette = Object.freeze({
+  name: 'vivaldi',
+  space: 'var(--colorBg, #d0c9c5)',
+  pill: 'var(--colorBgIntense, #ffffff)',
+  ink: 'var(--colorFg, #212121)',
+});
+
 export class Palettes {
   /**
    * `arclight`, the coral-to-aqua gradient of Arc's light theme, the pink, green and dark themes
@@ -78,9 +85,15 @@ export class Palettes {
   ]);
 
   /**
-   * The names of the palettes, in the order of `all`.
+   * Name of the skin whose colors are those of the active Vivaldi theme; kept apart from `all`,
+   * whose palettes are fixed hex colors.
    */
-  public static readonly names: readonly string[] = Palettes.all.map((palette) => palette.name);
+  public static readonly vivaldiName = 'vivaldi';
+
+  /**
+   * The names of the palettes, in the order of `all`, then the `vivaldi` skin.
+   */
+  public static readonly names: readonly string[] = Object.freeze([...Palettes.all.map((palette) => palette.name), Palettes.vivaldiName]);
 
   /**
    * Name of the palette a workspace without a color of its own uses.
@@ -92,6 +105,9 @@ export class Palettes {
    * @returns The palette, or the default one when the name is unknown.
    */
   public static byName(name: unknown): Palette {
+    if (name === Palettes.vivaldiName) {
+      return VIVALDI_PALETTE;
+    }
     return Palettes.all.find((palette) => palette.name === name) ?? Palettes.#named(Palettes.defaultName);
   }
 

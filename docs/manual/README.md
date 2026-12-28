@@ -55,6 +55,7 @@ on the left, the address field in it, the `sky` palette and a Vivaldi theme of t
 | Arc's sidebar look | [Arc look](tab-bar.md#the-arc-look) | Available | [028](../../specs/028-arc-sidebar-look/spec.md) |
 | Arc Light theme for all of Vivaldi | [Arc look](tab-bar.md#the-arc-look) | Available | [029](../../specs/029-arc-light-theme/spec.md) |
 | Theme color per space | [Theme color](tab-bar.md#theme-color) | Available | [019](../../specs/019-space-theme-color/spec.md) |
+| Sidebar in the colors of the Vivaldi theme | [Arc look](tab-bar.md#the-arc-look) | Available | [120](../../specs/120-vivaldi-skin/spec.md) |
 | Drag a tab into the Favorites | [Favorites](tab-bar.md#favorites) | Available | [020](../../specs/020-drag-tab-to-favorites/spec.md) |
 | Sidebar that hides and shows at the edge | [What is missing](../not-yet.md#auto-hide-tab-bar) | Planned | [021](../../specs/021-auto-hide-tab-bar/spec.md) |
 | Split view by dragging a link or a tile | [Split view by drag](tab-bar.md#split-view-by-drag) | Available | [022](../../specs/022-split-from-drag/spec.md) |
