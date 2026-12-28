@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | 2026-10-26 |
 | Implemented | 2026-10-27 |
-| Amendment | 2026-12-28: "never opened" is shown only when it says something (FR-2 replaced, FR-8, AC-9, AC-10, Q-1): Draft, [amendment](#amendment-of-2026-12-28-the-never-opened-subtitle). Pending Tore's approval. |
+| Amendment | 2026-12-28: "never opened" is shown only when it says something (FR-2 replaced, FR-8, AC-9, AC-10, Q-1): Approved 2026-12-28 (in chat: "puoi eseguirli"), [amendment](#amendment-of-2026-12-28-the-never-opened-subtitle). |
 
 ## Summary
 
@@ -89,7 +89,7 @@ started recording shows "never opened" and sits at the bottom.
 
 ## Amendment of 2026-12-28: the "never opened" subtitle
 
-Draft, pending Tore's approval. Found by the design critique of 2026-12-28 (finding F5): the panel
+Approved 2026-12-28 (in chat: "puoi eseguirli"). Found by the design critique of 2026-12-28 (finding F5): the panel
 writes "never opened" under every row of a folder whose tabs have no record, so the same two words
 repeat on every line and say nothing that the position (the last rows, FR-3) does not already say.
 The sentence of Expected behavior "A tab never opened ... shows 'never opened'" is replaced by FR-2
@@ -145,9 +145,10 @@ With alternative 1 (the requirements below follow it):
 
 ### Open questions of this amendment
 
-- [ ] **Q-1. Where "never opened" stays.** Alternatives 1, 2 and 3 above. **Recommendation:** 1. It
-  removes the repeated words when they say nothing and keeps them in a mixed folder, where the row
-  with no time is the only sign that the tab was never opened.
+- [x] **Q-1. Where "never opened" stays.** Alternatives 1, 2 and 3 above. Answered (Tore, 2026-12-28):
+  alternative 1, "never opened" only in a mixed list. It removes the repeated words when they say
+  nothing and keeps them in a mixed folder, where the row with no time is the only sign that the tab
+  was never opened.
 
 ## References
 
