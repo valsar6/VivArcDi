@@ -252,11 +252,19 @@ test('lit Translate uses the accent color and keeps its focus outline', () => {
 test('bookmark button leaves the tab-bar field and keeps its popup', () => {
   const tabBar = ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField';
   const hidden = rules().find(
-    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button button'),
+    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button > button'),
   );
   assert.ok(hidden, 'the bookmark button has a hiding rule');
   assert.ok(hidden.selector.includes('.BookmarkButton'), hidden.selector);
   assert.ok(hidden.selector.includes(tabBar), hidden.selector);
+  rules()
+    .filter(({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button'))
+    .forEach(({ selector }) => {
+      assert.equal(/BookmarkButton-Button\s+button/.test(selector), false, selector);
+      assert.ok(/BookmarkButton-Button\s*>\s*button/.test(selector) || selector.endsWith('.BookmarkButton'), selector);
+    });
+  assert.match(hidden.body, /border: 0/);
+  assert.match(hidden.body, /box-sizing: border-box/);
   assert.match(hidden.body, /width: 0/);
   assert.match(hidden.body, /min-width: 0/);
   assert.match(hidden.body, /max-width: 0/);

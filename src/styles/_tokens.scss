@@ -430,7 +430,7 @@ $settings-button-gap-window: 8px;
 $settings-button-layer: 95;
 $tab-bar-address-field: ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField';
 $tab-bar-bookmark: '#{$tab-bar-address-field} .BookmarkButton';
-$tab-bar-bookmark-button: '#{$tab-bar-bookmark} .BookmarkButton-Button button';
+$tab-bar-bookmark-button: '#{$tab-bar-bookmark} .BookmarkButton-Button > button';
 $tab-bar-bookmark-popup: '#{$tab-bar-bookmark} .button-popup';
 $page-buttons: '[data-vivarcdi-page-buttons]';
 $page-buttons-named: '#{$tab-bar-address-field} :is(.create-qr-code, .PwaInstallButton)';
