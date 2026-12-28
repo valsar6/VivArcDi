@@ -81,10 +81,11 @@ async function pressAndWatch(driver: Driver, label: string): Promise<void> {
     const snap = () => {
       const element = document.querySelector(${JSON.stringify(ANY_POPUP)});
       const style = element ? getComputedStyle(element) : null;
+      const animations = element && typeof element.getAnimations === 'function' ? element.getAnimations().map((animation) => ({ playState: animation.playState, currentTime: animation.currentTime, startTime: animation.startTime })) : null;
       return {
         t: Math.round(performance.now()),
         active: short(document.activeElement),
-        popup: element ? { className: className(element), opacity: style.opacity } : null,
+        popup: element ? { className: className(element), opacity: style.opacity, transform: style.transform, animations } : null,
       };
     };
     const snaps = [snap()];
@@ -98,7 +99,7 @@ async function pressAndWatch(driver: Driver, label: string): Promise<void> {
       }
     };
     tick();
-  })()`);
+  })`);
   driver.note(`${label} timeline: ${timeline}`);
 }
 
