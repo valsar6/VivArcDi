@@ -269,7 +269,12 @@ test('bookmark button leaves the tab-bar field and keeps its popup', () => {
     .filter(({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button'))
     .forEach(({ selector }) => {
       assert.equal(/BookmarkButton-Button\s+button/.test(selector), false, selector);
-      assert.ok(/BookmarkButton-Button\s*>\s*button/.test(selector) || selector.endsWith('.BookmarkButton'), selector);
+      assert.ok(
+        /BookmarkButton-Button\s*>\s*button/.test(selector) ||
+          selector.endsWith('.BookmarkButton') ||
+          selector.endsWith('.BookmarkButton-Button'),
+        selector,
+      );
     });
   assert.match(hidden.body, /border: 0/);
   assert.match(hidden.body, /box-sizing: border-box/);
@@ -281,6 +286,11 @@ test('bookmark button leaves the tab-bar field and keeps its popup', () => {
   assert.match(hidden.body, /overflow: visible/);
   assert.match(hidden.body, /visibility: hidden/);
   assert.equal(/display: none/.test(hidden.body), false);
+  const anchor = rules().find(
+    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.endsWith('.BookmarkButton-Button'),
+  );
+  assert.ok(anchor, 'the hidden bookmark anchor keeps the width of the button it replaces');
+  assert.match(anchor.body, /padding-right: 22px/);
   const popup = rules().find(
     ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton') && selector.endsWith('.button-popup'),
   );

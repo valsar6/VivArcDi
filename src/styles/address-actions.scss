@@ -65,6 +65,10 @@
   visibility: hidden;
 }
 
+#{$root}#{$page-buttons} #{$tab-bar-bookmark} .BookmarkButton-Button {
+  padding-right: $address-button-size;
+}
+
 #{$root}#{$page-buttons} #{$tab-bar-bookmark-popup} {
   visibility: visible;
 }
