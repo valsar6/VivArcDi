@@ -19,6 +19,7 @@ class PersistentStorage {
   #host;
   #logger;
   #warned = false;
+  #watchers = /* @__PURE__ */ new Map();
   #onChanged = (changes, areaName) => this.#follow(changes, areaName);
   /**
    * Strings that survive a restart of Vivaldi, readable and writable without waiting. Everything
@@ -56,7 +57,7 @@ class PersistentStorage {
   static async open(document, chromeApi, logger) {
     const local = PersistentStorage.#workingLocalStorage(document);
     if (local !== null) {
-      return new LocalSavingStorage(local, logger);
+      return new LocalSavingStorage(local, logger, document.defaultView ?? null);
     }
     return PersistentStorage.#openArea("local", chromeApi, logger);
   }
@@ -134,6 +135,26 @@ class PersistentStorage {
     });
   }
   /**
+   * Calls a listener when the text of a key changes from outside this storage: written by another
+   * document, or taken from the medium again by `reload`. A value saved through this storage is
+   * written first, so its own change does not call the listener.
+   *
+   * @param key A key.
+   * @param listener Receives the new text, or null when the key is gone.
+   * @returns The function that stops watching.
+   */
+  watch(key, listener) {
+    const watchers = this.#watchers.get(key) ?? /* @__PURE__ */ new Set();
+    watchers.add(listener);
+    this.#watchers.set(key, watchers);
+    return () => {
+      watchers.delete(listener);
+      if (watchers.size === 0) {
+        this.#watchers.delete(key);
+      }
+    };
+  }
+  /**
    * Reads one key of the `chrome.storage` area into memory; without an area it does nothing.
    *
    * @param key A key.
@@ -144,6 +165,7 @@ class PersistentStorage {
     if (area === null) {
       return;
     }
+    const previous = this.getItem(key);
     try {
       const items = await PersistentStorage.#read(area, this.#host, key);
       const value = items.get(key);
@@ -151,6 +173,10 @@ class PersistentStorage {
         this.#cache.delete(key);
       } else {
         this.#cache.set(key, value);
+      }
+      const next = this.getItem(key);
+      if (next !== previous) {
+        this.#notify(key, next);
       }
     } catch (error) {
       this.#logger.warn(`could not read ${key} from chrome.storage.${this.#areaName}`, error);
@@ -190,12 +216,20 @@ class PersistentStorage {
       if (!key.startsWith(KEY_PREFIX)) {
         continue;
       }
+      const previous = this.getItem(key);
       if (change.newValue === void 0) {
         this.#cache.delete(key);
       } else if (typeof change.newValue === "string") {
         this.#cache.set(key, change.newValue);
       }
+      const next = this.getItem(key);
+      if (next !== previous) {
+        this.#notify(key, next);
+      }
     }
+  }
+  #notify(key, text) {
+    this.#watchers.get(key)?.forEach((listener) => listener(text));
   }
   #warn(error) {
     if (!this.#warned) {

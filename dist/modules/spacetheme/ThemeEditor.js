@@ -143,8 +143,9 @@ class ThemeEditor {
     return this.#color.preset === void 0 ? {} : { preset: this.#color.preset };
   }
   static #startFrom(look) {
-    const known = Palettes.names.includes(look.name) ? { preset: look.name } : {};
-    return { v: 1, scheme: "auto", handles: SpacePresets.handlesOf(look), intensity: FULL, grain: 0, ...known };
+    const known = Palettes.all.some(({ name }) => name === look.name);
+    const start = known ? look : Palettes.byName(Palettes.defaultName);
+    return { v: 1, scheme: "auto", handles: SpacePresets.handlesOf(start), intensity: FULL, grain: 0, ...known ? { preset: look.name } : {} };
   }
 }
 export {

@@ -1,6 +1,13 @@
+import { Palettes } from "../../shared/look/Palettes.js";
 import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND } from "../commands/ApplyThemeCommand.js";
 import { CommandRunner } from "../commands/CommandRunner.js";
 import { CardGroup } from "../widgets/CardGroup.js";
+import { SettingsCard } from "../widgets/SettingsCard.js";
+import { SwitchRow } from "../widgets/SwitchRow.js";
+const SKIN_LABEL = "Colors from the Vivaldi theme";
+const SKIN_EXPLANATION = "The tab bar and the sidebar take the colors of the active Vivaldi theme, also when it changes. Off, they take the colors of your VivArcDi theme.";
+const SKIN_PRIVATE_REASON = "This option cannot be changed in a private window.";
+const SKIN_SAVE_FAILED = "The choice could not be saved.";
 const THEMES = [
   { id: "vivarcdi-light", name: "VivArcDi Light" },
   { id: "vivarcdi-pink", name: "VivArcDi Pink" },
@@ -13,13 +20,15 @@ class ThemesSection {
   title = "Themes";
   description = "The VivArcDi themes for Vivaldi. The installer adds them with theme apply.";
   /**
-   * Draws the five themes as cards, marks the current one and, when Vivaldi accepts the write,
-   * selects a theme on click; otherwise it names the command that does.
+   * Draws the switch "Colors from the Vivaldi theme" above the cards and the five themes as cards,
+   * marks the current one and, when Vivaldi accepts the write, selects a theme on click; otherwise
+   * it names the command that does.
    *
    * @param host Empty element below the title and description.
    * @param services What the section may use.
    */
   render(host, services) {
+    this.#drawSkin(host, services);
     const group = new CardGroup();
     const note = host.ownerDocument.createElement("p");
     const grid = host.ownerDocument.createElement("div");
@@ -27,6 +36,25 @@ class ThemesSection {
     group.render(grid, cards, "", (id) => this.#choose(id, group, note, services));
     host.append(grid, note);
     void this.#markCurrent(group, services);
+  }
+  #drawSkin(host, services) {
+    const staging = host.ownerDocument.createElement("div");
+    const toggle = SwitchRow.render(staging, {
+      label: SKIN_LABEL,
+      explanation: SKIN_EXPLANATION,
+      checked: services.skin.get() === Palettes.vivaldiName,
+      disabled: services.priv,
+      ...services.priv ? { reason: SKIN_PRIVATE_REASON } : {},
+      onChange: (checked) => void this.#chooseSkin(toggle, checked, services)
+    });
+    SettingsCard.render(host, [toggle.parentElement]);
+  }
+  async #chooseSkin(toggle, checked, services) {
+    const outcome = await services.skin.set(checked ? Palettes.vivaldiName : "palette");
+    if (outcome === "failed") {
+      SwitchRow.setChecked(toggle, !checked);
+      SwitchRow.setNote(toggle, SKIN_SAVE_FAILED);
+    }
   }
   async #markCurrent(group, services) {
     if (!services.prefs.available) {
@@ -51,6 +79,10 @@ class ThemesSection {
 }
 export {
   CURRENT_THEME_KEY,
+  SKIN_EXPLANATION,
+  SKIN_LABEL,
+  SKIN_PRIVATE_REASON,
+  SKIN_SAVE_FAILED,
   THEMES,
   THEME_COMMAND,
   ThemesSection

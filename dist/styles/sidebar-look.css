@@ -4,7 +4,7 @@
   --vivarcdi-ink: var(--vivarcdi-ink-theme, #212121);
   --vivarcdi-veil: color-mix(in srgb, white 22%, var(--vivarcdi-space));
   --vivarcdi-hover: color-mix(in srgb, white 35%, var(--vivarcdi-space));
-  --vivarcdi-muted: color-mix(in srgb, var(--vivarcdi-ink) 60%, transparent);
+  --vivarcdi-muted: color-mix(in srgb, var(--vivarcdi-ink) 75%, transparent);
   --vivarcdi-line: color-mix(in srgb, var(--vivarcdi-ink) 18%, transparent);
 }
 #browser[data-vivarcdi-look] #tabs-tabbar-container:is(.left, .right),
@@ -165,6 +165,10 @@
   height: 36px;
   margin-bottom: 2px;
   border-radius: 8px;
+}
+#browser[data-vivarcdi-look] [data-vivarcdi-folders] > [data-vivarcdi-link-active] {
+  background-color: var(--vivarcdi-pill) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 #browser[data-vivarcdi-look] [data-vivarcdi-space-header] {
   --vivarcdi-space-hover: var(--vivarcdi-hover);

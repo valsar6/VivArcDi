@@ -66,6 +66,16 @@ class NoticedStorage {
   reload(key) {
     return this.#inner.reload(key);
   }
+  /**
+   * Calls a listener when the text of a key changes from outside this storage.
+   *
+   * @param key A key.
+   * @param listener Receives the new text, or null when the key is gone.
+   * @returns The function that stops watching.
+   */
+  watch(key, listener) {
+    return this.#inner.watch(key, listener);
+  }
 }
 export {
   NoticedStorage
