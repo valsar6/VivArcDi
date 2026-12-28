@@ -23,7 +23,7 @@ follow T7; **T11** is last.
   (the lab has no Vivaldi account, so the trip to another computer is the one 030 already makes); (e) a
   128 px grain tile has no seam on a 4K window. Done when the answers are in the design (the risks table) and it is
   corrected where they differ.
-- [ ] **T2.** Move `LookMarks.ts` and `Palettes.ts` to `src/shared/look/` (`grain?` on `Palette`, paint only what
+- [x] **T2.** Move `LookMarks.ts` and `Palettes.ts` to `src/shared/look/` (`grain?` on `Palette`, paint only what
   differs), add `SidebarColors.ts`, change `SidebarLook.ts` to call `setBase`, and move the tests of the two classes.
   Satisfies the ownership of FR-5 and NFR-2. Done when `SidebarColors.test.ts`, the moved tests and
   `tests/modules/sidebarlook/SidebarLook.test.ts` pass.

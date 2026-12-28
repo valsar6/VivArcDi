@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Palettes } from '../../../src/modules/sidebarlook/Palettes.js';
+import { Palettes } from '../../../src/shared/look/Palettes.js';
 import { ThemePalettes } from '../../../src/modules/sidebarlook/ThemePalettes.js';
 
 test('maps each VivArcDi theme to its palette', () => {

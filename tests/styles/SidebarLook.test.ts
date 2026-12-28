@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as sass from 'sass';
-import { Palettes } from '../../src/modules/sidebarlook/Palettes.js';
+import { Palettes } from '../../src/shared/look/Palettes.js';
 
 const STYLES = fileURLToPath(new URL('../../src/styles/', import.meta.url));
 const read = (name: string): string => readFileSync(`${STYLES}${name}`, 'utf8');
