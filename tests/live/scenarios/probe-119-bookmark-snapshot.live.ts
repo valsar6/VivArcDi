@@ -85,6 +85,10 @@ function geometrySource(driver: Driver): string {
       return { inset, radii, points };
     })();
     const popupStyle = popup ? getComputedStyle(popup) : null;
+    const anchors = field ? Array.from(field.querySelectorAll('*')).flatMap((element) => {
+      const style = getComputedStyle(element);
+      return style.anchorName && style.anchorName !== 'none' ? [{ anchorName: style.anchorName, tag: element.tagName, id: element.id, className: className(element), rect: readRect(element) }] : [];
+    }) : [];
     return {
       window: { innerWidth: window.innerWidth, innerHeight: window.innerHeight },
       column: describe(column),
@@ -101,6 +105,7 @@ function geometrySource(driver: Driver): string {
       popup: popup ? describe(popup) : null,
       popupParent: popup ? describe(popup.parentElement) : null,
       popupStyle: popupStyle ? { position: popupStyle.position, left: popupStyle.left, top: popupStyle.top, right: popupStyle.right, bottom: popupStyle.bottom, width: popupStyle.width, height: popupStyle.height, margin: popupStyle.margin, transform: popupStyle.transform, anchorName: popupStyle.anchorName, positionAnchor: popupStyle.positionAnchor, positionArea: popupStyle.positionArea } : null,
+      anchors,
       grid,
     };
   })()`;
