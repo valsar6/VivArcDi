@@ -42,6 +42,8 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | [100 Strip overflow measures only when the tabs change](../specs/100-strip-overflow-cost/spec.md) | A performance fix to the single scroll, not a behavior Arc has. |
 | [102 Fewer whole-window style invalidations](../specs/102-whole-window-invalidations/spec.md) | A performance fix, not a behavior Arc has. |
 | [103 Horizontal tab bars keep their tabs](../specs/103-horizontal-tab-bars/spec.md) | A fix to Vivaldi's top and bottom tab bars, not a behavior Arc has. |
+| [120 Vivaldi theme skin and a readable sidebar](../specs/120-vivaldi-skin/spec.md) | A choice of VivArcDi for Vivaldi themes and a readability fix, not a behavior Arc has. |
+| [121 Sea marks in the quiet moments](../specs/121-sea-moments/spec.md) | An identity of VivArcDi, not a behavior Arc has. |
 
 ## What will never come
 
