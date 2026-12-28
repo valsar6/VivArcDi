@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BookmarkNode } from '../../../src/core/browser/bookmarks/BookmarkNode.js';
 import type { SpaceEntry } from '../../../src/modules/workspacesync/SpaceEntry.js';
+import { SpaceList } from '../../../src/modules/workspacesync/SpaceList.js';
 import type { WritableChrome } from '../folders/fakes.js';
 import { FOLDER, listIn, world } from './fakes.js';
 
@@ -50,4 +51,11 @@ test('keeps the list ids after creating a workspace', async () => {
   assert.deepEqual([...listIds(chrome)].sort(), [...before].sort());
   assert.deepEqual(movesOf(chrome.calls.slice(writes)), ['move 611 60 0']);
   assert.deepEqual(writesOf(chrome.calls.slice(writes)), []);
+});
+
+test('adds one workspace at the end of the list and touches no other', async () => {
+  const { chrome } = world({ spaces: [entry('s-7', 'Casetta')] });
+  await new SpaceList(chrome.reader, chrome.writer, FOLDER).append(entry('s-8', 'Work'));
+  assert.deepEqual(listIn(chrome), [entry('s-7', 'Casetta'), entry('s-8', 'Work')]);
+  assert.deepEqual(writesOf(chrome.calls).map((call) => call.split(' ')[0]), ['create', 'update']);
 });
