@@ -26,8 +26,17 @@ bottom, VivArcDi does not draw the Favorites grid, the space header, the folders
 window banner: the bar shows your tabs as Vivaldi draws it, with the address field and the + menu of
 VivArcDi where you have put them. Move the bar between a side and the top or the bottom in Settings >
 Tabs > Tab Bar Position and the sections leave or return at once, with no restart. An address field in
-such a bar shows all its buttons, copy link, the pinned extensions and site controls; only a narrow bar
-on the left or on the right keeps site controls alone.
+such a bar shows all its buttons: Translate while Vivaldi offers it, copy link, the pinned extensions
+and site controls; only a narrow bar on the left or on the right keeps site controls alone.
+
+The icons at the right of the sidebar's address field share one size and one step. **Translate** comes
+first while Vivaldi offers it for the page, lights up as **Show original** while the page is translated
+and brings the original back when clicked; turn it off with the `translate` option of
+`address-actions`. **Copy link** copies the address of the active tab and confirms it. While the
+address is open, **Copy link** stays beside the site information icon and copies the page's address
+without closing the field or taking its focus. The bookmark button leaves the sidebar's address bar,
+while Cmd/Ctrl+D still saves the page to the workspace's folder; the bookmark button of a bar at the
+top or at the bottom does not change.
 
 ### The extensions in the site controls
 

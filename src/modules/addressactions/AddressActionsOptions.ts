@@ -10,6 +10,7 @@ export const ADDRESS_ACTIONS_OPTIONS = OptionSchema.of({
   copyLink: Option.boolean(true),
   siteControls: Option.boolean(true),
   extensionShortcut: Option.boolean(true),
+  translate: Option.boolean(true),
   toastMs: Option.number(DEFAULT_TOAST_MS, { min: MIN_TOAST_MS, max: MAX_TOAST_MS }),
   addressEdit: Option.boolean(false),
 });

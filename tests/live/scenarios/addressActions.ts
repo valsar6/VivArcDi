@@ -6,6 +6,7 @@ import type { ToolbarLists } from './toolbar.js';
 export const GROUP = '[data-vivarcdi-address-actions]';
 export const COPY_BUTTON = '[data-vivarcdi-address-action="copyLink"]';
 export const SITE_BUTTON = '[data-vivarcdi-address-action="siteControls"]';
+export const TRANSLATE_BUTTON = '[data-vivarcdi-address-action="translate"]';
 export const TAB_BAR_FIELD = '.toolbar-tabbar-before [data-name="AddressField"]';
 const TOOLBAR_BEFORE = '.toolbar-tabbar-before';
 const ADDRESS_FIELD_NAME = '[data-name="AddressField"]';
