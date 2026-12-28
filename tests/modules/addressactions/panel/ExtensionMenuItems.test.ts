@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { filledGrid, installed, settle } from './extensionFakes.js';
-import { handle } from './fakes.js';
 
 test('extension menu offers the items of its state', async () => {
   const setup = await filledGrid({
@@ -14,22 +13,14 @@ test('extension menu offers the items of its state', async () => {
     pins: ['pinned'],
   });
   const labels = (): Array<string | null> =>
-    setup.slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => node.textContent);
+    setup.slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => node.getAttribute('aria-label'));
   setup.open('on');
-  assert.deepEqual(setup.items(), ['run', 'pin', 'turn-off', 'options']);
-  assert.deepEqual(labels(), [PANEL_ITEMS.run, PANEL_ITEMS.pin, PANEL_ITEMS['turn-off'], PANEL_ITEMS.options]);
+  assert.deepEqual(setup.items(), ['pin', 'turn-off', 'options']);
+  assert.deepEqual(labels(), [PANEL_ITEMS.pin, PANEL_ITEMS['turn-off'], PANEL_ITEMS.options]);
   setup.open('off');
   assert.deepEqual(setup.items(), ['pin', 'turn-on']);
   setup.open('pinned');
-  assert.deepEqual(setup.items(), ['run', 'unpin', 'turn-off']);
-});
-
-test('run in the extension menu runs the action', async () => {
-  const setup = await filledGrid({ list: [installed('a')] });
-  setup.open('a');
-  setup.item('run').click();
-  assert.deepEqual(setup.events, ['close', 'run']);
-  assert.deepEqual(setup.ran, [['a', handle(setup.anchor)]]);
+  assert.deepEqual(setup.items(), ['unpin', 'turn-off']);
 });
 
 test('turn off and on call set enabled', async () => {
@@ -46,7 +37,7 @@ test('turn off and on call set enabled', async () => {
   await settle();
   assert.deepEqual(setup.extensions.turned, [['a', false], ['a', true]]);
   assert.equal(setup.tile('a').hasAttribute('data-vivarcdi-off'), false);
-  assert.deepEqual(setup.items(), ['run', 'pin', 'turn-off']);
+  assert.deepEqual(setup.items(), ['pin', 'turn-off']);
   assert.deepEqual(setup.events, ['changed', 'changed']);
 });
 
@@ -80,11 +71,11 @@ test('pin and unpin redraw the menu and the dot of the tile', async () => {
   setup.item('pin').click();
   assert.deepEqual(setup.pinned.ids(), ['gone', 'a']);
   assert.equal(setup.tile('a').hasAttribute('data-vivarcdi-pinned'), true);
-  assert.deepEqual(setup.items(), ['run', 'unpin', 'turn-off']);
+  assert.deepEqual(setup.items(), ['unpin', 'turn-off']);
   setup.item('unpin').click();
   assert.deepEqual(setup.pinned.ids(), ['gone']);
   assert.equal(setup.tile('a').hasAttribute('data-vivarcdi-pinned'), false);
-  assert.deepEqual(setup.items(), ['run', 'pin', 'turn-off']);
+  assert.deepEqual(setup.items(), ['pin', 'turn-off']);
 });
 
 test('a late answer leaves the menu of another tile open', async () => {
@@ -95,7 +86,7 @@ test('a late answer leaves the menu of another tile open', async () => {
   await settle();
   assert.equal(setup.tile('a').hasAttribute('data-vivarcdi-off'), true);
   assert.equal(setup.tile('b').getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(setup.items(), ['run', 'pin', 'turn-off']);
+  assert.deepEqual(setup.items(), ['pin', 'turn-off']);
 });
 
 test('a change that ends after the stop still reaches the address field', async () => {

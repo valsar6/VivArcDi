@@ -29,6 +29,13 @@ Tabs > Tab Bar Position and the sections leave or return at once, with no restar
 such a bar shows all its buttons, copy link, the pinned extensions and site controls; only a narrow bar
 on the left or on the right keeps site controls alone.
 
+### The extensions in the site controls
+
+The site controls button opens a panel with your extensions. Click one to run it; its popup opens under
+the button. Right-click it to pin it to the address field, to turn it off or to open its options. A click
+on an extension that is turned off, shown in gray, opens the same menu, with **Turn on**. An extension that has no
+icon shows a small island. The **+** beside the title opens Vivaldi's extensions page.
+
 ## Favorites
 
 The Favorites are a grid of square tiles at the top of the tab bar, at most three columns, the same in
