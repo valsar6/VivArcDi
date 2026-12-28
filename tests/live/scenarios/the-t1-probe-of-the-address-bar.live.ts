@@ -643,6 +643,14 @@ async function probeBookmarkCloseMatrix(driver: Driver): Promise<void> {
       await ensureBookmarkClosed(driver, 'immediate press');
 
       await openBookmark(driver);
+      await driver.evaluate(RECORDER);
+      await driver.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      await noteJson(driver, 't1 matrix appearing escape', popupStateSource());
+      driver.note(`t1 matrix appearing escape events: ${await readEvents(driver)}`);
+      await ensureBookmarkClosed(driver, 'appearing escape');
+
+      await openBookmark(driver);
       await new Promise((resolve) => setTimeout(resolve, 500));
       await driver.evaluate(RECORDER);
       await driver.evaluate(FOCUS_POPUP);

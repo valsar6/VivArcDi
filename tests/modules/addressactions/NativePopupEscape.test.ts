@@ -93,6 +93,65 @@ test('native popup escape stops listening and drops a close still waiting', () =
   assert.deepEqual(button.received, []);
 });
 
+test('native popup escape waits for the appearing animation before pressing its button', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  popup.classList.add('button-popup-appear');
+  document.key('Escape');
+  timers.fire();
+  assert.deepEqual(button.received, []);
+  assert.equal(timers.pending.size, 1);
+  popup.classList.add('button-popup-appear-done');
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
+test('native popup escape presses its button when the appearing animation never ends', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  popup.classList.add('button-popup-appear');
+  document.key('Escape');
+  timers.fire();
+  for (let round = 0; round < 14; round++) {
+    assert.deepEqual(button.received, []);
+    timers.fire();
+  }
+  assert.deepEqual(button.received, []);
+  timers.fire();
+  assert.deepEqual(button.received, [...SEQUENCE]);
+  escape.stop();
+  pointers.restore();
+});
+
+test('native popup escape stops waiting when the appearing popup closes', () => {
+  pointers.install();
+  const { document, popup, button, timers, escape } = scene();
+  popup.classList.add('button-popup-appear');
+  document.key('Escape');
+  timers.fire();
+  delete document.elements[POPUP];
+  timers.fire();
+  assert.equal(timers.pending.size, 0);
+  assert.deepEqual(button.received, []);
+  escape.stop();
+  pointers.restore();
+});
+
+test('native popup escape stops waiting for the appearing animation when stopped', () => {
+  const { document, popup, button, timers, escape } = scene();
+  popup.classList.add('button-popup-appear');
+  document.key('Escape');
+  timers.fire();
+  assert.equal(timers.pending.size, 1);
+  escape.stop();
+  assert.equal(timers.pending.size, 0);
+  assert.equal(document.count(), 0);
+  timers.fire();
+  assert.deepEqual(button.received, []);
+});
+
 class FakeOwner implements PopupCloser {
   public open = true;
   public closes = 0;
