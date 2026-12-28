@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-28 (in chat: "approviamo"): every open question as proposed |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -78,8 +78,8 @@ folder is a grey tint.
 
 ## Open questions
 
-- [ ] Q-1. Which skin does a new installation use? Proposed: `arclight` as today; `vivaldi` is a choice.
-- [ ] Q-2. Which theme variables? Proposed: space `--colorBg`, pill `--colorBgIntense`, ink `--colorFg`,
-  focus and drop marks `--colorHighlightBg`. To be checked with a probe on light and dark themes.
-- [ ] Q-3. Where in Settings? Proposed: a switch "Colors from the Vivaldi theme" at the top of the Themes section of [075](../075-settings-page/spec.md).
-- [ ] Q-4. Where a theme's own colors cannot reach 4.5:1, may VivArcDi strengthen the text color, as 019 FR-6 does? Proposed: yes, the text only.
+- [x] Q-1. Which skin does a new installation use? `arclight` as today; `vivaldi` is a choice.
+- [x] Q-2. Which theme variables? Space `--colorBg`, pill `--colorBgIntense`, ink `--colorFg`, focus and
+  drop marks `--colorHighlightBg`, checked with a probe on light and dark themes during the design.
+- [x] Q-3. Where in Settings? A switch "Colors from the Vivaldi theme" at the top of the Themes section of [075](../075-settings-page/spec.md).
+- [x] Q-4. Where a theme's own colors cannot reach 4.5:1, may VivArcDi strengthen the text color, as 019 FR-6 does? Yes, the text only.
