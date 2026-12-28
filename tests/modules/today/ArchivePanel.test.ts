@@ -91,3 +91,12 @@ test('a click outside closes the panel, the header action archives Today tabs', 
   assert.equal(dom.panel(), undefined);
   assert.equal(dom.listeners.get('mousedown')?.length, 0);
 });
+
+test('the empty archive shows a sea mark', () => {
+  const { dom, view } = setup();
+  view.open([], { top: 0, left: 0, right: 240, bottom: 800 } as DOMRect);
+  const nodes = dom.panel()?.descendants() ?? [];
+  const empty = nodes.find((node) => node.className === 'vivarcdi-archive-empty');
+  assert.deepEqual(empty?.children.map((child) => child.getAttribute('data-vivarcdi-chart-mark') ?? child.textContent), ['buoy', 'No archived tabs']);
+  view.close();
+});

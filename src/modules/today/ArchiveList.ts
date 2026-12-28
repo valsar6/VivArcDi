@@ -1,3 +1,4 @@
+import { ChartMark } from '../../shared/icons/ChartMark.js';
 import { LinkIcon } from '../../shared/links/LinkIcon.js';
 import { ArchiveGroups } from './ArchiveGroups.js';
 import type { ArchiveSession } from './ArchiveSession.js';
@@ -95,7 +96,7 @@ export class ArchiveList {
   #empty(): HTMLElement {
     const empty = this.#document.createElement('div');
     empty.className = 'vivarcdi-archive-empty';
-    empty.textContent = EMPTY_TEXT;
+    empty.append(ChartMark.buoy(this.#document), this.#text('vivarcdi-archive-empty-text', EMPTY_TEXT));
     return empty;
   }
 
