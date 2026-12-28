@@ -29,6 +29,13 @@ Tabs > Tab Bar Position and the sections leave or return at once, with no restar
 such a bar shows all its buttons, copy link, the pinned extensions and site controls; only a narrow bar
 on the left or on the right keeps site controls alone.
 
+### The extensions in the site controls
+
+The site controls button opens a panel with your extensions. Click one to run it; its popup opens under
+the button. Right-click it to pin it to the address field, to turn it off or to open its options. A click
+on an extension that is turned off, shown in gray, opens the same menu, with **Turn on**. An extension that has no
+icon shows a small island. The **+** beside the title opens Vivaldi's extensions page.
+
 ## Favorites
 
 The Favorites are a grid of square tiles at the top of the tab bar, at most three columns, the same in
@@ -124,8 +131,33 @@ stays there, the row, the pinned tiles, the Favorites and Clear stay on that wor
   unloaded pinned tabs hide. Click again to open it. Each workspace remembers its state.
 - Rest the pointer on it to show `+`, which adds a folder.
 - Right click it for a menu with **New Folder**, the same as `+`, and **Live Folders** › **GitHub**,
-  which adds a [live folder](live-folders.md) of your pull requests.
+  which adds a [live folder](live-folders.md) of your pull requests. **Edit Theme Color…** opens the
+  [color of the workspace](#theme-color).
 - Rename the workspace and change its icon from Vivaldi's workspace menu; the row follows.
+
+### Theme color
+
+Each workspace can have its own color, like an Arc space: the tab bar, the frame around the page and the
+bottom bar take it, so you see where you are without reading a name. Right click the space header and
+choose **Edit Theme Color…**. A panel opens beside the tab bar, and everything you do in it shows at once.
+
+![Mockup: Edit Theme Color in the space header menu, then three colors](images/mockups/theme-color.gif)
+
+- **Auto**, **Light** or **Dark** at the top: Auto follows the light or dark theme of Vivaldi.
+- Drag the handle in the color area. `+` adds a second and a third color, which make a gradient, and `−`
+  takes one away.
+- The swatches are ready-made colors; the arrows beside them show the other pages.
+- One slider sets how strong the color is, the other adds grain, like paper.
+- **Reset color** gives the workspace back the colors of the [sidebar look](#the-arc-look).
+
+The arrow keys move the focused handle and the sliders. Escape or a click outside closes the panel and
+keeps the color. The text turns light or dark by itself so that it stays readable. Switching workspace fades
+from one color to the other, unless your system asks for less motion.
+
+The tabs outside every workspace have a color of their own too. With [sync](sync.md) on, the colors of the
+workspaces reach your other computers. The start page and the web pages do not change. It needs the sidebar
+look; turn it off with **Space theme color** in the settings page
+([spec 019](../../specs/019-space-theme-color/spec.md)).
 
 ## Folders
 
@@ -202,6 +234,7 @@ A deleted folder is not erased: restore it from the Trash in the Bookmarks panel
 Rest the pointer on a closed folder: a panel opens next to the tab bar with a search field and every
 link of the folder, the most recently opened first, each with the time since you last opened it. Type
 to filter, use Up and Down, and press Enter or click to open. Esc closes the panel.
+A search that finds nothing shows a spyglass above "No match".
 
 ![Resting on a closed folder opens its panel, typing narrows the links and Enter opens one](images/vivarcdi/folder-panel.gif)
 

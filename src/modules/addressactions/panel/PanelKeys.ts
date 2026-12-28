@@ -1,4 +1,4 @@
-const COLUMNS = 4;
+const COLUMNS = 6;
 
 const STEPS: ReadonlyMap<string, number> = new Map([
   ['ArrowLeft', -1],

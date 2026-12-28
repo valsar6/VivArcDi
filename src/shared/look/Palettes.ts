@@ -12,6 +12,8 @@ export interface Palette {
   space: string;
   /** Gradient painted behind the tab bar and around the page; the space color is the fallback without it. */
   gradient?: Gradient;
+  /** A still noise picture over the color, as a CSS image; nothing is drawn without it. */
+  grain?: string;
   /** Color of the active pill. */
   pill: string;
   /** Color of the text. */

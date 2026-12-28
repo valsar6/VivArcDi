@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Palettes } from '../../../src/modules/sidebarlook/Palettes.js';
+import { Palettes } from '../../../src/shared/look/Palettes.js';
 
 const READABLE = 4.5;
 

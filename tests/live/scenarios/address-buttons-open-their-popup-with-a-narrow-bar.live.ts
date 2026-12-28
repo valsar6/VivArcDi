@@ -5,7 +5,7 @@ import { GROUP, SITE_BUTTON, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar 
 import { SETTLE_MS } from './column.js';
 import { dragBarTo, keepingBarWidth } from './compactBar.js';
 import { readPopup } from './popupWindows.js';
-import { CONTROLS_PANEL, withPinnedFixture } from './siteControls.js';
+import { armFixture, CONTROLS_PANEL, findFixture, withPinnedFixture } from './siteControls.js';
 import { systemClock, waitForPopupWindow } from './waits.js';
 
 const WIDTHS = [243, 330];
@@ -68,6 +68,7 @@ const scenario: Scenario = {
   spec: '078',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
+      await armFixture(driver, await findFixture(driver));
       await withPinnedFixture(driver, async () => {
         await waitForButtons(driver, 'the site controls button cannot be clicked');
         const button = `${TAB_BAR_FIELD} ${GROUP} ${EXTENSION_BUTTON}`;

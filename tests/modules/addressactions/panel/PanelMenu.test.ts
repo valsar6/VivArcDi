@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { panelButton, PanelMenu, setPanelDisabled } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
 import type { PanelMenuItem, PanelMenuRequest } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
+import { PANEL_ITEMS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import { asNode, handle, PanelDocument, PanelNode } from './fakes.js';
 
 interface Built {
@@ -49,7 +50,7 @@ test('panel menu draws a titled box of button items inside its section', () => {
       item.getAttribute('role'),
       item.getAttribute('type'),
       item.getAttribute('aria-label'),
-      item.textContent,
+      item.querySelector('span')?.textContent,
     ]),
     [
       ['run', 'menuitem', 'button', 'run label', 'run label'],
@@ -59,6 +60,16 @@ test('panel menu draws a titled box of button items inside its section', () => {
   items[1]?.click();
   assert.deepEqual(runs, ['pin']);
   assert.equal(boxesOf(within).length, 1);
+});
+
+test('panel menu items carry the icon of what they do', () => {
+  const { menu, within, request } = built();
+  const item = (id: string): PanelMenuItem => ({ id, label: id, run: (): void => undefined });
+  menu.show(request([...Object.keys(PANEL_ITEMS), 'other'].map(item)));
+  const drawn = boxesOf(within)[0]?.querySelectorAll('button').map((node) => node.innerHTML) ?? [];
+  assert.equal(drawn.pop(), '');
+  assert.equal(drawn.length, Object.keys(PANEL_ITEMS).length);
+  assert.ok(drawn.every((markup) => markup.startsWith('<svg')));
 });
 
 test('panel menu without an extension has a name and no header', () => {

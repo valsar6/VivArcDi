@@ -71,6 +71,8 @@ Downloads panel.
 
 ## Sections
 
+The name of the page stands above the list of sections, beside a lighthouse.
+
 - **Tab bar**: the workspace icon option and the four toolbar waves, as cards. See
   [The tab bar](tab-bar.md) for what the waves change.
 - **Themes**: the VivArcDi themes.

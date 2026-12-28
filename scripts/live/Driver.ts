@@ -208,6 +208,20 @@ export class Driver {
   }
 
   /**
+   * Clicks the centre of an element with the right mouse button, once its rect has stopped moving.
+   *
+   * @param css CSS selector.
+   * @throws {Error} When nothing matches or another element covers the centre.
+   */
+  public async rightClick(css: string): Promise<void> {
+    const point = await this.#settledCentre(css, '');
+    await this.#mouse('mouseMoved', point);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await this.#cdp.send('Input.dispatchMouseEvent', { type, ...point, button: 'right', clickCount: 1 });
+    }
+  }
+
+  /**
    * Moves the mouse onto the centre of an element without pressing, as a person hovers it.
    *
    * @param css CSS selector.

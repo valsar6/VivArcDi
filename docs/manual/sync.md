@@ -38,6 +38,7 @@ Vivaldi Sync does not carry workspaces, so VivArcDi does.
 - **Rename a workspace** and the other computer renames its own, and the folder of the workspace in the
   sync folder follows. If Vivaldi's menu cannot be driven for a rename, a message is logged once and the
   workspace keeps its name there.
+- **The [theme color](tab-bar.md#theme-color)** of a workspace follows it to the other computer.
 - **The icon is not synced yet.** A workspace created by VivArcDi has Vivaldi's default icon; the icon
   is stored in the list for a later version.
 - **Two workspaces never get the same name.** If the other computer creates or renames a workspace to a

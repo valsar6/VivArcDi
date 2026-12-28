@@ -20,12 +20,22 @@ const NO_NOTICES: NoticeBoard = { once: (): void => undefined, show: (): void =>
 export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 export function installed(id: string, overrides: Partial<InstalledExtension> = {}): InstalledExtension {
-  return { id, name: `Extension ${id}`, type: 'extension', enabled: true, mayDisable: true, optionsUrl: '', ...overrides };
+  return {
+    id,
+    name: `Extension ${id}`,
+    type: 'extension',
+    enabled: true,
+    mayDisable: true,
+    optionsUrl: '',
+    icons: [{ size: 128, url: '' }],
+    ...overrides,
+  };
 }
 
 export class GridExtensions {
   public list: InstalledExtension[] = [];
   public order: string[] = [];
+  public actionIcon = '';
   public reads = 0;
   public turned: Array<[string, boolean]> = [];
   public options: Array<[string, number]> = [];
@@ -38,11 +48,7 @@ export class GridExtensions {
   }
 
   public async toolbarExtensions(): Promise<ToolbarExtension[]> {
-    return this.order.map((id) => toolbarExtension(id));
-  }
-
-  public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/2`;
+    return this.order.map((id) => toolbarExtension(id, { badgeIcon: this.actionIcon }));
   }
 
   public async setEnabled(id: string, enabled: boolean): Promise<void> {
@@ -101,7 +107,7 @@ function lookups(slot: PanelNode): Pick<GridSetup, 'tile' | 'open' | 'items' | '
   const tile = (id: string): PanelNode => found(`button[data-vivarcdi-extension-tile][data-extension-id="${id}"]`);
   return {
     tile,
-    open: (id: string): void => tile(id).click(),
+    open: (id: string): void => void tile(id).fire('contextmenu'),
     items: (): string[] =>
       slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => node.getAttribute('data-vivarcdi-item') ?? ''),
     item: (id: string): PanelNode => found(`button[data-vivarcdi-item="${id}"]`),

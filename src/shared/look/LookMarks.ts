@@ -5,6 +5,8 @@ export const LOOK_ATTRIBUTE = 'data-vivarcdi-look';
 export const PALETTE_ATTRIBUTE = 'data-vivarcdi-palette';
 export const GRADIENT_ATTRIBUTE = 'data-vivarcdi-gradient';
 const GRADIENT_PROPERTY = '--vivarcdi-gradient';
+const GRAIN_PROPERTY = '--vivarcdi-grain';
+const COLOR_PROPERTIES = ['--vivarcdi-space', '--vivarcdi-pill', '--vivarcdi-ink', GRADIENT_PROPERTY, GRAIN_PROPERTY];
 const WATCHED = ['style', 'class', LOOK_ATTRIBUTE, PALETTE_ATTRIBUTE, GRADIENT_ATTRIBUTE];
 
 export class LookMarks {
@@ -14,7 +16,7 @@ export class LookMarks {
 
   /**
    * Writes the marks and colors of a palette on Vivaldi's root and keeps them there while Vivaldi
-   * redraws it, as it does when Automatically hide UI is turned on or off.
+   * redraws it, as it does when Automatically hide UI is turned on or off. Only what differs is written.
    *
    * @param browser Vivaldi's `#browser` element.
    */
@@ -68,24 +70,41 @@ export class LookMarks {
   }
 
   #paint(palette: Palette): void {
-    this.#clear();
-    const colors = { space: palette.space, pill: palette.pill, ink: palette.ink };
-    this.#browser.setAttribute(LOOK_ATTRIBUTE, '');
-    this.#browser.setAttribute(PALETTE_ATTRIBUTE, palette.name);
-    for (const [name, value] of Object.entries(colors)) {
-      this.#browser.style.setProperty(`--vivarcdi-${name}`, value);
-    }
-    if (palette.gradient) {
-      this.#browser.setAttribute(GRADIENT_ATTRIBUTE, '');
-      this.#browser.style.setProperty(GRADIENT_PROPERTY, Palettes.css(palette.gradient));
-    }
+    const { name, space, pill, ink, gradient, grain } = palette;
+    this.#mark(LOOK_ATTRIBUTE, '');
+    this.#mark(PALETTE_ATTRIBUTE, name);
+    this.#mark(GRADIENT_ATTRIBUTE, gradient === undefined ? null : '');
+    this.#color('--vivarcdi-space', space);
+    this.#color('--vivarcdi-pill', pill);
+    this.#color('--vivarcdi-ink', ink);
+    this.#color(GRADIENT_PROPERTY, gradient === undefined ? null : Palettes.css(gradient));
+    this.#color(GRAIN_PROPERTY, grain ?? null);
   }
 
   #clear(): void {
-    this.#browser.removeAttribute(LOOK_ATTRIBUTE);
-    this.#browser.removeAttribute(PALETTE_ATTRIBUTE);
-    this.#browser.removeAttribute(GRADIENT_ATTRIBUTE);
-    ['space', 'pill', 'ink'].forEach((name) => this.#browser.style.removeProperty(`--vivarcdi-${name}`));
-    this.#browser.style.removeProperty(GRADIENT_PROPERTY);
+    [LOOK_ATTRIBUTE, PALETTE_ATTRIBUTE, GRADIENT_ATTRIBUTE].forEach((name) => this.#mark(name, null));
+    COLOR_PROPERTIES.forEach((name) => this.#color(name, null));
+  }
+
+  #mark(name: string, value: string | null): void {
+    if (this.#browser.getAttribute(name) === value) {
+      return;
+    }
+    if (value === null) {
+      this.#browser.removeAttribute(name);
+    } else {
+      this.#browser.setAttribute(name, value);
+    }
+  }
+
+  #color(name: string, value: string | null): void {
+    if (this.#browser.style.getPropertyValue(name) === (value ?? '')) {
+      return;
+    }
+    if (value === null) {
+      this.#browser.style.removeProperty(name);
+    } else {
+      this.#browser.style.setProperty(name, value);
+    }
   }
 }

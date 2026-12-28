@@ -18,7 +18,8 @@ a stack.
 
 Open the archive with the button at the bottom of the tab bar or Cmd/Ctrl+Shift+A. It lists the closed
 tabs by day, with a search field. Up and Down move, Enter or a click reopens the tab in its workspace,
-Esc closes the panel. The archive stays on your computer.
+Esc closes the panel. The archive stays on your computer. An empty archive shows a buoy on the water
+above "No archived tabs".
 
 ![Cmd/Ctrl+Shift+A opens the archive grouped by day, a search narrows it, Enter reopens an entry and the archive's Clear archives the Today tabs](images/vivarcdi/today-archive.gif)
 

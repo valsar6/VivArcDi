@@ -4,8 +4,10 @@ import { PANEL_ITEMS } from '../../../../src/modules/addressactions/panel/PanelT
 import type { PanelNode } from './fakes.js';
 import { button, opened, settle, TAB } from './pageActionFakes.js';
 
-const items = (slot: PanelNode): Array<[string | null, string]> =>
-  slot.querySelectorAll('button[data-vivarcdi-item]').map((node) => [node.getAttribute('data-vivarcdi-item'), node.textContent]);
+const items = (slot: PanelNode): Array<Array<string | null>> =>
+  slot
+    .querySelectorAll('button[data-vivarcdi-item]')
+    .map((node) => [node.getAttribute('data-vivarcdi-item'), node.getAttribute('aria-label')]);
 
 const choose = (slot: PanelNode, id: string): void => {
   button(slot, 'share').click();

@@ -6,6 +6,8 @@ export interface ToolbarExtension {
   visible: boolean;
   badgeText: string;
   badgeTooltip: string;
+  /** The icon on the action as a data URL; empty without one, missing while the extension is off. */
+  badgeIcon?: string;
   isOnToolbar?: boolean;
 }
 
@@ -20,6 +22,8 @@ export interface InstalledExtension {
   enabled: boolean;
   mayDisable: boolean;
   optionsUrl: string;
+  /** The icons the extension declares, missing when it declares none. */
+  icons?: ReadonlyArray<{ size: number; url: string }>;
 }
 
 export interface ChromeManagement {
@@ -81,15 +85,6 @@ export class BrowserExtensions {
     return new Promise((resolve, reject) => {
       this.#require().utils.getToolbarExtensions((list) => this.#settle(list, resolve, reject));
     });
-  }
-
-  /**
-   * @param id The extension id.
-   * @param size The icon size in pixels.
-   * @returns The URL of the icon of the extension, the closest declared size that is not smaller than `size`.
-   */
-  public iconUrl(id: string, size: number): string {
-    return `chrome://extension-icon/${id}/${size}/2`;
   }
 
   /**

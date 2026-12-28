@@ -3,6 +3,7 @@
   "name": "VivArcDi fixture extension",
   "version": "1.0",
   "description": "Lab extension of the live scenario of spec 078: an action without a popup, then with one; a reset message from the lab puts it back without one.",
+  "icons": { "128": "icon.png" },
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "VivArcDi fixture action" },
   "externally_connectable": { "ids": ["*"] }
