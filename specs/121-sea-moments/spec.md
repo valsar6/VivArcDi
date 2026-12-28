@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-28 (in chat: "approviamo", then the chart marks chosen on the mockup) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -21,14 +21,14 @@ few thin marks, only where there is nothing to read past them. The everyday tab 
 
 ## Expected behavior
 
-A mark is a small line drawing (a wave, a sextant, a compass rose) in the color of the text around it,
+A mark is a small line drawing (a buoy, a depth sounding, a lighthouse) in the color of the text around it,
 so it follows every skin, the one made of the Vivaldi theme colors included. It is still: it never moves.
 
 It appears in these moments:
 
-- the empty archive, above "No archived tabs";
-- a folder panel search with no result, above "No match";
-- the heading of VivArcDi Settings.
+- the empty archive, a buoy on the water above "No archived tabs";
+- a folder panel search with no result, a sounding line under a magnifying glass above "No match";
+- the top of VivArcDi Settings, a lighthouse beside the name of the page.
 
 It never appears in the tab list, the Favorites grid, the space header, menus or dialogs. The folder
 icons of [095](../095-sea-folder-icons/spec.md) stay as they are.
@@ -65,6 +65,7 @@ icons of [095](../095-sea-folder-icons/spec.md) stay as they are.
 
 ## Open questions
 
-- [ ] Q-1. Which drawing where? Proposed: a mockup with three marks before approval, chosen by Tore (agreed 2026-12-28; the choice is still to be made).
+- [x] Q-1. Which drawing where? The nautical chart set of the [mockup](https://claude.ai/artifact/NskahbBkMKiU6xoCdXNv1J):
+  buoy, sounding under a lens, lighthouse (Tore, 2026-12-28).
 - [x] Q-2. Are these three moments enough? Yes (Tore, 2026-12-28).
 - [x] Q-3. May the words take a light sea tone? No, the texts stay (Tore, 2026-12-28).
