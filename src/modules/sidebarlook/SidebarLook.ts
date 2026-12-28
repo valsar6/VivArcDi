@@ -9,7 +9,7 @@ import { TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
 import { SidebarColors } from '../../shared/look/SidebarColors.js';
 import { Palettes } from '../../shared/look/Palettes.js';
 import type { Palette } from '../../shared/look/Palettes.js';
-import { SkinChoice } from '../../shared/look/SkinChoice.js';
+import { SkinChoice } from './SkinChoice.js';
 import { ScrollMark } from './ScrollMark.js';
 import { SIDEBAR_LOOK_OPTIONS } from './SidebarLookOptions.js';
 import type { SidebarLookOptions } from './SidebarLookOptions.js';

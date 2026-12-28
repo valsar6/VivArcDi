@@ -2,7 +2,7 @@ import { DomDocument, DomNode, asElement } from '../core/dom.js';
 import { BrowserPrefs } from '../../src/core/browser/BrowserPrefs.js';
 import type { PrefsApi } from '../../src/core/browser/BrowserPrefs.js';
 import { Logger } from '../../src/core/support/Logger.js';
-import { SkinChoice } from '../../src/shared/look/SkinChoice.js';
+import { SkinChoice } from '../../src/modules/sidebarlook/SkinChoice.js';
 import { SettingsChoices } from '../../src/settings/SettingsChoices.js';
 import type { DiagnosticSource, SettingsServices } from '../../src/settings/SettingsServices.js';
 import { SilentSink } from '../loader/fakes.js';

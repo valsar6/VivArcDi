@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CARD_ATTRIBUTE, CHECK_ATTRIBUTE } from '../../src/settings/widgets/CardGroup.js';
 import { SKIN_LABEL, SKIN_PRIVATE_REASON, SKIN_SAVE_FAILED, THEME_COMMAND, THEMES, ThemesSection } from '../../src/settings/sections/ThemesSection.js';
-import { SKIN_KEY } from '../../src/shared/look/SkinChoice.js';
+import { SKIN_KEY } from '../../src/modules/sidebarlook/SkinChoice.js';
 import type { DomNode } from '../core/dom.js';
 import { sectionSetUp, settle } from './support.js';
 

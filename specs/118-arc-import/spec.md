@@ -156,7 +156,7 @@ soon as the user creates a workspace with that name, its folders appear in it.
 | AC-17 | THE import SHALL send no request and log no title or address. | auto: `logs no title or address of the imported file` |
 | AC-18 | WHEN a made-up sidebar is imported, THE Favorites grid and the folders of the workspace SHALL show its links. | live: `an imported Arc space shows its folders and favorites` |
 | AC-19 | WHERE 019 is implemented, WHEN a space with a color is imported, THE workspace SHALL take that color unless it has one. | auto: `gives a workspace the color of its Arc space` |
-| AC-20 | WHEN Tore imports the sidebar file of his own Arc, THE spaces, folders and Favorites SHALL match the ones he had. | manual |
+| AC-20 | WHEN a tester imports the sidebar file of their own Arc, THE spaces, folders and Favorites SHALL match the ones they had. | manual |
 
 ## Out of scope
 
@@ -180,7 +180,8 @@ soon as the user creates a workspace with that name, its folders appear in it.
   added by whichever of the two comes second.
 - [x] **Q-5. Is the file still on disk now that Arc is closed?** Not on Tore's Mac: checked on 2026-12-27, the
   folder above has no `StorableSidebar.json`, Arc is no longer installed and there is no backup. The format is still
-  not checked against a real file, and AC-20 needs a file from another computer.
+  not checked against a real file, so a tester who still has one checks AC-20 (Tore, 2026-12-28). The file stays with
+  the tester: it holds private addresses.
 
 ## References
 

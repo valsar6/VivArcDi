@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SKIN_KEY, SkinChoice } from '../../../src/shared/look/SkinChoice.js';
+import { SKIN_KEY, SkinChoice } from '../../../src/modules/sidebarlook/SkinChoice.js';
 import { Logger } from '../../../src/core/support/Logger.js';
 import { SilentSink } from '../../loader/fakes.js';
-import { OutcomeStorage } from '../../modules/today/fakes.js';
-import { silentLogger } from '../../modules/reopen/fakes.js';
+import { OutcomeStorage } from '../today/fakes.js';
+import { silentLogger } from '../reopen/fakes.js';
 
 test('nothing stored means the option decides', () => {
   const choice = SkinChoice.of(new OutcomeStorage(), silentLogger());

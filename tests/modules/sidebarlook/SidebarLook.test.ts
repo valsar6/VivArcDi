@@ -20,7 +20,7 @@ import { FolderTabs } from '../folders/fakes.js';
 import { BrowserNode, FieldNode, IncognitoDocument, runtimeOf } from '../incognito/fakes.js';
 import { settle } from '../reopen/fakes.js';
 import { OutcomeStorage } from '../today/fakes.js';
-import { SKIN_KEY } from '../../../src/shared/look/SkinChoice.js';
+import { SKIN_KEY } from '../../../src/modules/sidebarlook/SkinChoice.js';
 
 const SELECTORS = {
   browser: '#browser',

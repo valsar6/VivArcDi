@@ -9,13 +9,15 @@ import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
 import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
 import { ResourceLoader } from '../core/boot/ResourceLoader.js';
+import { SkinChoice } from '../modules/sidebarlook/SkinChoice.js';
 import { TextCopier } from '../shared/clipboard/TextCopier.js';
-import { SkinChoice } from '../shared/look/SkinChoice.js';
+import { ArcImportFactory } from './arcimport/ArcImportFactory.js';
 import { BridgeCaller } from './BridgeCaller.js';
 import { FeatureCatalog } from './FeatureCatalog.js';
 import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
+import { ArcImportSection } from './sections/ArcImportSection.js';
 import { FeaturesSection } from './sections/FeaturesSection.js';
 import { IconSection } from './sections/IconSection.js';
 import { ThemesSection } from './sections/ThemesSection.js';
@@ -75,7 +77,7 @@ export class PageStarter {
     const registry = new SettingsRegistry(this.#logger.child('registry'));
     const caller = BridgeCaller.over(chrome.runtime);
     const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
-    this.#register(registry, document, windowPrefs);
+    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services));
     await this.#registerWaves(registry, caller, windowPrefs);
     new SettingsApp(this.#nav, this.#main, registry, services).start();
   }
@@ -90,17 +92,25 @@ export class PageStarter {
     }
   }
 
-  #register(registry: SettingsRegistry, document: Document, windowPrefs: WindowPrefsClient | null): void {
+  #register(registry: SettingsRegistry, document: Document, windowPrefs: WindowPrefsClient | null, arcImport: ArcImportSection): void {
     const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
-    const payload = new ResourceLoader(new URL('../', document.baseURI));
     const sections = [
       new ThemesSection(),
       new WebsiteAppearanceSection(windowPrefs),
-      new FeaturesSection(new FeatureCatalog(payload)),
+      new FeaturesSection(new FeatureCatalog(this.#payload(document))),
+      arcImport,
       new IconSection(copier),
       new TroubleshootingSection(copier),
     ];
     sections.forEach((section) => registry.register(section));
+  }
+
+  #arcImport(chrome: ChromeApi, document: Document, services: SettingsServices): ArcImportSection {
+    return new ArcImportSection(ArcImportFactory.create(chrome, this.#payload(document), services), document.defaultView?.navigator.platform ?? '');
+  }
+
+  #payload(document: Document): ResourceLoader {
+    return new ResourceLoader(new URL('../', document.baseURI));
   }
 
   async #services(chrome: ChromeApi, prefs: PrefsApi, document: Document): Promise<SettingsServices> {

@@ -1,6 +1,6 @@
 import type { BrowserPrefs } from '../core/browser/BrowserPrefs.js';
 import type { Logger } from '../core/support/Logger.js';
-import type { SkinChoice } from '../shared/look/SkinChoice.js';
+import type { SkinChoice } from '../modules/sidebarlook/SkinChoice.js';
 import type { SettingsChoices } from './SettingsChoices.js';
 
 /**

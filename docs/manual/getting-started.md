@@ -16,7 +16,7 @@ installer, run `python3 installer uninstall`.
 
 - Vivaldi stable or snapshot, installed from the official `.dmg` on macOS or the official `.deb` on
   Debian.
-- macOS or Debian. Windows is not supported.
+- macOS, Debian, or Windows 10 and 11 (x64).
 - The vertical tab bar: VivArcDi draws its sections in a tab bar on the left or the right. With the tab
   bar at the top or at the bottom (Vivaldi's default is the top) your tabs stay as Vivaldi draws them and
   VivArcDi draws no sections there; see [the tab bar](tab-bar.md#a-tab-bar-at-the-top-or-at-the-bottom).
@@ -54,6 +54,8 @@ are saved and can be restored from the same window.
 
 Restart Vivaldi. The step-by-step instructions are in the [README](../../README.md#install), and the
 command line installer and the apt repository setup are in [Commands](../commands.md).
+
+Coming from Arc? [Import from Arc](settings.md#import-from-arc) brings over its spaces, folders and Favorites.
 
 ## Check that it works
 

@@ -34,7 +34,7 @@ and makes `SidebarColors` the one writer of the window's colors.
 | Class or file | Responsibility | Pattern |
 |---|---|---|
 | `src/shared/look/Palettes.ts` | The `vivaldi` palette beside `all` | — |
-| `src/shared/look/SkinChoice.ts` | Read, write and follow the stored choice | Repository |
+| `src/modules/sidebarlook/SkinChoice.ts` | Read, write and follow the stored choice | Repository |
 | `src/modules/sidebarlook/SidebarLook.ts` | The skin wins over the palette of a theme and over the `palette` option | — |
 | `src/modules/sidebarlook/VivaldiInk.ts` | A readable ink when the theme's is not | — |
 | `src/settings/sections/ThemesSection.ts` | The switch "Colors from the Vivaldi theme" above the cards | — |

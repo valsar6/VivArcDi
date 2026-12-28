@@ -2,7 +2,7 @@ import type { SaveOutcome } from '../../core/browser/SavingStorage.js';
 import { StoredFormat } from '../../core/browser/StoredFormat.js';
 import type { Readout, VersionedStorage } from '../../core/browser/StoredFormat.js';
 import type { Logger } from '../../core/support/Logger.js';
-import { Palettes } from './Palettes.js';
+import { Palettes } from '../../shared/look/Palettes.js';
 
 export const SKIN_KEY = 'vivarcdi.skin';
 

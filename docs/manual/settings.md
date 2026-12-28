@@ -84,6 +84,8 @@ The name of the page stands above the list of sections, beside a lighthouse.
   tabs, pages, system) and a small colored icon at the left of each row. A switch takes effect the
   next time Vivaldi starts. **Unread dot** (sidebar group) is the only feature that starts off; see
   [Unread dot](tab-bar.md#unread-dot).
+- **Import from Arc**: brings the Favorites, spaces, folders and pinned links of Arc into Vivaldi. See
+  [Import from Arc](#import-from-arc).
 - **Icon**: the VivArcDi application icons as cards, and the command that applies the chosen one. The
   page only shows the command and lets you copy it; it changes nothing.
 - **Troubleshooting**: a diagnostic of the last start that you can copy into a report.
@@ -108,6 +110,32 @@ system. Your theme, the colors of VivArcDi and the application icon do not chang
 no dark version looks the same. It is Vivaldi's own preference, so Vivaldi's settings always agree. If
 you turned on Vivaldi's experimental feature `VivaldiFollowTheme`, Auto follows the theme. In a private
 window the choice is shown and disabled.
+
+## Import from Arc
+
+Arc kept its sidebar in one file, `StorableSidebar.json`:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/Arc/`; in the file dialog press Cmd+Shift+G and paste it |
+| Windows | `%LOCALAPPDATA%\Packages\TheBrowserCompany.Arc_<id>\LocalCache\Local\Arc\` |
+| Debian | None: copy the file from the Mac or PC where you used Arc |
+
+Choose the file or drop it on the section. You see the Favorites and the spaces with what they hold, and
+nothing is written until you press **Import**. Leave out what you do not need, and turn on **Also import
+open tabs** to get the tabs below Arc's line in a folder of their own.
+
+- The Favorites become links of the Favorites folder, and each space fills the folders of the workspace
+  with its name. A pinned split view becomes a folder with its pages.
+- A missing workspace is created by [the workspace sync](sync.md). Vivaldi moves to each new workspace, so
+  come back to the settings tab for the result. If none appears, click an empty part of the tab bar. With
+  the sync off, create a workspace with the same name and its folders appear in it.
+- The import only adds. Import the same file again to add what is missing; what is there is skipped.
+- **Undo** removes what the import added, except what you changed since. It works until you close the page
+  or import again, and it keeps the workspaces.
+
+The file is read on your computer and no copy is kept. The colors and icons of the spaces, Easels, notes,
+Boosts, passwords and history are not imported.
 
 ## Options in config.json
 
