@@ -17,13 +17,15 @@
   }
 }
 
-#{$look} > #{$theme-fade} {
+#{$look} #{$theme-fade} {
+  display: block !important;
   position: absolute;
   z-index: -1;
   inset: 0;
   background-color: var(--vivarcdi-space);
   background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
   background-size: $grain-tile $grain-tile, auto;
+  background-attachment: fixed;
   pointer-events: none;
 }
 

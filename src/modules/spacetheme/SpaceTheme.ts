@@ -102,10 +102,12 @@ export class SpaceTheme extends Module {
 
   #switch(parts: Parts): void {
     this.#panel?.close();
-    const { shown: old } = parts.colors;
+    const { colors, fade } = parts;
+    const old = colors.shown;
     this.#paint(parts);
-    if (old !== null && JSON.stringify(old) !== JSON.stringify(parts.colors.shown)) {
-      parts.fade.from(old);
+    const { shown } = colors;
+    if (old !== null && shown !== null && JSON.stringify(old) !== JSON.stringify(shown)) {
+      fade.from(old, shown);
     }
   }
 

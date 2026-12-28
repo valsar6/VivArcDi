@@ -22,6 +22,10 @@ export class ThemeNode extends LookBrowser {
     return this.classList.contains(selector.slice(1));
   }
 
+  public querySelectorAll(selector: string): DomNode[] {
+    return this.descendants().filter((node) => [...node.attributes.keys()].some((name) => selector.includes(`[${name}]`)));
+  }
+
   public animate(frames: unknown, options: unknown): { addEventListener: (type: string, listener: () => void) => void } {
     this.animations.push({ frames, options });
     return { addEventListener: (_type, listener): void => void this.finish.push(listener) };
