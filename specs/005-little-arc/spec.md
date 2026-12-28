@@ -11,7 +11,7 @@
 | Change request | 2026-11-10, the opening with a command bar (section Opening: the command bar, FR-18 to FR-33, AC-25 to AC-43): Approved 2026-11-11 |
 | Change request | 2026-11-11, the bar as Arc draws it: no dimming and no blur, recent sites for an empty field, outside clicks swallowed, searches through the fallback address (sections Opening: the command bar and Probe results, FR-19, FR-21, FR-23, FR-25, FR-27, AC-26, AC-31, AC-38, AC-44, AC-45): Approved 2026-11-11 |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): in FR-17, FR-30 and AC-23 "dark mode" means that the theme in use is dark |
-| Amendment | 2026-12-28: the selected row of the command bar is readable in light and dark mode (FR-22 and FR-30 replaced, AC-46, AC-47, Q-1): Draft, [amendment](#amendment-of-2026-12-28-the-selected-row-of-the-command-bar). Pending Tore's approval. |
+| Amendment | 2026-12-28: the selected row of the command bar is readable in light and dark mode (FR-22 and FR-30 replaced, AC-46, AC-47, Q-1): Approved 2026-12-28 (in chat: "puoi eseguirli"), [amendment](#amendment-of-2026-12-28-the-selected-row-of-the-command-bar). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -504,7 +504,7 @@ Each question has a proposal; Tore approves or changes it. They block approval u
 
 ## Amendment of 2026-12-28: the selected row of the command bar
 
-Draft, pending Tore's approval. Found by the design critique of 2026-12-28 (finding F2): the selected
+Approved 2026-12-28 (in chat: "puoi eseguirli"). Found by the design critique of 2026-12-28 (finding F2): the selected
 row of the command bar is white text on indigo `#9095fb`, 2.67:1, and its host a lighter tint at
 1.95:1. The pair is fixed: it does not follow the theme and is the same in light and dark mode.
 
@@ -584,14 +584,12 @@ selection except the color, which FR-22 and FR-30 now give.
 
 ### Open questions of this amendment
 
-- [ ] **Q-1. The selection color.** Alternatives A, B and C in the table above.
-  **Recommendation:** B. It keeps the indigo of the mockup of AC-26 and a fixed palette (FR-30), gives
-  6.08:1 for the title and 4.88:1 for the host, and does not depend on the highlight color of the
-  theme in use. A follows the theme and is the fix named first by the critique, but the highlight of
-  Vivaldi's own themes needs an ink chosen at runtime, and pinning a theme changes the selection color.
-  C keeps the light indigo and changes the text to dark, but a bright lavender row on the dark card.
-  If A is chosen, FR-22, FR-30, AC-46 and AC-47 change to the theme highlight and the ink rules of the
-  table; if C is chosen, they change to `#9095fb` with `#2a2a2a` and the 90% host tint.
+- [x] **Q-1. The selection color.** Alternatives A, B and C in the table above. Answered (Tore,
+  2026-12-28): B, the darker indigo `#4c50d9` with white text and the 85% host tint. It keeps the
+  indigo of the mockup of AC-26 and a fixed palette (FR-30), gives 6.08:1 for the title and 4.88:1
+  for the host, and does not depend on the highlight color of the theme in use. A follows the theme
+  but the highlight of Vivaldi's own themes needs an ink chosen at runtime, and pinning a theme
+  changes the selection color. C keeps the light indigo but a bright lavender row on the dark card.
 
 ## References
 
