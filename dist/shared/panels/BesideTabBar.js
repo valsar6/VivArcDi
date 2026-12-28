@@ -1,0 +1,20 @@
+const EDGE_GAP = 8;
+class BesideTabBar {
+  /**
+   * Puts a panel beside the tab bar, on the side of the page, with its top at a row of the bar and
+   * its bottom inside the window.
+   *
+   * @param panel The panel, already in the document.
+   * @param placement Where the row and the tab bar are.
+   */
+  static place(panel, { row, bar }) {
+    const view = panel.ownerDocument.defaultView;
+    const onRight = view !== null && bar.left > view.innerWidth / 2;
+    const top = Math.max(EDGE_GAP, Math.min(row.top, (view?.innerHeight ?? row.top) - panel.offsetHeight - EDGE_GAP));
+    panel.style.setProperty("top", `${top}px`);
+    panel.style.setProperty(onRight ? "right" : "left", `${onRight ? (view?.innerWidth ?? 0) - bar.left : bar.right}px`);
+  }
+}
+export {
+  BesideTabBar
+};

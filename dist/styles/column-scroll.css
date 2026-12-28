@@ -7,7 +7,8 @@
   z-index: 4;
   top: 0;
   background-color: var(--vivarcdi-space, var(--colorBg));
-  background-image: var(--vivarcdi-gradient, none);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: 128px 128px, auto;
   background-attachment: fixed;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-anchor=top] {
@@ -15,7 +16,8 @@
   z-index: 3;
   top: var(--vivarcdi-fixed-top-bar, 0);
   background-color: var(--vivarcdi-space, var(--colorBg));
-  background-image: var(--vivarcdi-gradient, none);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: 128px 128px, auto;
   background-attachment: fixed;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] > [data-vivarcdi-fixed-bottom] {
@@ -24,7 +26,8 @@
   bottom: var(--vivarcdi-fixed-footer, 0);
   margin-block: auto 0;
   background-color: var(--vivarcdi-space, var(--colorBg));
-  background-image: var(--vivarcdi-gradient, none);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: 128px 128px, auto;
   background-attachment: fixed;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll] :is([data-vivarcdi-fixed-top], [data-vivarcdi-fixed-bottom]) :is(button, input, .UrlBar-AddressField) {
@@ -49,7 +52,8 @@
   z-index: 2;
   bottom: 0;
   background-color: var(--vivarcdi-space, var(--colorBg));
-  background-image: var(--vivarcdi-gradient, none);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: 128px 128px, auto;
   background-attachment: fixed;
 }
 #browser[data-vivarcdi-active] #tabs-container[data-vivarcdi-column-scroll]::-webkit-scrollbar {

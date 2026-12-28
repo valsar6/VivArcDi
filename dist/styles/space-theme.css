@@ -1,0 +1,176 @@
+#browser[data-vivarcdi-look][data-vivarcdi-palette=space] :is(#tabs-tabbar-container:is(.left, .right), #panels-container), #browser[data-vivarcdi-look][data-vivarcdi-palette=space].unified-ui-transparent :is(#header, .mainbar, #footer) {
+  --colorImageFg: var(--vivarcdi-ink);
+  --colorImageTopFg: var(--vivarcdi-ink);
+  --colorImageRightFg: var(--vivarcdi-ink);
+  --colorImageBottomFg: var(--vivarcdi-ink);
+  --colorImageLeftFg: var(--vivarcdi-ink);
+  --colorImageBg: var(--vivarcdi-hover);
+}
+#browser[data-vivarcdi-look][data-vivarcdi-palette=space] #tabs-tabbar-container:is(.left, .right),
+#browser[data-vivarcdi-look][data-vivarcdi-palette=space] #tabs-tabbar-container:is(.left, .right) .tab {
+  color: var(--vivarcdi-ink) !important;
+}
+
+#browser[data-vivarcdi-look] [data-vivarcdi-fade] {
+  display: block !important;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--vivarcdi-space);
+  background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
+  background-size: 128px 128px, auto;
+  background-attachment: fixed;
+  pointer-events: none;
+}
+
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] {
+  --vivarcdi-theme-fill: color-mix(in srgb, var(--colorFg, #fff) 8%, transparent);
+  --vivarcdi-theme-chosen: color-mix(in srgb, var(--colorFg, #fff) 16%, transparent);
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 264px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--colorBg, #222);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color: var(--colorFg, inherit);
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] button {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vivarcdi-radius);
+  background: var(--vivarcdi-theme-fill);
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] button:hover {
+  background-color: var(--vivarcdi-theme-chosen);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] button:disabled {
+  opacity: 0.4;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] :is(button, input, [data-vivarcdi-theme-handle]):focus-visible {
+  outline: 2px solid var(--colorHighlightBg, currentcolor);
+  outline-offset: 2px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-schemes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-scheme,
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-reset {
+  height: 24px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-scheme[aria-pressed=true] {
+  background-color: var(--vivarcdi-theme-chosen);
+  font-weight: 600;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-colors {
+  position: relative;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] [data-vivarcdi-theme-field] {
+  position: relative;
+  height: 150px;
+  border-radius: var(--vivarcdi-radius);
+  background-image: linear-gradient(to bottom, transparent, hsl(0, 0%, 82%)), linear-gradient(to right, hsl(0, 100%, 82%), hsl(60, 100%, 82%), hsl(120, 100%, 82%), hsl(180, 100%, 82%), hsl(240, 100%, 82%), hsl(300, 100%, 82%), hsl(0, 100%, 82%));
+  touch-action: none;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] [data-vivarcdi-theme-handle] {
+  position: absolute;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-count button {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.8);
+  color: #212121;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-count button::before, #browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-count button.vivarcdi-theme-more::after {
+  position: absolute;
+  inset: 0;
+  width: 10px;
+  height: 2px;
+  margin: auto;
+  background-color: currentcolor;
+  content: "";
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-count button.vivarcdi-theme-more::after {
+  rotate: 90deg;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-presets {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-swatches {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-swatch[aria-pressed=true] {
+  outline: 2px solid currentcolor;
+  outline-offset: 1px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] :is(.vivarcdi-theme-previous, .vivarcdi-theme-next) {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] :is(.vivarcdi-theme-previous, .vivarcdi-theme-next)::before {
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  background-color: currentcolor;
+  content: "";
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.47 10.47 8 5.94l4.53 4.53-1.06 1.06L8 8.06l-3.47 3.47z'/%3E%3C/svg%3E") center/contain no-repeat;
+  rotate: -90deg;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-next::before {
+  rotate: 90deg;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-slider {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+}
+#browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-slider input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--colorHighlightBg, auto);
+}

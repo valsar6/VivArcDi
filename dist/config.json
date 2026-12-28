@@ -16,6 +16,7 @@
     "styles/dialog.css",
     "styles/icon-picker.css",
     "styles/sidebar-look.css",
+    "styles/space-theme.css",
     "styles/compact-tab-bar.css",
     "styles/column-scroll.css",
     "styles/inline-editor.css",
@@ -126,6 +127,9 @@
     "sidebar-look": {
       "enabled": true,
       "palette": "arclight"
+    },
+    "space-theme": {
+      "enabled": true
     },
     "toolbar-waves": {
       "enabled": true,

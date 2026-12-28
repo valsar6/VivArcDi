@@ -1,10 +1,10 @@
 import { ChartMark } from "../../shared/icons/ChartMark.js";
 import { LinkIcon } from "../../shared/links/LinkIcon.js";
+import { BesideTabBar } from "../../shared/panels/BesideTabBar.js";
 import { RelativeTime } from "./RelativeTime.js";
 const ROW_LIMIT = 100;
 const ICON_CLASS = "vivarcdi-preview-icon";
 const LETTER_CLASS = "vivarcdi-preview-icon vivarcdi-preview-letter";
-const EDGE_GAP = 8;
 class PreviewPanelView {
   #document;
   #parent;
@@ -58,7 +58,7 @@ class PreviewPanelView {
     this.#parent.append(panel);
     this.#panel = panel;
     this.#render();
-    this.#place(panel, placement);
+    BesideTabBar.place(panel, placement);
     input.focus();
   }
   /**
@@ -136,13 +136,6 @@ class PreviewPanelView {
       event.preventDefault();
       this.#handlers.onClose();
     }
-  }
-  #place(panel, { row, bar }) {
-    const view = this.#document.defaultView;
-    const onRight = view !== null && bar.left > view.innerWidth / 2;
-    const top = Math.max(EDGE_GAP, Math.min(row.top, (view?.innerHeight ?? row.top) - panel.offsetHeight - EDGE_GAP));
-    panel.style.setProperty("top", `${top}px`);
-    panel.style.setProperty(onRight ? "right" : "left", `${onRight ? (view?.innerWidth ?? 0) - bar.left : bar.right}px`);
   }
 }
 export {

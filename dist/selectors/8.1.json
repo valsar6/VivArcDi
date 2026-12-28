@@ -1,6 +1,7 @@
 {
   "browser": "#browser",
   "autoHideWrapper": ".auto-hide-wrapper",
+  "themeDark": ".theme-dark",
   "tabBar": "#tabs-tabbar-container",
   "sidebarEnd": "#tabs-tabbar-container.right",
   "tabsContainer": "#tabs-container",

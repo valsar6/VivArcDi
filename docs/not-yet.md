@@ -11,7 +11,7 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 
 | Feature | In Arc | Spec | Status | Criteria |
 |---|---|---|---|---|
-| [Theme color per space](#theme-color-per-space) | Each space has its own color, and a picker like Arc's sets it. | [019 Space theme color](../specs/019-space-theme-color/spec.md) | Approved | 019/AC-1, 019/AC-6 |
+| [Theme color per space](#theme-color-per-space) | Each space has its own color, and a picker like Arc's sets it. | [019 Space theme color](../specs/019-space-theme-color/spec.md) | In progress | 019/AC-1, 019/AC-6 |
 | [Auto-hide tab bar](#auto-hide-tab-bar) | The vertical sidebar hides to give the page the width and returns when the pointer touches the left edge. | [021 Auto-hide tab bar](../specs/021-auto-hide-tab-bar/spec.md) | Approved | 021/AC-1, 021/AC-2 |
 | [Split view by drag](#split-view-by-drag) | Drag a link of your folders or a Favorites tile to the edge of the page to tile the two side by side, and pin the pair with a name and an icon. | [022 Split from a dragged tab](../specs/022-split-from-drag/spec.md) | In progress | 022/AC-1, 022/AC-3 |
 | [Command panel](#command-panel) | One shortcut opens a search box and an action list: run an action on the tab, switch to an open tab or search a site. | [023 Command panel with tab actions](../specs/023-command-panel/spec.md) | Draft | 023/AC-1, 023/AC-2 |
@@ -59,12 +59,9 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 
 ## Theme color per space
 
-Each workspace gets its own color, so you see where you are without reading its name. **Edit Theme
-Color…** in the menu of the space header opens a picker like Arc's: light, dark or automatic mode, a
-color area with a handle that changes the colors live, nine preset swatches, an intensity slider and a
-grain dial. Switching workspace switches the color.
-
-![Mockup: Edit Theme Color in the space header menu, then three colors](manual/images/mockups/theme-color.gif)
+Each workspace already has its own color, chosen with **Edit Theme Color…**: see
+[Theme color](manual/tab-bar.md#theme-color) in the manual. What is missing is the last look at the colors
+on a real screen.
 
 ## Auto-hide tab bar
 

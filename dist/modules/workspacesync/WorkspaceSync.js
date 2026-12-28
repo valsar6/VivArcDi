@@ -6,6 +6,8 @@ import { LinkLabels } from "../../core/browser/LinkLabels.js";
 import { Toast } from "../../core/dom/Toast.js";
 import { WorkspaceNames } from "../../core/workspaces/WorkspaceNames.js";
 import { WorkspaceTabs } from "../../core/workspaces/WorkspaceTabs.js";
+import { SpaceColorStore } from "../../shared/look/SpaceColorStore.js";
+import { ColorSync } from "./ColorSync.js";
 import { Debounce } from "./Debounce.js";
 import { LabelSync } from "./LabelSync.js";
 import { LocalPinned } from "./LocalPinned.js";
@@ -41,7 +43,7 @@ class WorkspaceSync extends Module {
   #names = null;
   #toast = null;
   #retry = null;
-  #labelSync = null;
+  #carriers = [];
   /**
    * Keeps the pinned tabs of each workspace the same on every computer of the same Vivaldi
    * account. They are mirrored in a bookmark folder, which Vivaldi Sync carries, and merged with
@@ -61,11 +63,13 @@ class WorkspaceSync extends Module {
     this.#names = names;
     await names.start();
     const pass = this.#pass(context, names);
-    const labelSync = this.#labelSync = WorkspaceSync.#labelSyncOf(context, names);
-    labelSync.start();
+    const carriers = this.#carriers = [WorkspaceSync.#labelSyncOf(context, names), WorkspaceSync.#colorSyncOf(context, names)];
+    carriers.forEach((carrier) => carrier.start());
     const task = new SerialTask(async () => {
       await pass.run();
-      await labelSync.apply();
+      for (const carrier of carriers) {
+        await carrier.apply();
+      }
     }, (error) => logger.error("workspace sync failed", error));
     const trigger = new Debounce(() => task.request(), SYNC_DELAY_MS);
     this.#trigger = trigger;
@@ -81,8 +85,8 @@ class WorkspaceSync extends Module {
     this.#unsubscribe = [];
     this.#trigger?.cancel();
     this.#retry?.cancel();
-    this.#labelSync?.stop();
-    this.#labelSync = null;
+    this.#carriers.forEach((carrier) => carrier.stop());
+    this.#carriers = [];
     this.#names?.stop();
     this.#toast?.remove();
     this.#trigger = null;
@@ -136,6 +140,10 @@ class WorkspaceSync extends Module {
       folders: { base: path("bookmark-folders", "workspacesBase"), favorites: path("favorites-grid", "folder") },
       logger
     });
+  }
+  static #colorSyncOf({ bookmarks, bookmarkWriter, storage, logger, options }, names) {
+    const settings = new WorkspaceSettings(new SyncStore(bookmarks, bookmarkWriter, options.folder), logger);
+    return new ColorSync({ colors: SpaceColorStore.of(storage, logger), settings, names, logger });
   }
   #menuParts({ document, selectors, shape, logger }, names) {
     const view = document.defaultView;
