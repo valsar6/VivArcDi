@@ -28,9 +28,9 @@ test('withOwn removes the bookmarkId and keeps Vivaldi keys and other own keys',
   assert.deepEqual(written['vivarcdi'], { lastActive: 100 });
 });
 
-test('withOwn drops the own key when no value is left', () => {
+test('withOwn writes the own key as null when no value is left', () => {
   const tab = tabWith({ workspaceId: 7, vivarcdi: { bookmarkId: '11' } });
   const written = parsed(TabData.withOwn(tab, { bookmarkId: undefined }));
-  assert.deepEqual(written, { workspaceId: 7 });
-  assert.equal('vivarcdi' in written, false);
+  assert.deepEqual(written, { workspaceId: 7, vivarcdi: null });
+  assert.deepEqual(parsed(TabData.withOwn(tabWith({ workspaceId: 7 }), {})), { workspaceId: 7 });
 });

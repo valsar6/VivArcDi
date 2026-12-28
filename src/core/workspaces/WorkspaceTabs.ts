@@ -43,8 +43,8 @@ export class WorkspaceTabs {
 
   /**
    * Opens an address in a new pinned tab that stays in the background and is not loaded: the
-   * workspace and VivArcDi's own values are written first, then the tab is discarded. When they
-   * cannot be written, or the tab cannot be discarded, the tab is kept as it is.
+   * workspace and VivArcDi's own values are written first, then the tab is pinned, because Vivaldi 8.3
+   * ignores `pinned` on a new tab, and discarded. When one of these steps fails, the tab is kept as it is.
    *
    * @param url The address to open.
    * @param workspace The workspace id, or null to leave the tab where Vivaldi puts it.
@@ -53,8 +53,9 @@ export class WorkspaceTabs {
    * @returns The new tab.
    */
   public async openPinned(url: string, workspace: string | null, own: OwnTabChanges = {}, windowId?: number): Promise<chrome.tabs.Tab> {
-    const created = await this.#tabs.create({ url, active: false, pinned: true, ...(windowId === undefined ? {} : { windowId }) });
+    const created = await this.#tabs.create({ url, active: false, ...(windowId === undefined ? {} : { windowId }) });
     await this.#store(created, workspace, own);
+    await this.#pin(created);
     await this.#discard(created);
     return created;
   }
@@ -68,6 +69,17 @@ export class WorkspaceTabs {
       await this.#writer.write(created.id, (tab) => TabData.withOwn(tab, own, extra));
     } catch (error) {
       this.#logger.warn('could not store the workspace and link of the new tab', error);
+    }
+  }
+
+  async #pin(created: chrome.tabs.Tab): Promise<void> {
+    if (created.id === undefined) {
+      return;
+    }
+    try {
+      await this.#tabs.update(created.id, { pinned: true });
+    } catch (error) {
+      this.#logger.warn('could not pin the new tab', error);
     }
   }
 

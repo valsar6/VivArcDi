@@ -45,8 +45,9 @@ test('opens a missing pinned tab unloaded', async () => {
   const { pass, tabs, chrome } = world({ tabs: [pinnedTab(1, 'mail')], store: { Casetta: ['docs', 'mail'] }, base: { Casetta: ['mail'] } });
   await pass.run();
   assert.deepEqual(tabs.tabCalls(), [
-    ['create', { url: page('docs'), active: false, pinned: true, windowId: 1 }],
+    ['create', { url: page('docs'), active: false, windowId: 1 }],
     ['update', 100, { vivExtData: JSON.stringify({ workspaceId: 7, vivarcdi: { pinnedUrl: page('docs') } }) }],
+    ['update', 100, { pinned: true }],
     ['discard', 100],
     ['move', 100, 0],
   ]);
@@ -77,7 +78,7 @@ test('keeps a busy tab removed elsewhere', async () => {
 test('does not echo applied changes', async () => {
   const { pass, tabs, chrome, base } = world({ tabs: [pinnedTab(1, 'mail'), pinnedTab(3, 'news')], store: { Casetta: ['mail', 'docs'] }, base: { Casetta: ['mail', 'news'] } });
   await pass.run();
-  assert.deepEqual(callsOf(tabs), ['remove', 'create', 'update', 'discard']);
+  assert.deepEqual(callsOf(tabs), ['remove', 'create', 'update', 'update', 'discard']);
   assert.deepEqual(writesOf(chrome.calls), []);
   assert.deepEqual(pinnedIn(chrome, 'Casetta'), ['mail', 'docs']);
   assert.deepEqual(base.get('Casetta'), ['mail.example', 'docs.example']);
@@ -93,7 +94,7 @@ test('matches workspaces across computers', async () => {
   await pass.run();
   const created = tabs.tabCalls().filter(([name]) => name === 'update');
   assert.deepEqual(
-    created.map(([, , change]) => change),
+    created.map(([, , change]) => change).filter((change) => 'vivExtData' in (change as object)),
     [
       { vivExtData: JSON.stringify({ workspaceId: 1794297902728, vivarcdi: { pinnedUrl: page('mail') } }) },
       { vivExtData: JSON.stringify({ workspaceId: 1794297902999, vivarcdi: { pinnedUrl: page('docs') } }) },
@@ -339,7 +340,7 @@ test('creates the workspace when the menu works again', async () => {
   await pass.run();
   assert.equal(ids.syncIdOf('900'), 's-x');
   const created = tabs.tabCalls().filter(([name]) => name === 'create');
-  assert.deepEqual(created, [['create', { url: page('docs'), active: false, pinned: true, windowId: 1 }]]);
+  assert.deepEqual(created, [['create', { url: page('docs'), active: false, windowId: 1 }]]);
 });
 
 test('asks for another pass when it is not a quiet moment', async () => {

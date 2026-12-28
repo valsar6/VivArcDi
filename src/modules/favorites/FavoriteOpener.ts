@@ -66,9 +66,10 @@ export class FavoriteOpener {
   }
 
   async #openNew(favorite: Favorite, workspaceId: unknown): Promise<void> {
-    const created = await this.#tabs.create({ url: favorite.url, pinned: true, active: true });
+    const created = await this.#tabs.create({ url: favorite.url, active: true });
     if (created.id !== undefined) {
       await this.#links.link(created.id, favorite, workspaceId);
+      await this.#tabs.update(created.id, { pinned: true });
       await this.#links.verify(created.id, favorite);
     }
   }

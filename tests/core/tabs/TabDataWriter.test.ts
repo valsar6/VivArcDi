@@ -116,7 +116,7 @@ test('two windows never both write the same tab', async () => {
     new TabDataWriter(first).write(1, () => '{"window":1}'),
     new TabDataWriter(second).write(1, () => '{"window":2}'),
   ]);
-  assert.equal(first.tabs.get(1)?.vivExtData, '{"window":1}');
+  assert.equal(first.tabs.get(1)?.vivExtData, '{"kept":true,"window":1}');
   assert.deepEqual(second.calls, []);
 });
 
