@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.117.0"></a>
+## [0.117.0] - 2026-12-28
+
+### Added
+- Give each workspace its own color, like an Arc space: right click the space header, choose **Edit Theme Color…** and drag the handle, or pick a swatch. The tab bar, the frame around the page and the bottom bar take the color, with up to three colors, a strength and a grain, and it changes when you switch workspace. Turn it off with **Space theme color** in the settings page (spec 019).
+
 <a id="0.116.1"></a>
 ## [0.116.1] - 2026-12-28
 

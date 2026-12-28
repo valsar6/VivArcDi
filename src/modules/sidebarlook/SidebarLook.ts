@@ -6,8 +6,8 @@ import type { ModuleContext } from '../../core/boot/Module.js';
 import { NewTabOpener } from '../../shared/newtab/NewTabOpener.js';
 import { NewTabRow } from '../../shared/newtab/NewTabRow.js';
 import { TabBarAnchor } from '../../core/dom/TabBarAnchor.js';
-import { LookMarks } from './LookMarks.js';
-import { Palettes } from './Palettes.js';
+import { SidebarColors } from '../../shared/look/SidebarColors.js';
+import { Palettes } from '../../shared/look/Palettes.js';
 import { ScrollMark } from './ScrollMark.js';
 import { SIDEBAR_LOOK_OPTIONS } from './SidebarLookOptions.js';
 import type { SidebarLookOptions } from './SidebarLookOptions.js';
@@ -32,9 +32,9 @@ export class SidebarLook extends Module<SidebarLookOptions> {
    * @param context What the module may use.
    */
   public override async start({ document, selectors, options, prefs, tabs, runtime, logger }: ModuleContext<SidebarLookOptions>): Promise<void> {
-    const marks = new LookMarks(DomQuery.require(document, selectors.get('browser')));
-    this.#stops.push(() => marks.remove());
-    const paint = async (): Promise<void> => marks.apply(Palettes.byName(await this.#paletteName(prefs, options.palette)));
+    const colors = SidebarColors.of(document, DomQuery.require(document, selectors.get('browser')));
+    this.#stops.push(() => colors.setBase(null));
+    const paint = async (): Promise<void> => colors.setBase(Palettes.byName(await this.#paletteName(prefs, options.palette)));
     await paint();
     this.#follow(prefs, () => void paint().catch((error: unknown) => logger.warn('the palette could not follow the theme', error)));
 
