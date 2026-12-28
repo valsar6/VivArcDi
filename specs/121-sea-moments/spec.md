@@ -21,13 +21,13 @@ few thin marks, only where there is nothing to read past them. The everyday tab 
 
 ## Expected behavior
 
-A mark is a small line drawing (a buoy, a depth sounding, a lighthouse) in the color of the text around it,
+A mark is a small line drawing (a buoy, a spyglass, a lighthouse) in the color of the text around it,
 so it follows every skin, the one made of the Vivaldi theme colors included. It is still: it never moves.
 
 It appears in these moments:
 
 - the empty archive, a buoy on the water above "No archived tabs";
-- a folder panel search with no result, a sounding line under a magnifying glass above "No match";
+- a folder panel search with no result, a spyglass above "No match";
 - the top of VivArcDi Settings, a lighthouse beside the name of the page.
 
 It never appears in the tab list, the Favorites grid, the space header, menus or dialogs. The folder
@@ -66,6 +66,7 @@ icons of [095](../095-sea-folder-icons/spec.md) stay as they are.
 ## Open questions
 
 - [x] Q-1. Which drawing where? The nautical chart set of the [mockup](https://claude.ai/artifact/NskahbBkMKiU6xoCdXNv1J):
-  buoy, sounding under a lens, lighthouse (Tore, 2026-12-28).
+  buoy, spyglass, lighthouse; the spyglass replaces a magnifying glass,
+  more of the sea (Tore, 2026-12-28).
 - [x] Q-2. Are these three moments enough? Yes (Tore, 2026-12-28).
 - [x] Q-3. May the words take a light sea tone? No, the texts stay (Tore, 2026-12-28).
