@@ -6,8 +6,8 @@ import { paletteIs, SKIN_KEY, storeSkin, storedSkinText, VIVALDI_SKIN, PALETTE_S
 
 const SWITCH = '#themes [role="switch"]';
 
-function switchState(driver: Driver, tab: PageTab): Promise<boolean | null> {
-  return readSettingsPage<boolean>(driver, tab, `document.querySelector(${JSON.stringify(SWITCH)})?.getAttribute('aria-checked') === 'true'`);
+function switchState(driver: Driver, tab: PageTab): Promise<string | null> {
+  return readSettingsPage<string>(driver, tab, `String(document.querySelector(${JSON.stringify(SWITCH)})?.getAttribute('aria-checked'))`);
 }
 
 async function clickSwitch(driver: Driver): Promise<void> {
@@ -25,8 +25,9 @@ const scenario: Scenario = {
       await pressSettingsShortcut(driver);
       const tab = await waitForSettingsTab(driver);
       await waitForSettingsContent(driver, tab);
-      if ((await switchState(driver, tab)) !== false) {
-        throw new Error('the skin switch is not off while no skin is stored');
+      const initial = await switchState(driver, tab);
+      if (initial !== 'false') {
+        throw new Error(`the skin switch is not off while no skin is stored: ${String(initial)}`);
       }
       await clickSwitch(driver);
       await driver.waitFor(paletteIs(driver, VIVALDI_SKIN), WAIT_MS);
@@ -34,8 +35,9 @@ const scenario: Scenario = {
       if (stored !== storedSkinText(VIVALDI_SKIN)) {
         throw new Error(`turning the switch on stored ${JSON.stringify(stored)} under ${SKIN_KEY}`);
       }
-      if ((await switchState(driver, tab)) !== true) {
-        throw new Error('the skin switch is not on after the click');
+      const chosen = await switchState(driver, tab);
+      if (chosen !== 'true') {
+        throw new Error(`the skin switch is not on after the click: ${String(chosen)}`);
       }
       await clickSwitch(driver);
       await driver.waitFor(`!(${paletteIs(driver, VIVALDI_SKIN)})`, WAIT_MS);

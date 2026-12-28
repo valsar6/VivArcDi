@@ -221,7 +221,7 @@ export function readSkin(driver: Driver): Promise<SkinReading> {
 }
 
 function same(label: string, actual: string, expected: string): string[] {
-  return actual === expected ? [] : [`${label} is ${actual}, ${expected}`];
+  return actual === expected ? [] : [`${label} is ${actual}, expected ${expected}`];
 }
 
 /**
@@ -233,12 +233,12 @@ export function skinProblems(reading: SkinReading, theme: string): string[] {
   const wrong = [
     ...same('the palette', String(reading.palette), VIVALDI_SKIN),
     ...(reading.gradient ? ['the sidebar shows a gradient'] : []),
-    ...same('the space', reading.resolved.space, `the theme background ${reading.theme.bg}`),
-    ...same('the pill', reading.resolved.pill, `the theme intense background ${reading.theme.bgIntense}`),
-    ...same('the ink', reading.resolved.ink, `the theme text ${reading.theme.fg}`),
-    ...same('the tab bar paint', reading.painted.tabBar, `the theme background ${reading.theme.bg}`),
-    ...same('the active row paint', reading.painted.row, `the theme intense background ${reading.theme.bgIntense}`),
-    ...same('the active title color', reading.painted.title, `the theme text ${reading.theme.fg}`),
+    ...same('the space', reading.resolved.space, reading.theme.bg),
+    ...same('the pill', reading.resolved.pill, reading.theme.bgIntense),
+    ...same('the ink', reading.resolved.ink, reading.theme.fg),
+    ...same('the tab bar paint', reading.painted.tabBar, reading.theme.bg),
+    ...same('the active row paint', reading.painted.row, reading.theme.bgIntense),
+    ...same('the active title color', reading.painted.title, reading.theme.fg),
   ];
   return wrong.map((problem) => `${theme}: ${problem}`);
 }
