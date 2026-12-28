@@ -522,7 +522,7 @@ async function probeBookmarkCloseInScenario(driver: Driver): Promise<void> {
         return button !== null;
       })()`);
       await driver.evaluate(FOCUS_POPUP);
-      driver.note(`t1 close scenario after focus state: ${await driver.evaluate<string>(popupStateSource())}`);
+      driver.note(`t1 close scenario after focus state: ${JSON.stringify(await driver.evaluate(popupStateSource()))}`);
       await driver.press('Escape');
       await new Promise((resolve) => setTimeout(resolve, 800));
       await noteJson(driver, 't1 close scenario after press', popupStateSource());
@@ -538,6 +538,147 @@ async function probeBookmarkCloseInScenario(driver: Driver): Promise<void> {
         await new Promise((resolve) => setTimeout(resolve, 800));
         await noteJson(driver, 't1 close scenario after click cleanup', popupStateSource());
       }
+    });
+  });
+}
+
+const RECORDER = `(() => {
+  window.__vivarcdiProbeEvents = [];
+  const record = (type) => (event) => {
+    const target = event.target;
+    window.__vivarcdiProbeEvents.push({
+      type,
+      target: target ? target.tagName + '.' + String(target.className).split(/\\s+/).slice(0, 3).join('.') : 'none',
+      pointerId: event.pointerId ?? null,
+      isPrimary: event.isPrimary ?? null,
+      clientX: event.clientX ?? null,
+      clientY: event.clientY ?? null,
+      button: event.button ?? null,
+      defaultPrevented: event.defaultPrevented,
+    });
+  };
+  const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+  document.addEventListener('keydown', (event) => record('keydown:' + event.key)(event), true);
+  if (button) ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((type) => button.addEventListener(type, record(type)));
+  return button !== null;
+})()`;
+
+const PRODUCT_CLICK = `(() => {
+  const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+  if (!button) return 'no button';
+  const init = { bubbles: true, composed: true, cancelable: true, button: 0 };
+  button.dispatchEvent(new PointerEvent('pointerdown', init));
+  button.dispatchEvent(new MouseEvent('mousedown', init));
+  button.dispatchEvent(new PointerEvent('pointerup', init));
+  button.dispatchEvent(new MouseEvent('mouseup', init));
+  button.dispatchEvent(new MouseEvent('click', init));
+  return 'sent';
+})()`;
+
+const LIVE_CLICK = `(() => {
+  const button = document.querySelector(${JSON.stringify(TAB_BOOKMARK_BUTTON)});
+  if (!button) return 'no button';
+  const box = button.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  button.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, isPrimary: true }));
+  button.dispatchEvent(new MouseEvent('mousedown', init));
+  button.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, isPrimary: true }));
+  button.dispatchEvent(new MouseEvent('mouseup', init));
+  button.dispatchEvent(new MouseEvent('click', init));
+  return 'sent';
+})()`;
+
+async function bookmarkPresent(driver: Driver): Promise<boolean> {
+  return driver.evaluate<boolean>(`document.querySelector(${JSON.stringify(ANY_POPUP)}) !== null`);
+}
+
+async function ensureBookmarkClosed(driver: Driver, label: string): Promise<void> {
+  for (let attempt = 0; attempt < 3 && (await bookmarkPresent(driver)); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await driver.evaluate(PRODUCT_CLICK);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+  if (await bookmarkPresent(driver)) {
+    driver.note(`t1 matrix ${label} cleanup left the popup open`);
+  }
+}
+
+async function probeBookmarkCloseMatrix(driver: Driver): Promise<void> {
+  await withLongList(driver, async () => {
+    await inPlacement(driver, 'left', async () => {
+      await scrollColumn(driver, 30);
+      await settle(driver);
+      await ensureBookmarkClosed(driver, 'start');
+
+      await openBookmark(driver);
+      await driver.evaluate(`(() => {
+        window.__vivarcdiTrack = [];
+        const start = performance.now();
+        window.__vivarcdiTrackTimer = setInterval(() => {
+          const popup = document.querySelector(${JSON.stringify(ANY_POPUP)});
+          const active = document.activeElement;
+          window.__vivarcdiTrack.push({
+            t: Math.round(performance.now() - start),
+            popup: popup ? String(popup.className).replace('button-popup ', '') + ' op=' + Math.round(parseFloat(getComputedStyle(popup).opacity) * 100) : null,
+            active: active ? active.tagName + (active.id ? '#' + active.id : '') + '.' + String(active.className || '').split(/\\s+/)[0] : 'none',
+          });
+        }, 20);
+        setTimeout(() => clearInterval(window.__vivarcdiTrackTimer), 800);
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 950));
+      const track = await driver.evaluate<Array<{ t: number; popup: string | null; active: string }>>(`window.__vivarcdiTrack`);
+      const compressed = track.filter((sample, index) => {
+        const previous = track[index - 1];
+        return previous === undefined || sample.popup !== previous.popup || sample.active !== previous.active;
+      });
+      driver.note(`t1 matrix track: ${JSON.stringify(compressed)}`);
+      await ensureBookmarkClosed(driver, 'track');
+
+      await openBookmark(driver);
+      await driver.evaluate(RECORDER);
+      await driver.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await noteJson(driver, 't1 matrix immediate press', popupStateSource());
+      driver.note(`t1 matrix immediate press events: ${await readEvents(driver)}`);
+      await ensureBookmarkClosed(driver, 'immediate press');
+
+      await openBookmark(driver);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await driver.evaluate(RECORDER);
+      await driver.evaluate(FOCUS_POPUP);
+      await noteJson(driver, 't1 matrix settled before press', popupStateSource());
+      await driver.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await noteJson(driver, 't1 matrix settled press', popupStateSource());
+      driver.note(`t1 matrix settled press events: ${await readEvents(driver)}`);
+      await ensureBookmarkClosed(driver, 'settled press');
+
+      await openBookmark(driver);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await noteJson(driver, 't1 matrix settled before product click', popupStateSource());
+      driver.note(`t1 matrix settled product click: ${await driver.evaluate<string>(PRODUCT_CLICK)}`);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await noteJson(driver, 't1 matrix settled product click state', popupStateSource());
+      await ensureBookmarkClosed(driver, 'settled product click');
+
+      await openBookmark(driver);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      driver.note(`t1 matrix settled live click: ${await driver.evaluate<string>(LIVE_CLICK)}`);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await noteJson(driver, 't1 matrix settled live click state', popupStateSource());
+      await ensureBookmarkClosed(driver, 'settled live click');
+
+      await openBookmark(driver);
+      driver.note(`t1 matrix immediate product click: ${await driver.evaluate<string>(PRODUCT_CLICK)}`);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await noteJson(driver, 't1 matrix immediate product click state', popupStateSource());
+      await ensureBookmarkClosed(driver, 'immediate product click');
+
+      await openBookmark(driver);
+      driver.note(`t1 matrix immediate live click: ${await driver.evaluate<string>(LIVE_CLICK)}`);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await noteJson(driver, 't1 matrix immediate live click state', popupStateSource());
+      await ensureBookmarkClosed(driver, 'immediate live click');
     });
   });
 }
@@ -695,6 +836,9 @@ const scenario: Scenario = {
     const page = await startTranslatePage();
     try {
       await withAddressInTabBar(driver, async (toolbars) => {
+        await safely(driver, 't1 bookmark close matrix', async () => {
+          await probeBookmarkCloseMatrix(driver);
+        });
         await safely(driver, 't1 bookmark close scenario', async () => {
           await probeBookmarkCloseInScenario(driver);
         });
