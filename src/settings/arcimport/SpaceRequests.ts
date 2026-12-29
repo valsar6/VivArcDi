@@ -10,6 +10,8 @@ export interface SpaceRequestsParts {
   readonly names: Pick<WorkspaceNames, 'refresh' | 'names'>;
   /** The list of the workspace sync, or null when the sync is off. */
   readonly list: Pick<SpaceList, 'read' | 'append'> | null;
+  /** Moves the focus from the page to the window, where the sync waits for a quiet moment. */
+  readonly releaseFocus: () => Promise<void>;
   readonly wait: (milliseconds: number) => Promise<void>;
   readonly newId: () => string;
 }
@@ -49,6 +51,7 @@ export class SpaceRequests {
     }
     const entries = absent.filter((name) => !listed.some((entry) => entry.name === name)).map((name): SpaceEntry => ({ syncId: this.#parts.newId(), name, icon: null, iconId: null }));
     await this.#append(entries);
+    await this.#parts.releaseFocus();
     const missing = await this.#arrivals(absent, entries);
     return { created: absent.length - missing.length, missing };
   }

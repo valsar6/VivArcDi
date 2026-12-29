@@ -165,7 +165,8 @@ that folder (AC-14). A node that is gone is skipped.
 2. It reads the list of 030. When the module is off or the list does not exist, nothing is written, because a list
    made here with only the new names would read as "every other workspace was deleted on another computer". All the
    names are reported as missing.
-3. It appends one entry for each name, with a new id and no icon.
+3. It appends one entry for each name, with a new id and no icon, and asks the window to take the focus (AC-21): while
+   a page has it, 030 sees no quiet moment. The window side is `FocusBridge`, a channel of the bridge of 075.
 4. It follows Vivaldi's list until every name is there or none has arrived for 30 seconds. A merge of 030 that was
    already running can drop a new entry: an entry that is gone while its workspace is missing is appended again,
    once.
@@ -239,6 +240,7 @@ in-memory bookmark tree that records every call.
 | AC-18 | `tests/live/scenarios/an-imported-arc-space-shows-its-folders-and-favorites.live.ts` |
 | AC-19 | `SpaceColorRequests.test.ts`, with the format in `ArcColorReader.test.ts` |
 | AC-20 | Manual, by a tester with a real file |
+| AC-21 | `SpaceRequests.test.ts`, with the window side in `tests/modules/settingspage/FocusBridge.test.ts` |
 
 The live scenario gives the made-up file to the page's file input through `DataTransfer`, because a script cannot
 drive the system's file dialog.
@@ -248,9 +250,9 @@ drive the system's file dialog.
 | Risk | Mitigation |
 |---|---|
 | The page has no `chrome.bookmarks` | T1 checks it before any code; the fallback is the bridge channel above |
-| With the focus in the settings page, 030 may see no quiet moment and wait | T1 measures `document.hasFocus()` in `window.html`. If it is false, the section asks for one click on the tab bar |
+| With the focus in the settings page, 030 may see no quiet moment and wait | Measured on Vivaldi 8.3 on Linux: `hasFocus()` is false and nothing is created. The page asks the window to take the focus (`FocusBridge`), and the section still says to click the tab bar if nothing appears |
 | Vivaldi moves to each workspace it creates and hides the settings tab (known from the live check of 088) | The section says so before it happens. The import goes on in the hidden tab, and the result is there when the user comes back |
-| After the first new workspace the focus may be in the address field, so 030 waits before the next one | T1 measures it with three workspaces. The section says to click an empty part of the tab bar |
+| After the first new workspace the focus may be in the address field, so 030 waits before the next one | Measured on Vivaldi 8.3 on Linux with three workspaces: all were created in one pass, within 2 seconds |
 | The real file differs from what the two projects show | The first person who brings a real file checks it (T9); unknown kinds are read through, not refused |
 | Hundreds of bookmark events slow the sidebar | One write at a time, with a pause for the page after every 50. T7 measures 2,000 links |
 | Two folders with the same name side by side in Arc become one | Their links are all kept. It is the price of an import that can be repeated |
