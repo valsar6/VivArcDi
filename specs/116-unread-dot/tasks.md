@@ -82,5 +82,11 @@ implementer, in order; **T11** is the lead's.
   and the structure tests pass (137); `npx tsc --noEmit` and `npx eslint tests/live scripts/live` are clean. The
   theme and colour helpers are in `tests/live/scenarios/dotTheme.ts`. AC-19 watches the private window for one
   second with a 100 ms poll in the page (no fixed pause over 500 ms). Not run in the lab.
-- [ ] **T11.** Lead: GitHub lab runs of spec 116 on Debian and Windows, 3 each. Done when the eight scenarios
+- [x] **T11.** Lead: GitHub lab runs of spec 116 on Debian and Windows, 3 each. Done when the eight scenarios
   pass 3 of 3 on both.
+  Done on 2026-12-29: the eight scenarios pass 3 of 3 on Debian (Vivaldi 8.3.4191.64) and on Windows
+  (8.3.4191.57). The first runs, 52517285469 and 52517291372, failed AC-19, AC-21 and AC-22 for flaws of the lab
+  and the scenarios. After the fixes: AC-10, AC-19 and AC-22 in 52518415602 and 52518447358, AC-21 in 52519682443
+  and 52519702740. The other four passed in the first runs. A private window is its own `window.html` target.
+  The contrast of the dot is 4.30:1 (Debian) and 5.16:1 (Windows) on the light theme "Subtle", and 3.72:1 on
+  the dark theme "Private".

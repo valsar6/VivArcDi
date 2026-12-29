@@ -255,9 +255,9 @@ from `[data-vivarcdi-tile-minus]`.
 5. `close()` asks the private window to remove itself and closes the connection; the run's `Cleanup` also
    closes it, once, if the scenario did not. A window that never showed a target closes with Vivaldi.
 
-A failure names its stage (`private window: open`, `target`, `interface`, `inject`), as a restart does. Whether
-Vivaldi lists the `window.html` of a private window as its own target is inferred, not measured: the first
-lab run shows it, and the run's failure names the targets seen when it does not.
+A failure names its stage (`private window: open`, `target`, `interface`, `inject`), as a restart does. Vivaldi
+lists the `window.html` of a private window as its own target (measured on 2026-12-29, T11); when it does not
+appear, the failure names the targets seen.
 
 **AC-19.** In `withUnreadDot`, the scenario starts the title site, pins its page in the normal window
 (`pinPage`), sets `(3) Lab` and waits for the dot on that pinned tile (the module is on). It then opens the
