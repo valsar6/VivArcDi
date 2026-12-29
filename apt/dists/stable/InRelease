@@ -5,7 +5,7 @@ Origin: VivArcDi
 Label: VivArcDi
 Suite: stable
 Codename: stable
-Date: Tue, 15 Dec 2026 18:56:40 GMT
+Date: Tue, 15 Dec 2026 20:48:20 GMT
 Architectures: all
 Components: main
 Description: VivArcDi apt repository
@@ -14,8 +14,8 @@ SHA256:
  a58459b33687d9375c43fdbca8f72ac4ee6e0b491f2d643d26815cec0f8eae75              745 main/binary-all/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYIAB0WIQQU8mSYo3NNkPdkp71L62i+x7QcjwUCazQtDQAKCRBL62i+x7Qc
-j5hdAQCb4kSvpmWIUBQkOIAmSYuhZWyvXi/RrBqvg3j45GdAoAEA03yFu8lgGLYs
-qHLFEW/lONxNI4NX7LOE0xh3Fc/FtQU=
-=0WHz
+iHUEARYIAB0WIQQU8mSYo3NNkPdkp71L62i+x7QcjwUCazQtHwAKCRBL62i+x7Qc
+j8THAP0deJ7hjr1pD/JPb6sU2T6cBfAdw+nFqPcnUYpBw2VoJwEAybIx+ehhy/bo
+smWuTWA0Sx7hGGhsE8eef/CH+q2rCwA=
+=walR
 -----END PGP SIGNATURE-----
