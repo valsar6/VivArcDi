@@ -48,7 +48,7 @@ export class ImportReport {
       ...when(result.favoritesBeyondGrid, `The grid has no room for ${count(result.favoritesBeyondGrid, 'favorite')}: find them in the Favorites bookmark folder.`),
       ...when(result.foldersTooDeep, `The sidebar does not show ${count(result.foldersTooDeep, 'folder')} nested too deep: find them in the bookmarks.`),
       ...when(result.missingWorkspaces.length, `Not created yet: ${result.missingWorkspaces.join(', ')}. Create a workspace with the same name and its folders appear in it.`),
-      ...when(result.colored, `Gave ${count(result.colored, 'workspace')} the color of its Arc space.`),
+      ...when(result.colored, `Gave the color of the Arc space to ${count(result.colored, 'workspace')}.`),
       ...when(result.colorsLeftOut, `Left out the color of ${count(result.colorsLeftOut, 'workspace')}. With the workspace sync on and the workspaces created, import the same file again.`),
       ...(result.complete ? [] : ['The import stopped before the end. Import the same file again to add the rest.']),
     ];

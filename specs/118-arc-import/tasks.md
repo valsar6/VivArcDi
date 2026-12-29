@@ -31,7 +31,8 @@ types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T
   `make check` is clean.
 - [ ] **T7.** The live scenario of AC-18, and a measure of NFR-3 with a made-up file of 20 spaces and 2,000 links.
   Done when the scenario passes on macOS and Debian and the times are written here.
-  The scenario `an imported Arc space shows its folders and favorites` is written and not yet run in the lab.
+  On Linux (Vivaldi 8.3.4191.64, 2026-12-29) the scenario `an imported Arc space shows its folders and favorites` passed
+  3 times out of 3, colors included. Three spaces, their colors and Undo also passed 3 times out of 3. macOS is not run.
   Measured in Chromium with bookmarks kept in memory: preview 61 ms, import of 2,100 links 12 s. Vivaldi is not measured.
 - [x] **T8.** `docs/manual/settings.md`, `docs/manual/getting-started.md`, `docs/not-yet.md` and the version
   bump. Done when `make check` passes.
