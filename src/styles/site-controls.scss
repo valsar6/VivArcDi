@@ -5,11 +5,25 @@
 }
 
 #{$root}#{$page-buttons} #{$page-buttons-marked} {
+  display: flex !important;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
   visibility: hidden;
 }
 
 #{$root}#{$page-buttons} #{$page-buttons-marked-popup} {
   visibility: visible;
+  width: max-content;
+  max-width: none;
+  height: auto;
+}
+
+#{$root}#{$page-buttons} #{$page-buttons-marked-popup}#{$floating-popup} {
+  width: var(--vivarcdi-popup-width);
 }
 
 #{$root} #{$site-controls} {

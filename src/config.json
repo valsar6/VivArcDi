@@ -99,6 +99,7 @@
       "copyLink": true,
       "siteControls": true,
       "extensionShortcut": true,
+      "translate": true,
       "toastMs": 2000,
       "addressEdit": true
     },

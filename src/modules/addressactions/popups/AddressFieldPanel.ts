@@ -2,7 +2,7 @@ import { watchSubtree } from '../../../core/dom/KeptElement.js';
 import type { SubtreeWatcher } from '../../../core/dom/KeptElement.js';
 import { FrameTask } from '../../../core/support/FrameTask.js';
 import type { FrameTiming } from '../../../core/support/FrameTask.js';
-import { DEFAULT_MARGIN, PopupPlacement } from './PopupPlacement.js';
+import { DEFAULT_GAP, DEFAULT_MARGIN, PopupPlacement } from './PopupPlacement.js';
 import type { Placement, Side } from './PopupPlacement.js';
 import type { Placer, PlacerFlags } from './PopupWindow.js';
 
@@ -23,6 +23,7 @@ export interface AddressFieldPanelDependencies {
   elements: () => AddressFieldElements | null;
   resting: AddressFieldResting;
   side: () => Side;
+  navigation?: () => HTMLElement | null;
   timing?: FrameTiming;
   watchAttributes?: SubtreeWatcher;
 }
@@ -100,7 +101,7 @@ export class AddressFieldPanel implements Placer {
     const { clientWidth, clientHeight } = this.#dependencies.document.documentElement;
     const toolbar = this.#elements.toolbar.getBoundingClientRect();
     const left = toolbar.left + this.#offset.left;
-    const top = toolbar.top + this.#offset.top;
+    const top = this.#restingTop(toolbar);
     const width = Math.min(Math.max(this.#size.width, MIN_PANEL_WIDTH), Math.max(0, clientWidth - 2 * DEFAULT_MARGIN));
     const anchor = { left, top, right: left + this.#size.width, bottom: top + this.#size.height };
     const placement = PopupPlacement.compute({
@@ -112,6 +113,21 @@ export class AddressFieldPanel implements Placer {
       margin: DEFAULT_MARGIN,
     });
     return { placement, width };
+  }
+
+  #restingTop(toolbar: { top: number }): number {
+    const top = toolbar.top + this.#offset.top;
+    const bottom = this.#navigationBottom();
+    return bottom === null ? top : Math.max(top, bottom + DEFAULT_GAP);
+  }
+
+  #navigationBottom(): number | null {
+    const navigation = this.#dependencies.navigation?.() ?? null;
+    if (navigation === null) {
+      return null;
+    }
+    const { bottom } = navigation.getBoundingClientRect();
+    return Number.isFinite(bottom) && bottom > 0 ? bottom : null;
   }
 
   #writeField({ placement, width }: Placed): void {
