@@ -39,12 +39,12 @@ performance, configuration in `config.json`, macOS and Debian support.
 
 Written in [EARS](../README.md#acceptance-criteria) and verifiable one by one. `Check` says how:
 `auto` names the test that proves it, `live` names the scenario that proves it on a lab Vivaldi,
-`manual` is a step Tore performs on a real Vivaldi.
+`manual` is for what nothing can measure, with the reason.
 
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN … THE module SHALL … | auto: `test name` |
-| AC-2 | WHILE … THE module SHALL … | manual |
+| AC-2 | WHILE … THE module SHALL … | live: `scenario name` |
 
 ## Out of scope
 

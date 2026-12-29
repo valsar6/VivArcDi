@@ -16,9 +16,12 @@ Rules that are easy to miss:
   [Working in parallel](CONTRIBUTING.md#working-in-parallel).
 - Keep test names identical to the `auto:` checks of the acceptance criteria, and scenario names
   identical to the `live:` checks.
-- `npm run live` runs a lab copy of Vivaldi on a throwaway profile; run it only on a machine with
-  Vivaldi and a desktop session, and only when the person you work for agrees. Use
-  `npm run live -- --probe <file>` instead of asking for a probe pasted into DevTools.
-- End the work with the manual verification checklist built from the `manual` criteria; a feature
-  whose criteria are all automated gets no checklist.
-- Run `make check` before opening a pull request.
+- Run the live lab on GitHub: `gh workflow run live-lab.yml -f ref=<branch> -f only=<spec or scenario>`.
+  Read the report in its artifacts, because the workflow succeeds even when a scenario fails. Run
+  `npm run live` on a person's machine only when they agree. Use `npm run live -- --probe <file>`
+  instead of asking for a probe pasted into DevTools.
+- Do not hand over a manual checklist. Turn a `manual` criterion into a `live:` or `auto:` check
+  with something measurable (size, color, contrast, overlap); keep `manual` only when nothing can
+  be measured, and write why in the spec.
+- While working, run lint, typecheck and the tests of the sections you touch. The pull request
+  runs the full suite: wait for it to end, and fix what is red before you call the work done.

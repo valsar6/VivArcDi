@@ -10,7 +10,7 @@ feature does, and code follows it. No code is written for a behavior that no app
 | 1. Specify | `specs/NNN-name/spec.md`, from [the template](specs/_template/spec.md): user stories, expected behavior, requirements, acceptance criteria, out of scope | Tore approves the spec |
 | 2. Design | `design.md` and `tasks.md` in the same folder | Tore approves the design |
 | 3. Implement | Code and tests, one task at a time | Review of the pull request |
-| 4. Verify | `npm run live` for the `live` criteria, then the checklist of the `manual` ones, if any: a feature whose criteria are all automated gets no checklist | Tore checks it on macOS and Debian |
+| 4. Verify | The live lab for the `live` criteria, on GitHub (`live-lab.yml`) or with `npm run live`. A criterion stays `manual` only when nothing can be measured, and the spec says why | The scenarios of the spec pass |
 
 - **Approval is explicit.** A spec or design becomes `Approved` only when Tore says so on its pull
   request; the author then sets the status and the date in its header. Steps 1 and 2 may share a pull
@@ -21,7 +21,7 @@ feature does, and code follows it. No code is written for a behavior that no app
 - **Behavior changes start in the spec.** A bug that the spec did not foresee gets an acceptance
   criterion first, then the fix. A change of intent updates the spec and goes through approval again.
 - **Each acceptance criterion has a check**: an automated test with the same name, a live scenario
-  with the same name, or a manual step.
+  with the same name or, when nothing can be measured, a manual step with its reason.
 
 ## Working in parallel
 
