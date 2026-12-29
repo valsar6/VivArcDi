@@ -58,8 +58,8 @@ async function follow(driver: Driver, tab: PageTab, label: string): Promise<bool
 const scenario: Scenario = {
   name: 'probe 118 import focus',
   spec: '118',
-  run: async (driver) => {
-    await imported.run(driver).then(() => console.log('PROBE118 scenario passed'), (error: unknown) => console.log(`PROBE118 scenario failed: ${String(error)}`));
+  run: async (driver, control) => {
+    await imported.run(driver, control).then(() => console.log('PROBE118 scenario passed'), (error: unknown) => console.log(`PROBE118 scenario failed: ${String(error)}`));
     await pressSettingsShortcut(driver);
     const tab = await waitForSettingsTab(driver);
     await waitForSettingsContent(driver, tab);
