@@ -170,6 +170,10 @@
   background-color: var(--vivarcdi-pill) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
+#browser[data-vivarcdi-look] [data-vivarcdi-folders] .vivarcdi-folders-subtitle {
+  color: var(--vivarcdi-muted);
+  opacity: 1;
+}
 #browser[data-vivarcdi-look] [data-vivarcdi-space-header] {
   --vivarcdi-space-hover: var(--vivarcdi-hover);
   height: 36px;
