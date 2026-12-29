@@ -1,3 +1,4 @@
+import { ArcColorReader } from "./ArcColorReader.js";
 const UNTITLED = "Untitled";
 const SPLIT_SEPARATOR = " + ";
 const objectOf = (value) => typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
@@ -32,7 +33,7 @@ class ArcSidebarReader {
   }
   #space(space) {
     const { pinned, open } = ArcSidebarReader.#containers(listOf(space["newContainerIDs"]));
-    return { name: textOf(space["title"]), pinned: this.#inside(pinned), open: this.#inside(open) };
+    return { name: textOf(space["title"]), pinned: this.#inside(pinned), open: this.#inside(open), color: ArcColorReader.read(space["customInfo"]) };
   }
   #inside(id) {
     const item = isId(id) ? this.#items.get(id) : void 0;

@@ -2,11 +2,12 @@ import { ArcPlan } from "./ArcPlan.js";
 import { BookmarkImporter } from "./BookmarkImporter.js";
 import { ImportJournal } from "./ImportJournal.js";
 const isText = (value) => value !== null;
+const NO_SPACES = { created: 0, missing: [], colored: 0, colorsLeftOut: 0 };
 class ArcImport {
   #parts;
   #journal;
   /**
-   * Runs an import: the bookmarks first, then the workspaces that are missing.
+   * Runs an import: the bookmarks first, then the workspaces that are missing, then their colors.
    *
    * @param parts What it collaborates with.
    */
@@ -32,14 +33,17 @@ class ArcImport {
     this.#journal = new ImportJournal(writer);
     const importer = new BookmarkImporter({ writer, journal: this.#journal, pause });
     const favorites = await this.#guarded(() => this.#write(plan, importer, report));
-    const spaces = favorites === null ? null : await this.#guarded(() => this.#askSpaces(plan, options, report));
+    const spaces = favorites === null ? null : await this.#guarded(() => this.#fillSpaces(plan, options, report));
+    const { created, missing, colored, colorsLeftOut } = spaces ?? NO_SPACES;
     return {
       ...importer.tally,
-      workspaces: spaces?.created ?? 0,
+      workspaces: created,
       notWebPages: plan.notWebPages,
       favoritesBeyondGrid: Math.max(0, (favorites ?? 0) - options.maxTiles),
       foldersTooDeep: plan.foldersTooDeep,
-      missingWorkspaces: spaces?.missing ?? [],
+      missingWorkspaces: missing,
+      colored,
+      colorsLeftOut,
       complete: spaces !== null
     };
   }
@@ -60,9 +64,11 @@ class ArcImport {
     }
     return favorites;
   }
-  #askSpaces({ targets }, options, report) {
+  async #fillSpaces({ targets }, options, report) {
     report({ kind: "workspaces" });
-    return this.#parts.requests(options).ask(targets.map(({ workspace }) => workspace).filter(isText));
+    const spaces = await this.#parts.requests(options).ask(targets.map(({ workspace }) => workspace).filter(isText));
+    const wanted = targets.flatMap(({ workspace, color }) => workspace === null || color === null ? [] : [{ workspace, color }]);
+    return { ...spaces, ...await this.#parts.colors(options).give(wanted) };
   }
   async #guarded(work) {
     try {

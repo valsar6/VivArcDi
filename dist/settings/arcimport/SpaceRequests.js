@@ -27,6 +27,7 @@ class SpaceRequests {
     }
     const entries = absent.filter((name) => !listed.some((entry) => entry.name === name)).map((name) => ({ syncId: this.#parts.newId(), name, icon: null, iconId: null }));
     await this.#append(entries);
+    await this.#parts.releaseFocus();
     const missing = await this.#arrivals(absent, entries);
     return { created: absent.length - missing.length, missing };
   }

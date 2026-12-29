@@ -47,6 +47,15 @@ class SpaceColorStore {
     return created;
   }
   /**
+   * Reads the saved colors as they are now, for a page that does not own them.
+   *
+   * @param storage Where the colors are saved.
+   * @returns The colors by workspace id; those that cannot be read are left out.
+   */
+  static saved(storage) {
+    return storage.read(SPACE_COLORS_KEY, FORMAT).value;
+  }
+  /**
    * @param workspace A workspace id, or null for the area outside any workspace.
    * @returns Its color, or undefined when it has none.
    */

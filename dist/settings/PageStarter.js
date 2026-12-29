@@ -63,7 +63,7 @@ class PageStarter {
     const registry = new SettingsRegistry(this.#logger.child("registry"));
     const caller = BridgeCaller.over(chrome.runtime);
     const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
-    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services));
+    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services, caller));
     await this.#registerWaves(registry, caller, windowPrefs);
     new SettingsApp(this.#nav, this.#main, registry, services).start();
   }
@@ -88,8 +88,8 @@ class PageStarter {
     ];
     sections.forEach((section) => registry.register(section));
   }
-  #arcImport(chrome, document, services) {
-    return new ArcImportSection(ArcImportFactory.create(chrome, this.#payload(document), services), document.defaultView?.navigator.platform ?? "");
+  #arcImport(chrome, document, services, caller) {
+    return new ArcImportSection(ArcImportFactory.create(chrome, this.#payload(document), services, caller), document.defaultView?.navigator.platform ?? "");
   }
   #payload(document) {
     return new ResourceLoader(new URL("../", document.baseURI));
@@ -104,6 +104,7 @@ class PageStarter {
       choices: new SettingsChoices(storage, priv),
       prefs: new BrowserPrefs(prefs),
       diagnostic: new StoredDiagnostic(storage),
+      storage,
       skin: SkinChoice.of(storage, this.#logger),
       priv,
       logger: this.#logger

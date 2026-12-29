@@ -132,9 +132,11 @@ open tabs** to get the tabs below Arc's line in a folder of their own.
   the sync off, create a workspace with the same name and its folders appear in it.
 - The import only adds. Import the same file again to add what is missing; what is there is skipped.
 - **Undo** removes what the import added, except what you changed since. It works until you close the page
-  or import again, and it keeps the workspaces.
+  or import again, and it keeps the workspaces and their colors.
+- A workspace without a color takes the [theme color](tab-bar.md#theme-color) of its Arc space, with intensity and
+  grain. This needs the workspace sync on; a color you chose is never changed.
 
-The file is read on your computer and no copy is kept. The colors and icons of the spaces, Easels, notes,
+The file is read on your computer and no copy is kept. The icons of the spaces, Easels, notes,
 Boosts, passwords and history are not imported.
 
 ## Options in config.json
