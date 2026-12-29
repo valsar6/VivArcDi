@@ -1,3 +1,5 @@
+import type { SpaceColor } from '../../shared/look/SpaceColor.js';
+
 /** A link or a folder of Arc's sidebar. */
 export type ArcNode = ArcLink | ArcFolder;
 
@@ -20,6 +22,8 @@ export interface ArcSpace {
   readonly pinned: readonly ArcNode[];
   /** The open tabs, below Arc's line. */
   readonly open: readonly ArcNode[];
+  /** The color of the space, or null when it had none. */
+  readonly color: SpaceColor | null;
 }
 
 /** What VivArcDi reads of Arc's sidebar file. */

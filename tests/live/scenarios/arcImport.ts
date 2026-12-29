@@ -11,9 +11,13 @@ const PAGE_WAIT_MS = 10_000;
 const POLL_MS = 200;
 const SPACE_URL = 'https://vivarcdi.invalid/space/';
 
+const THEME = {
+  background: { single: { _0: { style: { color: { _0: { blendedSingleColor: { _0: { color: { red: 1, green: 0, blue: 0.5, alpha: 1 }, modifiers: { intensityFactor: 0.8, noiseFactor: 0.2 } } } } } } } } },
+};
+
 const link = (id: string, savedURL: string): object => ({ id, title: id, data: { tab: { savedURL } } });
 
-/** A made-up sidebar file with one space, one folder in it and one Favorite. */
+/** A made-up sidebar file with one pink space, one folder in it and one Favorite. */
 export const MADE_UP_FILE = JSON.stringify({
   sidebar: {
     containers: [
@@ -26,7 +30,7 @@ export const MADE_UP_FILE = JSON.stringify({
           { id: 'folder', title: FOLDER_NAME, childrenIds: ['linked'], data: { list: {} } },
           link('linked', FOLDER_LINK),
         ],
-        spaces: [{ id: 'space', title: SPACE_NAME, newContainerIDs: [{ pinned: {} }, 'pinned', { unpinned: {} }, 'open'] }],
+        spaces: [{ id: 'space', title: SPACE_NAME, newContainerIDs: [{ pinned: {} }, 'pinned', { unpinned: {} }, 'open'], customInfo: { windowTheme: THEME } }],
         topAppsContainerIDs: [{ default: true }, 'favorites'],
       },
     ],

@@ -6,7 +6,8 @@ import type { ArcChoices, ImportPlan } from './ArcPlan.js';
 import type { ArcSidebar } from './ArcSidebar.js';
 import { BookmarkImporter } from './BookmarkImporter.js';
 import { ImportJournal } from './ImportJournal.js';
-import type { SpaceRequests } from './SpaceRequests.js';
+import type { ColorOutcome, SpaceColorRequests } from './SpaceColorRequests.js';
+import type { SpaceOutcome, SpaceRequests } from './SpaceRequests.js';
 
 export interface ImportResult {
   readonly links: number;
@@ -17,6 +18,9 @@ export interface ImportResult {
   readonly favoritesBeyondGrid: number;
   readonly foldersTooDeep: number;
   readonly missingWorkspaces: readonly string[];
+  readonly colored: number;
+  /** Workspaces that could not take the color of their space. */
+  readonly colorsLeftOut: number;
   /** False when a write failed and the rest was not imported. */
   readonly complete: boolean;
 }
@@ -35,18 +39,21 @@ export interface ArcImportParts {
   readonly writer: BookmarkWriter;
   readonly options: Pick<ArcOptionsSource, 'read'>;
   readonly requests: (options: ArcOptions) => Pick<SpaceRequests, 'ask'>;
+  readonly colors: (options: ArcOptions) => Pick<SpaceColorRequests, 'give'>;
   readonly pause: () => Promise<void>;
   readonly logger: Logger;
 }
 
 const isText = (value: string | null): value is string => value !== null;
 
+const NO_SPACES: SpaceOutcome & ColorOutcome = { created: 0, missing: [], colored: 0, colorsLeftOut: 0 };
+
 export class ArcImport implements ArcImporting {
   readonly #parts: ArcImportParts;
   #journal: ImportJournal;
 
   /**
-   * Runs an import: the bookmarks first, then the workspaces that are missing.
+   * Runs an import: the bookmarks first, then the workspaces that are missing, then their colors.
    *
    * @param parts What it collaborates with.
    */
@@ -74,14 +81,17 @@ export class ArcImport implements ArcImporting {
     this.#journal = new ImportJournal(writer);
     const importer = new BookmarkImporter({ writer, journal: this.#journal, pause });
     const favorites = await this.#guarded(() => this.#write(plan, importer, report));
-    const spaces = favorites === null ? null : await this.#guarded(() => this.#askSpaces(plan, options, report));
+    const spaces = favorites === null ? null : await this.#guarded(() => this.#fillSpaces(plan, options, report));
+    const { created, missing, colored, colorsLeftOut } = spaces ?? NO_SPACES;
     return {
       ...importer.tally,
-      workspaces: spaces?.created ?? 0,
+      workspaces: created,
       notWebPages: plan.notWebPages,
       favoritesBeyondGrid: Math.max(0, (favorites ?? 0) - options.maxTiles),
       foldersTooDeep: plan.foldersTooDeep,
-      missingWorkspaces: spaces?.missing ?? [],
+      missingWorkspaces: missing,
+      colored,
+      colorsLeftOut,
       complete: spaces !== null,
     };
   }
@@ -105,9 +115,11 @@ export class ArcImport implements ArcImporting {
     return favorites;
   }
 
-  #askSpaces({ targets }: ImportPlan, options: ArcOptions, report: (step: ImportStep) => void): ReturnType<SpaceRequests['ask']> {
+  async #fillSpaces({ targets }: ImportPlan, options: ArcOptions, report: (step: ImportStep) => void): Promise<SpaceOutcome & ColorOutcome> {
     report({ kind: 'workspaces' });
-    return this.#parts.requests(options).ask(targets.map(({ workspace }) => workspace).filter(isText));
+    const spaces = await this.#parts.requests(options).ask(targets.map(({ workspace }) => workspace).filter(isText));
+    const wanted = targets.flatMap(({ workspace, color }) => (workspace === null || color === null ? [] : [{ workspace, color }]));
+    return { ...spaces, ...(await this.#parts.colors(options).give(wanted)) };
   }
 
   async #guarded<T>(work: () => Promise<T>): Promise<T | null> {

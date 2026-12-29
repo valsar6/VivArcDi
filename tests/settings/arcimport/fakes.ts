@@ -3,6 +3,7 @@ import { Logger } from '../../../src/core/support/Logger.js';
 import { WorkspaceRoots } from '../../../src/modules/folders/tree/WorkspaceRoots.js';
 import { ArcImport } from '../../../src/settings/arcimport/ArcImport.js';
 import type { ArcOptions } from '../../../src/settings/arcimport/ArcOptions.js';
+import type { WantedColor } from '../../../src/settings/arcimport/SpaceColorRequests.js';
 import type { SpaceOutcome } from '../../../src/settings/arcimport/SpaceRequests.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { WritableChrome } from '../../modules/folders/fakes.js';
@@ -22,6 +23,7 @@ export const holder = (id: string, ...childrenIds: string[]): MadeItem => ({ id,
 export interface MadeSpace {
   title?: string;
   newContainerIDs: unknown[];
+  customInfo?: object;
 }
 
 /** The text of a made-up sidebar file, with the ids Arc writes between its objects. */
@@ -112,6 +114,7 @@ export interface World {
   sink: SilentSink;
   /** What the bookmarks held when the workspaces were asked for, and the names asked for. */
   asked: Array<{ names: readonly string[]; created: string[] }>;
+  colored: WantedColor[];
   pauses: number;
 }
 
@@ -119,10 +122,12 @@ export function world({ options = OPTIONS, outcome }: { options?: ArcOptions; ou
   const chrome = new WritableChrome(TREE);
   const sink = new SilentSink();
   const asked: World['asked'] = [];
+  const colored: WantedColor[] = [];
   const made: World = {
     chrome,
     sink,
     asked,
+    colored,
     pauses: 0,
     importing: new ArcImport({
       writer: chrome.writer,
@@ -131,6 +136,12 @@ export function world({ options = OPTIONS, outcome }: { options?: ArcOptions; ou
         ask: (names): Promise<SpaceOutcome> => {
           asked.push({ names, created: [...chrome.created] });
           return Promise.resolve(outcome?.(names) ?? { created: names.length, missing: [] });
+        },
+      }),
+      colors: () => ({
+        give: (wanted): Promise<{ colored: number; colorsLeftOut: number }> => {
+          colored.push(...wanted);
+          return Promise.resolve({ colored: wanted.length, colorsLeftOut: 0 });
         },
       }),
       pause: (): Promise<void> => {
@@ -142,3 +153,9 @@ export function world({ options = OPTIONS, outcome }: { options?: ArcOptions; ou
   };
   return made;
 }
+
+/** The look of an Arc theme made of a gradient. */
+export const arcGradient = (baseColors: unknown[], modifiers: object = {}): object => ({ style: { color: { _0: { blendedGradient: { _0: { baseColors, overlayColors: [], modifiers } } } } } });
+
+/** The `customInfo` of an Arc space with a background. */
+export const arcTheme = (background: unknown): object => ({ iconType: { emoji_v2: '🏠' }, windowTheme: { background } });
