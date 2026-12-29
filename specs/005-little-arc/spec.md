@@ -11,6 +11,7 @@
 | Change request | 2026-11-10, the opening with a command bar (section Opening: the command bar, FR-18 to FR-33, AC-25 to AC-43): Approved 2026-11-11 |
 | Change request | 2026-11-11, the bar as Arc draws it: no dimming and no blur, recent sites for an empty field, outside clicks swallowed, searches through the fallback address (sections Opening: the command bar and Probe results, FR-19, FR-21, FR-23, FR-25, FR-27, AC-26, AC-31, AC-38, AC-44, AC-45): Approved 2026-11-11 |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): in FR-17, FR-30 and AC-23 "dark mode" means that the theme in use is dark |
+| Amendment | 2026-12-28: the selected row of the command bar is readable in light and dark mode (FR-22 and FR-30 replaced, AC-46, AC-47, Q-1): Approved 2026-12-28 (in chat: "puoi eseguirli"), [amendment](#amendment-of-2026-12-28-the-selected-row-of-the-command-bar). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -500,6 +501,95 @@ Each question has a proposal; Tore approves or changes it. They block approval u
   (not most visited). Tick to confirm.
 - [ ] **Earlier decision.** The open question of 2026-11-09 "Command bar first: not in this change"
   is replaced by this change request.
+
+## Amendment of 2026-12-28: the selected row of the command bar
+
+Approved 2026-12-28 (in chat: "puoi eseguirli"). Found by the design critique of 2026-12-28 (finding F2): the selected
+row of the command bar is white text on indigo `#9095fb`, 2.67:1, and its host a lighter tint at
+1.95:1. The pair is fixed: it does not follow the theme and is the same in light and dark mode.
+
+### Measured
+
+From the tokens of `src/styles/_tokens.scss` lines 205-208 and the rules of `src/styles/little-arc.scss`
+lines 313-318 (contrast by the WCAG 2.x formula on sRGB):
+
+| Case | Fill | Title | Contrast | Host | Contrast |
+|---|---|---|---|---|---|
+| Today, light and dark card | `#9095fb` | `#ffffff` | 2.67:1 | `rgb(255 255 255 / 65%)`, painted `#d8dafe` | 1.95:1 |
+
+The theme highlight colors of the T1 probe of [120](../120-vivaldi-skin/design.md) (lab, 2026-12-28):
+
+| Theme | `--colorHighlightBg` | With `#ffffff` | With `#000000` |
+|---|---|---|---|
+| Vivaldi1, stock light | `#5d7aee` | 3.83:1 | 5.48:1 |
+| Vivaldi2, stock dark | `#7aa0ff` | 2.53:1 | 8.30:1 |
+| vivarcdi-light, unified | `#4c7fd9` | 3.93:1 | 5.34:1 |
+| vivarcdi-dark, unified | `#b46ad0` | 3.55:1 | 5.91:1 |
+
+Vivaldi's own highlight pairs its background with light text, so on these four themes the pair falls
+under 4.5:1; with black, every one passes. Over every possible color, the better of black and white
+gives at least 4.58:1.
+
+### Alternatives
+
+| | A. Theme highlight | B. Darker indigo, recommended | C. Dark text on the current indigo |
+|---|---|---|---|
+| Selection fill | `var(--colorHighlightBg)` of the active theme | `#4c50d9`, the hue of `#9095fb` darkened | `#9095fb`, as today |
+| Title ink | the better of `#000000` and `#ffffff` for that fill | `#ffffff` | `#2a2a2a` |
+| Title contrast | 5.48, 8.30, 5.34, 5.91 on the four themes above; at least 4.58 on any color | 6.08:1 | 5.38:1 |
+| Host ink | the title ink | `rgb(255 255 255 / 85%)`, painted `#e4e5f9` | `rgb(42 42 42 / 90%)`, painted `#34353f` |
+| Host contrast | same as the title; at 85% it reads 4.85, 7.01, 4.73 and 5.18 on the four themes, but as low as 3.54 on some colors | 4.88:1 | 4.56:1 |
+| Light and dark card | fill changes with the theme in both | same indigo in both | a bright lavender row on the dark card |
+| Follows the theme | yes | no | no |
+| Cost | ink chosen per fill, like `VivaldiInk` of 120; pinning a theme changes the selection color | one token changes; the host tint rises from 65% to 85% | one ink and the host tint change |
+
+### After
+
+With alternative B (the numbers used in FR-22 and FR-30 below):
+
+| Case | What happens after | Where |
+|---|---|---|
+| Selected row, light and dark card | Fill `#4c50d9`; title `#ffffff` (6.08:1); host `rgb(255 255 255 / 85%)` (4.88:1) | `$command-bar-selected`, `$command-bar-selected-ink`, `$command-bar-host-selected` in `_tokens.scss`, rule in `little-arc.scss` |
+| Rest of the bar | Unchanged | `_tokens.scss`, `little-arc.scss` |
+
+### Requirements
+
+- **FR-22** (replaces the sentence on the selection color; the rest stays): The selected row is shown in
+  the selection color of FR-30 with white text, and its host in `rgb(255 255 255 / 85%)`. The selection
+  color and ink are the same in light and dark mode and do not follow the theme or the workspace. Up
+  and Down move the selection to the previous and the next row and wrap around at the ends; the pointer
+  moving over a row selects it; the selection is reset to the first row when the list changes.
+- **FR-30** (replaces the sentence on the selection color; the rest stays): The bar uses a light
+  palette: card `#f9f9f9`, selection indigo `#4c50d9`, field and divider in neutral greys; in dark mode
+  the dark values with light text. Sizes and colors live in `_tokens.scss` (design). The selection
+  color is the same in every workspace.
+- **FR-34.** THE selected row of the command bar SHALL show its title and its host each with a contrast
+  of at least 4.5:1 against the selection fill, in light and dark mode.
+
+### Acceptance criteria
+
+This amendment adds one test and one live scenario; AC-26 and AC-33 keep their descriptions of the
+selection except the color, which FR-22 and FR-30 now give.
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-46 | THE selection fill, the title ink and the host ink of the command bar SHALL give the title and the host a contrast of at least 4.5:1 against the fill, with the same tokens in light and dark mode. | auto: `the selected command bar row is readable in light and dark mode` |
+| AC-47 | WHERE the command bar shows a selected row, THE title and the host of that row SHALL have a contrast of at least 4.5:1 against its fill, read from the painted colors of the window. | live: `the selected row of the command bar is readable in light and dark mode` |
+
+### Out of scope
+
+- The host at rest on the light card: `#a8a8a8` on `#f9f9f9` is 2.26:1, and the placeholder `#7d7d7d`
+  on `#f9f9f9` is 3.91:1. Both were measured with the same formula; neither is part of this amendment.
+- The light palette itself: the bar does not take the colors of the theme, apart from alternative A.
+
+### Open questions of this amendment
+
+- [x] **Q-1. The selection color.** Alternatives A, B and C in the table above. Answered (Tore,
+  2026-12-28): B, the darker indigo `#4c50d9` with white text and the 85% host tint. It keeps the
+  indigo of the mockup of AC-26 and a fixed palette (FR-30), gives 6.08:1 for the title and 4.88:1
+  for the host, and does not depend on the highlight color of the theme in use. A follows the theme
+  but the highlight of Vivaldi's own themes needs an ink chosen at runtime, and pinning a theme
+  changes the selection color. C keeps the light indigo but a bright lavender row on the dark card.
 
 ## References
 

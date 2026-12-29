@@ -39,6 +39,7 @@ interface Options {
   withSite?: boolean;
   missingInput?: boolean;
   missingToolbar?: boolean;
+  navigation?: PopupElement;
 }
 
 interface Harness {
@@ -52,7 +53,7 @@ interface Harness {
   open: () => void;
 }
 
-function built({ withSite = true, missingInput = false, missingToolbar = false }: Options = {}): Harness {
+function built({ withSite = true, missingInput = false, missingToolbar = false, navigation }: Options = {}): Harness {
   const scene = new PopupScene();
   const field = new PanelElement('div');
   field.setRect(FIELD.left, FIELD.top, FIELD.width, FIELD.height);
@@ -70,6 +71,7 @@ function built({ withSite = true, missingInput = false, missingToolbar = false }
     page: (): HTMLElement | null => page as unknown as HTMLElement,
     site,
     dropdown: DROPDOWN,
+    ...(navigation === undefined ? {} : { navigation: (): HTMLElement | null => navigation as unknown as HTMLElement }),
   };
   const window = new AddressEditPopupWindow(scene.dependencies(), parts);
   return { scene, window, field, input, toolbar, page, site, open: (): void => window.open(field as unknown as HTMLElement) };
@@ -116,6 +118,21 @@ test('address edit popup selects the whole url on open', () => {
   assert.equal(input.selected, 1);
   assert.equal(field.properties.get('width'), '240px');
   assert.equal(window.isOpen(), true);
+  window.close();
+});
+
+test('address edit popup clears the navigation row', () => {
+  const navigation = new PopupElement('div');
+  navigation.rect = { left: 7, top: 104.5, right: 355, bottom: 141.5 };
+  const { window, field, open } = built({ navigation });
+  const box = field.getBoundingClientRect.bind(field);
+  field.getBoundingClientRect = (): { top: number; right: number; bottom: number; left: number; width: number; height: number } => {
+    const rect = box();
+    const top = Number.parseFloat(field.properties.get('top') ?? '');
+    return { ...rect, top: Number.isFinite(top) ? top : rect.top };
+  };
+  open();
+  assert.equal(field.properties.get('top'), '145.5px');
   window.close();
 });
 

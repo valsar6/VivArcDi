@@ -12,9 +12,12 @@ const NARROW_VERTICAL = '#tabs-tabbar-container.narrow:is(.left, .right)';
 const EXTENSION_POPUP = '[data-vivarcdi-popup=extension]';
 const COPY_LINK = '[data-vivarcdi-address-action=copyLink]';
 const EXTENSION_SHORTCUT = '[data-vivarcdi-address-action=extensionShortcut]';
+const TRANSLATE = '[data-vivarcdi-address-action=translate]';
+const SITE_CONTROLS = '[data-vivarcdi-address-action=siteControls]';
 const ADDRESS_PANEL = '[data-vivarcdi-popup=address]';
 const ADDRESS_GROUP = '[data-vivarcdi-address-actions]';
 const PANEL_INFO = '[data-vivarcdi-address-edit-info]';
+const PAGE_BUTTONS = '[data-vivarcdi-page-buttons]';
 const source = (): string => readFileSync(`${STYLES}address-actions.scss`, 'utf8');
 const compiled = (): string => sass.compile(`${STYLES}address-actions.scss`).css;
 const columnScroll = (): string => sass.compile(`${STYLES}column-scroll.scss`).css;
@@ -47,7 +50,11 @@ test('address actions collapse the native icon and keep its popup visible', () =
   rules()
     .filter(
       ({ selector }) =>
-        !selector.endsWith(COPY_LINK) && !selector.endsWith(EXTENSION_SHORTCUT) && !selector.includes(EXTENSION_POPUP),
+        !selector.endsWith(COPY_LINK) &&
+        !selector.endsWith(EXTENSION_SHORTCUT) &&
+        !selector.includes(EXTENSION_POPUP) &&
+        !selector.includes(NARROW) &&
+        !selector.includes(ADDRESS_PANEL),
     )
     .forEach(({ selector, body }) => assert.equal(/display: none/.test(body), false, selector));
 });
@@ -99,6 +106,11 @@ test('narrow address field shows only the site controls button inside the field'
   const extension = narrow.find(({ selector }) => selector.endsWith(EXTENSION_SHORTCUT));
   assert.ok(extension, 'the extension-shortcut button has a narrow rule');
   assert.match(extension.body, /display: none/);
+  const translate = narrow.find(
+    ({ selector }) => selector.endsWith(TRANSLATE) && !selector.includes(ADDRESS_PANEL),
+  );
+  assert.ok(translate, 'the translate button has a narrow rule');
+  assert.match(translate.body, /display: none/);
   assert.equal(narrow.some(({ selector }) => selector.includes('siteControls')), false);
   const group = narrow.find(({ selector }) => selector.endsWith('[data-vivarcdi-address-actions]'));
   assert.ok(group, 'the button group has a narrow rule');
@@ -156,15 +168,135 @@ test('popup window animates opacity and transform only and honors reduced motion
   assert.equal(/transition:[^;]*\b(?!opacity|transform)(?:all|top|left|width|height)\b/.test(css), false);
 });
 
-test('address edit popup hides the pill buttons while open and restores them', () => {
-  const group = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(ADDRESS_GROUP));
+test('address edit popup shows Copy link and Translate beside the info icon', () => {
+  const group = rules().find(
+    ({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(ADDRESS_GROUP) && !selector.includes(NARROW),
+  );
   assert.ok(group, 'the address kind has a rule for the pill buttons');
-  assert.match(group.body, /visibility: hidden/);
+  assert.match(group.body, /visibility: visible/);
+  assert.match(group.body, /position: absolute/);
+  assert.match(group.body, /top: 4px/);
+  assert.match(group.body, /right: calc\(/);
+  assert.match(group.body, /z-index: 3/);
   assert.equal(/display: none/.test(group.body), false);
+  const hidden = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(SITE_CONTROLS));
+  assert.ok(hidden, 'the panel has a rule for the site controls button');
+  assert.match(hidden.body, /display: none/);
+  assert.ok(hidden.selector.includes(EXTENSION_SHORTCUT), hidden.selector);
   const base = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_GROUP}`);
   assert.ok(base, 'the pill buttons have a base rule');
   assert.equal(/visibility: hidden/.test(base.body), false);
   assert.equal(/display: none/.test(base.body), false);
+  const restore = rules().find(
+    ({ selector }) =>
+      selector.includes(NARROW_VERTICAL) && selector.includes(ADDRESS_PANEL) && selector.endsWith(TRANSLATE),
+  );
+  assert.ok(restore, 'the narrow open panel restores Translate and Copy link');
+  assert.match(restore.body, /display: inline-flex/);
+  assert.ok(restore.selector.includes(COPY_LINK), restore.selector);
+  const narrowGroup = rules().find(
+    ({ selector }) =>
+      selector.includes(NARROW_VERTICAL) && selector.includes(ADDRESS_PANEL) && selector.endsWith(ADDRESS_GROUP),
+  );
+  assert.ok(narrowGroup, 'the narrow open panel places the group beside the info icon');
+  assert.match(narrowGroup.body, /top: 4px/);
+  assert.match(narrowGroup.body, /inset: auto/);
+  assert.match(narrowGroup.body, /margin: 0/);
+  assert.match(narrowGroup.body, /justify-content: flex-start/);
+});
+
+test('address edit popup resets the native focus outline and keeps its border', () => {
+  const panel = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_PANEL}`);
+  assert.ok(panel, 'the open address has a panel rule');
+  assert.match(panel.body, /border: 1px solid var\(--colorBorder/);
+  assert.match(panel.body, /box-shadow: .*0 8px 20px/);
+  assert.match(panel.body, /outline: none/);
+});
+
+test('the site information button keeps its place with the group button look', () => {
+  const info = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(PANEL_INFO));
+  assert.ok(info, 'the info icon has a rule in the address panel');
+  assert.match(info.body, /position: absolute/);
+  assert.match(info.body, /z-index: 3/);
+  assert.match(info.body, /top: 4px/);
+  assert.match(info.body, /right: 4px/);
+  assert.match(info.body, /display: inline-flex/);
+  assert.match(info.body, /align-items: center/);
+  assert.match(info.body, /justify-content: center/);
+  assert.match(info.body, /width: 22px/);
+  assert.match(info.body, /height: 22px/);
+  assert.match(info.body, /margin: 0/);
+  assert.match(info.body, /padding: 0/);
+  assert.match(info.body, /border: 0/);
+  assert.match(info.body, /border-radius: 6px/);
+  assert.match(info.body, /background: transparent/);
+  assert.match(info.body, /color: color-mix\(in srgb, var\(--colorFg, #212121\) 70%, transparent\)/);
+  const hover = rules().find(({ selector }) => selector.includes(PANEL_INFO) && selector.endsWith(':hover'));
+  assert.ok(hover, 'the info icon has a hover rule');
+  assert.match(hover.body, /color-mix\(in srgb, var\(--colorFg, #212121\) 12%, transparent\)/);
+  const focus = rules().find(({ selector }) => selector.includes(PANEL_INFO) && selector.endsWith(':focus-visible'));
+  assert.ok(focus, 'the info icon has a focus rule');
+  assert.match(focus.body, /outline: 2px solid var\(--colorHighlightBg, #3159ab\)/);
+  const svg = rules().find(({ selector }) => selector.includes(PANEL_INFO) && selector.endsWith('svg'));
+  assert.ok(svg, 'the info icon has an svg rule');
+  assert.match(svg.body, /width: 16px/);
+  assert.match(svg.body, /height: 16px/);
+});
+
+test('lit Translate uses the accent color and keeps its focus outline', () => {
+  const lit = rules().find(
+    ({ selector }) => selector.includes(TRANSLATE) && selector.includes('aria-pressed'),
+  );
+  assert.ok(lit, 'the lit Translate has a rule');
+  assert.match(lit.selector, /aria-pressed=true/);
+  assert.match(lit.body, /color: var\(--colorHighlightBg, #3159ab\)/);
+  assert.match(lit.body, /background: color-mix\(in srgb, var\(--colorHighlightBg, #3159ab\) 12%, transparent\)/);
+  assert.equal(/outline:/.test(lit.body), false);
+  const focus = rules().find(({ selector }) => selector.endsWith('button:focus-visible'));
+  assert.ok(focus, 'the focused button still has its outline');
+  assert.match(focus.body, /outline: 2px solid var\(--colorHighlightBg, #3159ab\)/);
+});
+
+test('bookmark button leaves the tab-bar field and keeps its popup', () => {
+  const tabBar = ':is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField';
+  const hidden = rules().find(
+    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button > button'),
+  );
+  assert.ok(hidden, 'the bookmark button has a hiding rule');
+  assert.ok(hidden.selector.includes('.BookmarkButton'), hidden.selector);
+  assert.ok(hidden.selector.includes(tabBar), hidden.selector);
+  rules()
+    .filter(({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton-Button'))
+    .forEach(({ selector }) => {
+      assert.equal(/BookmarkButton-Button\s+button/.test(selector), false, selector);
+      assert.ok(
+        /BookmarkButton-Button\s*>\s*button/.test(selector) ||
+          selector.endsWith('.BookmarkButton') ||
+          selector.endsWith('.BookmarkButton-Button'),
+        selector,
+      );
+    });
+  assert.match(hidden.body, /border: 0/);
+  assert.match(hidden.body, /box-sizing: border-box/);
+  assert.match(hidden.body, /width: 0/);
+  assert.match(hidden.body, /min-width: 0/);
+  assert.match(hidden.body, /max-width: 0/);
+  assert.match(hidden.body, /margin: 0/);
+  assert.match(hidden.body, /padding: 0/);
+  assert.match(hidden.body, /overflow: visible/);
+  assert.match(hidden.body, /visibility: hidden/);
+  assert.equal(/display: none/.test(hidden.body), false);
+  const anchor = rules().find(
+    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.endsWith('.BookmarkButton-Button'),
+  );
+  assert.ok(anchor, 'the hidden bookmark anchor keeps the width of the button it replaces');
+  assert.match(anchor.body, /padding-left: 22px/);
+  const popup = rules().find(
+    ({ selector }) => selector.includes(PAGE_BUTTONS) && selector.includes('BookmarkButton') && selector.endsWith('.button-popup'),
+  );
+  assert.ok(popup, 'the bookmark popup has a visible rule');
+  assert.ok(popup.selector.includes(tabBar), popup.selector);
+  assert.match(popup.body, /visibility: visible/);
 });
 
 test('address edit popup animates opacity and transform only and honors reduced motion', () => {

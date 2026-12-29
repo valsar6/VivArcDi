@@ -33,7 +33,7 @@ interface Followed {
   listeners: () => number;
 }
 
-function translatedTabs(): Followed {
+function translatedTabs(onChange?: () => void): Followed {
   const translations = new Set<Listener>();
   const updates = new Set<TabUpdateListener>();
   const logger = new RecordingLogger();
@@ -51,6 +51,7 @@ function translatedTabs(): Followed {
       },
     },
     logger.handle(),
+    onChange,
   );
   tabs.start();
   return {
@@ -120,6 +121,32 @@ test('translate whose button went away is disabled when clicked', async () => {
   assert.deepEqual(setup.events, []);
   assert.equal(button(setup.slot, 'translate').getAttribute('title'), PANEL_REASONS.noTranslateButton);
   assert.equal(setup.logger.warnings.length, 1);
+});
+
+test('translated tabs call the change callback only when the set changes', () => {
+  let changes = 0;
+  const { tabs, announce, update } = translatedTabs(() => {
+    changes += 1;
+  });
+  announce(1, true);
+  assert.equal(changes, 1);
+  announce(1, true);
+  assert.equal(changes, 1);
+  announce(2, true);
+  assert.equal(changes, 2);
+  announce(2, false);
+  assert.equal(changes, 3);
+  announce(3, false);
+  assert.equal(changes, 3);
+  update(1, {});
+  assert.equal(changes, 3);
+  update(1, { url: 'https://example.org/' });
+  assert.equal(changes, 4);
+  update(1, { url: 'https://example.org/again' });
+  assert.equal(changes, 4);
+  announce(4, true, 'network_error');
+  assert.equal(changes, 5);
+  tabs.stop();
 });
 
 test('translated tabs follow the translation events and forget a navigated tab', () => {

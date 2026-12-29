@@ -11,6 +11,7 @@ const failing: SavingStorage = {
   setItem: () => undefined,
   save: async (): Promise<SaveOutcome> => 'failed',
   reload: () => Promise.resolve(),
+  watch: () => () => undefined,
 };
 
 test('warns once when a save fails', async () => {

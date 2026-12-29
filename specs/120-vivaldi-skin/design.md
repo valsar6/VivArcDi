@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 
 ## Approach
@@ -21,7 +21,9 @@ of `vivarcdi.settings` laid over `config.json` at boot, which needs a restart.
 
 Secondary text: the sidebar gets its own mix, `$sidebar-muted-ink: 75%`. The lowest ratio on the
 palettes is then 4.81:1 (`arcgreen`); at 60% it is 3.35:1 and at 72% still 4.47:1. The command bar
-keeps `$muted-ink`, it is out of scope.
+keeps `$muted-ink`, it is out of scope. The subtitle of a Live Folder row takes the same mix under
+the look mark: with `$subtitle-opacity` over the space color it measured 3.78:1 (`arcgreen` stop) to
+4.40:1 (`ice`) on the light palettes.
 
 With the `vivaldi` skin a theme may not reach 4.5:1. `VivaldiInk` then reads the computed colors and
 writes black or white as the ink, on each change of theme (FR-4, Q-4).
@@ -34,7 +36,7 @@ and makes `SidebarColors` the one writer of the window's colors.
 | Class or file | Responsibility | Pattern |
 |---|---|---|
 | `src/shared/look/Palettes.ts` | The `vivaldi` palette beside `all` | — |
-| `src/shared/look/SkinChoice.ts` | Read, write and follow the stored choice | Repository |
+| `src/modules/sidebarlook/SkinChoice.ts` | Read, write and follow the stored choice | Repository |
 | `src/modules/sidebarlook/SidebarLook.ts` | The skin wins over the palette of a theme and over the `palette` option | — |
 | `src/modules/sidebarlook/VivaldiInk.ts` | A readable ink when the theme's is not | — |
 | `src/settings/sections/ThemesSection.ts` | The switch "Colors from the Vivaldi theme" above the cards | — |
@@ -45,6 +47,27 @@ and makes `SidebarColors` the one writer of the window's colors.
 
 Theme variables `--colorBg`, `--colorBgIntense`, `--colorFg`, `--colorHighlightBg` on `#browser`, each
 with a fallback. T1 checks them on the lab, light and dark. No new selector.
+
+Measured by the T1 probe on Vivaldi 8.3.4191.64 (Debian, payload 0.117.0): the theme variables are
+inline on `#browser`, `:root` has none, and the computed values equal the inline ones.
+`--colorWindowBg` is not set. The classes of `#browser` carry `theme-id-<theme>`.
+
+| Theme | Classes | `--colorBg` | `--colorBgIntense` | `--colorFg` | `--colorHighlightBg` |
+|---|---|---|---|---|---|
+| Vivaldi1, stock light | `theme-id-Vivaldi1 theme-light color-accent-from-page` | `#f5f5f5` | `#ffffff` | `#383838` | `#5d7aee` |
+| Vivaldi2, stock dark | `theme-id-Vivaldi2 theme-dark color-accent-from-page` | `#363536` | `#232223` | `#d3d9e3` | `#7aa0ff` |
+| vivarcdi-light, unified | `theme-id-vivarcdi-light theme-light` | `#ffffff` | `#ffffff` | `#212121` | `#4c7fd9` |
+| vivarcdi-dark, unified | `theme-id-vivarcdi-dark theme-dark` | `#1e1224` | `#0b0012` | `#f2f2f2` | `#b46ad0` |
+
+The secondary text of the theme's ink (`$sidebar-muted-ink: 75%`) on the space color measures 5.17:1
+on Vivaldi1, 5.61:1 on Vivaldi2, 7.06:1 on vivarcdi-light and 9.37:1 on vivarcdi-dark: `VivaldiInk`
+keeps the theme ink on these four.
+
+Storage: `window.html` and the settings page share the origin
+`chrome-extension://mpognobbkildjkofajifpdfhcoklimli`; in both `localStorage` is null and
+`chrome.storage.local` with `chrome.storage.onChanged` is present. A write made in the settings page
+reached the window's `chrome.storage.onChanged` listener and `chrome.storage.local.get`; no `storage`
+event fired. A change made in another document reaches a window storage through `chrome.storage.onChanged`.
 
 ## Pressed Vivaldi elements
 

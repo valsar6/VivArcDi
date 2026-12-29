@@ -9,6 +9,7 @@ import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
 import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
 import { ResourceLoader } from '../core/boot/ResourceLoader.js';
+import { SkinChoice } from '../modules/sidebarlook/SkinChoice.js';
 import { TextCopier } from '../shared/clipboard/TextCopier.js';
 import { ArcImportFactory } from './arcimport/ArcImportFactory.js';
 import { BridgeCaller } from './BridgeCaller.js';
@@ -123,6 +124,7 @@ export class PageStarter {
       prefs: new BrowserPrefs(prefs),
       diagnostic: new StoredDiagnostic(storage),
       storage,
+      skin: SkinChoice.of(storage, this.#logger),
       priv,
       logger: this.#logger,
     };

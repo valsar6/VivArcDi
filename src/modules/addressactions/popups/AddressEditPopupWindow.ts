@@ -11,6 +11,7 @@ export interface AddressEditParts {
   page: () => HTMLElement | null;
   site: Pick<PopupWindow, 'open'> | null;
   dropdown: string;
+  navigation?: () => HTMLElement | null;
 }
 
 const MISSING_INPUT = 'the address field has no input to edit';
@@ -80,6 +81,7 @@ export class AddressEditPopupWindow extends PopupWindow {
       elements,
       resting,
       side,
+      ...(this.#parts.navigation === undefined ? {} : { navigation: this.#parts.navigation }),
       ...(timing === undefined ? {} : { timing }),
       ...(watchAttributes === undefined ? {} : { watchAttributes }),
     });

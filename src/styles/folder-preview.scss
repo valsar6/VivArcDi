@@ -17,7 +17,7 @@
   background-color: var(--colorBg, #222);
   box-shadow: $preview-shadow;
   color: var(--colorFg, inherit);
-  font-size: 13px;
+  font-size: $text-base;
 
   input {
     box-sizing: border-box;
@@ -82,7 +82,7 @@
 
   .vivarcdi-preview-time {
     opacity: 0.65;
-    font-size: 11px;
+    font-size: $text-2xs;
   }
 
   .vivarcdi-preview-empty {
