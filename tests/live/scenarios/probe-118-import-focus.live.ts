@@ -6,7 +6,6 @@ import { MADE_UP_FILE } from './arcImport.js';
 import { WORKSPACE_NAMES } from './seededWorkspace.js';
 import { SETTINGS_PATH, pressSettingsShortcut, readSettingsPage, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
 import type { PageTab } from './settingsPage.js';
-import { Toolbars } from './toolbar.js';
 
 const SPACES = ['Arc A', 'Arc B', 'Arc C'];
 const ROUNDS = 25;
@@ -68,21 +67,15 @@ const scenario: Scenario = {
     await pause(500);
     console.log(`PROBE118 marked ${String(await readSettingsPage(driver, tab, MARK))}`);
     await driver.clickInTab(SETTINGS_PATH, '[data-lab-import]').catch((error: unknown) => console.log(`PROBE118 click ${String(error)}`));
-    if (await follow(driver, tab, 'clicked')) {
-      return;
-    }
-    const toolbars = new Toolbars(driver);
-    await toolbars.ready();
-    const original = await toolbars.read();
-    console.log(`PROBE118 toolbars ${JSON.stringify(original)}`);
-    if (!original.before.includes('WorkspaceButton')) {
-      await toolbars.write({ before: ['WorkspaceButton', ...original.before], after: original.after });
-    }
-    if (await follow(driver, tab, 'button shown')) {
-      return;
-    }
-    await driver.evaluate('document.activeElement?.blur()');
-    await follow(driver, tab, 'blurred');
+    console.log(`PROBE118 all created ${String(await follow(driver, tab, 'clicked'))}`);
+    await pause(4000);
+    await state(driver, tab, 'result');
+    const colors = `chrome.storage.local.get('vivarcdi.spaceColors').then((found) => found['vivarcdi.spaceColors'] ?? null)`;
+    console.log(`PROBE118 colors ${String(await driver.evaluate<string | null>(colors))}`);
+    const undo = `(() => { const button = [...document.querySelectorAll('#import-from-arc button')].find((one) => one.textContent === 'Undo'); button?.click(); return button !== undefined; })()`;
+    console.log(`PROBE118 undo ${String(await readSettingsPage(driver, tab, undo))}`);
+    await pause(4000);
+    await state(driver, tab, 'undone');
   },
 };
 
