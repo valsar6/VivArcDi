@@ -8,4 +8,4 @@ Describe the change and the problem it solves.
 - Design: `specs/NNN-name/design.md`
 
 - [ ] The tasks this pull request finishes are ticked in `tasks.md`
-- [ ] `make check` passes
+- [ ] Lint, typecheck and the tests of the touched sections pass; the checks of this pull request are green

@@ -174,8 +174,8 @@ Every criterion has an id (`AC-n`) and a check:
   `tests/live/scenarios/` with that exact `name` proves it on a lab Vivaldi with `npm run live`
   ([spec 046](046-live-verification/spec.md)). Prefer it to `manual` whenever the result can be read
   from the DOM, `chrome.tabs` or storage.
-- `manual` when only a person can judge it: how it looks, macOS permission dialogs, a restart of
-  Tore's own profile. Manual criteria become the verification checklist Tore runs on macOS and Debian.
+- `manual` only when nothing can be measured, for example a macOS permission dialog, with the reason
+  beside it. How something looks is usually measurable: size, color, contrast, overlap.
 
 Refer to a criterion from elsewhere as `<spec number>/<id>`, for example `001/AC-4`.
 
