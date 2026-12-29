@@ -20,6 +20,7 @@ export interface ScenarioFile {
 const SCENARIO_SUFFIX = '.live.ts';
 const NO_RESTART: LabControl = {
   restart: () => Promise.reject(new Error('this run cannot restart Vivaldi')),
+  privateWindow: () => Promise.reject(new Error('this run cannot open a private window')),
 };
 
 export class ScenarioCheck implements Check {

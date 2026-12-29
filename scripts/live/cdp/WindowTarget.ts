@@ -28,13 +28,14 @@ export class WindowTarget {
    * @param endpoint Base URL of the debugging endpoint.
    * @param list Lists the targets; a fake in tests.
    * @param waitMs How long to wait for the window.
+   * @param known Socket URLs of `window.html` targets to ignore, so a new window can be told from the ones open.
    * @returns The `webSocketDebuggerUrl` of `window.html`.
    * @throws {Error} When no `window.html` target appears in time.
    */
-  public static async find(endpoint: string, list: TargetLister = listTargets, waitMs = WAIT_MS): Promise<string> {
+  public static async find(endpoint: string, list: TargetLister = listTargets, waitMs = WAIT_MS, known: readonly string[] = []): Promise<string> {
     const deadline = Date.now() + waitMs;
     do {
-      const url = WindowTarget.pick(await list(endpoint).catch(() => []));
+      const url = WindowTarget.pick(await list(endpoint).catch(() => []), known);
       if (url !== null) {
         return url;
       }
@@ -45,10 +46,20 @@ export class WindowTarget {
 
   /**
    * @param targets The targets of a running Vivaldi.
-   * @returns The socket URL of the first `window.html` target, or null.
+   * @param known Socket URLs to skip.
+   * @returns The socket URL of the first `window.html` target that is not in `known`, or null.
    */
-  public static pick(targets: TargetInfo[]): string | null {
-    const target = targets.find((item) => new URL(item.url).pathname === WINDOW_SUFFIX && item.webSocketDebuggerUrl);
-    return target?.webSocketDebuggerUrl ?? null;
+  public static pick(targets: TargetInfo[], known: readonly string[] = []): string | null {
+    return WindowTarget.urls(targets).find((url) => !known.includes(url)) ?? null;
+  }
+
+  /**
+   * @param targets The targets of a running Vivaldi.
+   * @returns The socket URLs of every `window.html` target.
+   */
+  public static urls(targets: TargetInfo[]): string[] {
+    return targets
+      .filter((item) => new URL(item.url).pathname === WINDOW_SUFFIX && item.webSocketDebuggerUrl)
+      .map((item) => item.webSocketDebuggerUrl as string);
   }
 }

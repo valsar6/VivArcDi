@@ -6,6 +6,7 @@
 | Phase | 5 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-23 (in chat): Q-1 to Q-10 as proposed; Q-4 after three mockups (A Favorites only, B Favorites and pinned tiles, C also the list rows): B |
+| Amended | 2026-12-23, approved by Tore (in chat: automate the checklist and run it on the live lab): AC-19 becomes `live`, AC-20 is split into AC-20 to AC-22, all `live`; no manual checklist remains. See [the amendment](#amendment-of-2026-12-23-the-checklist-on-the-lab) |
 | Builds on | [107 Arc integrations](../107-arc-integrations/spec.md) (pattern P2, integrations 10 and 11: FR-1, FR-2, FR-3, FR-6, FR-10, NFR-1, NFR-2, AC-7), [001 Favorites grid](../001-favorites-grid/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -169,13 +170,34 @@ and `createTile` in `tests/live/scenarios/tile.ts`). The checks are written red 
 | AC-16 | WHERE the module is registered, THE VivArcDi Settings Features section SHALL list `unread-dot` with an explanation. | auto: `unread-dot is listed in the Settings features` |
 | AC-17 | THE module SHALL import no other module. | auto: `no module imports another module` |
 | AC-18 | THE module SHALL NOT start in a private window. | auto: `the module does not start in a private window` |
-| AC-19 | WHEN the user opens a private window with the module on, THE tiles there SHALL show no dot. | manual |
-| AC-20 | THE dot SHALL look right: size, colour on the light and the dark theme, and next to the pinned minus. | manual |
+| AC-19 | WHEN the user opens a private window with the module on, THE tiles there SHALL show no dot. | live: `a private window shows no dot` |
+| AC-20 | WHEN a tile shows the dot, THE dot SHALL be a round mark 8 px wide and 8 px high. | live: `the dot is a small round mark` |
+| AC-21 | WHILE Vivaldi shows a light theme or a dark theme, THE dot SHALL take the accent colour of the theme and SHALL keep a contrast of at least 3:1 against the colour behind it. | live: `the dot takes the accent colour on a light and a dark theme` |
+| AC-22 | WHILE the pointer is over a pinned tile with the dot, THE dot SHALL NOT overlap the minus of the tile. | live: `the dot keeps clear of the minus under the pointer` |
 
 `auto: no module imports another module` is the existing test of `tests/structure`; it is the check of
-AC-17 and is not written anew. AC-19 is manual because the private-window target of the lab is a later
-wave of [110](../110-automate-manual/spec.md); AC-18 proves the rule without a person. AC-20 is a
-human judgement of how it looks (one `manual` per visible behavior).
+AC-17 and is not written anew. Every criterion is automated, so the feature has no manual checklist
+([CONTRIBUTING](../../CONTRIBUTING.md), step 4); see the amendment below.
+
+### Amendment of 2026-12-23: the checklist on the lab
+
+Tore asked to run the manual checklist on the live lab instead of by hand. AC-19 was `manual` because the
+lab had no private window ([110](../110-automate-manual/spec.md) names it as a later wave), and AC-20 was a
+human judgement of the look. The amendment turns both into `live` checks:
+
+- **AC-19.** The lab gains one capability, for this spec only: a scenario may open a private window, the lab
+  starts the deployed payload in it as in the normal window, and the scenario acts on that window through
+  its own driver. The scenario proves that the payload runs there (the activation mark of VivArcDi) and
+  that no element of the window carries the dot while a tab of the window has a count in its title. A
+  dot shown at the same time on a tile of the normal window proves that the module is on.
+- **AC-20 to AC-22** replace the judgement with measures: the size and the shape of the dot (the design's
+  8 px), its colour and contrast on a light and a dark theme of Vivaldi (3:1 is the WCAG minimum for a
+  non-text mark), and the minus of a pinned tile under the pointer. AC-10 keeps the place in the tile.
+- The rest of the old checklist was already covered: the dot leaving with the count (AC-5), a click that
+  does not clear it (AC-13), the list rows (AC-15), a discarded tab (AC-7), the switch off (AC-2). The
+  optional test on real X and WhatsApp pages is dropped: it needs accounts, and AC-3 checks their titles.
+
+It changes how the criteria are checked, not what the module does.
 
 ## Out of scope
 

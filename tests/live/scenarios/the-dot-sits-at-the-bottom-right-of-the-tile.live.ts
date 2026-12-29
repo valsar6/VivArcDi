@@ -1,53 +1,8 @@
-import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { removeSavedTab, type SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
-import { closePageTabs, COUNT_TITLE, PINNED_TILES, pinPage, startTitleSite, waitForDot, waitForPageTab, withUnreadDot } from './unreadDot.js';
-
-const MINUS = '[data-vivarcdi-tile-minus]';
-
-interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-interface Layout {
-  tile: { width: number; height: number };
-  dot: Box;
-  others: Array<{ name: string; box: Box }>;
-}
-
-function layoutOf(driver: Driver, tile: string): Promise<Layout> {
-  return driver.evaluate<Layout>(`(() => {
-    const tile = document.querySelector(${JSON.stringify(tile)});
-    const style = getComputedStyle(tile, '::after');
-    const width = tile.clientWidth;
-    const height = tile.clientHeight;
-    const size = { width: parseFloat(style.width), height: parseFloat(style.height) };
-    const right = parseFloat(style.right);
-    const bottom = parseFloat(style.bottom);
-    const dot = { left: width - right - size.width, top: height - bottom - size.height, right: width - right, bottom: height - bottom };
-    const origin = tile.getBoundingClientRect();
-    const relative = (element) => {
-      const box = element.getBoundingClientRect();
-      return { left: box.left - origin.left - tile.clientLeft, top: box.top - origin.top - tile.clientTop, right: box.right - origin.left - tile.clientLeft, bottom: box.bottom - origin.top - tile.clientTop };
-    };
-    const others = [...tile.querySelectorAll('img, span')]
-      .filter((element) => element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0)
-      .map((element) => ({ name: element.matches(${JSON.stringify(MINUS)}) ? 'the pinned minus' : 'the icon', box: relative(element) }));
-    return { tile: { width, height }, dot, others };
-  })()`);
-}
-
-function describe(box: Box): string {
-  return `${box.left},${box.top} to ${box.right},${box.bottom}`;
-}
-
-function overlaps(first: Box, second: Box): boolean {
-  return first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
-}
+import { closePageTabs, COUNT_TITLE, describe, layoutOf, overlaps, PINNED_TILES, pinPage, startTitleSite, waitForDot, waitForPageTab, withUnreadDot } from './unreadDot.js';
+import type { Layout } from './unreadDot.js';
 
 function outsideQuarter({ tile, dot }: Layout): boolean {
   return dot.left < tile.width / 2 || dot.top < tile.height / 2 || dot.right > tile.width || dot.bottom > tile.height;
