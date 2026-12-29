@@ -19,25 +19,17 @@ async function measure(driver: Driver, tile: string, label: string, theme: Theme
   if (ratio < MIN_CONTRAST) {
     throw new Error(`${name}: the dot ${describeColour(dot)} has a contrast of ${ratio.toFixed(2)}:1 against ${describeColour(backdrop)}, under ${MIN_CONTRAST}:1`);
   }
+  driver.note(`${name}: the dot has a contrast of ${ratio.toFixed(2)}:1`);
 }
 
 async function measureThemes(driver: Driver, tile: string, system: Theme[]): Promise<void> {
   const picked = lightestAndDarkest(system);
   if (picked === null) {
-    throw new Error(`Vivaldi lists ${system.length} system themes and fewer than two have a #rrggbb colorBg to tell a light one from a dark one`);
+    const seen = system.map(({ id, name, colorBg, backgroundImage }) => `${name ?? id} ${colorBg}${backgroundImage ? ' with an image' : ''}`);
+    throw new Error(`Vivaldi lists no light and dark theme without a background image: ${seen.join(', ')}`);
   }
-  let measured = 0;
-  for (const [label, theme] of [['light', picked.lightest], ['dark', picked.darkest]] as const) {
-    if (theme.backgroundImage) {
-      driver.note(`the dot contrast was not measured on the ${label} theme "${theme.name ?? theme.id}": it has a background image`);
-      continue;
-    }
-    await measure(driver, tile, label, theme);
-    measured++;
-  }
-  if (measured === 0) {
-    throw new Error('both the lightest and the darkest theme have a background image, so no contrast was measured');
-  }
+  await measure(driver, tile, 'light', picked.lightest);
+  await measure(driver, tile, 'dark', picked.darkest);
 }
 
 const scenario: Scenario = {

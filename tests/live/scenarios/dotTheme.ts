@@ -6,6 +6,7 @@ const SYSTEM_THEMES = 'vivaldi.themes.system';
 const CURRENT_THEME = 'vivaldi.themes.current';
 const SCHEDULE = 'vivaldi.theme.schedule.enabled';
 const SCHEDULE_OFF = 'off';
+const LIGHT_FROM = 0.5;
 const HEX = /^#([0-9a-f]{6})$/i;
 
 export type Rgba = [number, number, number, number];
@@ -55,16 +56,18 @@ export function describeColour([red, green, blue, alpha]: Rgba): string {
 
 /**
  * @param themes The themes of Vivaldi.
- * @returns The theme with the lightest `colorBg` and the one with the darkest, or null when fewer than two have a `#rrggbb` one.
+ * @returns Of the themes with a `#rrggbb` `colorBg` and no background image, which would hide the colour behind the dot,
+ * the lightest and the darkest; null when they are not one light and one dark.
  */
 export function lightestAndDarkest(themes: Theme[]): { lightest: Theme; darkest: Theme } | null {
   const measured = themes
+    .filter((theme) => !theme.backgroundImage)
     .map((theme) => ({ theme, value: luminanceOf(theme.colorBg) }))
     .filter((entry): entry is { theme: Theme; value: number } => entry.value !== null)
     .sort((a, b) => a.value - b.value);
   const darkest = measured[0];
   const lightest = measured.at(-1);
-  return darkest === undefined || lightest === undefined || darkest.theme.id === lightest.theme.id ? null : { lightest: lightest.theme, darkest: darkest.theme };
+  return darkest === undefined || lightest === undefined || darkest.value >= LIGHT_FROM || lightest.value < LIGHT_FROM ? null : { lightest: lightest.theme, darkest: darkest.theme };
 }
 
 function luminanceOf(colour: string | undefined): number | null {

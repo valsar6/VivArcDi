@@ -269,16 +269,17 @@ of the private window carries `data-vivarcdi-unread`. It closes the private wind
 **AC-20.** On the Favorite tile with the dot, `getComputedStyle(tile, '::after')`: `width` and `height` are
 `8px`, and `border-radius` is `50%` or at least half the width.
 
-**AC-21.** The scenario reads `vivaldi.themes.system` (the list of Vivaldi's own themes) and picks the one with
-the lightest `colorBg` and the one with the darkest, by relative luminance. For each, it sets
+**AC-21.** The scenario reads `vivaldi.themes.system` (the list of Vivaldi's own themes) and, among those with no
+background image, picks the one with the lightest `colorBg` and the one with the darkest, by relative
+luminance; it fails when they are not one light (0.5 or more) and one dark. For each, it sets
 `vivaldi.theme.schedule.enabled` to `off`, without which Vivaldi ignores the choice, then
 `vivaldi.themes.current`, waits until `--colorBg` on `#browser` changes, and reads on the Favorite tile with
 the dot: the computed `background-color` of `::after`, which must equal the colour of `--colorHighlightBg`
 resolved on the tile, and the colour behind the dot, from the computed backgrounds of the tile and its
 ancestors composited until opaque. The contrast of the two must be at least 3:1, with the luminance formula of
-`the-connect-button-stays-readable-on-a-dark-theme.live.ts`. The theme and the
-schedule of the start are set back in `finally`. The backdrop ignores background images and `backdrop-filter`; a theme with a background image is skipped
-with a report note.
+`the-connect-button-stays-readable-on-a-dark-theme.live.ts`, and goes in the report as a note. The theme and
+the schedule of the start are set back in `finally`. The backdrop ignores background images and
+`backdrop-filter`.
 
 **AC-22.** On the pinned tile with the dot, `driver.hover(tile)`, wait until `[data-vivarcdi-tile-minus]`
 has a box larger than zero, then the layout reading of AC-10 must show no overlap between the dot and the
