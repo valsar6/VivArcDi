@@ -184,7 +184,7 @@ export function layoutOf(driver: Driver, tile: string): Promise<Layout> {
       const box = element.getBoundingClientRect();
       return { left: box.left - origin.left - tile.clientLeft, top: box.top - origin.top - tile.clientTop, right: box.right - origin.left - tile.clientLeft, bottom: box.bottom - origin.top - tile.clientTop };
     };
-    const others = [...tile.querySelectorAll('img, span')]
+    const others = [...tile.querySelectorAll(${JSON.stringify(`img, span, ${MINUS}`)})]
       .filter((element) => element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0)
       .map((element) => ({ name: element.matches(${JSON.stringify(MINUS)}) ? 'the pinned minus' : 'the icon', box: relative(element) }));
     return { tile: { width, height }, dot, others };

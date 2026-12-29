@@ -13,7 +13,7 @@ import type { LabControl, PrivateWindow, ProfileWatch } from '../../scripts/live
 import { VivaldiProcess } from '../../scripts/live/VivaldiProcess.js';
 import { answerLabWindow, consoleEvent, evaluations, FakeChild, fakeCdp, tempDir } from './fakes.js';
 import type { FakeSocket } from './fakes.js';
-import { FakePrivateWindow, PRIVATE_ID, PRIVATE_SOCKET } from './privateWindowFakes.js';
+import { FakePrivateWindow, PRIVATE_SOCKET } from './privateWindowFakes.js';
 import type { PrivateWindowOptions } from './privateWindowFakes.js';
 
 const ACTIVE = '0.59.0 active on Vivaldi 8.3 (selectors 8.1, modules: peek)';
@@ -398,8 +398,8 @@ test('a private window opens a new window target and starts the payload there', 
   assert.ok(evaluations(inPrivate).includes('1 + 1'));
   assert.ok(!evaluations(normal).includes('1 + 1'));
   assert.equal(inPrivate.closed, true);
-  assert.deepEqual(made.events.filter((event) => event.startsWith('window remove')), [`window remove ${PRIVATE_ID}`]);
-  assert.ok(evaluations(normal).some((expression) => expression === `chrome.windows.remove(${PRIVATE_ID})`));
+  assert.deepEqual(made.events.filter((event) => event === 'window remove'), ['window remove']);
+  assert.ok(!evaluations(normal).some((expression) => expression.includes('chrome.windows.remove')));
 });
 
 test('a private window names the stage that failed and the targets it saw', async () => {
@@ -417,8 +417,8 @@ test('a private window names the stage that failed and the targets it saw', asyn
 
     assert.equal(failures.length, 1, stage);
     assert.match(failures[0] ?? '', pattern, stage);
-    const removed = made.events.filter((event) => event.startsWith('window remove'));
-    assert.deepEqual(removed, stage === 'open' ? [] : [`window remove ${PRIVATE_ID}`], stage);
+    const removed = made.events.filter((event) => event === 'window remove');
+    assert.deepEqual(removed, stage === 'open' || stage === 'target' ? [] : ['window remove'], stage);
   }
 });
 
@@ -427,8 +427,8 @@ test('a private window left open is closed once at the end of the run', async ()
 
   assert.equal(await made.run.run(), 0);
 
-  assert.deepEqual(made.events.filter((event) => event.startsWith('window remove')), [`window remove ${PRIVATE_ID}`]);
+  assert.deepEqual(made.events.filter((event) => event === 'window remove'), ['window remove']);
   assert.equal(made.privateSockets[0]?.closed, true);
-  const removeIndex = made.events.indexOf(`window remove ${PRIVATE_ID}`);
+  const removeIndex = made.events.indexOf('window remove');
   assert.ok(removeIndex > made.events.indexOf('window create'));
 });

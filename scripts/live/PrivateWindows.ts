@@ -28,14 +28,15 @@ export interface PrivateWindowSettings {
 export interface PrivateWindowParts {
   endpoint: string;
   selectors: Record<string, string>;
-  /** The connection to the normal window, read when the private window opens and when it closes. */
+  /** The connection to the normal window, which opens the private one. */
   normal(): CdpConnection;
   settings: PrivateWindowSettings;
 }
 
 type Stage = 'open' | 'target' | 'interface' | 'inject';
 
-const CREATE = 'chrome.windows.create({ incognito: true, focused: true }).then((created) => created.id)';
+const CREATE = 'chrome.windows.create({ incognito: true, focused: true }).then(() => null)';
+const CLOSE_ITSELF = 'setTimeout(() => chrome.windows.getCurrent().then((current) => chrome.windows.remove(current.id))) > 0';
 
 export class PrivateWindows {
   #parts: PrivateWindowParts;
@@ -52,21 +53,20 @@ export class PrivateWindows {
 
   /**
    * Opens the window, waits for its own `window.html` target, starts the payload there and registers the closing
-   * with the cleanup of the run.
+   * with the cleanup of the run. Vivaldi hides a private window from the normal one, which gets null instead of
+   * its id, so the private window closes itself; one that never showed a target closes with Vivaldi.
    *
    * @returns The driver of the private window and the way to close it.
-   * @throws {Error} Starting `private window: <stage>:` when a stage fails; the window is then closed again.
+   * @throws {Error} Starting `private window: <stage>:` when a stage fails; a window already connected is then closed again.
    */
   public async open(): Promise<PrivateWindow> {
     const { endpoint, settings } = this.#parts;
     const list = settings.listTargets ?? listTargets;
     const known = WindowTarget.urls(await list(endpoint));
-    const id = await this.#stage('open', () => this.#normal().evaluate<number>(CREATE));
-    const held: { connection: CdpConnection | null } = { connection: null };
-    const close = this.#closing(id, held);
+    await this.#stage('open', () => new Driver(this.#parts.normal(), this.#parts.selectors).evaluate(CREATE));
+    const connection = await this.#stage('target', () => this.#connect(known));
+    const close = this.#closing(connection);
     try {
-      const connection = await this.#stage('target', () => this.#connect(known));
-      held.connection = connection;
       await this.#stage('interface', () => waitForInterface(connection, this.#browser(), settings.interfaceWaitMs));
       await this.#stage('inject', () => new PayloadInjector(connection).start());
       settings.cleanup.add(close);
@@ -77,11 +77,7 @@ export class PrivateWindows {
     }
   }
 
-  #normal(): Driver {
-    return new Driver(this.#parts.normal(), this.#parts.selectors);
-  }
-
-  #closing(id: number, held: { connection: CdpConnection | null }): () => Promise<void> {
+  #closing(connection: CdpConnection): () => Promise<void> {
     let closed = false;
     return async (): Promise<void> => {
       if (closed) {
@@ -89,9 +85,9 @@ export class PrivateWindows {
       }
       closed = true;
       try {
-        await this.#normal().evaluate(`chrome.windows.remove(${id})`);
+        await new Driver(connection, this.#parts.selectors).evaluate(CLOSE_ITSELF);
       } finally {
-        held.connection?.close();
+        connection.close();
       }
     };
   }

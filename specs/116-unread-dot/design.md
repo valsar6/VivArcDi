@@ -246,13 +246,14 @@ from `[data-vivarcdi-tile-minus]`.
 
 1. lists the targets of the running Vivaldi (`listTargets`, `scripts/live/cdp/WindowTarget.ts`) and keeps
    the socket URLs of the `window.html` targets it already knows;
-2. asks the current window for `chrome.windows.create({ incognito: true, focused: true })` and keeps the id;
+2. asks the current window for `chrome.windows.create({ incognito: true, focused: true })`,
+   which answers null: Vivaldi hides a private window from the normal one;
 3. waits, with the poll of `WindowTarget.find`, for a `window.html` target whose socket URL is new, connects
    to it with `parts.attach`'s connection type, waits for the interface (`waitForInterface`) and starts the
    payload with `PayloadInjector`, as `#startPayload` does for the normal window;
 4. returns a `Driver` on that connection with the same selectors, `pageTabs(endpoint)` and the report note;
-5. `close()` removes the window with `chrome.windows.remove(id)` through the normal window and closes the
-   connection; the run's `Cleanup` also closes it, once, if the scenario did not.
+5. `close()` asks the private window to remove itself and closes the connection; the run's `Cleanup` also
+   closes it, once, if the scenario did not. A window that never showed a target closes with Vivaldi.
 
 A failure names its stage (`private window: open`, `target`, `interface`, `inject`), as a restart does. Whether
 Vivaldi lists the `window.html` of a private window as its own target is inferred, not measured: the first
@@ -270,17 +271,19 @@ of the private window carries `data-vivarcdi-unread`. It closes the private wind
 
 **AC-21.** The scenario reads `vivaldi.themes.system` (the list of Vivaldi's own themes) and picks the one with
 the lightest `colorBg` and the one with the darkest, by relative luminance. For each, it sets
+`vivaldi.theme.schedule.enabled` to `off`, without which Vivaldi ignores the choice, then
 `vivaldi.themes.current`, waits until `--colorBg` on `#browser` changes, and reads on the Favorite tile with
 the dot: the computed `background-color` of `::after`, which must equal the colour of `--colorHighlightBg`
 resolved on the tile, and the colour behind the dot, from the computed backgrounds of the tile and its
 ancestors composited until opaque. The contrast of the two must be at least 3:1, with the luminance formula of
-`the-connect-button-stays-readable-on-a-dark-theme.live.ts`. The theme of the start is set back in `finally`.
-The backdrop ignores background images and `backdrop-filter`; a theme with a background image is skipped
+`the-connect-button-stays-readable-on-a-dark-theme.live.ts`. The theme and the
+schedule of the start are set back in `finally`. The backdrop ignores background images and `backdrop-filter`; a theme with a background image is skipped
 with a report note.
 
 **AC-22.** On the pinned tile with the dot, `driver.hover(tile)`, wait until `[data-vivarcdi-tile-minus]`
 has a box larger than zero, then the layout reading of AC-10 must show no overlap between the dot and the
-minus. `layoutOf`, `overlaps` and `describe` move from the AC-10 scenario to `unreadDot.ts`, unchanged.
+minus. `layoutOf`, `overlaps` and `describe` move from the AC-10 scenario to `unreadDot.ts`; the
+reading now includes the minus, a `button`, next to the `img` and the `span` of the icon.
 
 | Risk | Mitigation |
 |---|---|

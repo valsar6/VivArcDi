@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { contrast, describeColour, lightestAndDarkest, readDotColours, readThemes, restoreTheme, selectTheme } from './dotTheme.js';
+import { contrast, describeColour, lightestAndDarkest, readDotColours, readThemes, selectTheme, setTheme } from './dotTheme.js';
 import type { Theme } from './dotTheme.js';
 import { removeSavedTab, type SavedTab } from './savedTab.js';
 import { createTile } from './tile.js';
@@ -46,7 +46,7 @@ const scenario: Scenario = {
   run: (first, lab) =>
     withUnreadDot(first, lab, async (driver) => {
       const site = await startTitleSite();
-      const { system, current } = await readThemes(driver);
+      const { system, current, schedule } = await readThemes(driver);
       let tile: SavedTab | null = null;
       try {
         tile = await createTile(driver, site.page);
@@ -56,7 +56,7 @@ const scenario: Scenario = {
         await waitForDot(driver, tile.row, true);
         await measureThemes(driver, tile.row, system);
       } finally {
-        await restoreTheme(driver, current).catch(() => undefined);
+        await setTheme(driver, current, schedule).catch(() => undefined);
         await closePageTabs(driver, site.page).catch(() => undefined);
         if (tile !== null) {
           await removeSavedTab(driver, tile).catch(() => undefined);

@@ -4,6 +4,8 @@ import { TILE_WAIT_MS } from './unreadDot.js';
 
 const SYSTEM_THEMES = 'vivaldi.themes.system';
 const CURRENT_THEME = 'vivaldi.themes.current';
+const SCHEDULE = 'vivaldi.theme.schedule.enabled';
+const SCHEDULE_OFF = 'off';
 const HEX = /^#([0-9a-f]{6})$/i;
 
 export type Rgba = [number, number, number, number];
@@ -76,27 +78,31 @@ function luminanceOf(colour: string | undefined): number | null {
 
 /**
  * @param driver The lab driver.
- * @returns Vivaldi's own themes and the id of the current one.
+ * @returns Vivaldi's own themes, the id of the current one and the state of the theme schedule.
  */
-export async function readThemes(driver: Driver): Promise<{ system: Theme[]; current: string }> {
+export async function readThemes(driver: Driver): Promise<{ system: Theme[]; current: string; schedule: string }> {
   const read = (path: string): string => `new Promise((resolve) => vivaldi.prefs.get(${quoteForJavaScriptSource(path)}, (result) => resolve(result?.value)))`;
   const system = await driver.evaluate<Theme[] | undefined>(read(SYSTEM_THEMES));
   const current = await driver.evaluate<string>(read(CURRENT_THEME));
-  return { system: Array.isArray(system) ? system : [], current };
+  const schedule = await driver.evaluate<string>(read(SCHEDULE));
+  return { system: Array.isArray(system) ? system : [], current, schedule };
 }
 
 /**
- * Selects a theme by id without waiting for the interface to follow.
+ * Sets the theme and the theme schedule without waiting for the interface to follow.
  *
  * @param driver The lab driver.
  * @param id The id of the theme.
+ * @param schedule The state of the schedule; while it is not `off`, Vivaldi ignores the theme.
  */
-export function restoreTheme(driver: Driver, id: string): Promise<void> {
-  return driver.evaluate(`vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(CURRENT_THEME)}, value: ${quoteForJavaScriptSource(id)} })`);
+export async function setTheme(driver: Driver, id: string, schedule: string): Promise<void> {
+  const write = (path: string, value: string): Promise<void> => driver.evaluate(`vivaldi.prefs.set({ path: ${quoteForJavaScriptSource(path)}, value: ${quoteForJavaScriptSource(value)} })`);
+  await write(SCHEDULE, schedule);
+  await write(CURRENT_THEME, id);
 }
 
 /**
- * Selects a theme and waits until the interface shows its background colour.
+ * Turns the theme schedule off, selects a theme and waits until the interface shows its background colour.
  *
  * @param driver The lab driver.
  * @param theme The theme to select.
@@ -105,7 +111,7 @@ export function restoreTheme(driver: Driver, id: string): Promise<void> {
 export async function selectTheme(driver: Driver, theme: Theme): Promise<void> {
   const colour = `getComputedStyle(document.querySelector(${quoteForJavaScriptSource(driver.selector('browser'))})).getPropertyValue('--colorBg').trim()`;
   const before = await driver.evaluate<string>(colour);
-  await restoreTheme(driver, theme.id);
+  await setTheme(driver, theme.id, SCHEDULE_OFF);
   if (before.toLowerCase() === (theme.colorBg ?? '').toLowerCase()) {
     return;
   }
