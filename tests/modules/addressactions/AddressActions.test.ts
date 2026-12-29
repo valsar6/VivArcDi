@@ -7,9 +7,15 @@ import { FakeClipboard } from '../copyurl/fakes.js';
 import type { CopyDocument } from '../copyurl/fakes.js';
 import { SilentSink } from '../../loader/fakes.js';
 import { AddressActions } from '../../../src/modules/addressactions/AddressActions.js';
+import { AddressIcons } from '../../../src/modules/addressactions/AddressIcons.js';
 import { ExtensionIcon } from '../../../src/modules/addressactions/ExtensionIcon.js';
 import { FLOATING_ATTRIBUTE } from '../../../src/modules/addressactions/FloatingPopup.js';
-import { NATIVE_PAGE_BUTTON_ATTRIBUTE, PAGE_BUTTONS_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
+import {
+  NATIVE_PAGE_BUTTON_ATTRIBUTE,
+  NATIVE_PAGE_BUTTON_POPUP,
+  PAGE_BUTTONS_ATTRIBUTE,
+} from '../../../src/modules/addressactions/NativePageButtons.js';
+import type { FakeElement } from '../peek/fakes.js';
 import { PinnedExtensions } from '../../../src/modules/addressactions/PinnedExtensions.js';
 import type { VersionedStorage } from '../../../src/core/browser/StoredFormat.js';
 import { ADDRESS_ACTIONS_OPTIONS } from '../../../src/modules/addressactions/AddressActionsOptions.js';
@@ -20,6 +26,7 @@ import {
   EXTENSION_API_MISSING,
   ExtensionButton,
   ExtensionDocument,
+  FloatingRoot,
   FloatingScene,
   POPUP_SELECTOR,
   PointerFakes,
@@ -27,11 +34,12 @@ import {
   RecordingObserver,
   SEQUENCE,
   SITE_INFO_MISSING,
+  activeTab,
   buttonsOf,
   idsOf,
   toolbarExtension,
 } from './fakes.js';
-import type { ToolbarExtensionShape } from './fakes.js';
+import type { FloatingNode, ToolbarExtensionShape } from './fakes.js';
 import { ModuleDocument, ModuleExtensions, OWN_ID, WINDOW_ID, memoryStorage, windowServices } from './moduleFakes.js';
 import { PanelNode } from './panel/fakes.js';
 
@@ -39,6 +47,27 @@ class FakeObserver {
   public observe(): void {}
 
   public disconnect(): void {}
+}
+
+class FiringObserver {
+  public static instances: FiringObserver[] = [];
+  public disconnected = false;
+  #callback: () => void;
+
+  constructor(callback: () => void) {
+    this.#callback = callback;
+    FiringObserver.instances.push(this);
+  }
+
+  public observe(): void {}
+
+  public disconnect(): void {
+    this.disconnected = true;
+  }
+
+  public fire(): void {
+    this.#callback();
+  }
 }
 
 const pointers = new PointerFakes();
@@ -108,7 +137,7 @@ interface Setup {
   touched: string[];
 }
 
-function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true): Setup {
+function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true, items: AddressElement[] = []): Setup {
   const box = new AddressElement('div');
   const native = new AddressElement('button');
   const field = new TriggerField('div');
@@ -118,8 +147,8 @@ function setUp(options: Partial<AddressActionsOptions> = {}, withNative = true):
   if (withNative) {
     elements['#site-info'] = native;
   }
-  const document = new ExtensionDocument(elements, clipboard, []);
-  const active = { id: 2, active: true, currentWindow: true, url: URL };
+  const document = new ExtensionDocument(elements, clipboard, [], items);
+  const active = activeTab(2, URL);
   const tabs = new AddressTabs([active]);
   const sink = new SilentSink();
   const touched: string[] = [];
@@ -146,6 +175,71 @@ async function started(options: Partial<AddressActionsOptions> = {}, withNative 
   return { ...setup, module };
 }
 
+const TRANSLATE_UUID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+const TRANSLATE_CLASS = `button-toolbar ${TRANSLATE_UUID}`;
+
+function translateItem(classes = TRANSLATE_CLASS): AddressElement {
+  const item = new AddressElement('div');
+  item.setAttribute('class', classes);
+  return item;
+}
+
+interface TranslateTools {
+  pageTools: object;
+  calls: unknown[][];
+  announce: (tabId: number, translated: boolean, error?: string) => void;
+  listeners: () => number;
+}
+
+function translatableTools(): TranslateTools {
+  const listeners = new Set<(tabId: number, translated: boolean, error?: string) => void>();
+  const calls: unknown[][] = [];
+  const pageTools = {
+    canMakeQrCode: (): boolean => false,
+    canTranslate: (): boolean => true,
+    qrCode: async (): Promise<string> => '',
+    revertTranslation: async (tabId: number): Promise<boolean> => {
+      calls.push(['revertTranslation', tabId]);
+      return true;
+    },
+    onTranslationChanged: (listener: (tabId: number, translated: boolean, error?: string) => void): (() => void) => {
+      listeners.add(listener);
+      return (): void => void listeners.delete(listener);
+    },
+  };
+  return {
+    pageTools,
+    calls,
+    announce: (tabId, translated, error): void => listeners.forEach((listener) => listener(tabId, translated, error)),
+    listeners: (): number => listeners.size,
+  };
+}
+
+function translateSetup(
+  options: Partial<AddressActionsOptions> = {},
+  classes = TRANSLATE_CLASS,
+): Setup & { tools: TranslateTools; item: AddressElement } {
+  const item = translateItem(classes);
+  const setup = setUp(options, true, [item]);
+  const tools = translatableTools();
+  const context = { ...setup.context, pageTools: tools.pageTools } as unknown as ModuleContext<AddressActionsOptions>;
+  return { ...setup, context, tools, item };
+}
+
+async function startModule(setup: Setup): Promise<AddressActions> {
+  const module = new AddressActions();
+  await module.start(setup.context);
+  await settle();
+  return module;
+}
+
+async function flushFrames(frames: Array<() => void>): Promise<void> {
+  for (let round = 0; round < 5 && frames.length > 0; round += 1) {
+    frames.splice(0).forEach((run) => run());
+    await settle();
+  }
+}
+
 test('site controls is not drawn without the native button', async () => {
   const { module, box, sink } = await started({}, false);
   assert.deepEqual(idsOf(box), ['copyLink']);
@@ -164,6 +258,81 @@ test('a disabled address button is not drawn', async () => {
   const none = await started({ copyLink: false, siteControls: false });
   assert.deepEqual(idsOf(none.box), []);
   none.module.stop();
+});
+
+test('translate is the first address button while vivaldi offers it', async () => {
+  const setup = translateSetup();
+  const module = await startModule(setup);
+  assert.deepEqual(idsOf(setup.box), ['translate', 'copyLink', 'siteControls']);
+  const first = buttonsOf(setup.box)[0] as PanelNode | undefined;
+  assert.equal(first?.getAttribute('aria-label'), 'Translate');
+  assert.equal(first?.innerHTML, AddressIcons.translate);
+  assert.equal(first?.getAttribute('aria-pressed'), null);
+  first?.dispatch('click');
+  await settle();
+  assert.deepEqual(setup.item.received, SEQUENCE);
+  assert.deepEqual(setup.tools.calls, []);
+  module.stop();
+});
+
+test('translate is not drawn without the marked native item', async () => {
+  const setup = translateSetup({}, 'button-toolbar');
+  const module = await startModule(setup);
+  assert.deepEqual(idsOf(setup.box), ['copyLink', 'siteControls']);
+  assert.equal(setup.item.hasAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE), false);
+  module.stop();
+});
+
+test('translate is not drawn when its option is off', async () => {
+  const setup = translateSetup({ translate: false });
+  const module = await startModule(setup);
+  assert.deepEqual(idsOf(setup.box), ['copyLink', 'siteControls']);
+  assert.equal(setup.item.hasAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE), true);
+  module.stop();
+});
+
+test('translate joins the address buttons when the native mark changes', async () => {
+  FiringObserver.instances = [];
+  const frames: Array<() => void> = [];
+  Object.assign(globalThis, {
+    MutationObserver: FiringObserver,
+    requestAnimationFrame: (run: () => void): number => frames.push(run),
+  });
+  const setup = translateSetup({}, 'button-toolbar');
+  const module = await startModule(setup);
+  await flushFrames(frames);
+  assert.deepEqual(idsOf(setup.box), ['copyLink', 'siteControls']);
+  setup.item.setAttribute('class', TRANSLATE_CLASS);
+  FiringObserver.instances.filter((observer) => !observer.disconnected).forEach((observer) => observer.fire());
+  await flushFrames(frames);
+  assert.deepEqual(idsOf(setup.box), ['translate', 'copyLink', 'siteControls']);
+  module.stop();
+});
+
+test('address actions follow the translate button without the panel', async () => {
+  const setup = translateSetup({ copyLink: false, siteControls: false, extensionShortcut: false });
+  const module = await startModule(setup);
+  assert.deepEqual(idsOf(setup.box), ['translate']);
+  assert.equal(setup.tools.listeners(), 1);
+  module.stop();
+  assert.equal(setup.tools.listeners(), 0);
+});
+
+test('address actions read the active tab again when the tab changes', async () => {
+  const setup = translateSetup();
+  setup.tabs.tabs.set(3, { ...activeTab(3, 'https://second.example/'), active: false });
+  const module = await startModule(setup);
+  setup.tools.announce(2, true);
+  await settle();
+  const lit = buttonsOf(setup.box)[0];
+  assert.equal(lit?.getAttribute('aria-label'), 'Show original');
+  assert.equal(lit?.getAttribute('aria-pressed'), 'true');
+  setup.tabs.activateTab(3);
+  await settle();
+  const plain = buttonsOf(setup.box)[0];
+  assert.equal(plain?.getAttribute('aria-label'), 'Translate');
+  assert.equal(plain?.getAttribute('aria-pressed'), null);
+  module.stop();
 });
 
 test('address actions close a native popup with Escape and stop listening', async () => {
@@ -522,6 +691,7 @@ test('address actions follow the translations from their start to their stop', a
   const setup = setUp();
   const listeners = new Set<unknown>();
   const pageTools = {
+    canTranslate: (): boolean => true,
     onTranslationChanged: (listener: unknown): (() => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -550,6 +720,47 @@ async function startedWithPopup(available: boolean): Promise<{ scene: FloatingSc
   RecordingObserver.instances.forEach((observer) => observer.callback());
   return { scene, module };
 }
+
+class DualRoot extends FloatingRoot {
+  public popups = new Map<string, FloatingNode | null>();
+
+  public override querySelector(selector: string): FakeElement | null {
+    return this.popups.has(selector) ? (this.popups.get(selector) ?? null) : super.querySelector(selector);
+  }
+}
+
+test('address actions float the native translate popup', async () => {
+  await withFloatingGlobals(async () => {
+    const setup = setUp();
+    setup.tabs.available = true;
+    const scene = new FloatingScene();
+    const nativeScene = new FloatingScene({
+      wrapper: { left: 100, top: 200, width: 0, height: 22 },
+      place: { dx: 0, dy: 22, width: 300, height: 235 },
+      className: 'button-popup',
+    });
+    const root = new DualRoot();
+    root.popups.set(POPUP_SELECTOR, scene.popup);
+    root.popups.set(NATIVE_PAGE_BUTTON_POPUP, nativeScene.popup);
+    const document = setup.context.document as unknown as CopyDocument;
+    document.elements['#browser'] = root;
+    document.elements['#tabs-container'] = scene.column;
+    Object.assign(document, { documentElement: Reflect.get(scene.document, 'documentElement') });
+    Object.assign(document.defaultView, {
+      addEventListener: scene.view.addEventListener,
+      removeEventListener: scene.view.removeEventListener,
+    });
+    const module = new AddressActions();
+    await module.start(setup.context);
+    await settle();
+    RecordingObserver.instances.forEach((observer) => observer.callback());
+    assert.equal(nativeScene.popup.hasAttribute(FLOATING_ATTRIBUTE), true);
+    assert.equal(scene.column.scrollListeners(), 2);
+    module.stop();
+    assert.equal(nativeScene.popup.hasAttribute(FLOATING_ATTRIBUTE), false);
+    assert.equal(scene.column.scrollListeners(), 0);
+  });
+});
 
 test('address actions start and stop the floating popup', async () => {
   await withFloatingGlobals(async () => {

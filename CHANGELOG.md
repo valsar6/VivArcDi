@@ -7,11 +7,57 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.122.0"></a>
+## [0.122.0] - 2026-12-29
+
+### Added
+- Import from Arc brings the color of each space, with its intensity and grain, to the workspace with its name. A workspace that already has a color keeps it, and the workspace sync must be on (spec 118).
+
+### Fixed
+- Import from Arc creates the missing workspaces by itself. Before, the settings page kept the focus, so the workspace sync waited and the import ended with "Not created yet" (spec 118).
+
+<a id="0.121.1"></a>
+## [0.121.1] - 2026-12-29
+
+### Fixed
+- In the sidebar look, the subtitle of a Live Folder row uses the sidebar muted color instead of 65% opacity, so secondary text stays readable on every light palette (spec 120).
+
+<a id="0.121.0"></a>
+## [0.121.0] - 2026-12-29
+
+### Added
+- A **Translate** button in the address bar of the sidebar opens Vivaldi's translate dialog for a page in another language, and reads **Show original** while the page is translated (spec 119).
+
+### Changed
+- The icons at the right of the address field are clear and evenly spaced: the site information button is an "i" in a circle, the bookmark button leaves the sidebar's address bar, and while the address is open **Copy link** stays visible and copies the page's address without closing the field (spec 119).
+- The open address has a thin border and no longer overlaps the back, forward and reload row (spec 119).
+
+<a id="0.120.0"></a>
+## [0.120.0] - 2026-12-28
+
+### Changed
+- Text sizes and shadows come from named scales in the styles, so the same kind of floating surface casts the same shadow everywhere; the dialog and toast text grow from 12.5px to 13px and the Live label from 9px to 10px (spec 122).
+
+<a id="0.119.2"></a>
+## [0.119.2] - 2026-12-28
+
+### Fixed
+- The selected row of the command bar of Little Arc is readable: a darker indigo with a white title and a clearer host, the same in light and dark mode (spec 005).
+
+<a id="0.119.1"></a>
+## [0.119.1] - 2026-12-28
+
+### Fixed
+- In the folder preview panel, "never opened" shows only on the rows without a record when another shown row has a time. A folder whose tabs were never opened no longer repeats it on every line, and neither does a search that leaves only unrecorded rows (spec 008).
+
 <a id="0.119.0"></a>
 ## [0.119.0] - 2026-12-28
 
 ### Added
-- Import from Arc brings the color of each space, with its intensity and grain, to the workspace with its name. A workspace that already has a color keeps it, and the workspace sync must be on (spec 118).
+- The sidebar can take the colors of the active Vivaldi theme: turn on **Colors from the Vivaldi theme** at the top of the Themes section of VivArcDi Settings, and the tab bar and the sidebar follow a change of theme (spec 120).
+
+### Changed
+- The grey text of the sidebar is readable on every palette, and the active row of a folder shows the same pill and shadow as an active Today row (spec 120).
 
 <a id="0.118.0"></a>
 ## [0.118.0] - 2026-12-28

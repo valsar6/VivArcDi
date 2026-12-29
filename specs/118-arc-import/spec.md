@@ -157,6 +157,7 @@ soon as the user creates a workspace with that name, its folders appear in it.
 | AC-18 | WHEN a made-up sidebar is imported, THE Favorites grid and the folders of the workspace SHALL show its links. | live: `an imported Arc space shows its folders and favorites` |
 | AC-19 | WHERE 019 is implemented, WHEN a space with a color is imported, THE workspace SHALL take that color unless it has one. | auto: `gives a workspace the color of its Arc space` |
 | AC-20 | WHEN a tester imports the sidebar file of their own Arc, THE spaces, folders and Favorites SHALL match the ones they had. | manual |
+| AC-21 | WHEN the import asks for missing workspaces, THE settings page SHALL give the focus back to the window, so that they are created without a click. | auto: `gives the focus back to the window before it waits for a missing workspace` |
 
 ## Out of scope
 

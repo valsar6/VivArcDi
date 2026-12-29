@@ -28,10 +28,9 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | Popup windows outside the sidebar | The popup of the site controls or of an extension opens under its button and extends past the sidebar. | [081 PopupWindow: popups of the address field live outside the sidebar](../specs/081-popup-window/spec.md) | In progress | 081/AC-2, 081/AC-7 |
 | Nested folders and folder icons | Folders hold folders, each level indented, and each folder can take a symbol of its own. | [094 Nested folders and folder icons](../specs/094-nested-folders/spec.md) | In progress | 094/AC-1, 094/AC-16 |
 | Site controls panel | The site controls button opens a panel with the page actions, the extensions and the site settings. | [096 Site controls panel with the extensions](../specs/096-site-controls-panel/spec.md) | In progress | 096/AC-1, 096/AC-2 |
-| Reader Mode and Translate in the address pill | The first two icons of the address pill are Vivaldi's Reader Mode and Translate, and they stay in a narrow bar. | [104 Reader Mode and Translate first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
+| Reader Mode in the address pill | The first icon of the address pill is Vivaldi's Reader Mode, and it stays in a narrow bar. | [104 Reader Mode first in the address pill](../specs/104-pill-page-actions/spec.md) | Draft | 104/AC-1, 104/AC-3 |
 | Fixed sidebar ends | The address field and the Favorites stay at the top of the sidebar and the bottom row stays at the bottom; only the folders and the tabs in between scroll. | [105 Fixed sidebar ends](../specs/105-fixed-sidebar-ends/spec.md) | Approved | 105/AC-1, 105/AC-2 |
 | Import from Arc | Spaces, pinned tabs, folders and Favorites live in the sidebar file of Arc, which Vivaldi's importer does not read. | [118 Import from Arc](../specs/118-arc-import/spec.md) | In progress | 118/AC-3, 118/AC-7 |
-| Clear icons in the address bar | Small, evenly spaced icons sit at the right of the address, with an information icon while it is open. | [119 Clear icons in the address bar](../specs/119-address-bar-icons/spec.md) | Draft | 119/AC-1, 119/AC-5 |
 | Arc integrations | Calendars, mail, notes, badges, Picture in Picture, a Spotify player and previews of Notion, Confluence, Linear, GitHub and Figma, 16 in all besides Google Meet. | [107 Arc integrations](../specs/107-arc-integrations/spec.md) | Draft | 107/AC-1, 107/AC-10 |
 
 ## Not an Arc feature
@@ -43,7 +42,6 @@ below. The [manual](manual/README.md) shows what VivArcDi does today.
 | [100 Strip overflow measures only when the tabs change](../specs/100-strip-overflow-cost/spec.md) | A performance fix to the single scroll, not a behavior Arc has. |
 | [102 Fewer whole-window style invalidations](../specs/102-whole-window-invalidations/spec.md) | A performance fix, not a behavior Arc has. |
 | [103 Horizontal tab bars keep their tabs](../specs/103-horizontal-tab-bars/spec.md) | A fix to Vivaldi's top and bottom tab bars, not a behavior Arc has. |
-| [120 Vivaldi theme skin and a readable sidebar](../specs/120-vivaldi-skin/spec.md) | A choice of VivArcDi for Vivaldi themes and a readability fix, not a behavior Arc has. |
 
 ## What will never come
 

@@ -5,6 +5,7 @@ import type { BrowserRuntime } from '../../core/browser/BrowserRuntime.js';
 import { LibraryEntries } from '../../shared/library/LibraryEntries.js';
 import { BridgeListener } from './BridgeListener.js';
 import type { WindowRuntime } from './BridgeListener.js';
+import { FocusBridge } from './FocusBridge.js';
 import { SettingsButton } from './SettingsButton.js';
 import { SettingsKeys } from './SettingsKeys.js';
 import { SettingsLibraryEntry } from './SettingsLibraryEntry.js';
@@ -76,7 +77,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     this.#button.start();
   }
 
-  #startBridge({ runtime, prefs, logger }: ModuleContext<SettingsPageOptions>): void {
+  #startBridge({ document, runtime, prefs, logger }: ModuleContext<SettingsPageOptions>): void {
     if (!runtime.messagesAvailable || !runtime.connectionsAvailable) {
       logger.warn('the settings page bridge is off: chrome.runtime messages and ports are not available');
       return;
@@ -85,6 +86,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     this.#waves = new WavesBridge(listener);
     this.#waves.start();
     new WindowPrefsBridge(listener, prefs, runtime, logger).start();
+    new FocusBridge(listener, document).start();
     listener.attach(this.#windowRuntime(runtime));
     this.#listener = listener;
   }

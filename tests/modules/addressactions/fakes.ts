@@ -8,6 +8,7 @@ import type { AddressAction } from '../../../src/modules/addressactions/AddressA
 import { FakeTabs } from '../favorites/fakes.js';
 import type { FakeTab } from '../favorites/fakes.js';
 import { FakeElement } from '../peek/fakes.js';
+import { NATIVE_PAGE_BUTTON_ATTRIBUTE } from '../../../src/modules/addressactions/NativePageButtons.js';
 import { FLOATING_ATTRIBUTE, FloatingPopup } from '../../../src/modules/addressactions/FloatingPopup.js';
 import type { FloatingPopupOptions } from '../../../src/modules/addressactions/FloatingPopup.js';
 
@@ -58,8 +59,15 @@ export class AddressTabs extends FakeTabs {
   }
 
   public activateTab(tabId: number): void {
+    this.tabs.forEach((tab, id) => {
+      tab.active = id === tabId;
+    });
     this.activatedListeners.forEach((listener) => listener({ tabId, windowId: 1 }));
   }
+}
+
+export function activeTab(id = 2, url = 'https://active.example/'): FakeTab & { currentWindow: boolean } {
+  return { id, active: true, currentWindow: true, url };
 }
 
 export function watched(): { watch: SubtreeWatcher; change: () => void } {
@@ -73,8 +81,11 @@ export function watched(): { watch: SubtreeWatcher; change: () => void } {
   };
 }
 
-export function action(id: 'copyLink' | 'siteControls', needsAddress = true): AddressAction & { runs: number } {
-  const label = id === 'copyLink' ? 'Copy link' : 'Site controls';
+export function action(
+  id: 'copyLink' | 'siteControls' | 'translate',
+  needsAddress = id !== 'translate',
+): AddressAction & { runs: number } {
+  const label = id === 'copyLink' ? 'Copy link' : id === 'translate' ? 'Translate' : 'Site controls';
   return {
     id,
     label,
@@ -209,20 +220,36 @@ export class ExtensionButton extends AddressElement {
   }
 }
 
-/** A document whose `.toolbar-extensions button` selector matches the given native buttons. */
+/** A document whose `.toolbar-extensions button` and address field items selectors match the given elements. */
 export class ExtensionDocument extends CopyDocument {
   public buttons: ExtensionButton[];
+  public items: AddressElement[];
 
-  constructor(elements: Record<string, FakeElement>, clipboard: FakeClipboard, buttons: ExtensionButton[]) {
+  constructor(
+    elements: Record<string, FakeElement>,
+    clipboard: FakeClipboard,
+    buttons: ExtensionButton[],
+    items: AddressElement[] = [],
+  ) {
     super(elements, clipboard);
     this.buttons = buttons;
+    this.items = items;
     if (buttons[0] !== undefined) {
       this.elements[EXTENSION_SELECTOR] = buttons[0];
     }
   }
 
-  public querySelectorAll(selector: string): ExtensionButton[] {
-    return selector === EXTENSION_SELECTOR ? this.buttons : [];
+  public override querySelector(selector: string): FakeElement | null {
+    if (selector === `[${NATIVE_PAGE_BUTTON_ATTRIBUTE}]`) {
+      return this.items.find((element) => element.hasAttribute(NATIVE_PAGE_BUTTON_ATTRIBUTE)) ?? null;
+    }
+    return super.querySelector(selector);
+  }
+
+  public querySelectorAll(selector: string): FakeElement[] {
+    if (selector === EXTENSION_SELECTOR) return this.buttons;
+    if (selector === '.address-field-item') return this.items;
+    return [];
   }
 }
 

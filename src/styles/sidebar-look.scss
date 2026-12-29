@@ -10,7 +10,7 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
   --vivarcdi-ink: var(--vivarcdi-ink-theme, #{$arclight-ink});
   --vivarcdi-veil: color-mix(in srgb, white #{$veil}, var(--vivarcdi-space));
   --vivarcdi-hover: color-mix(in srgb, white #{$hover-veil}, var(--vivarcdi-space));
-  --vivarcdi-muted: color-mix(in srgb, var(--vivarcdi-ink) #{$muted-ink}, transparent);
+  --vivarcdi-muted: color-mix(in srgb, var(--vivarcdi-ink) #{$sidebar-muted-ink}, transparent);
   --vivarcdi-line: color-mix(in srgb, var(--vivarcdi-ink) #{$separator-tint}, transparent);
 
   #{$tab-bar},
@@ -200,6 +200,16 @@ $tile-wrappers: '#{$strip} > #{$tile} #{$tab-wrapper}';
       height: $row-height;
       margin-bottom: $row-gap;
       border-radius: $row-radius;
+    }
+
+    > [data-vivarcdi-link-active] {
+      background-color: var(--vivarcdi-pill) !important;
+      box-shadow: $pill-shadow;
+    }
+
+    .vivarcdi-folders-subtitle {
+      color: var(--vivarcdi-muted);
+      opacity: 1;
     }
   }
 

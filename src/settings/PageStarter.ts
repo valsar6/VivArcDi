@@ -9,6 +9,7 @@ import { Notices, NOTICE_MS } from '../core/dom/Notices.js';
 import { Toast } from '../core/dom/Toast.js';
 import type { Logger } from '../core/support/Logger.js';
 import { ResourceLoader } from '../core/boot/ResourceLoader.js';
+import { SkinChoice } from '../modules/sidebarlook/SkinChoice.js';
 import { TextCopier } from '../shared/clipboard/TextCopier.js';
 import { ArcImportFactory } from './arcimport/ArcImportFactory.js';
 import { BridgeCaller } from './BridgeCaller.js';
@@ -76,7 +77,7 @@ export class PageStarter {
     const registry = new SettingsRegistry(this.#logger.child('registry'));
     const caller = BridgeCaller.over(chrome.runtime);
     const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
-    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services));
+    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services, caller));
     await this.#registerWaves(registry, caller, windowPrefs);
     new SettingsApp(this.#nav, this.#main, registry, services).start();
   }
@@ -104,8 +105,8 @@ export class PageStarter {
     sections.forEach((section) => registry.register(section));
   }
 
-  #arcImport(chrome: ChromeApi, document: Document, services: SettingsServices): ArcImportSection {
-    return new ArcImportSection(ArcImportFactory.create(chrome, this.#payload(document), services), document.defaultView?.navigator.platform ?? '');
+  #arcImport(chrome: ChromeApi, document: Document, services: SettingsServices, caller: BridgeCaller | null): ArcImportSection {
+    return new ArcImportSection(ArcImportFactory.create(chrome, this.#payload(document), services, caller), document.defaultView?.navigator.platform ?? '');
   }
 
   #payload(document: Document): ResourceLoader {
@@ -123,6 +124,7 @@ export class PageStarter {
       prefs: new BrowserPrefs(prefs),
       diagnostic: new StoredDiagnostic(storage),
       storage,
+      skin: SkinChoice.of(storage, this.#logger),
       priv,
       logger: this.#logger,
     };

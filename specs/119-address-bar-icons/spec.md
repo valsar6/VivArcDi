@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
-| Amends | [082](../082-address-edit-popup/spec.md): FR-5 and AC-6, the info icon gets a drawing; FR-10, Copy link stays visible in the open panel. [078](../078-url-pill-actions/spec.md): FR-1, Translate joins the group and comes first, and the bookmark button leaves the field. [096](../096-site-controls-panel/spec.md): FR-4, the hidden Translate item takes no room. |
+| Approved | Tore, 2026-12-28 (in chat): Q-1 yes, the bookmark button leaves the sidebar address bar and Translate takes its place; Q-2 option A, our own Translate button in the address bar, and the Translate row of the 096 panel stays; the three points confirmed: Translate only while Vivaldi offers it with the other icons never moving, the `translate` option on by default, and Copy link copying the active tab's address without closing the address or taking its focus |
+| Amends | [082](../082-address-edit-popup/spec.md): FR-5 and AC-6, the info icon gets a drawing; FR-10 and AC-11, Copy link stays visible and usable in the open panel while the other buttons hide and take no room. [078](../078-url-pill-actions/spec.md): FR-1, Translate joins the group and comes first, and the bookmark button leaves the field. [096](../096-site-controls-panel/spec.md): FR-4, the hidden Translate item takes no room. |
+| Amendment | 2026-12-29: AC-11 replaces the manual checklist with a live check: at rest and with the address open, in the light and dark themes, the icons keep one 16 px drawing and equal steps, stand out from the field at 3:1 or more, and the lit Translate button stands out at 3:1 or more from its accent background. Approved by Tore, 2026-12-29 (in chat). |
 | Relates to | [104](../104-pill-page-actions/spec.md) (Draft): its Translate part moves here (Q-2); Reader Mode stays there. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -16,7 +17,8 @@ Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/RE
 Tore reported on 2026-12-28, with a screenshot, that the address bar of the sidebar is hard to read: the
 site information button is an empty circle, and the bookmark button is badly spaced and of little use. He
 wants translation and copying the address in the foreground instead. This spec gives the bar one set of
-evenly spaced icons, both at rest and while the address is edited.
+evenly spaced icons, both at rest and while the address is edited: Translate takes the bookmark's place
+as the first icon, and the bookmark button leaves the sidebar address bar.
 
 ![Today and the proposal, at rest and while editing](mockup.png)
 
@@ -102,7 +104,7 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 | AC-8 | WHEN Translate is pressed in a narrow sidebar on a page in another language, THE dialog SHALL be fully visible. | live: `the translate dialog is visible from the address bar` |
 | AC-9 | WHILE the address is open, ITS border SHALL be 1 px and it SHALL NOT overlap the Back, Forward and Reload row. | live: `the open address keeps clear of the navigation row` |
 | AC-10 | WHERE the option `translate` is off, THE Translate button SHALL NOT be drawn. | auto: `translate is not drawn when its option is off` |
-| AC-11 | On Tore's Vivaldi, THE icons SHALL be clear at a glance and well spaced, at rest and with the address open, in light and dark. | manual |
+| AC-11 | At rest and with the address open, in the light and dark themes, THE visible icons SHALL hold one 16 px drawing with one stroke and equal steps between them, SHALL stand out from the field at a contrast of at least 3:1, and the lit Translate button SHALL stand out from its accent background at a contrast of at least 3:1. | live: `the address bar icons stay clear in light and dark` |
 
 ## Out of scope
 
@@ -113,12 +115,25 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 
 ## Open questions
 
-- [ ] **Q-1.** Does the bookmark button leave the address bar? Proposed answer: yes. Cmd/Ctrl+D already adds
+- [x] **Q-1.** Does the bookmark button leave the address bar? Proposed answer: yes. Cmd/Ctrl+D already adds
   the page to the workspace favorites ([012](../012-editable-folders/spec.md)), and the room goes to the
   address.
-- [ ] **Q-2.** 104 planned to show Vivaldi's own Translate button in the bar at rest. Proposed answer: draw
+  Answered (Tore, 2026-12-28, in chat): yes. The bookmark button leaves the address bar of the sidebar,
+  hidden and taking no room, and stays in the DOM so that a bookmark popup opened another way still
+  works; Cmd/Ctrl+D keeps working, and the bookmark button of the main bar does not change. Translate
+  takes its place.
+- [x] **Q-2.** 104 planned to show Vivaldi's own Translate button in the bar at rest. Proposed answer: draw
   ours instead, so that it matches the other icons and lights up when the page is translated; 104 keeps
   Reader Mode only.
+  Answered (Tore, 2026-12-28, in chat): option A, as proposed. Our own Translate button comes first in
+  the group at rest and while the address is open, opens Vivaldi's dialog, and is lit, reading "Show
+  original", while the tab is translated; a click then brings the original back. The Translate row of
+  the 096 site controls panel stays unchanged; 104 keeps Reader Mode only.
+
+Tore also confirmed on 2026-12-28, in chat: Translate shows only while Vivaldi offers it, with no
+placeholder, and the other icons never move; the module option `translate` is on by default; Copy link
+copies the active tab's address rather than the text being typed, confirms it, and neither closes the
+address nor takes its focus.
 
 ## References
 

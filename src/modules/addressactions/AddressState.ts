@@ -1,18 +1,31 @@
 import type { BrowserTabs } from '../../core/browser/BrowserTabs.js';
 
+interface ActiveTabState {
+  id: number | undefined;
+  address: string | undefined;
+}
+
+const addressOf = (tab: chrome.tabs.Tab | undefined): string | undefined => tab?.url || tab?.pendingUrl;
+
+const sameState = (last: ActiveTabState | null, next: ActiveTabState): boolean =>
+  last !== null && last.id === next.id && last.address === next.address;
+
 export class AddressState {
   #tabs: Pick<BrowserTabs, 'query' | 'onActivated' | 'onUpdated'>;
-  #onChange: (hasAddress: boolean) => void;
+  #onChange: (tab: chrome.tabs.Tab | undefined) => void;
   #unsubscribe: Array<() => void> = [];
-  #last: boolean | null = null;
+  #last: ActiveTabState | null = null;
 
   /**
-   * Follows whether the active tab has an address, with the rule of `UrlCopier`.
+   * Follows the active tab's id and address, with the address rule of `UrlCopier`.
    *
    * @param tabs Reads the active tab and reports tab changes.
-   * @param onChange Called when the answer changes.
+   * @param onChange Called when the active tab or its address changes.
    */
-  constructor(tabs: Pick<BrowserTabs, 'query' | 'onActivated' | 'onUpdated'>, onChange: (hasAddress: boolean) => void) {
+  constructor(
+    tabs: Pick<BrowserTabs, 'query' | 'onActivated' | 'onUpdated'>,
+    onChange: (tab: chrome.tabs.Tab | undefined) => void,
+  ) {
     this.#tabs = tabs;
     this.#onChange = onChange;
   }
@@ -43,10 +56,9 @@ export class AddressState {
 
   async #refresh(): Promise<void> {
     const [tab] = await this.#tabs.query({ active: true, currentWindow: true });
-    const has = Boolean(tab?.url || tab?.pendingUrl);
-    if (has !== this.#last) {
-      this.#last = has;
-      this.#onChange(has);
-    }
+    const next: ActiveTabState = { id: tab?.id, address: addressOf(tab) };
+    if (sameState(this.#last, next)) return;
+    this.#last = next;
+    this.#onChange(tab);
   }
 }

@@ -26,8 +26,17 @@ bottom, VivArcDi does not draw the Favorites grid, the space header, the folders
 window banner: the bar shows your tabs as Vivaldi draws it, with the address field and the + menu of
 VivArcDi where you have put them. Move the bar between a side and the top or the bottom in Settings >
 Tabs > Tab Bar Position and the sections leave or return at once, with no restart. An address field in
-such a bar shows all its buttons, copy link, the pinned extensions and site controls; only a narrow bar
-on the left or on the right keeps site controls alone.
+such a bar shows all its buttons: Translate while Vivaldi offers it, copy link, the pinned extensions
+and site controls; only a narrow bar on the left or on the right keeps site controls alone.
+
+The icons at the right of the sidebar's address field share one size and one step. **Translate** comes
+first while Vivaldi offers it for the page, lights up as **Show original** while the page is translated
+and brings the original back when clicked; turn it off with the `translate` option of
+`address-actions`. **Copy link** copies the address of the active tab and confirms it. While the
+address is open, **Copy link** stays beside the site information icon and copies the page's address
+without closing the field or taking its focus. The bookmark button leaves the sidebar's address bar,
+while Cmd/Ctrl+D still saves the page to the workspace's folder; the bookmark button of a bar at the
+top or at the bottom does not change.
 
 ### The extensions in the site controls
 
@@ -339,6 +348,12 @@ pointer is in the tab bar, and hidden while there is no Today tab ([spec 067](..
 titles centered in their row, a scroll bar that shows only while scrolling, and the workspace color behind the tab bar. Choose the colors with the
 `palette` option. This is the sidebar look ([spec 028](../../specs/028-arc-sidebar-look/spec.md)), and
 the [Arc Light theme](../../specs/029-arc-light-theme/spec.md) extends it to the rest of Vivaldi.
+
+The switch **Colors from the Vivaldi theme**, at the top of the Themes section of VivArcDi Settings,
+gives the tab bar and the sidebar the space, the pill and the text of the active Vivaldi theme instead
+of a palette, and follows a change of theme without a restart ([spec 120](../../specs/120-vivaldi-skin/spec.md)).
+A workspace with its own [theme color](#theme-color) keeps it. The grey text of the sidebar is
+readable on every look, and the active row of a folder shows the same pill as an active Today row.
 
 Hovering a row shows Arc's `×` on the close button of an open tab: a dark glyph on row hover, with a
 light rounded badge when you point at the button itself. The pinned row's minus uses the same badge.

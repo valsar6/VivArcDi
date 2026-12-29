@@ -13,8 +13,9 @@ import { SvgDocument } from '../../shared/icons/fakes.js';
 const link = (id: string): PreviewRow['link'] => ({ kind: 'link', id, title: `Link ${id}`, url: `https://${id}.example/`, key: `${id}.example`, depth: 0 });
 
 const rect = { top: 100, left: 0, right: 240, bottom: 130 } as DOMRect;
+const OPENED = new Date('2026-12-27T10:00:00Z');
 
-function setup(): { dom: DomDocument; view: PreviewPanelView; activated: string[]; closed: number[]; content: PanelContent } {
+function setup(records: Record<string, Date> = {}): { dom: DomDocument; view: PreviewPanelView; activated: string[]; closed: number[]; content: PanelContent } {
   const dom = new SvgDocument();
   dom.defaultView = { innerWidth: 1200, innerHeight: 800 };
   const activated: string[] = [];
@@ -24,7 +25,7 @@ function setup(): { dom: DomDocument; view: PreviewPanelView; activated: string[
     onActivate: (row): void => void activated.push(row.link.id),
     onClose: (): void => void closed.push(1),
   });
-  const rows = PreviewRows.build([link('a'), link('b'), link('c')], { get: () => null });
+  const rows = PreviewRows.build([link('a'), link('b'), link('c')], { get: (key) => records[key] ?? null });
   const content: PanelContent = { title: 'Hobbies', session: new PreviewSession(rows), texts: PreviewText.of('en'), locale: 'en', now: new Date() };
   return { dom, view, activated, closed, content };
 }
@@ -78,5 +79,36 @@ test('a search with no result shows a sea mark', () => {
   view.open(content, { row: rect, bar: rect });
   const empty = panelOf(view, dom).descendants().find((node) => node.className === 'vivarcdi-preview-empty');
   assert.deepEqual(empty?.children.map((child) => child.getAttribute('data-vivarcdi-chart-mark') ?? child.textContent), ['spyglass', content.texts.empty]);
+  view.close();
+});
+
+function timeTexts(panel: DomNode): string[][] {
+  return panel
+    .descendants()
+    .filter((node) => node.getAttribute('data-vivarcdi-preview-link') !== null)
+    .map((row) => row.descendants().filter((node) => node.className === 'vivarcdi-preview-time').map((node) => node.textContent));
+}
+
+test('shows never opened only when a shown row has a time', () => {
+  const mixed = setup({ 'b.example': OPENED });
+  mixed.view.open(mixed.content, { row: rect, bar: rect });
+  const rows = timeTexts(panelOf(mixed.view, mixed.dom));
+  assert.equal(rows.length, 3);
+  assert.notEqual(rows[0]?.[0], mixed.content.texts.never);
+  assert.equal(rows[1]?.[0], mixed.content.texts.never);
+  assert.equal(rows[2]?.[0], mixed.content.texts.never);
+  mixed.view.close();
+
+  const unrecorded = setup();
+  unrecorded.view.open(unrecorded.content, { row: rect, bar: rect });
+  assert.deepEqual(timeTexts(panelOf(unrecorded.view, unrecorded.dom)), [[], [], []]);
+  unrecorded.view.close();
+});
+
+test('shows no never opened after a search that leaves only unrecorded rows', () => {
+  const { dom, view, content } = setup({ 'b.example': OPENED });
+  content.session.setQuery('Link a');
+  view.open(content, { row: rect, bar: rect });
+  assert.deepEqual(timeTexts(panelOf(view, dom)), [[]]);
   view.close();
 });

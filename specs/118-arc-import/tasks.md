@@ -12,7 +12,7 @@ written red first. `npm run live` runs only with Tore's agreement.
 Order: **T1** can run beside the code, but before the code is merged, since it can change the design. **T2** and **T3** are one chain; **T4** and **T5** need only the
 types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T8** and **T9**.
 
-- [ ] **T1.** Check what the design assumes, on a real Vivaldi:
+- [x] **T1.** Check what the design assumes, on a real Vivaldi:
   (a) `chrome.bookmarks` with `getTree`, `getChildren`, `create`, `get` and `remove` exists in
   `vivarcdi/settings/settings.html`; (b) `document.hasFocus()` in `window.html` while the settings page has the focus;
   (c) whether 030 creates three workspaces in a row without a click. Done when the three answers are in the design and the
@@ -39,3 +39,5 @@ types of T2 and can run in parallel with T3. **T6** joins them, then **T7**, **T
   says that spaces, folders and Favorites match.
 - [x] **T10.** `ArcColorReader.ts` and `SpaceColorRequests.ts`, since 019 is in `main`. Satisfies AC-19 (FR-12). Done when
   `gives a workspace the color of its Arc space` passes.
+- [x] **T11.** `FocusBridge.ts` and the request of `SpaceRequests`, for the workspaces that were never created while the
+  settings page had the focus. Satisfies AC-21. Done when its tests pass and the scenario of T7 passes on Linux.

@@ -108,6 +108,21 @@ test('address edit popup opens over the pill without moving the layout', () => {
   assert.equal(field.writes.length, writes);
 });
 
+test('address edit popup keeps clear of the navigation row', () => {
+  const { field, dependencies } = built();
+  const navigation = new PopupElement('div');
+  navigation.rect = { left: 7, top: 104.5, right: 355, bottom: 141.5 };
+  dependencies.navigation = (): HTMLElement => navigation as unknown as HTMLElement;
+  new AddressFieldPanel(dependencies).place();
+  assert.equal(field.properties.get('top'), '145.5px');
+  const clear = built();
+  const clearNavigation = new PopupElement('div');
+  clearNavigation.rect = { left: 7, top: 60, right: 355, bottom: 120 };
+  clear.dependencies.navigation = (): HTMLElement => clearNavigation as unknown as HTMLElement;
+  new AddressFieldPanel(clear.dependencies).place();
+  assert.equal(clear.field.properties.get('top'), '134px');
+});
+
 test('address edit popup width is the larger of the pill and the minimum', () => {
   const minimum = built({ restingWidth: 231 });
   new AddressFieldPanel(minimum.dependencies).place();

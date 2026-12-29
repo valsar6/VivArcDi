@@ -47,6 +47,10 @@ class ReadLog implements VersionedStorage {
     return Promise.resolve();
   }
 
+  public watch(): () => void {
+    return (): void => undefined;
+  }
+
   public read<T>(key: string, format: StoredFormat<T>): StoredRead<T> {
     this.keys.push(key);
     return format.decode(null);

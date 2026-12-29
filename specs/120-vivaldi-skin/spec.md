@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-28 (in chat: "approviamo"): every open question as proposed |
+| Amendment | 2026-12-29: the Live Folder subtitle in the sidebar look gets a live check (AC-8): Approved 2026-12-29 (in chat: "crea un live scenario, te lo chiederebbe sempre per la spec"), [amendment](#amendment-of-2026-12-29-the-live-folder-subtitle-in-the-sidebar-look). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -83,3 +84,30 @@ folder is a grey tint.
   drop marks `--colorHighlightBg`, checked with a probe on light and dark themes during the design.
 - [x] Q-3. Where in Settings? A switch "Colors from the Vivaldi theme" at the top of the Themes section of [075](../075-settings-page/spec.md).
 - [x] Q-4. Where a theme's own colors cannot reach 4.5:1, may VivArcDi strengthen the text color, as 019 FR-6 does? Yes, the text only.
+
+## Amendment of 2026-12-29: the Live Folder subtitle in the sidebar look
+
+Approved 2026-12-29 (in chat: "crea un live scenario, te lo chiederebbe sempre per la spec"). The
+fix of #723 gave the subtitle of a Live Folder row the sidebar muted color under the look (AC-5);
+the 65% opacity of the ink before it measured 3.78:1 (first stop of `arcgreen`) to 4.40:1 (`ice`) on the
+light palettes. AC-5 already covers the subtitle and its automated check asserts the rule. This
+amendment adds the live check of the same rule on the window.
+
+### Measured
+
+Rendered in Vivaldi 8.3.4191.64 headless on the compiled styles of #723: the subtitle of a Live
+Folder row (`.vivarcdi-folders-subtitle`) computes `color(srgb 0.129 0.129 0.129 / 0.75)` at
+`opacity: 1`. On the space color and every gradient stop of the palettes the muted ink measures from
+4.81:1 (first stop of `arcgreen`) to 9.49:1 (`arcdarkpure`); on the active pill from 5.64:1 (`arcdark`)
+to 7.20:1 (`arcdarkpure`).
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-8 | WHERE the sidebar look is on and a Live Folder row shows its subtitle, THE subtitle SHALL have a contrast of at least 4.5:1 on the space color, on every stop of the gradient of the palette and on the active pill. | live: `the Live Folder subtitle is readable in the sidebar look` |
+
+The lab reaches no GitHub connection, so the scenario draws in the tab bar the rows that the folders
+section draws for a live folder (`FolderRowElement`): a folder row and two link rows with a subtitle,
+one resting and one active. It reads their computed colors on the five palettes the VivArcDi themes of
+`theme.json` select: `arclight`, `arcpink`, `arcgreen`, `arcdark` and `arcdarkpure`.

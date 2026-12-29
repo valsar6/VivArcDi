@@ -38,6 +38,22 @@ export interface StoredReader {
   read<T>(key: string, format: StoredFormat<T>): StoredRead<T>;
 }
 
+/** Receives the new text of a key, or null when the key is gone. */
+export type StorageWatch = (text: string | null) => void;
+
+/** A storage whose changes from another document a follower can watch. */
+export interface WatchingStorage {
+  /**
+   * Calls a listener when the text of a key changes from outside this storage: written by another
+   * document, or taken from the medium again by `reload`.
+   *
+   * @param key A key.
+   * @param listener Receives the new text, or null when the key is gone.
+   * @returns The function that stops watching.
+   */
+  watch(key: string, listener: StorageWatch): () => void;
+}
+
 export type ReadingStorage = KeyValueStorage & StoredReader;
 
 export type VersionedStorage = SavingStorage & StoredReader;

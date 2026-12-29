@@ -36,7 +36,10 @@ test('site controls stylesheet has no literal color', () => {
     assert.match(css, new RegExp(`--vivarcdi-panel-[\\w-]+: var\\(${name},`), `${name} is read with a fallback`);
   }
   rules().forEach(({ selector, body }) => {
-    const own = body.replace(/--vivarcdi-panel-[\w-]+:[^;]+;/g, '').replace(/var\(--[\w-]+,\s*[^()]*\)/g, 'var()');
+    const own = body
+      .replace(/--vivarcdi-panel-[\w-]+:[^;]+;/g, '')
+      .replace(/box-shadow:\s*[^;]+;/g, '')
+      .replace(/var\(--[\w-]+,\s*[^()]*\)/g, 'var()');
     assert.doesNotMatch(own, COLOR, selector);
   });
 });

@@ -110,7 +110,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [101 Fewer style recalculations in the sidebar](101-fewer-style-recalcs/spec.md) | 3 | Implemented |
 | [102 Fewer whole-window style invalidations](102-whole-window-invalidations/spec.md) | 3 | Implemented |
 | [103 Horizontal tab bars keep their tabs](103-horizontal-tab-bars/spec.md) | 3 | Approved |
-| [104 Reader Mode and Translate first in the address pill](104-pill-page-actions/spec.md) | 3 | Draft |
+| [104 Reader Mode first in the address pill](104-pill-page-actions/spec.md) | 3 | Draft |
 | [105 Fixed top and bottom of the sidebar](105-fixed-sidebar-ends/spec.md) | 3 | Approved |
 | [106 Live lab on demand in GitHub Actions](106-live-lab-on-demand/spec.md) | Tooling | Approved |
 | [107 Arc integrations](107-arc-integrations/spec.md) | 5 | Draft |
@@ -125,9 +125,10 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [116 Unread dot on Favorite tiles](116-unread-dot/spec.md) | 5 | Implemented |
 | [117 The sidebar follows the workspace Vivaldi shows](117-shown-workspace/spec.md) | 3 | Implemented |
 | [118 Import from Arc](118-arc-import/spec.md) | 3 | Approved |
-| [119 Clear icons in the address bar](119-address-bar-icons/spec.md) | 3 | Draft |
-| [120 Vivaldi theme skin and a readable sidebar](120-vivaldi-skin/spec.md) | 3 | Approved |
+| [119 Clear icons in the address bar](119-address-bar-icons/spec.md) | 3 | Implemented |
+| [120 Vivaldi theme skin and a readable sidebar](120-vivaldi-skin/spec.md) | 3 | Implemented |
 | [121 Sea marks in the quiet moments](121-sea-moments/spec.md) | 3 | Implemented |
+| [122 Text sizes and shadows in tokens](122-type-and-shadow-tokens/spec.md) | 3 | Implemented |
 
 ## Layout
 

@@ -100,15 +100,17 @@ export class PreviewPanelView {
       return;
     }
     const { rows, highlighted } = content.session;
-    const shown = rows.slice(0, ROW_LIMIT).map((row, position) => this.#row(row, position === highlighted, content));
-    if (shown.length === 0) {
-      shown.push(this.#empty(content.texts.empty));
+    const shown = rows.slice(0, ROW_LIMIT);
+    const withTime = shown.some((row) => row.openedAt !== null);
+    const elements = shown.map((row, position) => this.#row(row, position === highlighted, withTime, content));
+    if (elements.length === 0) {
+      elements.push(this.#empty(content.texts.empty));
     }
-    this.#list.replaceChildren(...shown);
+    this.#list.replaceChildren(...elements);
     this.#list.querySelector('[data-vivarcdi-highlight]')?.scrollIntoView?.({ block: 'nearest' });
   }
 
-  #row(row: PreviewRow, highlighted: boolean, { texts, locale, now }: PanelContent): HTMLElement {
+  #row(row: PreviewRow, highlighted: boolean, withTime: boolean, { texts, locale, now }: PanelContent): HTMLElement {
     const element = this.#document.createElement('div');
     element.setAttribute('role', 'option');
     element.setAttribute('data-vivarcdi-preview-link', row.link.id);
@@ -116,12 +118,15 @@ export class PreviewPanelView {
     const title = this.#document.createElement('span');
     title.className = 'vivarcdi-preview-title';
     title.textContent = row.link.title;
-    const time = this.#document.createElement('span');
-    time.className = 'vivarcdi-preview-time';
-    time.textContent = row.openedAt === null ? texts.never : RelativeTime.format(row.openedAt, now, locale);
     const text = this.#document.createElement('span');
     text.className = 'vivarcdi-preview-text';
-    text.append(title, time);
+    text.append(title);
+    if (withTime || row.openedAt !== null) {
+      const time = this.#document.createElement('span');
+      time.className = 'vivarcdi-preview-time';
+      time.textContent = row.openedAt === null ? texts.never : RelativeTime.format(row.openedAt, now, locale);
+      text.append(time);
+    }
     element.append(LinkIcon.create(this.#document, row.link, ICON_CLASS), text);
     return element;
   }
