@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,7 +13,10 @@ if (found.status !== 0) {
 }
 
 const hooks = join(found.stdout.trim(), 'hooks');
-const target = join(hooks, 'pre-push');
+const source = fileURLToPath(new URL('./git-hooks/', import.meta.url));
 mkdirSync(hooks, { recursive: true });
-copyFileSync(fileURLToPath(new URL('./git-hooks/pre-push', import.meta.url)), target);
-chmodSync(target, 0o755);
+for (const name of readdirSync(source)) {
+  const target = join(hooks, name);
+  copyFileSync(join(source, name), target);
+  chmodSync(target, 0o755);
+}

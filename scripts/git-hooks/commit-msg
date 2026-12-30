@@ -1,0 +1,11 @@
+#!/bin/sh
+subject=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1" | sed -n '/[^[:space:]]/{p;q;}')
+[ -n "$subject" ] || exit 0
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && exit 0
+case "$subject" in 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;; esac
+
+length=$(printf '%s' "$subject" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+if [ "$length" -lt 50 ] || [ "$length" -gt 80 ]; then
+  echo "commit-msg: the subject has $length characters, not 50 to 80, commit refused: $subject" >&2
+  exit 1
+fi
