@@ -8,21 +8,32 @@ import { closeSiteControls, CONTROLS_PANEL, expectThat, openSiteControls } from 
 const STATUS_PREF = 'vivaldi.status_bar.display';
 const AREA = '#capture-area';
 
-const CANCEL = '[data-vivarcdi-lab-cancel]';
-const MARK_CANCEL = `(() => {
-  const buttons = [...document.querySelectorAll('.ControlPanel :is(button, input:not([type="radio"], [type="checkbox"]))')];
-  const names = buttons.map((button) => (button.value || button.textContent || '').trim());
-  buttons[names.findIndex((name) => /^cancel$/i.test(name))]?.setAttribute('data-vivarcdi-lab-cancel', '');
-  return names;
-})()`;
+const ANCHOR = '.ControlPanel .focus-capture-dialog';
+const CONFIRM = '.ControlPanel input[value="Capture"]';
+const GONE_WAIT_MS = 2000;
 
-/** The overlay covers the whole window, so every later step needs it gone: its Cancel button closes it. */
+const gone = (driver: Driver): Promise<boolean> =>
+  driver.waitFor(`!document.querySelector('${AREA}')`, GONE_WAIT_MS).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * The overlay covers the whole window, so every later step needs it gone. Escape closes it once its dialog
+ * has the focus; where it does not, the dialog's own Capture button does, on the page of the lab.
+ */
 async function closeSelection(driver: Driver): Promise<void> {
-  driver.note(`buttons of the capture dialog: ${JSON.stringify(await driver.evaluate<string[]>(MARK_CANCEL))}`);
-  await driver.click(CANCEL);
-  await driver
-    .waitFor(`!document.querySelector('${AREA}')`)
-    .catch(() => Promise.reject(new Error('the capture selection stays open after Cancel')));
+  await driver.evaluate(`(document.querySelector('${ANCHOR}')?.focus(), true)`);
+  await driver.press('Escape');
+  if (await gone(driver)) {
+    driver.note('the capture selection closed on Escape');
+    return;
+  }
+  await driver.click(CONFIRM);
+  if (!(await gone(driver))) {
+    throw new Error('the capture selection stays open after Escape and after Capture');
+  }
+  driver.note('the capture selection closed with its Capture button');
 }
 
 async function selection(driver: Driver): Promise<void> {
