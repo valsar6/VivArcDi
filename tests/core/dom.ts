@@ -37,6 +37,11 @@ export class DomNode {
     return siblings[siblings.indexOf(this) + 1] ?? null;
   }
 
+  public get previousElementSibling(): DomNode | null {
+    const siblings = this.parentElement?.children ?? [];
+    return siblings[siblings.indexOf(this) - 1] ?? null;
+  }
+
   public get isConnected(): boolean {
     return this.parentElement !== null;
   }

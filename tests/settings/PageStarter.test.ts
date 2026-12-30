@@ -15,7 +15,7 @@ test('draws one message when chrome.storage or vivaldi.prefs is missing', async 
   const logger = new Logger('test', sink);
   const root = new DomNode('html', document);
   const look = new PageLook({ root: asElement(root), prefersDark: (): boolean => false, logger });
-  await new PageStarter({ chrome: {}, vivaldi: undefined }, { nav: asElement(nav), main: asElement(main), address: new FakeAddress() }, look, logger).start();
+  await new PageStarter({ chrome: {}, vivaldi: undefined }, { nav: asElement(nav), main: asElement(main), search: asElement(new DomNode('div', document)), address: new FakeAddress() }, look, logger).start();
   assert.deepEqual(main.children.map((child) => child.textContent), [MISSING_TEXT]);
   assert.deepEqual(nav.children, []);
   assert.deepEqual(sink.lines.map(([level]) => level), ['error']);

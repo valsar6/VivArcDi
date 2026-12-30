@@ -146,6 +146,17 @@ test('opens the tab of the section in the address', () => {
   assert.equal(address.id, 'troubleshooting');
 });
 
+test('tells when a tab is opened, so that the search is cleared', () => {
+  const { nav, main, address } = setUp();
+  const tabs = new SettingsTabs(asElement(nav), asElement(main), address);
+  let opened = 0;
+  tabs.start(() => (opened += 1));
+  assert.equal(opened, 0, 'the first tab opens with the page');
+  nav.children[1]?.click();
+  address.change();
+  assert.equal(opened, 2);
+});
+
 test('moves between the settings tabs with the keyboard', () => {
   const { nav, main, start } = fourTabs();
   start();

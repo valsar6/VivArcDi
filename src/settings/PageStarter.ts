@@ -17,6 +17,7 @@ import { FeatureCatalog } from './FeatureCatalog.js';
 import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
+import { SettingsSearch } from './SettingsSearch.js';
 import { SettingsTabs } from './SettingsTabs.js';
 import { ArcImportSection } from './sections/ArcImportSection.js';
 import { FeaturesSection } from './sections/FeaturesSection.js';
@@ -48,6 +49,8 @@ export interface PageGlobals {
 export interface PagePlaces {
   readonly nav: HTMLElement;
   readonly main: HTMLElement;
+  /** Receives the search field. */
+  readonly search: HTMLElement;
   /** Names the section to open. */
   readonly address: PageAddress;
 }
@@ -56,6 +59,7 @@ export class PageStarter {
   #globals: PageGlobals;
   #nav: HTMLElement;
   #main: HTMLElement;
+  #search: HTMLElement;
   #address: PageAddress;
   #look: PageLook;
   #logger: Logger;
@@ -65,14 +69,15 @@ export class PageStarter {
    * the services the sections share and draws the page.
    *
    * @param globals `chrome` and `vivaldi` of the page.
-   * @param places The tab list, the content element and the address of the page.
+   * @param places The tab list, the content element, the host of the search and the address of the page.
    * @param look Paints the page with the colors of its window.
    * @param logger The page logger.
    */
-  constructor(globals: PageGlobals, { nav, main, address }: PagePlaces, look: PageLook, logger: Logger) {
+  constructor(globals: PageGlobals, { nav, main, search, address }: PagePlaces, look: PageLook, logger: Logger) {
     this.#globals = globals;
     this.#nav = nav;
     this.#main = main;
+    this.#search = search;
     this.#address = address;
     this.#look = look;
     this.#logger = logger;
@@ -99,7 +104,8 @@ export class PageStarter {
     this.#register(registry, document, caller, this.#arcImport(chrome, document, services, caller));
     const tabs = new SettingsTabs(this.#nav, this.#main, this.#address);
     new SettingsApp(document, tabs, registry, services).start();
-    tabs.start();
+    const search = new SettingsSearch({ host: this.#search, main: this.#main, panels: tabs.panels });
+    tabs.start(() => search.clear());
   }
 
   #register(registry: SettingsRegistry, document: Document, caller: BridgeCaller | null, arcImport: ArcImportSection): void {

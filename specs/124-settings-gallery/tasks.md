@@ -29,7 +29,7 @@ depend on T3 to T6.
 - [x] **T5.** The [feature names](design.md#feature-names) and the icon without a color of its own.
   Satisfies AC-14 (FR-10, FR-11). Done when `names the features by what they do` passes and every module of
   `src/config.json` has a name in the table.
-- [ ] **T6.** The [search](design.md#search). Satisfies AC-12 and AC-13 (FR-9). Done when `finds an option
+- [x] **T6.** The [search](design.md#search). Satisfies AC-12 and AC-13 (FR-9). Done when `finds an option
   in any settings tab` and `says when no setting matches` pass, also after a section draws itself again.
 - [ ] **T7.** The stylesheet: `settings-page.scss` with the [layout](design.md#layout), the states for
   focus, pointer and disabled, and the motion. The only colors written in it are those of the theme

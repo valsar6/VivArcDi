@@ -7,14 +7,15 @@ import type { PageGlobals } from './PageStarter.js';
 
 const nav = document.getElementById('settings-nav');
 const main = document.getElementById('settings-main');
+const search = document.getElementById('settings-search');
 document.getElementById('settings-heading')?.prepend(ChartMark.lighthouse(document));
 
-if (nav !== null && main !== null) {
+if (nav !== null && main !== null && search !== null) {
   const logger = new Logger('VivArcDi:settings');
   const look = new PageLook({
     root: document.documentElement,
     prefersDark: (): boolean => matchMedia('(prefers-color-scheme: dark)').matches,
     logger: logger.child('look'),
   });
-  void new PageStarter(globalThis as unknown as PageGlobals, { nav, main, address: new HashAddress(window) }, look, logger).start();
+  void new PageStarter(globalThis as unknown as PageGlobals, { nav, main, search, address: new HashAddress(window) }, look, logger).start();
 }

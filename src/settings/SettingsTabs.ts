@@ -57,12 +57,15 @@ export class SettingsTabs {
   /**
    * Opens the tab of the section in the address, or the first one, and follows both the address and the user.
    *
-   * @param onOpen Called when the user opens a tab.
+   * @param onOpen Called when the user or the address opens a tab.
    */
   public start(onOpen: () => void = (): void => undefined): void {
     this.#onOpen = onOpen;
     this.#list.addEventListener('keydown', (event) => this.#press(event));
-    this.#address.onChange(() => this.#follow());
+    this.#address.onChange(() => {
+      this.#onOpen();
+      this.#follow();
+    });
     this.#follow();
   }
 
@@ -76,9 +79,9 @@ export class SettingsTabs {
   }
 
   #open(tab: Tab): void {
+    this.#onOpen();
     this.#show(tab);
     this.#address.replace(this.#sectionsOf(tab.panel)[0] ?? '');
-    this.#onOpen();
   }
 
   #show(open: Tab): void {

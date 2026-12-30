@@ -10,7 +10,7 @@ export interface SwitchOptions {
 }
 
 const CHECKED_ATTRIBUTE = 'aria-checked';
-const ROW_ATTRIBUTE = 'data-vivarcdi-row';
+export const ROW_ATTRIBUTE = 'data-vivarcdi-row';
 
 export class SwitchRow {
   static readonly #notes = new WeakMap<HTMLElement, { note: HTMLElement; explanation: string }>();
