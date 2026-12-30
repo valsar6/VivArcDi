@@ -14,7 +14,7 @@ const inWorkspace = (id: number, workspaceId?: number): FakeTab => ({ id, active
 
 const workspaces = (tabs: FakeTab[]): unknown[] => tabs.map((tab): unknown => JSON.parse(tab.vivExtData));
 
-async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: number; opened: unknown[]; left: FakeTab[] }> {
+async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: number; opened: unknown[]; closed: string | null; left: FakeTab[] }> {
   let left = tabs;
   const find = (id: number): FakeTab => left.find((tab) => tab.id === id) as FakeTab;
   const update = async (id: number, changes: Partial<FakeTab>): Promise<FakeTab> => {
@@ -33,8 +33,8 @@ async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: numbe
   const chrome = { tabs: { query: async (): Promise<FakeTab[]> => [...left], get: async (id: number): Promise<FakeTab> => find(id), update, create, remove } };
   const id = (await runInNewContext(OPEN_FRESH_TAB, { chrome })) as number;
   const opened = left.map((tab) => [tab.id, tab.active]);
-  await runInNewContext(keepOnlyTabSource(id), { chrome });
-  return { id, opened, left };
+  const closed = (await runInNewContext(keepOnlyTabSource(id), { chrome })) as string | null;
+  return { id, opened, closed, left };
 }
 
 test('the reset keeps no tab of the scenario before and leaves one new active tab on the start page', async () => {
@@ -47,6 +47,12 @@ test('the new tab of the reset opens in the background while the oldest tab is s
   const { id, opened } = await resetTabs([inWorkspace(7, 1), inWorkspace(3, 1)], 1);
 
   assert.deepEqual(opened, [[7, false], [3, true], [id, false]]);
+});
+
+test('the reset names the rows of the tabs it closed', async () => {
+  const { closed } = await resetTabs([inWorkspace(7, 1), inWorkspace(3, 1)], 1);
+
+  assert.equal(closed, '[data-id="tab-7"], [data-id="tab-3"]');
 });
 
 test('the new tab of the reset is in the workspace of the oldest tab', async () => {

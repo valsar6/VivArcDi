@@ -299,7 +299,10 @@ export class Driver {
   public async reset(): Promise<void> {
     const id = await this.evaluate<number>(OPEN_FRESH_TAB);
     await this.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.status === 'complete')`);
-    await this.evaluate(keepOnlyTabSource(id));
+    const closed = await this.evaluate<string | null>(keepOnlyTabSource(id));
+    if (closed !== null) {
+      await this.waitFor(`document.querySelector(${quoteForJavaScriptSource(closed)}) === null`);
+    }
   }
 
   /**

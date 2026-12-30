@@ -25,10 +25,12 @@ export const OPEN_FRESH_TAB = `(async () => {
  * to the left sends no more webview events (issue 742), so no tab of an earlier scenario is kept.
  *
  * @param id The tab to keep, already loaded.
- * @returns The JavaScript to evaluate in window.html.
+ * @returns The JavaScript to evaluate in window.html; it gives a selector of the rows of the closed tabs, which
+ * stay in the tab bar for a moment, or null when no tab was closed.
  */
 export const keepOnlyTabSource = (id: number): string => `(async () => {
   await chrome.tabs.update(${id}, { active: true });
   const others = (await chrome.tabs.query({ currentWindow: true })).filter((tab) => tab.id !== ${id});
   await chrome.tabs.remove(others.map((tab) => tab.id));
+  return others.map((tab) => '[data-id="tab-' + tab.id + '"]').join(', ') || null;
 })()`;
