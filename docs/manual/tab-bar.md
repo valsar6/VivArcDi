@@ -38,6 +38,12 @@ without closing the field or taking its focus. The bookmark button leaves the si
 while Cmd/Ctrl+D still saves the page to the workspace's folder; the bookmark button of a bar at the
 top or at the bottom does not change.
 
+Click the address to edit it: it opens over the page as a wide rounded panel, with the whole address
+selected, a lens at its start, a wave of the accent color at its bottom and Vivaldi's suggestions inside.
+With the bar at the bottom of the window the panel grows upward. Escape, Tab or a click outside closes it.
+The small lighthouse at its end opens the site information, and Vivaldi's warning of a page that is not
+secure stays visible at the start.
+
 ### The extensions in the site controls
 
 The site controls button opens a panel with your extensions. Click one to run it; its popup opens under

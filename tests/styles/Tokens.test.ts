@@ -144,7 +144,7 @@ function levelOf(expression: string, locals: Map<string, string>): number | unde
 }
 
 function shadowValues(source: string): string[] {
-  return [...source.matchAll(/box-shadow:\s*([^;]+);|floating-surface\([^,]+,\s*([^)]+)\)/g)].map(([, value, argument]) => (value ?? argument ?? '').trim());
+  return [...source.matchAll(/box-shadow:\s*([^;]+);|floating-surface\([^,]+,\s*([^)]+)\)/g)].map(([, value, argument]) => (value ?? argument ?? '').replace('!important', '').trim());
 }
 
 function isExemptShadow(value: string): boolean {

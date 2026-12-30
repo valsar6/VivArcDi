@@ -111,13 +111,22 @@ export const idsOf = (box: FakeElement): Array<string | null> => buttonsOf(box).
 export const isDisabled = (button: FakeElement): boolean =>
   button.hasAttribute('disabled') || Reflect.get(button, 'disabled') === true;
 
+class SentEvent extends Event {
+  public readonly key: string | undefined;
+
+  public constructor(type: string, init?: KeyboardEventInit) {
+    super(type, init);
+    this.key = init?.key;
+  }
+}
+
 export class PointerFakes {
   #saved: Array<[string, unknown]> = [];
 
   public install(): void {
-    for (const name of ['PointerEvent', 'MouseEvent']) {
+    for (const name of ['PointerEvent', 'MouseEvent', 'KeyboardEvent']) {
       this.#saved.push([name, Reflect.get(globalThis, name)]);
-      Object.assign(globalThis, { [name]: class extends Event {} });
+      Object.assign(globalThis, { [name]: SentEvent });
     }
   }
 

@@ -7,6 +7,23 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.125.0"></a>
+## [0.125.0] - 2026-12-30
+
+### Added
+- A search icon at the start of the open address (spec 082).
+
+### Changed
+- The open address is wider, taller and rounder, with a wave of the accent color at its bottom and larger suggestions. With the bar at the bottom of the window, it grows upward (spec 082).
+- The site information icon is a small lighthouse in the shape of an "i" (spec 119).
+
+### Fixed
+- A click on the address selects all of it, ready to be replaced or copied (spec 082).
+- Vivaldi's list of suggestions closes with the address, instead of staying open behind it (spec 082).
+- Text typed in the address and not submitted goes away when the address closes, and the site information icon no longer searches for it (spec 082).
+- With the bar on the right and a narrow sidebar, the open address stays inside the window (spec 082).
+- The warning of a page that is not secure stays visible while the address is open (spec 082).
+
 <a id="0.124.0"></a>
 ## [0.124.0] - 2026-12-30
 

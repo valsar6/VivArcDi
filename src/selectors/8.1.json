@@ -59,6 +59,7 @@
   "tabAddressInput": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField input.UrlBar-UrlField",
   "addressToolbar": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after)",
   "omniDropdown": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .OmniDropdown",
+  "pageLoadTicker": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField .pageload-ticker",
   "addressNativeControls": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.SiteInfoButton, .BookmarkButton)",
   "extensionButtons": ".toolbar-extensions button",
   "nativePageButtons": ":is(.toolbar-tabbar-before, .toolbar-tabbar-after) .UrlBar-AddressField :is(.create-qr-code, .PwaInstallButton)",

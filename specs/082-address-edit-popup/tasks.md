@@ -228,20 +228,29 @@ Approved by Tore, 2026-12-30, in chat. Branch `features/082-marea` from `origin/
 [119](../119-address-bar-icons/tasks.md). Test-first: each check is written and seen to fail before the code. The live
 lab runs on GitHub only. The tasks run in order, one commit each.
 
-- [ ] **T22. The live checks first.** The new scenarios of AC-27, AC-30, AC-31, AC-33, AC-34 and AC-35, and AC-18 with
+- [x] **T22. The live checks first.** The new scenarios of AC-27, AC-30, AC-31, AC-33, AC-34 and AC-35, and AC-18 with
   text typed and the list open. Done when one lab run shows each of them red for the expected reason.
-- [ ] **T23. The placement.** `AddressFieldPanel`: 560 px, 62 px row, direction, `bottom`, room, `flags()`, the writes of
+- [x] **T23. The placement.** `AddressFieldPanel`: 560 px, 62 px row, direction, `bottom`, room, `flags()`, the writes of
   FR-15; `#correct` and its test go. Satisfies AC-3, AC-26, AC-33 and AC-27 (FR-3, FR-15, FR-19).
-- [ ] **T24. The surface.** Tokens, `address-actions.scss`, `pageLoadTicker` in the selectors and the styles tests: size,
+- [x] **T24. The surface.** Tokens, `address-actions.scss`, `pageLoadTicker` in the selectors and the styles tests: size,
   radius, list, water, upward order, badge, loading counter. Satisfies AC-30, AC-31 and AC-35 (FR-16 to FR-18).
-- [ ] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
+- [x] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
   `AddressEditPopupWindow`. Satisfies AC-32 (FR-18).
-- [ ] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
+- [x] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
   panel, and only that one. Satisfies AC-34 (FR-5).
-- [ ] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
+- [x] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
   choice or a submit. Satisfies AC-10 and AC-18 (FR-7, FR-8).
-- [ ] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
+- [x] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
   snapshot. Screenshots of both themes, of a bar at the bottom and of a warning page are looked at. Record the runs here.
-- [ ] **T29. Docs and version.** `docs/architecture.md`, `CHANGELOG.md`, the manual page of the address and its picture if
+  - `0c5eb609`, specs 082, 119, 078, 080, 081 and 096: stable 8.3.4191.69 (run 52819324512) and snapshot 8.4.4255.6 (run
+    52819330826), 100 checks pass and 1 fails on each. The red one, `popup window closes and leaves #browser as it was`
+    (081, "Nothing matches h1 in the tab https://example.com/"), fails on `main` too (runs 52811515742 and 52811522266).
+  - Address over the water: 11.31:1 in the light theme, 10.46:1 in the dark one.
+  - Pictures looked at (run 52805193292): both themes, with the bar on the left, on the right and at the bottom, closed,
+    open and with the list; the warning page in the light theme.
+  - The scenario of AC-35 failed at the end of this selection because the first tab of the lab stays on the state
+    `secure` for every page, also on `main` (run 52817591892). It now uses a new tab, and a page on an address that is
+    not the loopback one, to which Vivaldi gives no warning state. Why that tab stays on `secure` is not known.
+- [x] **T29. Docs and version.** `docs/architecture.md`, `CHANGELOG.md`, the manual page of the address and its picture if
   they show the old panel, the status rows of the spec, and the minor bump read from `origin/main` right before it;
   `npm run release -- check --base origin/main --branch features/082-marea`.

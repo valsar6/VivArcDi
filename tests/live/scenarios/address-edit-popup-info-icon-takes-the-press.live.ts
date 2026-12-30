@@ -2,13 +2,14 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { activeUrl, TAB_BAR_FIELD, waitForButtons, withAddressInTabBar } from './addressActions.js';
-import { INFO, openPanel } from './addressEdit.js';
+import { INFO, openPanel, typeText, waitForDropdown } from './addressEdit.js';
 import { startEscapeTrace, stopEscapeTrace } from './escapeTrace.js';
 import { hoverNarrowBar, inPlacement, PLACEMENTS, waitStill } from './addressPopups.js';
 import { afterOpen, closeWindow } from './popupWindows.js';
 import { clickInfoIcon } from './siteInfo.js';
 
 const SHOWN_CHARS = 160;
+const TYPED = 'vivaldi';
 const ADDRESS_FIELD = '.UrlBar-AddressField';
 
 const HIT_AT_CENTRE = `(() => {
@@ -77,7 +78,8 @@ async function pressInfoIcon(driver: Driver): Promise<void> {
   driver.note(`Info icon trace: ${await stopEscapeTrace(driver)}`);
 }
 
-async function checkPress(driver: Driver): Promise<void> {
+async function checkPress(driver: Driver, typed: string): Promise<void> {
+  const url = await activeUrl(driver);
   await waitForButtons(driver, 'the site info cannot be opened');
   await hoverNarrowBar(driver);
   await waitStill(driver, TAB_BAR_FIELD);
@@ -86,9 +88,17 @@ async function checkPress(driver: Driver): Promise<void> {
   if (problem !== '') {
     throw new Error(problem);
   }
+  if (typed !== '') {
+    await typeText(driver, typed);
+    await waitForDropdown(driver);
+  }
   await pressInfoIcon(driver);
   await afterOpen(driver);
   await closeWindow(driver, 'site');
+  const now = await activeUrl(driver);
+  if (now !== url) {
+    throw new Error(`the info icon sent the tab from ${url} to ${now}`);
+  }
 }
 
 const scenario: Scenario = {
@@ -97,7 +107,10 @@ const scenario: Scenario = {
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
       for (const placement of PLACEMENTS) {
-        await inPlacement(driver, placement, async () => checkPress(driver));
+        await inPlacement(driver, placement, async () => {
+          await checkPress(driver, '');
+          await checkPress(driver, TYPED);
+        });
       }
     });
   },

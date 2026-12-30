@@ -141,19 +141,119 @@
 }
 
 #{$root} #{$address-panel} {
+  --vivarcdi-address-row-top: #{$address-panel-inset};
+  --vivarcdi-address-row-bottom: auto;
+
+  align-items: flex-start;
+  box-sizing: border-box;
+  height: auto;
+  min-height: $address-panel-row;
+  max-height: none;
+  padding: 0;
   background: $surface;
-  border: 1px solid var(--colorBorder, ink(12%));
+  border: $address-panel-border solid var(--colorBorder, ink(12%));
   border-radius: $address-panel-radius;
-  box-shadow: $address-panel-shadow;
+  box-shadow: $address-panel-shadow !important;
   outline: none;
   overflow: visible;
+}
+
+#{$root} #{$address-panel}#{$address-panel-rises} {
+  --vivarcdi-address-row-top: auto;
+  --vivarcdi-address-row-bottom: #{$address-panel-inset};
+
+  align-items: flex-end;
+}
+
+#{$root} #{$address-panel}::before,
+#{$root} #{$address-panel}::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: $address-water-height;
+  border-radius: 0 0 ($address-panel-radius - $address-panel-border) ($address-panel-radius - $address-panel-border);
+  background: $highlight;
+  mask: $address-water-wave 0 0 / #{$address-water-width} #{$address-water-height} repeat-x;
+  pointer-events: none;
+}
+
+#{$root} #{$address-panel}::before {
+  opacity: $address-water-back;
+}
+
+#{$root} #{$address-panel}::after {
+  opacity: $address-water-front;
+  mask-position: $address-water-front-shift;
+}
+
+#{$root} #{$address-panel} > .toolbar-insideinput {
+  align-items: center;
+  height: $address-panel-row-inside;
+}
+
+#{$root} #{$address-panel} .UrlBar-UrlField {
+  height: $address-panel-row-inside;
+  padding: 0 $address-panel-text-end 0 $address-panel-text-start;
+  font-size: $text-xl;
+}
+
+#{$root} #{$address-panel} .pageload-indicator {
+  border-radius: $address-panel-radius - 2 * $address-panel-border;
+}
+
+#{$root} #{$address-panel} #{$address-panel-ticker} {
+  display: none;
+}
+
+#{$root} #{$address-panel} #{$address-panel-search} {
+  position: absolute;
+  z-index: $address-panel-info-z-index;
+  top: var(--vivarcdi-address-row-top);
+  bottom: var(--vivarcdi-address-row-bottom);
+  left: $address-panel-side;
+  display: inline-flex;
+  align-items: center;
+  width: $address-icon-size;
+  height: $address-button-size;
+  color: ink($address-rest-tint);
+  pointer-events: none;
+}
+
+#{$root} #{$address-panel}:has(#{$address-panel-warning}) #{$address-panel-search} {
+  display: none;
+}
+
+#{$root} #{$address-panel} #{$address-panel-warning} {
+  position: absolute;
+  z-index: $address-panel-info-z-index;
+  top: var(--vivarcdi-address-row-top);
+  bottom: var(--vivarcdi-address-row-bottom);
+  left: $address-panel-badge-side;
+  width: $address-button-size;
+  visibility: visible;
+}
+
+#{$root} #{$address-panel} #{$address-panel-warning} > button {
+  justify-content: center;
+  width: $address-button-size;
+  min-width: 0;
+  padding: 0;
+  visibility: visible;
+}
+
+#{$root} #{$address-panel} #{$address-panel-warning} #{$button-badge} {
+  display: none;
 }
 
 #{$root} #{$address-panel} #{$address-group} {
   visibility: visible;
   position: absolute;
-  top: $address-panel-inset;
-  right: calc(#{$address-panel-inset} + #{$address-button-size} + #{$address-gap});
+  top: var(--vivarcdi-address-row-top);
+  right: $address-panel-side + $address-button-size + $address-gap;
+  bottom: var(--vivarcdi-address-row-bottom);
   z-index: $address-panel-info-z-index;
 }
 
@@ -166,8 +266,9 @@
   visibility: visible;
   position: absolute;
   inset: auto;
-  top: $address-panel-inset;
-  right: calc(#{$address-panel-inset} + #{$address-button-size} + #{$address-gap});
+  top: var(--vivarcdi-address-row-top);
+  right: $address-panel-side + $address-button-size + $address-gap;
+  bottom: var(--vivarcdi-address-row-bottom);
   justify-content: flex-start;
   margin: 0;
   z-index: $address-panel-info-z-index;
@@ -181,8 +282,9 @@
 #{$root} #{$address-panel} #{$address-panel-info} {
   position: absolute;
   z-index: $address-panel-info-z-index;
-  top: $address-panel-inset;
-  right: $address-panel-inset;
+  top: var(--vivarcdi-address-row-top);
+  right: $address-panel-side;
+  bottom: var(--vivarcdi-address-row-bottom);
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -218,12 +320,30 @@
 }
 
 #{$root} #{$address-panel} #{$address-panel-dropdown} {
-  max-height: var(--vivarcdi-address-panel-room);
+  position: static;
+  box-sizing: border-box;
+  width: auto;
+  max-height: calc(var(--vivarcdi-address-panel-room) - #{$address-panel-row});
+  padding: 0 $address-panel-list-side $address-water-space;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-#{$root} #{$address-panel} #{$address-panel-dropdown} .OmniDropdown-Collection {
-  max-height: calc(var(--vivarcdi-address-panel-room) - #{$address-button-size} - 8px);
+#{$root} #{$address-panel} #{$address-panel-dropdown}-Collection {
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
+}
+
+#{$root} #{$address-panel}#{$address-panel-rises} .UrlBar-UrlFieldWrapper > .observer {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+#{$root} #{$address-panel}#{$address-panel-rises} #{$address-panel-dropdown} {
+  padding: 16px $address-panel-list-side 4px;
 }
 
 #{$root} #{$popup-window} {
