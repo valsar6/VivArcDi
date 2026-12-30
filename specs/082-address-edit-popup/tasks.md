@@ -240,8 +240,17 @@ lab runs on GitHub only. The tasks run in order, one commit each.
   panel, and only that one. Satisfies AC-34 (FR-5).
 - [x] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
   choice or a submit. Satisfies AC-10 and AC-18 (FR-7, FR-8).
-- [ ] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
+- [x] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
   snapshot. Screenshots of both themes, of a bar at the bottom and of a warning page are looked at. Record the runs here.
-- [ ] **T29. Docs and version.** `docs/architecture.md`, `CHANGELOG.md`, the manual page of the address and its picture if
+  - `0c5eb609`, specs 082, 119, 078, 080, 081 and 096: stable 8.3.4191.69 (run 52819324512) and snapshot 8.4.4255.6 (run
+    52819330826), 100 checks pass and 1 fails on each. The red one, `popup window closes and leaves #browser as it was`
+    (081, "Nothing matches h1 in the tab https://example.com/"), fails on `main` too (runs 52811515742 and 52811522266).
+  - Address over the water: 11.31:1 in the light theme, 10.46:1 in the dark one.
+  - Pictures looked at (run 52805193292): both themes, with the bar on the left, on the right and at the bottom, closed,
+    open and with the list; the warning page in the light theme.
+  - The scenario of AC-35 failed at the end of this selection because the first tab of the lab stays on the state
+    `secure` for every page, also on `main` (run 52817591892). It now uses a new tab, and a page on an address that is
+    not the loopback one, to which Vivaldi gives no warning state. Why that tab stays on `secure` is not known.
+- [x] **T29. Docs and version.** `docs/architecture.md`, `CHANGELOG.md`, the manual page of the address and its picture if
   they show the old panel, the status rows of the spec, and the minor bump read from `origin/main` right before it;
   `npm run release -- check --base origin/main --branch features/082-marea`.
