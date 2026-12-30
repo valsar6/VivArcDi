@@ -276,8 +276,7 @@ test('address edit popup gives the typed text back to vivaldi when it closes', a
   pointer.install();
   context.after(() => pointer.restore());
   const { scene, window, field, input, page, open } = built();
-  const mainBar = new PanelInput('input');
-  const seen = vivaldiEscapes(scene, input, mainBar);
+  const seen = vivaldiEscapes(scene, input, new PanelInput('input'));
   open();
   window.close();
   await Promise.resolve();
@@ -293,10 +292,11 @@ test('address edit popup gives the typed text back to vivaldi when it closes', a
   open();
   input.dispatch('input');
   Object.assign(scene.document, { activeElement: scene.document.body });
+  const { focused, blurred } = input;
   window.close();
   await Promise.resolve();
   assert.equal(seen.length, 4);
-  assert.equal(mainBar.blurred, 1);
+  assert.deepEqual([input.focused, input.blurred], [focused + 1, blurred + 1]);
   open();
   input.dispatch('input');
   field.dispatch('click', { target: new DropdownItem() });

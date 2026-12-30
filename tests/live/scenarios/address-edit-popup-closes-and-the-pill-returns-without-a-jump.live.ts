@@ -114,7 +114,9 @@ async function withList(driver: Driver, before: Resting, { how, leave, focusesPa
   await openPanel(driver);
   await typeForSuggestions(driver);
   await leave(driver);
-  await waitPanelGone(driver);
+  await waitPanelGone(driver).catch((error: unknown) => {
+    throw new Error(`after ${how} with the list open: ${String(error)}`, { cause: error });
+  });
   const problems = await afterClose(driver, before);
   if (focusesPage === true && !(await pageHasFocus(driver))) {
     problems.push('the focus did not go to the page');

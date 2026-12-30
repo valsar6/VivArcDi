@@ -67,12 +67,12 @@ export class AddressEditRevert {
   }
 
   #giveFocusBack(focused: Element | null): void {
-    const taken = this.#document.activeElement;
-    if (taken === focused) {
+    if (this.#document.activeElement === focused) {
       return;
     }
     if (focused === null || focused === this.#document.body) {
-      (taken as HTMLElement | null)?.blur();
+      this.#input.focus({ preventScroll: true });
+      this.#input.blur();
     } else {
       (focused as HTMLElement).focus({ preventScroll: true });
     }
