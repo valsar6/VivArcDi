@@ -9,6 +9,8 @@ export interface PanelView {
   start(): void;
   /** Releases what `start` added outside the node. */
   stop(): void;
+  /** Closes a box open inside the panel; false when there is none. */
+  dismissInner(): boolean;
   /** Gives the focus to the first control. */
   focusFirst(): void;
   /** Gives the focus to the panel itself, so that its keys work and no control is ringed. */
@@ -139,6 +141,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
     if ((event as KeyboardEvent).key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
+    if (this.#view?.dismissInner() === true) return;
     this.#dismissed = true;
     this.close();
   };

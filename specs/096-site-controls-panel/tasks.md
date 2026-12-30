@@ -210,9 +210,11 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
   `[data-vivarcdi-track]` inside each switch, with the knob on its `::after`.
 - [x] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
   reject on `lastError`; `removeBlocking`, `blockingExceptions`. Tests first.
-- [ ] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
+- [x] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
   `PanelStatus`, `PanelReason`, `dismissInner`, `AddressIcons.unlit`, every new text and icon,
   `SiteControlsWindowBuilder`. Rename the test of AC-2.
+
+  Status line and visible reason are the shell's: T22 to T24 wire their own failures and disabled controls.
 - [ ] **T22. Site settings (AC-30 to AC-32).** `PermissionSwitch`, `BlockingSegments`, `ReloadBand`, Reset.
 - [ ] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
   Manage, `PanelKeys` across groups, `menuPlace` and the overlay. Rename the test of AC-14.

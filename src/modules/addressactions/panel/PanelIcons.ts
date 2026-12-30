@@ -34,8 +34,6 @@ const SOUND_PATHS = ['M2.5 6h2L8 3v10l-3.5-3h-2z', 'M10.5 5.5a3.5 3.5 0 0 1 0 5'
 
 const BLOCKING_PATHS = ['M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z', 'M5.5 8h5'];
 
-const LOCK_PATHS = ['M3.5 7h9v6.5h-9z', 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'];
-
 const MORE_PATHS = ['M3.5 8h.01', 'M8 8h.01', 'M12.5 8h.01'];
 
 const CHEVRON_PATHS = ['M6.5 4l4 4-4 4'];
@@ -100,9 +98,6 @@ export class PanelIcons {
 
   /** The ad and tracker blocking row. */
   public static readonly blocking = svg(BLOCKING_PATHS);
-
-  /** The lock of the connection state. */
-  public static readonly lock = svg(LOCK_PATHS);
 
   /** The three dots of the More button. */
   public static readonly more = svg(MORE_PATHS);

@@ -49,6 +49,10 @@ export class PanelNode extends PanelElement {
     super(tagName);
   }
 
+  public get ownerDocument(): PanelDocument | null {
+    return this.owner;
+  }
+
   public override focus(options?: FocusOptions): void {
     this.focusOptions = options;
     if (this.owner !== null) this.owner.activeElement = this;

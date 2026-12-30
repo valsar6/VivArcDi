@@ -10,6 +10,7 @@ import type {
 } from '../../../../src/core/browser/BrowserSiteSettings.js';
 import type { Logger } from '../../../../src/core/support/Logger.js';
 import { PanelMenu } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
+import { PanelStatus } from '../../../../src/modules/addressactions/panel/PanelStatus.js';
 import type { PanelHost, PanelSection } from '../../../../src/modules/addressactions/panel/SiteControlsPanel.js';
 import { FakeLogger } from '../popups/fakes.js';
 import { handle, PanelDocument, PanelNode } from './fakes.js';
@@ -151,6 +152,7 @@ export function startSection(
     document: document.handle(),
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle()),
+    status: new PanelStatus(document.handle()),
     close: (): void => void closes.push(1),
     tab: async () => (noTab === true ? undefined : ({ id: TAB_ID, url } as chrome.tabs.Tab)),
   };

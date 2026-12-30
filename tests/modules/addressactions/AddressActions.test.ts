@@ -597,7 +597,7 @@ test('private window shows no extensions', async () => {
   const setup = await startedWithExtension({ priv: true, storage: storage as VersionedStorage });
   const panel = await openPanel(setup);
   const sections = panel.querySelectorAll('section').map((node) => node.getAttribute('data-vivarcdi-section'));
-  assert.deepEqual(sections, ['page-actions', 'site-settings', 'footer']);
+  assert.deepEqual(sections, ['site', 'page-actions', 'site-settings', 'footer']);
   assert.deepEqual(idsOf(setup.box), ['copyLink', 'siteControls']);
   assert.equal(setup.extensions.reads, 0);
   assert.deepEqual(touched, []);

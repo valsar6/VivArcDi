@@ -5,6 +5,7 @@ import type { NoticeBoard } from '../../../../src/core/dom/Notices.js';
 import type { Logger } from '../../../../src/core/support/Logger.js';
 import { ExtensionGrid } from '../../../../src/modules/addressactions/panel/ExtensionGrid.js';
 import { PanelMenu } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
+import { PanelStatus } from '../../../../src/modules/addressactions/panel/PanelStatus.js';
 import type { PanelHost } from '../../../../src/modules/addressactions/panel/SiteControlsPanel.js';
 import { PinnedExtensions } from '../../../../src/modules/addressactions/PinnedExtensions.js';
 import { silentLogger } from '../../reopen/fakes.js';
@@ -130,6 +131,7 @@ export function startGrid({ list = [], order = [], pins = [], prepare, createFai
     document: document.handle(),
     anchor: handle(anchor),
     menu: new PanelMenu(document.handle()),
+    status: new PanelStatus(document.handle()),
     close: (): void => void events.push('close'),
     tab: async (): Promise<undefined> => undefined,
   };

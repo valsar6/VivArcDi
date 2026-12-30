@@ -2,6 +2,7 @@ import type { Logger } from '../../../../src/core/support/Logger.js';
 import { pageActionsSection } from '../../../../src/modules/addressactions/panel/PageActionsRow.js';
 import type { PageActionsParts } from '../../../../src/modules/addressactions/panel/PageActionsRow.js';
 import { PanelMenu } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
+import { PanelStatus } from '../../../../src/modules/addressactions/panel/PanelStatus.js';
 import type { PanelHost, PanelSection } from '../../../../src/modules/addressactions/panel/SiteControlsPanel.js';
 import { handle, PanelDocument, PanelNode } from './fakes.js';
 
@@ -110,6 +111,7 @@ function hostOf(document: PanelDocument, events: string[], options: RowOptions):
     document: document.handle(),
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle()),
+    status: new PanelStatus(document.handle()),
     close: (): void => void events.push('close'),
     tab: options.tab ?? (async (): Promise<chrome.tabs.Tab> => TAB),
   };

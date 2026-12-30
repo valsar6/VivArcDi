@@ -1,4 +1,5 @@
 import { PanelIcons } from './PanelIcons.js';
+import { showPanelReason } from './PanelReason.js';
 import { PANEL_TEXTS } from './PanelTexts.js';
 
 const MENU_ATTRIBUTE = 'data-vivarcdi-panel-menu';
@@ -119,6 +120,18 @@ export class PanelMenu {
     this.#open = null;
   }
 
+  /**
+   * Closes the open menu and gives the focus back to the control that opened it.
+   *
+   * @returns Whether a menu was open.
+   */
+  public dismiss(): boolean {
+    const opener = this.#open?.opener;
+    this.close();
+    opener?.focus();
+    return opener !== undefined;
+  }
+
   #focusedItem(): number {
     const items = Array.from(this.#open?.box.querySelectorAll(`[${ITEM_ATTRIBUTE}]`) ?? []);
     const active = this.#document.activeElement;
@@ -148,6 +161,7 @@ export class PanelMenu {
     name.textContent = label;
     button.append(name);
     setPanelDisabled(button, disabledReason ?? null);
+    if (disabledReason !== undefined) showPanelReason(button, disabledReason, button);
     return button;
   }
 }
