@@ -36,6 +36,8 @@ interface Drawing {
   hidden: string | null;
   paths: number;
   emptyPaths: number;
+  color: string;
+  fills: string[];
 }
 
 interface LitReading {
@@ -69,6 +71,7 @@ const ICON_WAIT_MS = 3000;
 const DRAWING_SIZE = 16;
 const BUTTON_SIZE = 22;
 const STROKE_WIDTH = 1.5;
+const FILLED_LIGHTHOUSE_PARTS = 2;
 const SIZE_TOLERANCE = 0.5;
 const LIT_COLOR_DISTANCE = 10;
 const MIN_ICON_CONTRAST = 3;
@@ -159,6 +162,8 @@ const READ_SOURCE = `(() => {
         hidden: svg.getAttribute('aria-hidden'),
         paths: paths.length,
         emptyPaths: paths.filter((path) => (path.getAttribute('d') ?? '').trim() === '').length,
+        color: getComputedStyle(svg).stroke,
+        fills: paths.map((path) => getComputedStyle(path).fill).filter((value) => value !== 'none'),
       };
     })();
     const color = resolve(style.color);
@@ -305,6 +310,14 @@ function backgroundColorChanged(driver: Driver, previous: string): string {
 type DrawingCheck = (icon: IconReading, drawing: Drawing) => string | null;
 
 const DRAWING_CHECKS: readonly DrawingCheck[] = [
+  (icon: IconReading, drawing: Drawing): string | null => {
+    const expected = icon.id === 'info' ? FILLED_LIGHTHOUSE_PARTS : 0;
+    return drawing.fills.length === expected ? null : `the ${icon.name} drawing has ${drawing.fills.length} filled parts, not ${expected}`;
+  },
+  (icon: IconReading, drawing: Drawing): string | null =>
+    drawing.fills.every((fill) => fill === drawing.color)
+      ? null
+      : `the filled parts of the ${icon.name} drawing are ${drawing.fills.join(', ')}, its strokes ${drawing.color}`,
   (icon: IconReading, drawing: Drawing): string | null =>
     drawing.viewBox === `0 0 ${DRAWING_SIZE} ${DRAWING_SIZE}` ? null : `the ${icon.name} drawing viewBox is ${String(drawing.viewBox)}`,
   (icon: IconReading, drawing: Drawing): string | null => (drawing.stroke === 'currentColor' ? null : `the ${icon.name} drawing stroke is ${String(drawing.stroke)}`),

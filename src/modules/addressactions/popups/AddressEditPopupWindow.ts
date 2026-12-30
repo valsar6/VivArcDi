@@ -1,4 +1,7 @@
+import { systemTimers } from '../../../core/support/Timers.js';
+import type { Timers } from '../../../core/support/Timers.js';
 import { AddressEditInfoButton } from './AddressEditInfoButton.js';
+import { AddressEditSearchIcon } from './AddressEditSearchIcon.js';
 import { AddressFieldPanel } from './AddressFieldPanel.js';
 import type { AddressFieldElements, AddressFieldResting } from './AddressFieldPanel.js';
 import { PopupWindow } from './PopupWindow.js';
@@ -24,6 +27,9 @@ export class AddressEditPopupWindow extends PopupWindow {
   #field: HTMLElement | null = null;
   #resting: AddressFieldResting | null = null;
   #info: AddressEditInfoButton | null = null;
+  #search: AddressEditSearchIcon | null = null;
+  #escape: unknown = null;
+  #handedOver = false;
 
   /**
    * The native address field taken out of flow as the edit panel, over the resting pill.
@@ -54,6 +60,8 @@ export class AddressEditPopupWindow extends PopupWindow {
     this.#resting = this.#restingOf(anchor);
     input.focus({ preventScroll: true });
     input.select();
+    this.#search = new AddressEditSearchIcon(this.dependencies.document, anchor);
+    this.#search.start();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);
     this.dependencies.document.addEventListener('keyup', this.#onKeyup, true);
@@ -92,12 +100,19 @@ export class AddressEditPopupWindow extends PopupWindow {
     if (input !== null && this.dependencies.document.activeElement === input) {
       input.blur();
     }
+    if (!this.#handedOver && this.#field !== null && this.#field.querySelector(this.#parts.dropdown) !== null) {
+      this.dependencies.document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    }
   }
 
   protected override releaseContent(): void {
     this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
     this.dependencies.document.removeEventListener('keyup', this.#onKeyup, true);
     this.#field?.removeEventListener('click', this.#onClick);
+    this.#cancelEscape();
+    this.#handedOver = false;
+    this.#search?.stop();
+    this.#search = null;
     this.#info?.stop();
     this.#info = null;
     this.#field = null;
@@ -128,9 +143,7 @@ export class AddressEditPopupWindow extends PopupWindow {
   readonly #onKeydown = (event: Event): void => {
     const { key } = event as KeyboardEvent;
     if (key === 'Escape') {
-      event.preventDefault();
-      this.close();
-      this.#parts.page()?.focus();
+      this.#closeAfterVivaldi();
       return;
     }
     if (key === 'Tab') {
@@ -140,14 +153,39 @@ export class AddressEditPopupWindow extends PopupWindow {
 
   readonly #onKeyup = (event: Event): void => {
     if ((event as KeyboardEvent).key === 'Enter') {
-      queueMicrotask(() => this.close());
+      queueMicrotask(() => this.#handOver());
     }
   };
 
   readonly #onClick = (event: Event): void => {
     const target = event.target as Element | null;
     if (target !== null && typeof target.closest === 'function' && target.closest(this.#parts.dropdown) !== null) {
-      this.close();
+      this.#handOver();
     }
   };
+
+  #handOver(): void {
+    this.#handedOver = this.isOpen();
+    this.close();
+  }
+
+  #closeAfterVivaldi(): void {
+    this.#cancelEscape();
+    this.#escape = this.#timers.set(() => {
+      this.#escape = null;
+      this.close();
+      this.#parts.page()?.focus();
+    }, 0);
+  }
+
+  #cancelEscape(): void {
+    if (this.#escape !== null) {
+      this.#timers.clear(this.#escape);
+      this.#escape = null;
+    }
+  }
+
+  get #timers(): Timers {
+    return this.dependencies.timers ?? systemTimers;
+  }
 }

@@ -155,7 +155,7 @@ test('popup window animates opacity and transform only and honors reduced motion
   assert.match(leaving.body, /transition-duration: 80ms/);
   states.forEach(({ selector, body }) => assert.equal(/\b(?:top|left|right|width|height|margin|translate):/.test(body), false, selector));
   assert.match(window.body, /--vivarcdi-popup-from: translateY\(-4px\)/);
-  const variant = (attribute: string): string => rules().find(({ selector }) => selector.endsWith(`[${attribute}]`) || selector.endsWith(`[${attribute}=end]`))?.body ?? '';
+  const variant = (attribute: string): string => rules().find(({ selector }) => !selector.includes(ADDRESS_PANEL) && selector.endsWith(`[${attribute}]`) || selector.endsWith(`[${attribute}=end]`))?.body ?? '';
   assert.match(variant('data-vivarcdi-popup-flip'), /translateY\(4px\)/);
   assert.match(variant('data-vivarcdi-popup-side'), /translateX\(4px\)/);
   assert.match(variant('data-vivarcdi-popup-tall'), /--vivarcdi-popup-from: none/);
@@ -175,8 +175,9 @@ test('address edit popup shows Copy link and Translate beside the info icon', ()
   assert.ok(group, 'the address kind has a rule for the pill buttons');
   assert.match(group.body, /visibility: visible/);
   assert.match(group.body, /position: absolute/);
-  assert.match(group.body, /top: 4px/);
-  assert.match(group.body, /right: calc\(/);
+  assert.match(group.body, /(?:^|\s)top: var\(--vivarcdi-address-row-top\)/);
+  assert.match(group.body, /(?:^|\s)bottom: var\(--vivarcdi-address-row-bottom\)/);
+  assert.match(group.body, /right: 44px/);
   assert.match(group.body, /z-index: 3/);
   assert.equal(/display: none/.test(group.body), false);
   const hidden = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(SITE_CONTROLS));
@@ -199,7 +200,9 @@ test('address edit popup shows Copy link and Translate beside the info icon', ()
       selector.includes(NARROW_VERTICAL) && selector.includes(ADDRESS_PANEL) && selector.endsWith(ADDRESS_GROUP),
   );
   assert.ok(narrowGroup, 'the narrow open panel places the group beside the info icon');
-  assert.match(narrowGroup.body, /top: 4px/);
+  assert.match(narrowGroup.body, /(?:^|\s)top: var\(--vivarcdi-address-row-top\)/);
+  assert.match(narrowGroup.body, /(?:^|\s)bottom: var\(--vivarcdi-address-row-bottom\)/);
+  assert.match(narrowGroup.body, /right: 44px/);
   assert.match(narrowGroup.body, /inset: auto/);
   assert.match(narrowGroup.body, /margin: 0/);
   assert.match(narrowGroup.body, /justify-content: flex-start/);
@@ -218,8 +221,9 @@ test('the site information button keeps its place with the group button look', (
   assert.ok(info, 'the info icon has a rule in the address panel');
   assert.match(info.body, /position: absolute/);
   assert.match(info.body, /z-index: 3/);
-  assert.match(info.body, /top: 4px/);
-  assert.match(info.body, /right: 4px/);
+  assert.match(info.body, /(?:^|\s)top: var\(--vivarcdi-address-row-top\)/);
+  assert.match(info.body, /(?:^|\s)bottom: var\(--vivarcdi-address-row-bottom\)/);
+  assert.match(info.body, /right: 20px/);
   assert.match(info.body, /display: inline-flex/);
   assert.match(info.body, /align-items: center/);
   assert.match(info.body, /justify-content: center/);
@@ -388,4 +392,76 @@ test('address edit popup info icon paints above the native box', () => {
   const rule = rules().find(({ selector }) => selector.includes(ADDRESS_PANEL) && selector.endsWith(PANEL_INFO));
   assert.ok(rule, 'the info icon has a rule in the address panel');
   assert.match(rule.body, new RegExp(`(?:^|\\s)z-index: ${value}(?:\\s|;)`), rule.body);
+});
+
+const panelRule = (tail: string): string => {
+  const rule = rules().find(({ selector }) => selector === `${ROOT} ${ADDRESS_PANEL}${tail}`);
+  assert.ok(rule, `the open address has a rule for "${tail}"`);
+  return rule.body;
+};
+
+test('open address surface is a tall rounded row that grows with the list', () => {
+  const panel = panelRule('');
+  assert.match(panel, /border-radius: 32px/);
+  assert.match(panel, /box-sizing: border-box/);
+  assert.match(panel, /(?:^|\s)height: auto/);
+  assert.match(panel, /min-height: 62px/);
+  assert.match(panel, /max-height: none/);
+  assert.match(panel, /align-items: flex-start/);
+  assert.match(panel, /box-shadow: [^;]*!important/);
+  assert.match(panel, /--vivarcdi-address-row-top: 19px/);
+  assert.match(panel, /--vivarcdi-address-row-bottom: auto/);
+  assert.match(panelRule(' > .toolbar-insideinput'), /height: 60px/);
+  const input = panelRule(' .UrlBar-UrlField');
+  assert.match(input, /height: 60px/);
+  assert.match(input, /font-size: 16px/);
+  assert.match(input, /padding: 0 104px 0 48px/);
+});
+
+test('open address holds the native list without its box and leaves the water free', () => {
+  const list = panelRule(' .OmniDropdown');
+  [/position: static/, /background: transparent/, /border: 0/, /box-shadow: none/, /border-radius: 0/, /padding: 0 10px 32px/]
+    .forEach((declaration) => assert.match(list, declaration));
+  assert.match(list, /max-height: calc\(var\(--vivarcdi-address-panel-room\) - 62px\)/);
+  const collection = panelRule(' .OmniDropdown-Collection');
+  assert.match(collection, /min-height: 0/);
+  assert.match(collection, /max-height: none/);
+  assert.match(collection, /overflow-y: auto/);
+});
+
+test('open address water is still, clipped and never takes the pointer', () => {
+  const water = rules().find(({ selector }) => selector.includes(`${ADDRESS_PANEL}::before`) && selector.includes(`${ADDRESS_PANEL}::after`));
+  assert.ok(water, 'the two layers share a rule');
+  [/pointer-events: none/, /z-index: 0/, /(?:^|\s)height: 24px/, /(?:^|\s)bottom: 0/, /border-radius: 0 0 31px 31px/, /mask: url\(/]
+    .forEach((declaration) => assert.match(water.body, declaration));
+  assert.match(water.body, /background: var\(--colorHighlightBg/);
+  assert.match(panelRule('::before'), /opacity: 0?\.12/);
+  assert.match(panelRule('::after'), /opacity: 0?\.2/);
+  assert.match(panelRule('::after'), /mask-position: -35px 9px/);
+  rules()
+    .filter(({ selector }) => selector.includes(ADDRESS_PANEL))
+    .forEach(({ selector, body }) => assert.equal(/animation|transition/.test(body), false, selector));
+});
+
+test('open address growing upward keeps its row at the bottom under the list', () => {
+  const flip = '[data-vivarcdi-popup-flip]';
+  const panel = panelRule(flip);
+  assert.match(panel, /align-items: flex-end/);
+  assert.match(panel, /--vivarcdi-address-row-top: auto/);
+  assert.match(panel, /--vivarcdi-address-row-bottom: 19px/);
+  const order = panelRule(`${flip} .UrlBar-UrlFieldWrapper > .observer`);
+  assert.match(order, /flex-direction: column-reverse/);
+  assert.match(panelRule(`${flip} .OmniDropdown`), /padding: 16px 10px 4px/);
+});
+
+test('open address shows the warning in place of the search icon and hides the loading counter', () => {
+  const warning = ' .SiteInfoButton:is(.warning, .insecure)';
+  const badge = panelRule(warning);
+  [/visibility: visible/, /position: absolute/, /left: 17px/, /width: 22px/].forEach((declaration) => assert.match(badge, declaration));
+  assert.match(panelRule(`${warning} > button`), /visibility: visible/);
+  assert.match(panelRule(`${warning} .button-badge`), /display: none/);
+  assert.match(panelRule(':has(.SiteInfoButton:is(.warning, .insecure)) [data-vivarcdi-address-edit-search]'), /display: none/);
+  assert.match(panelRule(' .pageload-ticker'), /display: none/);
+  const search = panelRule(' [data-vivarcdi-address-edit-search]');
+  [/position: absolute/, /left: 20px/, /width: 16px/, /pointer-events: none/].forEach((declaration) => assert.match(search, declaration));
 });

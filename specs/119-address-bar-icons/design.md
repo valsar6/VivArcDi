@@ -5,6 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-28 (in chat: approved design and tasks) |
+| Amendment | 2026-12-30: the site information icon is a lighthouse (FR-1, AC-1, AC-11). See [the amendment](#amendment-of-2026-12-30-the-lighthouse). Approved by Tore, 2026-12-30, in chat |
 
 It says **how**; the spec says **what**. File references are those of `9bf2d225` (0.118.0). The
 measurements marked **T1** were taken on real Vivaldi (stable 8.3 and snapshot 8.4) and are recorded in
@@ -522,3 +523,27 @@ points hit the dialog.
   `enabled`. A settings toggle needs a 075 amendment and is not in this spec.
 - **Light and dark themes.** The accent and tint formulas exist in the tokens; the visual contrast of
   the lit Translate button and the info icon is checked by T1 and by the AC-11 live scenario.
+
+## Amendment of 2026-12-30: the lighthouse
+
+It replaces what [The site information icon](#the-site-information-icon-fr-1-ac-1) says of the drawing: the circle, the
+stem and the dot leave `AddressIcons.info`. The button, its label, its title, its handlers and its style do not change.
+
+### What changes
+
+| File | Before | After |
+|---|---|---|
+| `src/modules/addressactions/AddressIcons.ts` | `svg(paths)` draws strokes only; `INFO_PATHS` is a circle, a stem and a dot | `svg(paths, filled)` adds filled paths with `fill="currentColor" stroke="none"`; `info` is the lighthouse of the table in the spec, with the lamp as the closed path `M8 1.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z` |
+| `tests/modules/addressactions/popups/AddressEditInfoButton.test.ts` | Looks for the circle, the stem and the dot | Looks for the filled tower and lamp and for the stroked base and rays |
+| `tests/live/scenarios/the-address-bar-icons-stay-clear-in-light-and-dark.live.ts` | Reads the contrast of the strokes | Also reads the computed `fill` of the filled paths, which must equal the color of the strokes |
+
+### Choices
+
+- **The `svg` keeps `fill="none"`.** Only the two filled paths set a fill, so the checks of AC-11 on the `svg` and
+  the other icons stay as they are.
+- **A second, optional list of paths, not a general drawing format.** One icon needs it.
+
+### Risks
+
+- At 16 px on a screen with a scale of 1 the rays are 2 px long and can look soft. The live scenario saves a
+  screenshot of both themes, which is looked at before the pull request is announced.

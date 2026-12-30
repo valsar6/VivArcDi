@@ -11,7 +11,9 @@ import { FakeDocument, PopupElement } from './fakes.js';
 const INFO_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" ' +
   'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  '<path d="M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z"/><path d="M8 7.2v3.8"/><path d="M8 5.2h.01"/></svg>';
+  '<path d="M2.3 3h2.2M11.5 3h2.2M4.5 14.2h7"/>' +
+  '<path d="M5 6.2h4.4v1.6l.9 6H5.9l.8-6H5z" fill="currentColor" stroke="none"/>' +
+  '<path d="M8 1.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z" fill="currentColor" stroke="none"/></svg>';
 
 class InfoElement extends PopupElement {
   public innerHTML = '';

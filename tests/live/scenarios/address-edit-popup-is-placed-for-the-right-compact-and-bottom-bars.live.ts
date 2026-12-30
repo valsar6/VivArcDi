@@ -80,6 +80,9 @@ async function atBottom(driver: Driver): Promise<void> {
   try {
     const place = await openPlace(driver, openPanelByFocus);
     const problems = [...insideProblems(place.panel, await windowSize(driver)), ...overPillProblems(place)];
+    if (Math.abs(place.panel.bottom - place.pill.bottom) > NEAR) {
+      problems.push(`the panel bottom ${place.panel.bottom} is not on the pill bottom ${place.pill.bottom}`);
+    }
     if (problems.length > 0) {
       throw new Error(`at the bottom: ${problems.join('; ')}`);
     }

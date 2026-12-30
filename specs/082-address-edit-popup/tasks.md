@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered); amendment of 2026-12-08 (AC-25, issue #478) approved by Tore, 2026-12-08 |
+| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered); amendment of 2026-12-08 (AC-25, issue #478) approved by Tore, 2026-12-08; amendment of 2026-12-30 (Marea) approved by Tore, 2026-12-30 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -222,3 +222,26 @@ Branch `fix/082-info-icon-trace` (patch version 0.109.15).
 - [x] **T19. Lab.** Full catalog green on `f70f8293` (run 49831630194: 157 pass, 18 not checked, 0 fail; the three scenarios of the pair repeated 3 times). Full `npm run live` on the branch with Tore's agreement: AC-25 and the scenarios of 081 and 096
   that open the site info.
 
+## Amendment of 2026-12-30: Marea
+
+Approved by Tore, 2026-12-30, in chat. Branch `features/082-marea` from `origin/main` (minor version bump, T29), with T9 and T10 of
+[119](../119-address-bar-icons/tasks.md). Test-first: each check is written and seen to fail before the code. The live
+lab runs on GitHub only. The tasks run in order, one commit each.
+
+- [x] **T22. The live checks first.** The new scenarios of AC-27, AC-30, AC-31, AC-33, AC-34 and AC-35, and AC-18 with
+  text typed and the list open. Done when one lab run shows each of them red for the expected reason.
+- [x] **T23. The placement.** `AddressFieldPanel`: 560 px, 62 px row, direction, `bottom`, room, `flags()`, the writes of
+  FR-15; `#correct` and its test go. Satisfies AC-3, AC-26, AC-33 and AC-27 (FR-3, FR-15, FR-19).
+- [x] **T24. The surface.** Tokens, `address-actions.scss`, `pageLoadTicker` in the selectors and the styles tests: size,
+  radius, list, water, upward order, badge, loading counter. Satisfies AC-30, AC-31 and AC-35 (FR-16 to FR-18).
+- [x] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
+  `AddressEditPopupWindow`. Satisfies AC-32 (FR-18).
+- [x] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
+  panel, and only that one. Satisfies AC-34 (FR-5).
+- [x] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
+  choice or a submit. Satisfies AC-10 and AC-18 (FR-7, FR-8).
+- [ ] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
+  snapshot. Screenshots of both themes, of a bar at the bottom and of a warning page are looked at. Record the runs here.
+- [ ] **T29. Docs and version.** `docs/architecture.md`, `CHANGELOG.md`, the manual page of the address and its picture if
+  they show the old panel, the status rows of the spec, and the minor bump read from `origin/main` right before it;
+  `npm run release -- check --base origin/main --branch features/082-marea`.
