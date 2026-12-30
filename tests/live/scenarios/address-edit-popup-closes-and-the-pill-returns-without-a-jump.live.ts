@@ -1,13 +1,16 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
-import { INFO, closePanel, openPanel, pageHasFocus, rectProblems, styleOf, toolbarHeight, waitPanelGone } from './addressEdit.js';
+import { INFO, PANEL, closePanel, openPanel, pageHasFocus, rectProblems, styleOf, toolbarHeight, waitPanelGone } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
-import { TOLERANCE } from './column.js';
-import { clickOutside } from './popupWindows.js';
+import { TOLERANCE, openTabs } from './column.js';
+import { SEARCH_ICON, typeForSuggestions, visitPages } from './openAddress.js';
+import { clickInPage, clickOutside } from './popupWindows.js';
 
-const OURS = `[data-vivarcdi-popup], ${INFO}`;
+const OURS = `[data-vivarcdi-popup], ${INFO}, ${SEARCH_ICON}`;
+const STRIP_TABS = 20;
+const BELOW_PANEL = 40;
 
 interface Resting {
   field: Rect;
@@ -70,6 +73,68 @@ async function byEscape(driver: Driver, before: Resting): Promise<void> {
   }
 }
 
+async function pressStrip(driver: Driver): Promise<void> {
+  const panel = await rectOf(driver, PANEL);
+  const strip = driver.selector('tabStrip');
+  const { left, right } = await rectOf(driver, strip);
+  const point = { x: (left + right) / 2, y: panel.bottom + BELOW_PANEL };
+  const onStrip = await driver.evaluate<boolean>(
+    `document.elementFromPoint(${point.x}, ${point.y})?.closest(${JSON.stringify(strip)}) != null`,
+  );
+  if (!onStrip) {
+    throw new Error(`the tab strip is not at ${JSON.stringify(point)}, under the open address`);
+  }
+  await driver.clickAt(point);
+}
+
+async function backToFirstTab(driver: Driver): Promise<void> {
+  await driver.evaluate(`(async () => {
+    const [first] = (await chrome.tabs.query({ currentWindow: true })).sort((one, other) => one.id - other.id);
+    await chrome.tabs.update(first.id, { active: true });
+    return true;
+  })()`);
+}
+
+interface Leaving {
+  how: string;
+  leave: (driver: Driver) => Promise<void>;
+  focusesPage?: boolean;
+}
+
+const LEAVINGS: Leaving[] = [
+  { how: 'a press over the page', leave: (driver) => clickOutside(driver, 'page') },
+  { how: 'a press in the page', leave: clickInPage },
+  { how: 'Tab', leave: (driver) => driver.press('Tab') },
+  { how: 'a press on the strip', leave: pressStrip },
+  { how: 'Escape', leave: (driver) => driver.press('Escape'), focusesPage: true },
+];
+
+async function withList(driver: Driver, before: Resting, { how, leave, focusesPage }: Leaving): Promise<string[]> {
+  await openPanel(driver);
+  await typeForSuggestions(driver);
+  await leave(driver);
+  await waitPanelGone(driver);
+  const problems = await afterClose(driver, before);
+  if (focusesPage === true && !(await pageHasFocus(driver))) {
+    problems.push('the focus did not go to the page');
+  }
+  return problems.map((problem) => `after ${how} with the list open: ${problem}`);
+}
+
+async function leaveWithList(driver: Driver): Promise<void> {
+  await visitPages(driver);
+  await openTabs(driver, STRIP_TABS);
+  const before = await resting(driver);
+  const problems: string[] = [];
+  for (const leaving of LEAVINGS) {
+    problems.push(...(await withList(driver, before, leaving)));
+    await backToFirstTab(driver);
+  }
+  if (problems.length > 0) {
+    throw new Error(problems.join('; '));
+  }
+}
+
 const scenario: Scenario = {
   name: 'address edit popup closes and the pill returns without a jump',
   spec: '082',
@@ -79,6 +144,7 @@ const scenario: Scenario = {
       try {
         await byOutside(driver, before);
         await byEscape(driver, before);
+        await leaveWithList(driver);
       } finally {
         await closePanel(driver);
       }
