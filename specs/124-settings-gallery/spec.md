@@ -5,7 +5,7 @@
 | Status | Draft |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | – |
+| Approved | Tore, 2026-12-30 (in chat: "approvo la 124"): Q-1 to Q-4 as proposed. The status changes with the design and the tasks |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -131,7 +131,7 @@ The explanations stay as they are. Only the names change.
 - **FR-8.** If the window sends no colors within 300 ms, the page shows a neutral set, light or dark as the system asks. It takes the window's colors if they come later. Before that it shows no other colors.
 - **FR-9.** The search field filters the options by name and explanation, over all the tabs. With no match it says so and offers to clear the field.
 - **FR-10.** The features have the names of the table above. A module that is not in the table keeps a name made from its id.
-- **FR-11.** The icon of a feature is drawn in the text color on a tint of it, in place of the six fixed colors of 075/FR-19 ([Q-3](#open-questions)).
+- **FR-11.** The icon of a feature is drawn in the text color on a tint of it, in place of the six fixed colors of 075/FR-19.
 - **FR-12.** The page fits the width of its tab: the cards go on more rows and the tabs stay reachable, down to 480 px.
 
 ### Non-functional
@@ -198,13 +198,17 @@ order.
 
 ## Open questions
 
-- [ ] **Q-1.** Where do the colors of the page come from?
+- [x] **Q-1.** Where do the colors of the page come from?
   - **A.** The window sends the colors it wears. They are right for every theme, also those of Vivaldi and of a single workspace.
   - **B.** The page looks up the chosen theme in the list of VivArcDi palettes. Simpler, but wrong with any other Vivaldi theme.
   - *Recommendation:* A.
-- [ ] **Q-2.** Does the search field come with this spec? It was in the sketch, and 075 has none.
+  - Answered (Tore, 2026-12-30): A, the window sends them.
+- [x] **Q-2.** Does the search field come with this spec? It was in the sketch, and 075 has none.
   - *Recommendation:* yes. With tabs, an option may be out of sight, and the field makes up for it.
-- [ ] **Q-3.** Do the feature icons lose their six fixed colors?
+  - Answered (Tore, 2026-12-30): yes, the search field is part of this spec.
+- [x] **Q-3.** Do the feature icons lose their six fixed colors?
   - *Recommendation:* yes. Blue, green, purple and orange squares do not fit five themes, and the groups already have titles.
-- [ ] **Q-4.** Are the feature names of the table right?
+  - Answered (Tore, 2026-12-30): yes, the icons take the text color.
+- [x] **Q-4.** Are the feature names of the table right?
   - *Recommendation:* yes, as written.
+  - Answered (Tore, 2026-12-30): yes, the names of the table.
