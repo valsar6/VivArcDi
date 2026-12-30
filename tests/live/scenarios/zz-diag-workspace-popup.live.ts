@@ -1,33 +1,41 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { Toolbars } from './toolbar.js';
 
-const INSTALL = `(() => {
-  window.__probeShows = [];
-  window.__probeRestore = [];
-  const safe = (value) => {
-    try { return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))); } catch { return String(value); }
-  };
-  const wrap = (path, holder, name) => {
-    const descriptor = Object.getOwnPropertyDescriptor(holder, name);
-    if (!descriptor || typeof descriptor.value !== 'function') return;
-    const originalFn = descriptor.value;
-    const wrapper = function (...args) {
-      window.__probeShows.push({ path, args: JSON.stringify(safe(args).slice(0, 2)).slice(0, 8000), callback: typeof args[1] });
-      window.__probeCallback = typeof args[1] === 'function' ? args[1] : null;
-      return originalFn.apply(this, args);
-    };
-    try {
-      Object.defineProperty(holder, name, { value: wrapper, configurable: true, writable: true });
-      window.__probeRestore.push(() => { try { Object.defineProperty(holder, name, { value: originalFn, configurable: true, writable: true }); } catch {} });
-    } catch {}
-  };
-  wrap('vivaldi.menubarMenu.show', vivaldi.menubarMenu, 'show');
-  wrap('vivaldi.contextMenu.show', vivaldi.contextMenu, 'show');
-  wrap('vivaldi.bookmarkContextMenu.show', vivaldi.bookmarkContextMenu, 'show');
-  return true;
+const PROBE = `(async () => {
+  const out = {};
+  out.listenersBefore = vivaldi.menubarMenu.onAction.hasListeners ? vivaldi.menubarMenu.onAction.hasListeners() : 'no method';
+  out.dispatchSource = String(vivaldi.menubarMenu.onAction.dispatch).slice(0, 600);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return JSON.stringify(out);
 })()`;
 
-const READ = `JSON.stringify({ shows: window.__probeShows || [], dialog: document.querySelector('.dialog-delete-workspace') !== null, popup: document.querySelector('.WorkspacePopup') !== null })`;
+const AFTER = `JSON.stringify({
+  listeners: vivaldi.menubarMenu.onAction.hasListeners ? vivaldi.menubarMenu.onAction.hasListeners() : 'no method',
+  closeListeners: vivaldi.menubarMenu.onClose.hasListeners ? vivaldi.menubarMenu.onClose.hasListeners() : 'no method',
+  dialog: document.querySelector('.dialog-delete-workspace') !== null,
+  popup: document.querySelector('.WorkspacePopup') !== null,
+})`;
+
+const BUNDLE = `(async () => {
+  const text = await (await fetch('chrome-extension://mpognobbkildjkofajifpdfhcoklimli/bundle.js')).text();
+  const around = (needle, before, after, limit) => {
+    const found = [];
+    let from = 0;
+    while (found.length < limit) {
+      const at = text.indexOf(needle, from);
+      if (at < 0) break;
+      found.push(text.slice(Math.max(0, at - before), at + after));
+      from = at + needle.length;
+    }
+    return found;
+  };
+  return JSON.stringify({
+    showCalls: around('menubarMenu.show', 1400, 1400, 3),
+    actionListener: around('menubarMenu.onAction.addListener', 1200, 1800, 3),
+    onOpen: around('.onOpen.addListener', 800, 1200, 3),
+    converter: around('function tR(', 200, 1500, 2),
+  });
+})()`;
 
 const scenario: Scenario = {
   name: 'diag workspace popup',
@@ -42,11 +50,13 @@ const scenario: Scenario = {
       await driver.waitForElement(driver.selector('workspaceMenuButton'));
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
-      await driver.evaluate(INSTALL);
+      driver.note(`diag ws probe: ${await driver.evaluate<string>(PROBE)}`);
       await driver.rightClick('.WorkspacePopup button.workspace-item-wrapper');
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      driver.note(`diag ws probe: ${await driver.evaluate<string>(READ)}`);
-      throw new Error('diag menu screenshot');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      driver.note(`diag ws after right click: ${await driver.evaluate<string>(AFTER)}`);
+      driver.note(`diag ws bundle: ${await driver.evaluate<string>(BUNDLE)}`);
+      await driver.press('Escape');
+      await driver.press('Escape');
     } finally {
       await toolbars.write(original);
     }
