@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import { START_PAGE } from '../../../scripts/live/FreshTab.js';
 import { BLANK_PAGE } from './fixturePages.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
@@ -18,7 +19,7 @@ export const ADDRESS_IN_TAB_BAR: ToolbarLists = {
   after: ['NewTab'],
 };
 
-export const START_PAGE = 'chrome://vivaldi-webui/startpage';
+export { START_PAGE };
 const VIVALDI_NEW_TAB = 'chrome://newtab';
 const BUTTONS_WAIT_MS = 3000;
 const POLL_MS = 100;
