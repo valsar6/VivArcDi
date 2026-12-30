@@ -1,5 +1,6 @@
 @use 'focus-ring' as *;
 @use 'tokens' as *;
+@use 'water' as *;
 
 #{$root} #{$address-group} {
   display: inline-flex;
@@ -165,29 +166,7 @@
   align-items: flex-end;
 }
 
-#{$root} #{$address-panel}::before,
-#{$root} #{$address-panel}::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: $address-water-height;
-  border-radius: 0 0 ($address-panel-radius - $address-panel-border) ($address-panel-radius - $address-panel-border);
-  background: $highlight;
-  mask: $address-water-wave 0 0 / #{$address-water-width} #{$address-water-height} repeat-x;
-  pointer-events: none;
-}
-
-#{$root} #{$address-panel}::before {
-  opacity: $address-water-back;
-}
-
-#{$root} #{$address-panel}::after {
-  opacity: $address-water-front;
-  mask-position: $address-water-front-shift;
-}
+@include water('#{$root} #{$address-panel}', $address-panel-radius - $address-panel-border);
 
 #{$root} #{$address-panel} > .toolbar-insideinput {
   align-items: center;
@@ -324,7 +303,7 @@
   box-sizing: border-box;
   width: auto;
   max-height: calc(var(--vivarcdi-address-panel-room) - #{$address-panel-row});
-  padding: 0 $address-panel-list-side $address-water-space;
+  padding: 0 $address-panel-list-side $water-space;
   border: 0;
   border-radius: 0;
   background: transparent;

@@ -1,4 +1,3 @@
-import type { Logger } from '../support/Logger.js';
 import { answerOf } from './BrowserPageTools.js';
 import type { LastErrorHost } from './BrowserPageTools.js';
 
@@ -24,6 +23,12 @@ export interface BlockingChoice {
 
 export interface EffectiveBlocking {
   group: string;
+  selected_category: BlockingChoice;
+}
+
+/** A domain with a blocking level of its own; its subdomains take it too. */
+export interface BlockingException {
+  domain: string;
   selected_category: BlockingChoice;
 }
 
@@ -58,6 +63,7 @@ export interface SitePermissionsApi {
 }
 
 export interface ContentBlockingApi {
+  getAllBlockingCategoryOverrides(group: string, callback: (list: BlockingException[]) => void): void;
   getEffectiveBlockingCategories(url: string, callback: (list: EffectiveBlocking[]) => void): void;
   overrideBlockingCategoryForDomain(
     group: string,
@@ -65,6 +71,8 @@ export interface ContentBlockingApi {
     category: BlockingChoice,
     callback: (success: boolean) => void,
   ): void;
+  /** Without a category the value of the domain is removed. */
+  overrideBlockingCategoryForDomain(group: string, domain: string, callback: (success: boolean) => void): void;
 }
 
 export interface VivaldiSiteHost {
@@ -75,7 +83,6 @@ export interface VivaldiSiteHost {
 export class BrowserSiteSettings {
   #chrome: SiteChromeHost | undefined;
   #vivaldi: VivaldiSiteHost | undefined;
-  #logger: Logger;
 
   /**
    * The settings of a site: `vivaldi.sitePermissions`, `vivaldi.contentBlocking` and the defaults of
@@ -84,22 +91,19 @@ export class BrowserSiteSettings {
    *
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
    * @param vivaldiApi The global `vivaldi` object, or undefined where it does not exist.
-   * @param logger Logger for the writes that have no result to reject.
    */
-  constructor(chromeApi: SiteChromeHost | undefined, vivaldiApi: VivaldiSiteHost | undefined, logger: Logger) {
+  constructor(chromeApi: SiteChromeHost | undefined, vivaldiApi: VivaldiSiteHost | undefined) {
     this.#chrome = chromeApi;
     this.#vivaldi = vivaldiApi;
-    this.#logger = logger;
   }
 
   /**
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
-   * @param logger Logger for the writes that have no result to reject.
    * @returns The site settings of the running window, with the global `vivaldi` object.
    */
-  public static fromGlobals(chromeApi: object | undefined, logger: Logger): BrowserSiteSettings {
+  public static fromGlobals(chromeApi: object | undefined): BrowserSiteSettings {
     const { vivaldi } = globalThis as { vivaldi?: VivaldiSiteHost };
-    return new BrowserSiteSettings(chromeApi, vivaldi, logger);
+    return new BrowserSiteSettings(chromeApi, vivaldi);
   }
 
   /**
@@ -147,10 +151,10 @@ export class BrowserSiteSettings {
    * @param setting The new value.
    * @throws {Error} When the api is not available.
    */
-  public setPermission(origin: string, permission: SitePermission, setting: ContentSetting): void {
-    const site = this.#withPort(origin);
-    this.#permissions().setSitePermission(site, ANY_SECONDARY_ORIGIN, permission, setting, () =>
-      this.#report(`could not change the setting ${permission}`));
+  public setPermission(origin: string, permission: SitePermission, setting: ContentSetting): Promise<void> {
+    return this.#answer((callback) => {
+      this.#permissions().setSitePermission(this.#withPort(origin), ANY_SECONDARY_ORIGIN, permission, setting, callback);
+    });
   }
 
   /**
@@ -160,6 +164,11 @@ export class BrowserSiteSettings {
    */
   public blockingCategories(url: string): Promise<EffectiveBlocking[]> {
     return this.#answer((callback) => this.#blocking().getEffectiveBlockingCategories(url, callback));
+  }
+
+  /** @returns Every domain that has an ad blocking level of its own. */
+  public blockingExceptions(): Promise<BlockingException[]> {
+    return this.#answer((callback) => this.#blocking().getAllBlockingCategoryOverrides(BLOCKING_GROUP, callback));
   }
 
   /**
@@ -173,6 +182,17 @@ export class BrowserSiteSettings {
   public setBlocking(domain: string, choice: BlockingChoice): Promise<boolean> {
     return this.#answer((callback) =>
       this.#blocking().overrideBlockingCategoryForDomain(BLOCKING_GROUP, domain, choice, callback));
+  }
+
+  /**
+   * Removes the blocking level of a domain, so the global one applies again.
+   *
+   * @param domain The hostname.
+   * @returns Whether Vivaldi stored the change.
+   */
+  public removeBlocking(domain: string): Promise<boolean> {
+    return this.#answer((callback) =>
+      this.#blocking().overrideBlockingCategoryForDomain(BLOCKING_GROUP, domain, callback));
   }
 
   /**
@@ -190,8 +210,8 @@ export class BrowserSiteSettings {
    * @param tabId Tab id.
    * @throws {Error} When the api is not available.
    */
-  public showSiteData(tabId: number): void {
-    this.#permissions().showSiteDataDialog(tabId, () => this.#report('could not show the site data'));
+  public showSiteData(tabId: number): Promise<void> {
+    return this.#answer((callback) => this.#permissions().showSiteDataDialog(tabId, callback));
   }
 
   /**
@@ -215,13 +235,6 @@ export class BrowserSiteSettings {
 
   #answer<T>(call: (callback: (value: T) => void) => void): Promise<T> {
     return answerOf(this.#chrome?.runtime, call);
-  }
-
-  #report(failure: string): void {
-    const message = this.#chrome?.runtime?.lastError?.message;
-    if (message !== undefined) {
-      this.#logger.warn(failure, message);
-    }
   }
 
   #permissions(): SitePermissionsApi {

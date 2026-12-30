@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PANEL_ITEMS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
+import { PANEL_FAILURES, PANEL_ITEMS } from '../../../../src/modules/addressactions/panel/PanelTexts.js';
 import type { PanelNode } from './fakes.js';
 import { button, opened, settle, TAB } from './pageActionFakes.js';
 
@@ -59,6 +59,7 @@ test('a cancelled share sheet is silent and any other failure is logged', async 
   button(failed.slot, 'share').click();
   await settle();
   assert.deepEqual(failed.logger.errors, [['could not share the page', refusal]]);
+  assert.equal(failed.status(), PANEL_FAILURES.share);
 });
 
 test('an email that does not open is logged', async () => {
@@ -66,4 +67,6 @@ test('an email that does not open is logged', async () => {
   choose(setup.slot, 'email');
   await settle();
   assert.equal(setup.logger.errors[0]?.[0], 'could not open the email');
+  assert.equal(setup.status(), PANEL_FAILURES.email);
+  assert.deepEqual(setup.events, []);
 });

@@ -3,7 +3,8 @@ import type { Logger } from '../../../core/support/Logger.js';
 import type { CopyLinkAction } from '../CopyLinkAction.js';
 import type { PageAction, PageActionOutcome, PageActionPlace } from './PageAction.js';
 import type { PanelMenu } from './PanelMenu.js';
-import { PANEL_ITEMS, PANEL_TEXTS } from './PanelTexts.js';
+import type { PanelStatus } from './PanelStatus.js';
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_TEXTS } from './PanelTexts.js';
 
 const CANCELLED = 'AbortError';
 const SHARE_FAILED = 'could not share the page';
@@ -16,6 +17,7 @@ export interface SharePageActionParts {
   copyLink: Pick<CopyLinkAction, 'run'>;
   tabs: Pick<BrowserTabs, 'create'>;
   close: () => void;
+  status: PanelStatus;
   logger: Logger;
 }
 
@@ -73,7 +75,7 @@ export class SharePageAction implements PageAction {
     try {
       await share(data);
     } catch (error) {
-      if ((error as Error).name !== CANCELLED) this.#parts.logger.error(SHARE_FAILED, error);
+      if ((error as Error).name !== CANCELLED) this.#fail(SHARE_FAILED, PANEL_FAILURES.share, error);
     }
   }
 
@@ -98,7 +100,14 @@ export class SharePageAction implements PageAction {
 
   #email(title: string, url: string): void {
     const address = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
-    this.#parts.tabs.create({ url: address }).catch((error: unknown) => this.#parts.logger.error(EMAIL_FAILED, error));
-    this.#parts.close();
+    this.#parts.tabs.create({ url: address }).then(
+      () => this.#parts.close(),
+      (error: unknown) => this.#fail(EMAIL_FAILED, PANEL_FAILURES.email, error),
+    );
+  }
+
+  #fail(log: string, said: string, error: unknown): void {
+    this.#parts.logger.error(log, error);
+    this.#parts.status.say(said);
   }
 }

@@ -4,6 +4,7 @@ import type { Logger } from '../../../core/support/Logger.js';
 import { nativeClick } from '../NativeClick.js';
 import type { PageAction, PageActionOutcome, PageActionPlace, Unavailable } from './PageAction.js';
 import { setPanelDisabled } from './PanelMenu.js';
+import { showPanelReason } from './PanelReason.js';
 import { PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
 
 const MISSING_API = 'vivaldi.tabsPrivate.revertTranslatePage';
@@ -94,7 +95,7 @@ export interface TranslatePageActionParts {
 export class TranslatePageAction implements PageAction {
   public readonly id = 'translate';
   #parts: TranslatePageActionParts;
-  #button: HTMLElement | null = null;
+  #place: PageActionPlace | null = null;
 
   /**
    * Opens Vivaldi's translate dialog, or shows the original of a translated page.
@@ -128,8 +129,8 @@ export class TranslatePageAction implements PageAction {
   /**
    * @param place The button, turned off when Vivaldi refuses.
    */
-  public mount({ button }: PageActionPlace): void {
-    this.#button = button;
+  public mount(place: PageActionPlace): void {
+    this.#place = place;
   }
 
   /**
@@ -152,8 +153,15 @@ export class TranslatePageAction implements PageAction {
     } catch (error) {
       this.#parts.logger.error(PANEL_LOGS.revertError((error as Error).message));
     }
-    if (this.#button !== null) setPanelDisabled(this.#button, PANEL_REASONS.revertRefused);
+    this.#refuse();
     return 'stay';
+  }
+
+  #refuse(): void {
+    if (this.#place === null) return;
+    const { button, slot } = this.#place;
+    setPanelDisabled(button, PANEL_REASONS.revertRefused);
+    showPanelReason(button, PANEL_REASONS.revertRefused, slot);
   }
 
   #isTranslated({ id }: chrome.tabs.Tab): boolean {

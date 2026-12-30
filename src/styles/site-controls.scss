@@ -1,4 +1,6 @@
 @use 'tokens' as *;
+@use 'focus-ring' as *;
+@use 'water' as *;
 
 #{$root}#{$page-buttons} #{$page-buttons-named} {
   display: none;
@@ -30,9 +32,14 @@
   --vivarcdi-panel-bg: #{$surface};
   --vivarcdi-panel-fg: #{$ink};
   --vivarcdi-panel-accent: #{$highlight};
+  --vivarcdi-panel-alert: #{$dialog-invalid-ink};
+  --vivarcdi-panel-alert-text: color-mix(in srgb, var(--vivarcdi-panel-alert) #{$site-controls-alert-text-tint}, var(--vivarcdi-panel-fg));
   --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-fill-tint}, transparent);
   --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-hover-tint}, transparent);
+  --vivarcdi-panel-menu-bg: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-fill-tint}, var(--vivarcdi-panel-bg));
   --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-faded-tint}, var(--vivarcdi-panel-bg));
+  --vivarcdi-panel-disabled: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-disabled-tint}, var(--vivarcdi-panel-bg));
+  --vivarcdi-panel-track: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-track-tint}, var(--vivarcdi-panel-bg));
 
   position: fixed;
   top: var(--vivarcdi-popup-top);
@@ -54,6 +61,8 @@
   line-height: $site-controls-line-height;
   text-align: left;
   -webkit-app-region: no-drag;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vivarcdi-panel-track) transparent;
 }
 
 #{$root} #{$site-controls} section {
@@ -64,6 +73,8 @@
 #{$root} #{$site-controls} section :is(h2, h3, h4) {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  min-width: 0;
   height: $site-controls-button-size;
   margin: 0;
   padding: 0 $site-controls-inset;
@@ -89,8 +100,7 @@
 }
 
 #{$root} #{$site-controls} button:focus-visible {
-  outline: $site-controls-ring solid var(--vivarcdi-panel-accent);
-  outline-offset: $site-controls-ring-offset;
+  @include focus-ring(-$focus-ring-width, var(--vivarcdi-panel-accent));
 }
 
 #{$root} #{$site-controls} button:not([aria-disabled='true']):hover {
@@ -98,7 +108,7 @@
 }
 
 #{$root} #{$site-controls} button[aria-disabled='true'] {
-  opacity: $address-disabled-opacity;
+  color: var(--vivarcdi-panel-disabled);
   cursor: default;
 }
 
@@ -110,10 +120,66 @@
   pointer-events: none;
 }
 
+#{$root} #{$site-controls} #{$panel-reason} {
+  display: block;
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  padding: $site-controls-small-gap $site-controls-inset 0;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+  text-align: left;
+}
+
+#{$root} #{$site-controls} #{$panel-site} {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: $site-controls-gap;
+  padding: 0 $site-controls-inset;
+}
+
+#{$root} #{$site-controls} #{$panel-lighthouse} {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--vivarcdi-panel-fg);
+}
+
+#{$root} #{$site-controls} #{$panel-lighthouse}[data-vivarcdi-lighthouse='secure'] {
+  color: var(--vivarcdi-panel-accent);
+}
+
+#{$root} #{$site-controls} #{$panel-lighthouse}[data-vivarcdi-lighthouse='insecure'] {
+  color: var(--vivarcdi-panel-alert);
+}
+
+#{$root} #{$site-controls} #{$panel-lighthouse} svg {
+  width: $site-controls-lighthouse-size;
+  height: $site-controls-lighthouse-size;
+}
+
+#{$root} #{$site-controls} #{$panel-site-name} {
+  align-self: end;
+  overflow: hidden;
+  font-size: $text-md;
+  font-weight: $site-controls-strong-weight;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#{$root} #{$site-controls} #{$panel-connection} {
+  align-self: start;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+}
+
+#{$root} #{$site-controls} [data-vivarcdi-lighthouse='insecure'] ~ #{$panel-connection} {
+  color: var(--vivarcdi-panel-alert-text);
+}
+
 #{$root} #{$site-controls} #{$page-actions-row} {
   display: grid;
   grid-template-columns: repeat($site-controls-actions, minmax(0, 1fr));
-  border-radius: $site-controls-box-radius;
+  border-radius: $site-controls-pill-radius;
   background: var(--vivarcdi-panel-fill);
 }
 
@@ -122,10 +188,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: $site-controls-inset;
+  gap: $site-controls-small-gap;
   min-width: 0;
   min-height: $site-controls-action-height;
-  border-radius: $site-controls-box-radius;
+  border-radius: $site-controls-pill-radius;
   font-size: $site-controls-small-font-size;
   text-align: center;
 }
@@ -152,10 +218,12 @@
   image-rendering: pixelated;
 }
 
-#{$root} #{$site-controls} button#{$panel-qr-copy} {
-  min-height: $site-controls-item-height;
-  padding: 0 $site-controls-padding;
-  border-radius: $site-controls-item-radius;
+#{$root} #{$site-controls} :is(button#{$panel-qr-copy}, button#{$panel-extension-manage}, button#{$panel-extension-fold}, button#{$panel-reload}, button#{$panel-reset}) {
+  min-height: $site-controls-button-size;
+  padding: 0 $site-controls-gap;
+  border-radius: $site-controls-pill-radius;
+  font-size: $site-controls-secondary-font-size;
+  font-weight: $site-controls-strong-weight;
 }
 
 #{$root} #{$site-controls} #{$panel-extensions} {
@@ -163,30 +231,63 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-#{$root} #{$site-controls} #{$panel-extensions} > :not(h2, #{$panel-extension-add}) {
+#{$root} #{$site-controls} #{$panel-extensions} h2 {
+  display: block;
+  overflow: hidden;
+  line-height: $site-controls-button-size;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#{$root} #{$site-controls} #{$panel-extensions} > :not(h2, #{$panel-extension-manage}) {
   grid-column: 1 / -1;
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-add},
-#{$root} #{$site-controls} button#{$panel-more} {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: $site-controls-button-size;
-  height: $site-controls-button-size;
-  border-radius: $site-controls-control-radius;
+#{$root} #{$site-controls} button:is(#{$panel-extension-manage}, #{$panel-extension-fold}) {
+  color: var(--vivarcdi-panel-faded);
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-add} {
-  margin-right: $site-controls-tile-gap;
-  color: var(--vivarcdi-panel-faded);
+#{$root} #{$site-controls} button#{$panel-extension-fold} {
+  justify-self: start;
+  margin-top: $site-controls-small-gap;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: $site-controls-small-gap;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}::before {
+  content: '';
+  width: $site-controls-fold-glyph-size;
+  height: $site-controls-fold-glyph-size;
+  background: currentcolor;
+  mask: $site-controls-chevron 0 0 / contain no-repeat;
+  transition: transform $transition;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}[aria-expanded='true']::before {
+  transform: rotate(90deg);
 }
 
 #{$root} #{$site-controls} #{$extension-grid} {
   display: grid;
   grid-template-columns: repeat($site-controls-columns, minmax(0, 1fr));
   gap: $site-controls-tile-gap;
+}
+
+#{$root} #{$site-controls} #{$extension-grid}[data-vivarcdi-extension-grid='on'] {
   min-height: $site-controls-tile-height;
+}
+
+#{$root} #{$site-controls} #{$extension-grid}[data-vivarcdi-extension-grid='off'] {
+  max-height: $site-controls-off-rows * $site-controls-tile-height + ($site-controls-off-rows - 1) * $site-controls-tile-gap;
+  overflow-y: auto;
+}
+
+#{$root} #{$site-controls} #{$extension-grid}[data-vivarcdi-empty] {
+  display: none;
 }
 
 #{$root} #{$site-controls} button#{$panel-extension-tile} {
@@ -195,7 +296,7 @@
   place-items: center;
   min-width: 0;
   height: $site-controls-tile-height;
-  border-radius: $site-controls-control-radius;
+  border-radius: $site-controls-box-radius;
 }
 
 #{$root} #{$site-controls} button#{$panel-extension-tile} :is(img, svg) {
@@ -221,6 +322,19 @@
   opacity: $site-controls-off-opacity;
 }
 
+#{$root} #{$site-controls} button#{$panel-extension-tile}[data-vivarcdi-off]::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - #{$site-controls-cross-length} / 2);
+  left: calc(50% - #{$site-controls-cross-width} / 2);
+  z-index: 1;
+  width: $site-controls-cross-width;
+  height: $site-controls-cross-length;
+  background: var(--vivarcdi-panel-faded);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
 #{$root} #{$site-controls} button#{$panel-extension-tile}[aria-expanded='true'] {
   background: var(--vivarcdi-panel-hover);
 }
@@ -232,6 +346,15 @@
   padding: $site-controls-small-gap;
   border-radius: $site-controls-box-radius;
   background: var(--vivarcdi-panel-fill);
+}
+
+#{$root} #{$site-controls} #{$panel-menu}[data-vivarcdi-panel-menu='extension'] {
+  position: absolute;
+  z-index: 2;
+  width: $site-controls-menu-width;
+  margin: 0;
+  background: var(--vivarcdi-panel-menu-bg);
+  box-shadow: $site-controls-shadow;
 }
 
 #{$root} #{$site-controls} #{$panel-menu} #{$panel-menu-title} {
@@ -247,88 +370,174 @@
 #{$root} #{$site-controls} #{$panel-menu} button#{$panel-item} {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: $site-controls-padding;
+  column-gap: $site-controls-gap;
   width: 100%;
   min-height: $site-controls-item-height;
   padding: 0 $site-controls-gap;
-  border-radius: $site-controls-item-radius;
+  border-radius: $site-controls-box-radius;
   text-align: left;
 }
 
-#{$root} #{$site-controls} :is(#{$panel-item} > svg, #{$panel-setting} svg, #{$panel-connection} svg) {
+#{$root} #{$site-controls} :is(#{$panel-item} > svg, #{$panel-setting} svg) {
   color: var(--vivarcdi-panel-faded);
 }
 
 #{$root} #{$site-controls} button#{$panel-setting} {
-  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: $site-controls-padding;
+  column-gap: $site-controls-gap;
   width: 100%;
   min-height: $site-controls-row-height;
   padding: 0 $site-controls-inset;
-  border-radius: $site-controls-control-radius;
+  border-radius: $site-controls-box-radius;
   text-align: left;
 }
 
-#{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-value} {
+#{$root} #{$site-controls} #{$panel-setting} #{$panel-setting-value} {
   color: var(--vivarcdi-panel-faded);
   font-size: $site-controls-secondary-font-size;
+}
+
+#{$root} #{$site-controls} #{$panel-track} {
+  position: relative;
+  width: $site-controls-switch-width;
+  height: $site-controls-switch-height;
+  border-radius: $site-controls-pill-radius;
+  background: var(--vivarcdi-panel-track);
+  transition: background-color $transition;
+}
+
+#{$root} #{$site-controls} #{$panel-track}::after {
+  content: '';
+  position: absolute;
+  top: ($site-controls-switch-height - $site-controls-knob-size) * 0.5;
+  left: ($site-controls-switch-height - $site-controls-knob-size) * 0.5;
+  width: $site-controls-knob-size;
+  height: $site-controls-knob-size;
+  border-radius: 50%;
+  background: var(--vivarcdi-panel-bg);
   transition: transform $transition;
 }
 
-#{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-chevron} {
+#{$root} #{$site-controls} [aria-checked='true'] > #{$panel-track} {
+  background: var(--vivarcdi-panel-accent);
+}
+
+#{$root} #{$site-controls} [aria-checked='true'] > #{$panel-track}::after {
+  transform: translateX($site-controls-switch-width - $site-controls-switch-height);
+}
+
+#{$root} #{$site-controls} div#{$panel-setting} {
+  display: grid;
+  grid-template-columns: repeat($site-controls-levels, minmax(0, 1fr));
+  align-items: center;
+  padding: 0 $site-controls-inset;
+}
+
+#{$root} #{$site-controls} div#{$panel-setting} > span:first-child {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+#{$root} #{$site-controls} div#{$panel-setting} > span:nth-child(2) {
+  grid-area: 1 / 1 / auto / 4;
+  padding-left: $site-controls-glyph-size + $site-controls-gap;
+  line-height: $site-controls-row-height;
+}
+
+#{$root} #{$site-controls} div#{$panel-setting} > #{$panel-setting-value} {
+  grid-area: 1 / 4;
+  justify-self: end;
+}
+
+#{$root} #{$site-controls} button#{$panel-level} {
+  min-width: 0;
+  min-height: $site-controls-button-size;
+  background: var(--vivarcdi-panel-fill);
+  font-size: $site-controls-small-font-size;
+}
+
+#{$root} #{$site-controls} button#{$panel-level}[data-vivarcdi-level='off'] {
+  border-radius: $site-controls-pill-radius 0 0 $site-controls-pill-radius;
+}
+
+#{$root} #{$site-controls} button#{$panel-level}[data-vivarcdi-level='ad_blocking_3'] {
+  border-radius: 0 $site-controls-pill-radius $site-controls-pill-radius 0;
+}
+
+#{$root} #{$site-controls} button#{$panel-level}[data-vivarcdi-level][aria-pressed='true'] {
+  border-radius: $site-controls-pill-radius;
+  background: var(--vivarcdi-panel-fg);
+  color: var(--vivarcdi-panel-bg);
+  font-weight: $site-controls-strong-weight;
+}
+
+#{$root} #{$site-controls} #{$panel-reload-band} {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: $site-controls-small-gap;
+  padding: $site-controls-small-gap $site-controls-small-gap $site-controls-small-gap $site-controls-padding;
+  border-radius: $site-controls-pill-radius;
+  background: var(--vivarcdi-panel-fill);
+  font-size: $site-controls-secondary-font-size;
+}
+
+#{$root} #{$site-controls} button#{$panel-reload} {
+  background: var(--vivarcdi-panel-hover);
+}
+
+#{$root} #{$site-controls} #{$panel-status} {
+  padding: 0 $site-controls-inset;
+  color: var(--vivarcdi-panel-alert-text);
+  font-size: $site-controls-secondary-font-size;
+}
+
+// Stays in the accessibility tree while empty, so that its next text is announced.
+#{$root} #{$site-controls} #{$panel-status}:empty {
   position: absolute;
-  right: $site-controls-small-gap;
-  opacity: 0;
-  transition: opacity $transition;
-}
-
-#{$root} #{$site-controls} button#{$panel-setting} #{$panel-setting-chevron} svg {
-  width: $site-controls-chevron-size;
-  height: $site-controls-chevron-size;
-}
-
-#{$root} #{$site-controls} button#{$panel-setting}:not([aria-disabled='true']):is(:hover, :focus-visible) {
-  #{$panel-setting-value} {
-    transform: translateX(-$site-controls-chevron-size);
-  }
-
-  #{$panel-setting-chevron} {
-    opacity: 1;
-  }
 }
 
 #{$root} #{$site-controls} #{$panel-footer} {
+  position: relative;
   margin: 0 (-$site-controls-padding) (-$site-controls-padding);
-  background: var(--vivarcdi-panel-fill);
+  padding-bottom: $water-height;
 }
+
+@include water('#{$root} #{$site-controls} #{$panel-footer}', 0);
 
 #{$root} #{$site-controls} #{$panel-footer-bar} {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 $site-controls-padding 0 ($site-controls-padding + $site-controls-inset);
+  padding: 0 $site-controls-padding;
 }
 
 #{$root} #{$site-controls} #{$panel-footer-bar} > #{$panel-menu} {
   flex-basis: 100%;
-  margin: 0 0 $site-controls-gap (-$site-controls-gap);
-  padding: 0;
-  background: transparent;
+  margin: $site-controls-small-gap 0 0;
 }
 
-#{$root} #{$site-controls} #{$panel-connection} {
-  display: inline-flex;
+#{$root} #{$site-controls} button#{$panel-site-data} {
+  display: flex;
   align-items: center;
-  gap: $site-controls-padding;
+  gap: $site-controls-gap;
+  min-height: $site-controls-item-height;
+  padding: 0 $site-controls-gap;
+  border-radius: $site-controls-pill-radius;
 }
 
 #{$root} #{$site-controls} button#{$panel-more} {
-  margin: $site-controls-gap 0 $site-controls-gap auto;
+  display: grid;
+  place-items: center;
+  width: $site-controls-item-height;
+  height: $site-controls-item-height;
+  margin-left: auto;
+  border-radius: $site-controls-pill-radius;
 }
 
 #{$root} #{$site-controls} button#{$panel-more} svg {
@@ -340,7 +549,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #{$root} #{$site-controls} :is(button, #{$panel-setting-value}, #{$panel-setting-chevron}) {
+  #{$root} #{$site-controls} :is(button, button::before, #{$panel-track}, #{$panel-track}::after) {
     transition: none;
   }
 }

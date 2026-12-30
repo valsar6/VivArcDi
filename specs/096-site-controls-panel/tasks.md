@@ -195,32 +195,39 @@ T22, T23, T24 -> T25 look -> T26 lab, docs, version -> T27 polish and audit
 
 T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21).
 
-- [ ] **T18. Measure Q-9 and the blocking exceptions.** A temporary scenario on a throwaway branch, run on
+- [x] **T18. Measure Q-9 and the blocking exceptions.** A temporary scenario on a throwaway branch, run on
   GitHub (`gh workflow run live-lab.yml`), never committed to the feature branch: set a permission
   exception, set `"default"`, read `getOverridesForSite`; set a blocking level for a hostname, read
   `getAllBlockingCategoryOverrides("ad_blocking")` (shape of an entry, also from a subdomain), remove it
   with two arguments, read again. Record the results in `design.md`. A result against the design stops for
   Tore.
-- [ ] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
+
+  Done on 2026-12-30 (run 52815300006): all as designed; results in the design.
+- [x] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
   `site-controls-panel-manages-the-fixture-extension.live.ts`; helpers in `siteControls.ts`.
-- [ ] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
+
+  Written before the code; not run on the lab until T26. The switch scenario expects a
+  `[data-vivarcdi-track]` inside each switch, with the knob on its `::after`.
+- [x] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
   reject on `lastError`; `removeBlocking`, `blockingExceptions`. Tests first.
-- [ ] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
+- [x] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
   `PanelStatus`, `PanelReason`, `dismissInner`, `AddressIcons.unlit`, every new text and icon,
   `SiteControlsWindowBuilder`. Rename the test of AC-2.
-- [ ] **T22. Site settings (AC-30 to AC-32).** `PermissionSwitch`, `BlockingSegments`, `ReloadBand`, Reset.
-- [ ] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
+
+  Status line and visible reason are the shell's: T22 to T24 wire their own failures and disabled controls.
+- [x] **T22. Site settings (AC-30 to AC-32).** `PermissionSwitch`, `BlockingSegments`, `ReloadBand`, Reset.
+- [x] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
   Manage, `PanelKeys` across groups, `menuPlace` and the overlay. Rename the test of AC-14.
-- [ ] **T24. Page actions and footer (AC-16, AC-36, AC-37).** QR toggle and `dismiss`, "Copied", the failures
+- [x] **T24. Page actions and footer (AC-16, AC-36, AC-37).** QR toggle and `dismiss`, "Copied", the failures
   of the page actions, the footer. Rename the test of AC-16.
-- [ ] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
+- [x] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
   (its compiled rules do not change), `site-controls.scss`, tokens, `tests/styles/SiteControls.test.ts`
   (width 300 and the new hooks).
-- [ ] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
+- [x] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
   `docs/architecture.md`, the manual and `CHANGELOG.md`; the spec's amendment row loses "not yet
   implemented"; bump the minor in `package.json`, `package-lock.json`, `installer/vivarcdi/__init__.py`;
   `.claude/automation/pr-ready.sh`.
-- [ ] **T27. `/impeccable polish` and `audit`** on the panel as built: 4.5:1 for text, 3:1 for icons, light
+- [x] **T27. `/impeccable polish` and `audit`** on the panel as built: 4.5:1 for text, 3:1 for icons, light
   and dark. What they change goes in the same branch, within the spec.
 
 T14 is still open: its items for the panel are read against the amended panel.

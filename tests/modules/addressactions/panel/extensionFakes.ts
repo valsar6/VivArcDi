@@ -5,6 +5,7 @@ import type { NoticeBoard } from '../../../../src/core/dom/Notices.js';
 import type { Logger } from '../../../../src/core/support/Logger.js';
 import { ExtensionGrid } from '../../../../src/modules/addressactions/panel/ExtensionGrid.js';
 import { PanelMenu } from '../../../../src/modules/addressactions/panel/PanelMenu.js';
+import { PanelStatus } from '../../../../src/modules/addressactions/panel/PanelStatus.js';
 import type { PanelHost } from '../../../../src/modules/addressactions/panel/SiteControlsPanel.js';
 import { PinnedExtensions } from '../../../../src/modules/addressactions/PinnedExtensions.js';
 import { silentLogger } from '../../reopen/fakes.js';
@@ -77,6 +78,7 @@ export interface GridSetup {
   created: string[];
   ran: Array<[string, unknown]>;
   events: string[];
+  status: () => string;
   tile: (id: string) => PanelNode;
   open: (id: string) => void;
   items: () => string[];
@@ -126,10 +128,15 @@ export function startGrid({ list = [], order = [], pins = [], prepare, createFai
   const created: string[] = [];
   const ran: Array<[string, unknown]> = [];
   const events: string[] = [];
+  const status = new PanelStatus(document.handle());
+  const heading = new PanelNode('h2', document);
+  heading.textContent = 'Extensions';
+  slot.append(heading);
   const host: PanelHost = {
     document: document.handle(),
     anchor: handle(anchor),
-    menu: new PanelMenu(document.handle()),
+    menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
+    status,
     close: (): void => void events.push('close'),
     tab: async (): Promise<undefined> => undefined,
   };
@@ -153,7 +160,20 @@ export function startGrid({ list = [], order = [], pins = [], prepare, createFai
     logger: logger as unknown as Logger,
   });
   grid.start(handle(slot));
-  return { document, anchor, slot, grid, extensions, pinned, logger, created, ran, events, ...lookups(slot) };
+  return {
+    status: () => status.element.textContent ?? '',
+    document,
+    anchor,
+    slot,
+    grid,
+    extensions,
+    pinned,
+    logger,
+    created,
+    ran,
+    events,
+    ...lookups(slot),
+  };
 }
 
 /** The same section after its list arrived. */

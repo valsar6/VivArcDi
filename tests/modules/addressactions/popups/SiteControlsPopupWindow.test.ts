@@ -34,6 +34,14 @@ class FakeView implements PanelView {
     this.stops += 1;
   }
 
+  public inner = 0;
+
+  public dismissInner(): boolean {
+    if (this.inner === 0) return false;
+    this.inner -= 1;
+    return true;
+  }
+
   public focusFirst(): void {
     this.first.focus();
   }
@@ -187,6 +195,20 @@ test('escape stops at the panel and other keys pass', () => {
   const escape = setup.scene.document.key('Escape');
   assert.deepEqual(escape, { prevented: true, stopped: true });
   leftNothing(setup);
+});
+
+test('escape closes the inner box first', () => {
+  const setup = built();
+  setup.window.toggle(setup.anchor, true);
+  const view = setup.views[0];
+  assert.ok(view);
+  view.inner = 1;
+  assert.deepEqual(setup.scene.document.key('Escape'), { prevented: true, stopped: true });
+  assert.equal(setup.window.isOpen(), true);
+  assert.equal(view.stops, 0);
+  setup.scene.document.key('Escape');
+  leftNothing(setup);
+  assert.equal(setup.scene.document.activeElement, setup.scene.anchor);
 });
 
 test('focus does not return to a button that left the page', () => {

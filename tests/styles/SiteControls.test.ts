@@ -54,6 +54,7 @@ test('site controls give the focused button an outline', () => {
   const focus = rules().find(({ selector }) => selector === `${PANEL} button:focus-visible`);
   assert.ok(focus, 'the focused button has a rule');
   assert.match(focus.body, /outline: [^;]*solid var\(--vivarcdi-panel-accent\)/);
+  assert.match(focus.body, /outline-offset: -2px/);
 });
 
 test('site controls panel shows no outline when it takes the focus itself', () => {
@@ -68,7 +69,8 @@ test('site controls panel is placed from the popup variables and scrolls', () =>
     /top: var\(--vivarcdi-popup-top\)/,
     /left: var\(--vivarcdi-popup-left\)/,
     /max-height: var\(--vivarcdi-popup-max-height\)/,
-    /width: 280px/,
+    /width: 300px/,
+    /border-radius: 32px/,
     /overflow-y: auto/,
   ]) {
     assert.match(panel.body, declaration);
@@ -84,6 +86,24 @@ test('site controls tiles show the pinned, turned off and selected states', () =
   assert.match(bodyOf('[data-vivarcdi-pinned]::after'), /background: var\(--vivarcdi-panel-accent\)/);
   assert.match(bodyOf('[data-vivarcdi-off] :is(img, svg)'), /grayscale/);
   assert.match(bodyOf('[data-vivarcdi-extension-tile][aria-expanded=true]'), /background: var\(--vivarcdi-panel-hover\)/);
+});
+
+test('site controls panel draws still water under its footer', () => {
+  const footer = `${PANEL} section[data-vivarcdi-section=footer]`;
+  const water = bodyOf(`${footer}::after`);
+  [/mask: url\(/, /pointer-events: none/, /background: var\(--colorHighlightBg/].forEach((declaration) =>
+    assert.match(water, declaration),
+  );
+  assert.doesNotMatch(water, /animation|transition/);
+});
+
+test('site controls draw switches, segments, the fold and the tile menu', () => {
+  assert.match(bodyOf('[aria-checked=true] > [data-vivarcdi-track]'), /background: var\(--vivarcdi-panel-accent\)/);
+  assert.match(bodyOf('[data-vivarcdi-level][aria-pressed=true]'), /background: var\(--vivarcdi-panel-fg\)/);
+  assert.match(bodyOf('[data-vivarcdi-extension-grid=off]'), /max-height: 174px/);
+  assert.match(bodyOf('[data-vivarcdi-panel-menu=extension]'), /position: absolute/);
+  assert.match(bodyOf('[data-vivarcdi-off]::before'), /rotate\(45deg\)/);
+  assert.match(bodyOf(`${PANEL} [hidden]`), /display: none/);
 });
 
 test('site controls panel is flat, without outlines', () => {

@@ -9,7 +9,6 @@ export const PANEL_TEXTS = {
   showOriginal: 'Show original',
   capture: 'Capture',
   copyImage: 'Copy image',
-  addExtensions: 'Add extensions',
   more: 'More',
   javascript: 'JavaScript',
   popups: 'Pop-ups',
@@ -17,6 +16,35 @@ export const PANEL_TEXTS = {
   blocking: 'Ads and trackers',
   secure: 'Secure connection',
   notSecure: 'Not secure',
+  vivaldiPage: 'Vivaldi page',
+  localFile: 'Local file',
+  manage: 'Manage',
+  turnedOff: (count: number): string => `${count} turned off`,
+  pinnedState: 'pinned',
+  turnedOffState: 'turned off',
+  tileHint: 'right-click for options',
+  reloadToApply: 'Reload to apply',
+  reload: 'Reload',
+  reset: 'Reset',
+  siteData: 'Cookies and site data',
+  copied: 'Copied',
+} as const;
+
+/** What the status line says when an action or a change fails. */
+export const PANEL_FAILURES = {
+  share: 'Could not share the page',
+  email: 'Could not open the email',
+  qrCode: 'Could not make the QR code',
+  copyImage: 'Could not copy the image',
+  extensions: 'Could not read the extensions',
+  turn: 'Could not change this extension',
+  options: 'Could not open the options',
+  extensionsPage: 'Could not open the extensions page',
+  settingRead: 'Could not read the site settings',
+  settingChange: 'Could not change the setting',
+  reload: 'Could not reload the page',
+  siteData: 'Could not show the site data',
+  siteSettings: 'Could not open the site settings',
 } as const;
 
 /** The labels of the menu items, by item id. */
@@ -28,7 +56,6 @@ export const PANEL_ITEMS = {
   options: 'Options',
   'copy-link': 'Copy link',
   email: 'Send by email',
-  'site-data': 'Cookies and site data',
   'all-settings': 'All site settings',
 } as const;
 

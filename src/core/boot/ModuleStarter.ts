@@ -69,7 +69,7 @@ export class ModuleStarter {
         search: services.search ?? new BrowserSearch(undefined),
         extensions: services.extensions ?? new BrowserExtensions(undefined, undefined),
         pageTools: services.pageTools ?? new BrowserPageTools(undefined, undefined),
-        siteSettings: services.siteSettings ?? new BrowserSiteSettings(undefined, undefined, logger),
+        siteSettings: services.siteSettings ?? new BrowserSiteSettings(undefined, undefined),
       },
       logger,
     );

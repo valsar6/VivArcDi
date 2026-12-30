@@ -25,6 +25,12 @@ const LIGHTHOUSE_LINES = ['M2.3 3h2.2M11.5 3h2.2M4.5 14.2h7'];
 
 const LIGHTHOUSE_SHAPES = ['M5 6.2h4.4v1.6l.9 6H5.9l.8-6H5z', 'M8 1.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z'];
 
+const UNLIT_LINES = ['M4.5 14.2h7'];
+
+const UNLIT_SHAPES = ['M5 6.2h4.4v1.6l.9 6H5.9l.8-6H5z'];
+
+const UNLIT_LAMP = ['M8 1.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z'];
+
 const SEARCH_PATHS = ['M7 2.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 1 0 0-8.4z', 'M10.2 10.2 14 14'];
 
 const svg = (lines: readonly string[], shapes: readonly string[] = []): string =>
@@ -46,6 +52,9 @@ export class AddressIcons {
 
   /** The site information icon: an i drawn as a lighthouse. */
   public static readonly info = svg(LIGHTHOUSE_LINES, LIGHTHOUSE_SHAPES);
+
+  /** The lighthouse of a page that is not secure, or has no web origin: no rays, its lamp hollow. */
+  public static readonly unlit = svg([...UNLIT_LINES, ...UNLIT_LAMP], UNLIT_SHAPES);
 
   /** The search icon that starts the open address: a lens. */
   public static readonly search = svg(SEARCH_PATHS);

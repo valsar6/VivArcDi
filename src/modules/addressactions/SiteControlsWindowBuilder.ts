@@ -8,6 +8,7 @@ import { pageActionsSection } from './panel/PageActionsRow.js';
 import { PanelFooter } from './panel/PanelFooter.js';
 import { SiteControlsPanel } from './panel/SiteControlsPanel.js';
 import type { PanelSectionFactories, PanelSectionFactory } from './panel/SiteControlsPanel.js';
+import { SiteHeader } from './panel/SiteHeader.js';
 import { SiteSettingsRows } from './panel/SiteSettingsRows.js';
 import type { TranslatedTabs } from './panel/TranslatePageAction.js';
 import type { PopupWindowDependencies } from './popups/PopupWindow.js';
@@ -48,6 +49,7 @@ export class SiteControlsWindowBuilder {
     const translateButton = (): HTMLElement | null => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
     return {
+      site: (host) => new SiteHeader(host, settings),
       pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),

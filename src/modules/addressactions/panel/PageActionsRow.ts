@@ -6,6 +6,7 @@ import { CapturePageAction } from './CapturePageAction.js';
 import type { PageAction, PageActionId, PageActionOutcome } from './PageAction.js';
 import { PanelIcons } from './PanelIcons.js';
 import { panelButton, setPanelDisabled } from './PanelMenu.js';
+import { showPanelReason } from './PanelReason.js';
 import { PANEL_LOGS, PANEL_TEXTS } from './PanelTexts.js';
 import { QrCodePageAction } from './QrCodePageAction.js';
 import { SharePageAction } from './SharePageAction.js';
@@ -56,10 +57,17 @@ function actionsOf(host: PanelHost, parts: PageActionsParts): PageAction[] {
   const close = (): void => host.close();
   const { pageTools, logger, captureButton } = parts;
   return [
-    new SharePageAction({ ...parts, share: navigator?.share?.bind(navigator), menu: host.menu, close }),
+    new SharePageAction({
+      ...parts,
+      share: navigator?.share?.bind(navigator),
+      menu: host.menu,
+      status: host.status,
+      close,
+    }),
     new QrCodePageAction({
       document: host.document,
       pageTools,
+      status: host.status,
       clipboard: navigator?.clipboard,
       clipboardItem: view?.ClipboardItem,
       logger,
@@ -74,6 +82,7 @@ export class PageActionsRow implements PanelSection {
   #actions: readonly PageAction[];
   #log: RowLog;
   #tab: chrome.tabs.Tab | null = null;
+  #slot: HTMLElement | null = null;
   #stopped = false;
 
   /**
@@ -102,6 +111,7 @@ export class PageActionsRow implements PanelSection {
       row.setAttribute(PAGE_ACTIONS_ROW_ATTRIBUTE, '');
     }
     slot.append(row);
+    this.#slot = slot;
     drawn.forEach(({ action, button }) => {
       action.mount?.({ button, slot });
       this.#turnOffIfUnavailable(action, button);
@@ -115,6 +125,13 @@ export class PageActionsRow implements PanelSection {
   public stop(): void {
     this.#stopped = true;
     this.#actions.forEach((action) => action.unmount?.());
+  }
+
+  /**
+   * @returns Whether an action had something open under the row, now closed.
+   */
+  public dismissInner(): boolean {
+    return this.#actions.some((action) => action.dismiss?.() === true);
   }
 
   #draw(action: PageAction): Drawn {
@@ -158,6 +175,7 @@ export class PageActionsRow implements PanelSection {
     const reason = action.unavailable();
     if (reason === null) return false;
     setPanelDisabled(button, reason.tooltip);
+    if (this.#slot !== null) showPanelReason(button, reason.tooltip, this.#slot);
     if (!this.#log.warned.has(action.id)) {
       this.#log.warned.add(action.id);
       this.#log.logger.warn(PANEL_LOGS.pageActionOff(action.id, reason.missing));
