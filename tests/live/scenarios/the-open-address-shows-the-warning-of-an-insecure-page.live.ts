@@ -55,6 +55,21 @@ async function editedProblems(driver: Driver): Promise<string[]> {
   return problems;
 }
 
+function badgeState(driver: Driver): Promise<string> {
+  return driver.evaluate<string>(`(async () => {
+    const found = [...document.querySelectorAll('.SiteInfoButton')].map((node) => {
+      const key = Object.keys(node).find((name) => name.startsWith('__reactFiber'));
+      let fiber = node[key];
+      while (fiber && !(fiber.memoizedProps && 'sslState' in fiber.memoizedProps)) fiber = fiber.return;
+      const props = fiber?.memoizedProps ?? {};
+      const picked = Object.fromEntries(['sslState', 'isLoading', 'isLocal', 'isEditingUrl', 'isInternal', 'isUrlEmpty', 'pageId', 'url'].map((name) => [name, props[name]]));
+      return { className: String(node.className), ...picked };
+    });
+    const tabs = (await chrome.tabs.query({ currentWindow: true })).map(({ id, url, status, active }) => ({ id, url, status, active }));
+    return JSON.stringify({ found, tabs, focus: document.activeElement?.tagName });
+  })()`);
+}
+
 const scenario: Scenario = {
   name: 'the open address shows the warning of an insecure page',
   spec: '082',
@@ -64,7 +79,10 @@ const scenario: Scenario = {
       await withAddressInTabBar(driver, async () => {
         await openTranslatePage(driver, page.url);
         try {
-          await driver.waitForElement(RESTING_WARNING);
+          await driver.waitForElement(RESTING_WARNING).catch(async (error: unknown) => {
+            throw new Error(`${await badgeState(driver)} | ${String(error)}`, { cause: error });
+          });
+          console.log(`PROBE warning present: ${await badgeState(driver)}`);
           await openPanel(driver);
           failOn(await warningProblems(driver), 'the open address of an http page');
           failOn(await editedProblems(driver), 'the open address with text typed');
