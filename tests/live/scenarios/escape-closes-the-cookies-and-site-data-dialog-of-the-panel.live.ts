@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { onWebPageWithFixture } from './lighthousePanel.js';
@@ -23,8 +24,11 @@ const scenario: Scenario = {
     onWebPageWithFixture(driver, async () => {
       await openSiteControls(driver);
       await watchAdded(driver);
+      const windows = (): string => execSync('xwininfo -root -tree 2>&1 | grep -E "^ +0x" | grep -v "1x1+" || true').toString();
+      driver.note(`windows before: ${windows().replace(/\s+/g, ' ')}`);
       await clickInPanel(driver, SITE_DATA);
       const added = await dialogShown(driver);
+      driver.note(`windows after: ${windows().replace(/\s+/g, ' ')}`);
       driver.note(`added by Cookies and site data: ${JSON.stringify(added)}; panel open: ${await driver.exists(CONTROLS_PANEL)}`);
       if (added.length === 0) {
         throw new Error('Cookies and site data opened nothing');

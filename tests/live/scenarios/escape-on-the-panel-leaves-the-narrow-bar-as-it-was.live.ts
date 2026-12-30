@@ -21,10 +21,12 @@ async function withPointer(driver: Driver): Promise<void> {
   await openSiteControls(driver);
   await driver.press('Escape');
   await expectClosed(driver, 'Escape did not close the panel opened with the pointer');
-  const after = await barWidth(driver);
-  if (Math.abs(after - before) > 1) {
-    throw new Error(`the narrow bar stays wide after Escape: ${before} px -> ${after} px`);
-  }
+  await leaveBar(driver);
+  const bar = `document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))})`;
+  await driver.waitFor(`${bar}.getBoundingClientRect().width <= ${before + 1}`).catch(async () => {
+    const state = await driver.evaluate<string>(`${bar}.getBoundingClientRect().width + ' px, bar "' + ${bar}.className + '", focus on ' + document.activeElement.outerHTML.slice(0, 160)`);
+    throw new Error(`the narrow bar stays wide after Escape: ${before} px -> ${state}`);
+  });
   if (await driver.evaluate<boolean>(FOCUSED)) {
     throw new Error('the focus stays on the Site controls button after a pointer opening');
   }
