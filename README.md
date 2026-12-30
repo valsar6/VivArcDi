@@ -10,8 +10,11 @@ VivArcDi makes [Vivaldi](https://vivaldi.com) behave like [Arc](https://arc.net)
 pinned tabs that keep their page, bookmark folders that show the tab inside, and a real Peek overlay for
 links. It is not a Vivaldi extension and nothing comes from a store: an installer copies VivArcDi into
 Vivaldi's own files and puts it back after every Vivaldi update. It runs on macOS and Debian, with an
-app or a package, and on Windows, with a setup EXE, a package manager or a portable ZIP; it needs no
-terminal.
+app or a package, and it needs no terminal. The Windows build is not published yet: see
+[Windows](#windows).
+
+Coming from Arc? [Import from Arc](docs/manual/settings.md#import-from-arc) reads the sidebar file that Arc
+left on your computer and brings its spaces, folders, pinned links and Favorites.
 
 ## Before and after
 
@@ -41,6 +44,8 @@ on the left, the address field in it, the `sky` palette and a Vivaldi theme of t
    - Debian: `vivarcdi_<version>_all.deb` from the same page, with `sudo apt install ./<file>`.
 3. Open VivArcDi and click **Install**, then restart Vivaldi.
 
+Keep Vivaldi's tab bar on the left or the right: at the top, Vivaldi's default, VivArcDi draws no sections.
+
 ## What works
 
 - [The tab bar](docs/manual/tab-bar.md): a Favorites grid, pinned tabs that keep their page, bookmark
@@ -52,6 +57,8 @@ on the left, the address field in it, the `sky` palette and a Vivaldi theme of t
 - [Sync between computers](docs/manual/sync.md): the pinned tabs and spaces of every computer with the
   same Vivaldi account.
 - [Incognito](docs/manual/incognito.md): the private window, with the bare sidebar of Arc.
+- [Import from Arc](docs/manual/settings.md#import-from-arc): the spaces with their colors, folders, pinned
+  links and Favorites of Arc.
 
 ## What is missing, and what is supported
 
@@ -91,16 +98,15 @@ line installer, run `python3 installer uninstall`.
 
 ## Windows
 
-VivArcDi runs on Windows 10 and 11 (x64).
+**Not published yet.** The code supports Windows 10 and 11 (x64), but the releases have no Windows
+download and the winget and Chocolatey packages are not out. This section says what they will be.
 
 ### Install
 
-- **Setup EXE**: `VivArcDi-<version>-setup.exe` from the
-  [Releases page](https://github.com/valsar6/VivArcDi/releases/latest); run it, then restart Vivaldi.
+- **Setup EXE**: `VivArcDi-<version>-setup.exe`; run it, then restart Vivaldi.
 - **winget**: `winget install valsar6.VivArcDi`.
 - **Chocolatey**: `choco install vivarcdi`.
-- **Portable ZIP**: download `VivArcDi-<version>-win.zip` from the same page, extract it, and run
-  `install.cmd`.
+- **Portable ZIP**: extract `VivArcDi-<version>-win.zip` and run `install.cmd`.
 
 The installer is per-user: it does not require administrator rights and does not write under
 `%PROGRAMFILES%`.
@@ -120,8 +126,6 @@ The installer is per-user: it does not require administrator rights and does not
   Vivaldi updates. Remove it with the uninstaller or from Task Manager > Startup.
 - Vivaldi must be installed per-user. System-wide Vivaldi installations under `%PROGRAMFILES%` are
   detected only to show a clear message; VivArcDi does not elevate.
-- `winget` and `choco` install only after the package is published (the winget-pkgs pull request
-  merged, Chocolatey moderation passed); until then use the setup EXE or the ZIP.
 - The Windows build is not yet tested in the lab (see [spec 108](specs/108-windows-support/spec.md));
   the manual checklist is the current verification.
 
