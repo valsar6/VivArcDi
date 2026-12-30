@@ -1,13 +1,14 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
+import { withAddressInTabBar } from './addressActions.js';
 import { PANEL, closePanel, openPanel, rectProblems } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import { PANEL_RADIUS, ROW_HEIGHT, ROW_TOLERANCE, failOn, isDrawn } from './openAddress.js';
 
 const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'];
-const LOADING_COUNTER = `${TAB_BAR_FIELD} .pageload-ticker`;
+
+const loadingCounter = (driver: Driver): string => driver.selector('pageLoadTicker');
 
 function cornersOf(driver: Driver): Promise<number[]> {
   return driver.evaluate<number[]>(`(() => {
@@ -26,7 +27,7 @@ async function shapeProblems(driver: Driver): Promise<string[]> {
   if (Math.abs(bottom - top - ROW_HEIGHT) > ROW_TOLERANCE) {
     problems.push(`its row is ${(bottom - top).toFixed(1)} px high, not ${ROW_HEIGHT}`);
   }
-  if (await driver.evaluate<boolean>(`document.querySelector(${quoteForJavaScriptSource(LOADING_COUNTER)}).checkVisibility()`)) {
+  if (await driver.evaluate<boolean>(`document.querySelector(${quoteForJavaScriptSource(loadingCounter(driver))}).checkVisibility()`)) {
     problems.push("Vivaldi's loading counter is not hidden");
   }
   if (!(await isDrawn(driver, PANEL))) {
@@ -40,8 +41,8 @@ const scenario: Scenario = {
   spec: '082',
   run: async (driver) => {
     await withAddressInTabBar(driver, async () => {
-      if (!(await driver.exists(LOADING_COUNTER))) {
-        throw new Error(`Vivaldi draws no loading counter (${LOADING_COUNTER}), so the check would prove nothing`);
+      if (!(await driver.exists(loadingCounter(driver)))) {
+        throw new Error(`Vivaldi draws no loading counter (${loadingCounter(driver)}), so the check would prove nothing`);
       }
       const toolbar = driver.selector('addressToolbar');
       const column = driver.selector('tabsContainer');

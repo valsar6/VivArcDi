@@ -76,8 +76,9 @@ async function byEscape(driver: Driver, before: Resting): Promise<void> {
 async function pressStrip(driver: Driver): Promise<void> {
   const panel = await rectOf(driver, PANEL);
   const strip = driver.selector('tabStrip');
-  const { left, right } = await rectOf(driver, strip);
-  const point = { x: (left + right) / 2, y: panel.bottom + BELOW_PANEL };
+  const { left, right, top } = await rectOf(driver, strip);
+  const list = await rectOf(driver, driver.selector('omniDropdown'));
+  const point = { x: (left + right) / 2, y: Math.max(panel.bottom, list.bottom, top) + BELOW_PANEL };
   const onStrip = await driver.evaluate<boolean>(
     `document.elementFromPoint(${point.x}, ${point.y})?.closest(${JSON.stringify(strip)}) != null`,
   );

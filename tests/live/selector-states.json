@@ -49,6 +49,7 @@
   "tabAddressInput": "address-in-tab-bar",
   "addressToolbar": "address-in-tab-bar",
   "addressNativeControls": "address-in-tab-bar",
+  "pageLoadTicker": "address-in-tab-bar",
   "addressFieldItems": "address-in-tab-bar",
   "nativePageButtons": {
     "notChecked": "needs the QR preference or an installable page"

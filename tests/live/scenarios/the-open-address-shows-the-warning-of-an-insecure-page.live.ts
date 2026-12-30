@@ -64,9 +64,7 @@ const scenario: Scenario = {
         await openTranslatePage(driver, page.url);
         try {
           await openPanel(driver);
-          if (!(await driver.exists(WARNING))) {
-            throw new Error(`Vivaldi does not warn about ${page.url}, so the check would prove nothing`);
-          }
+          await driver.waitForElement(WARNING);
           failOn(await warningProblems(driver), 'the open address of an http page');
           failOn(await editedProblems(driver), 'the open address with text typed');
         } finally {
