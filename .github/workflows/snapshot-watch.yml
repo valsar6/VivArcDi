@@ -43,12 +43,12 @@ jobs:
           cache: npm
       - if: steps.asked.outputs.run == 'true'
         run: npm ci
-      - name: Install xvfb and the libraries Vivaldi depends on, not Vivaldi
+      - name: Install xvfb, xdotool and the libraries Vivaldi depends on, not Vivaldi
         if: steps.asked.outputs.run == 'true'
         run: |
           depends="$(npm run -s watch -- deps --channel ${{ matrix.channel }})"
           sudo apt-get update
-          sudo apt-get satisfy -y --no-install-recommends "xvfb, ${depends}"
+          sudo apt-get satisfy -y --no-install-recommends "xvfb, xdotool, ${depends}"
       - name: Check the newest Vivaldi ${{ matrix.channel }}
         id: check
         if: steps.asked.outputs.run == 'true'
