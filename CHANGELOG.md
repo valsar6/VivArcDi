@@ -7,6 +7,13 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.126.1"></a>
+## [0.126.1] - 2026-12-30
+
+### Fixed
+- The live scenarios that seed a workspace remove it for good: Vivaldi is restarted on the same profile after the workspace is unlisted, so its own store no longer brings it back into a later scenario's list (issue #731, issue #732).
+- The live scenario of a popup window that closes and leaves the browser as it was runs its placement checks in a fresh tab when the active tab is Vivaldi's New Tab, which resets to its start page when the tab bar moves back to the left (issue #731, issue #732).
+
 <a id="0.126.0"></a>
 ## [0.126.0] - 2026-12-30
 
