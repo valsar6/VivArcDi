@@ -45,9 +45,9 @@ const ESCAPE = `(() => { document.querySelector(${INPUT})?.dispatchEvent(new Key
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const WAYS: Array<[string, (driver: Driver) => Promise<unknown>]> = [
-  ['escape', (driver) => driver.press('Escape')],
-  ['page', (driver) => clickOutside(driver, 'page')],
-  ['tab', (driver) => driver.press('Tab')],
+  ['escape', (driver): Promise<unknown> => driver.press('Escape')],
+  ['page', (driver): Promise<unknown> => clickOutside(driver, 'page')],
+  ['tab', (driver): Promise<unknown> => driver.press('Tab')],
 ];
 
 async function openTyped(driver: Driver): Promise<void> {
