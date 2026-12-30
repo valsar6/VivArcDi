@@ -12,7 +12,7 @@
 | Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Approved by Tore, 2026-12-11; not yet implemented |
 | Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Approved by Tore, 2026-12-11; not yet implemented |
 | Amendment | 2026-12-16, issue [#621](https://github.com/valsar6/VivArcDi/issues/621): a blur that gives the focus to the page while the native site popup is still opening no longer closes the popup window; AC-28 added, then AC-29: the site popup window presses the native button again once when Vivaldi lost the first press (see the amendment below). AC-28 approved by Tore, 2026-12-16, in chat; AC-29 pending his review of the pull request |
-| Amendment | 2026-12-30, "Marea": the panel is 560 px wide, with a 32 px radius, water at its bottom and a search icon (FR-3 and AC-3 changed; FR-16 to FR-18 and AC-30 to AC-32 added). See [the amendment](#amendment-of-2026-12-30-marea). Approved by Tore, 2026-12-30, in chat; not yet implemented. Corrected the same day with the lab measures (E-6, FR-7, FR-16, FR-18, AC-3, AC-18, AC-30, AC-31 changed; FR-19 and AC-33 to AC-35 added; Q-20 to Q-23): pending Tore's approval |
+| Amendment | 2026-12-30, "Marea": the panel is 560 px wide, with a 32 px radius, water at its bottom and a search icon (FR-3 and AC-3 changed; FR-16 to FR-18 and AC-30 to AC-32 added). See [the amendment](#amendment-of-2026-12-30-marea). Approved by Tore, 2026-12-30, in chat; not yet implemented. Corrected the same day with the lab measures (E-6, FR-7, FR-16, FR-18, AC-3, AC-18, AC-30, AC-31 changed; FR-19 and AC-33 to AC-35 added; Q-20 to Q-23): approved by Tore, 2026-12-30, in chat |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -667,16 +667,20 @@ in the page style. The numbers are in [design.md](design.md#amendment-of-2026-12
 
 ### Open questions of the measured amendment
 
-- [ ] **Q-20.** Which text does the contrast of AC-31 cover? **Recommendation:** the address, the only text that the
+- [x] **Q-20.** Which text does the contrast of AC-31 cover? **Recommendation:** the address, the only text that the
   water reaches (measured 11.31:1 in light, 10.46:1 in dark); Vivaldi's list keeps its own colors, as FR-6 says.
-- [ ] **Q-21.** The mock-up drew rows of 40 px and buttons of 28 px. **Recommendation:** keep Vivaldi's rows of 27 px
+  Answer (Tore, 2026-12-30): as recommended.
+- [x] **Q-21.** The mock-up drew rows of 40 px and buttons of 28 px. **Recommendation:** keep Vivaldi's rows of 27 px
   (FR-6) and our buttons of 22 px ([119](../119-address-bar-icons/spec.md)): more suggestions fit, and the buttons do
   not change size between the closed and the open address.
-- [ ] **Q-22.** The closed pill never shows that a page is not secure: our styles hide Vivaldi's badge there.
+  Answer (Tore, 2026-12-30): as recommended.
+- [x] **Q-22.** The closed pill never shows that a page is not secure: our styles hide Vivaldi's badge there.
   **Recommendation:** out of Marea, in an amendment of [119](../119-address-bar-icons/spec.md) right after it.
-- [ ] **Q-23.** The amendments of 2026-12-11 (Escape, the narrow right bar, AC-17) are approved and not implemented.
+  Answer (Tore, 2026-12-30): as recommended.
+- [x] **Q-23.** The amendments of 2026-12-11 (Escape, the narrow right bar, AC-17) are approved and not implemented.
   **Recommendation:** implement Escape and the narrow right bar with Marea, because both change the same two classes;
   leave AC-17, which only changes a check, to its own pull request.
+  Answer (Tore, 2026-12-30): as recommended.
 
 ## References
 

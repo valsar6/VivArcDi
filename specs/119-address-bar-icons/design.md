@@ -5,7 +5,7 @@
 | Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-28 (in chat: approved design and tasks) |
-| Amendment | 2026-12-30: the site information icon is a lighthouse (FR-1, AC-1, AC-11). See [the amendment](#amendment-of-2026-12-30-the-lighthouse). Pending Tore's approval |
+| Amendment | 2026-12-30: the site information icon is a lighthouse (FR-1, AC-1, AC-11). See [the amendment](#amendment-of-2026-12-30-the-lighthouse). Approved by Tore, 2026-12-30, in chat |
 
 It says **how**; the spec says **what**. File references are those of `9bf2d225` (0.118.0). The
 measurements marked **T1** were taken on real Vivaldi (stable 8.3 and snapshot 8.4) and are recorded in

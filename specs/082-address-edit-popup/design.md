@@ -8,7 +8,7 @@
 | Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the ignored press of `AddressEditTrigger` lasts an interval, not the next task; marked below as superseded in part. |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the `focusin` rule of `AddressEditTrigger` also returns when the target is inside `ignore()`; marked below. |
 | Amendment | 2026-12-08, AC-25 (issue [#478](https://github.com/valsar6/VivArcDi/issues/478)): the info icon paints above Vivaldi's right `.toolbar-insideinput`; approved by Tore, 2026-12-08 (see the amendment below). |
-| Amendment | 2026-12-30, Marea: 560 px, round surface, water, search icon, upward from a bottom bar, and the amendment of 2026-12-11 (Escape, narrow right bar). See [the amendment](#amendment-of-2026-12-30-marea). Pending Tore's approval |
+| Amendment | 2026-12-30, Marea: 560 px, round surface, water, search icon, upward from a bottom bar, and the amendment of 2026-12-11 (Escape, narrow right bar). See [the amendment](#amendment-of-2026-12-30-marea). Approved by Tore, 2026-12-30, in chat |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and not
 reopened here: wrap Vivaldi's native omnibox dropdown (Q-1), keep the native field and make it the panel with

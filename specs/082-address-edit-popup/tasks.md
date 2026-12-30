@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered); amendment of 2026-12-08 (AC-25, issue #478) approved by Tore, 2026-12-08; amendment of 2026-12-30 (Marea) pending Tore's approval |
+| Status | Approved by Tore, 2026-11-30 (design, D-1 to D-4 answered); amendment of 2026-12-08 (AC-25, issue #478) approved by Tore, 2026-12-08; amendment of 2026-12-30 (Marea) approved by Tore, 2026-12-30 |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -224,7 +224,7 @@ Branch `fix/082-info-icon-trace` (patch version 0.109.15).
 
 ## Amendment of 2026-12-30: Marea
 
-Pending Tore's approval. Branch `features/082-marea` from `origin/main` (minor version bump, T29), with T9 and T10 of
+Approved by Tore, 2026-12-30, in chat. Branch `features/082-marea` from `origin/main` (minor version bump, T29), with T9 and T10 of
 [119](../119-address-bar-icons/tasks.md). Test-first: each check is written and seen to fail before the code. The live
 lab runs on GitHub only. The tasks run in order, one commit each.
 

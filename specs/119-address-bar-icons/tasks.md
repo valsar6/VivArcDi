@@ -79,7 +79,7 @@ version. **T8** is last and runs alone.
 
 ## Amendment of 2026-12-30: the lighthouse
 
-Pending Tore's approval. Same branch and same version as the Marea amendment of
+Approved by Tore, 2026-12-30, in chat. Same branch and same version as the Marea amendment of
 [082](../082-address-edit-popup/tasks.md): both redraw the open address, and one lab run covers both.
 
 - [ ] **T9. The drawing.** The test of AC-1 first, red on the circle; then `AddressIcons.ts` as the design says.
