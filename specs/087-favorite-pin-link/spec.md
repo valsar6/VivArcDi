@@ -7,6 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-04 |
 | Implemented | 2026-12-04 |
+| Amendment | 2026-12-30, issue [#380](https://github.com/valsar6/VivArcDi/issues/380), reopened: a tab dragged with a sideways move ends in a new window and loses its link (FR-9 to FR-11, AC-8 to AC-12 added; AC-1 to AC-7 are not changed). See [the amendment](#amendment-of-2026-12-30-a-dropped-tab-stays-in-its-window-issue-380). Pending Tore's approval. |
 | Related | [issue #380](https://github.com/valsar6/VivArcDi/issues/380); [001 Favorites grid](../001-favorites-grid/spec.md); [003 Favorites and pinned tabs](../003-pinned-tabs-and-folders/spec.md); [020 Drag a tab into the Favorites](../020-drag-tab-to-favorites/spec.md); [031 Pin and tile commands](../031-pin-and-tile-commands/spec.md); [042 vivExtData owner](../042-vivextdata-owner/spec.md); [057 Menu of a Favorites tile](../057-tile-menu/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -119,6 +120,61 @@ AC-1 to AC-6 are written to fail on today's code first: the tab fake drops VivAr
 pins a tab, and a second fake reports an unpin for a tab that is still pinned. AC-1 and AC-2 are the
 two ways the link is lost; AC-3 is the symptom in the Favorites; AC-4 to AC-6 are the repair and what
 it must not change. AC-7 proves the whole path on a real Vivaldi.
+
+## Amendment of 2026-12-30: a dropped tab stays in its window (issue #380)
+
+The extra tab was reported again on 0.122.0, on macOS. The lab reproduces the same result this way: when the pointer leaves the tab list sideways, Vivaldi turns the drag into a
+native one. On the release VivArcDi takes the drop, but Vivaldi handles it too and moves the tab to a new window.
+The tab is then pinned there without the link, because the link is written only to tabs of the own window (FR-8),
+and the repair of FR-2 is skipped for the same reason. A pinned tab without a link is drawn as a full-width tile.
+
+Measured on GitHub with a real pointer (Linux, Vivaldi 8.3.4191.69, VivArcDi 0.126.0), in the runs
+[52829893759](https://github.com/valsar6/VivArcDi/actions/runs/52829893759) and
+[52830560877](https://github.com/valsar6/VivArcDi/actions/runs/52830560877):
+
+| Release of a native drag | On the grid | On the folders |
+|---|---|---|
+| Today | new window, no link: 5 of 5 | new window, no link: 2 of 2 |
+| The drop is hidden from Vivaldi | new window, no link: 2 of 2 | not measured |
+| The drop is hidden, and Vivaldi is told that it was handled | same window, link kept: 4 of 4 | same window, link kept: 2 of 2 |
+
+Hiding the drop is not enough: when no drop handler of Vivaldi ran, Vivaldi moves the tab at the end of the drag.
+AC-7 did not see the defect because its scenario sends mouse events from the page, which never start a native drag.
+Not measured: macOS, so that the reported tab took this path is inferred, and Windows. That Vivaldi ends the drag this
+way was also read in its own code.
+
+### Expected behavior
+
+- A tab that VivArcDi takes from a native drag stays in its window, on the grid, the folders and the space header.
+- When several selected tabs are dragged, only the pressed one is added, as today; the others stay where they are
+  instead of moving to a new window.
+- A release that VivArcDi does not take is left to Vivaldi, which can still move a tab to a new window or tile it.
+
+### Requirements
+
+- **FR-9.** WHEN VivArcDi takes the drop of a native tab drag, THE dragged tabs SHALL stay in their window and in
+  their tiling group, and no window SHALL open.
+- **FR-10.** WHEN VivArcDi takes the drop of a native tab drag, THE next tab drag SHALL work as the first one, with no
+  state of the drag left in Vivaldi.
+- **FR-11.** IF VivArcDi does not take the drop of a tab drag, THEN Vivaldi SHALL receive it unchanged.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-8 | WHEN a native tab drag is released over a target, THE original drop SHALL not reach Vivaldi, and Vivaldi SHALL be told once that a drop was handled. | auto: `tells Vivaldi that a taken drop was handled` |
+| AC-9 | IF a native tab drag is released outside every target, THEN THE drop SHALL reach Vivaldi unchanged. | auto: `leaves a drop outside the targets to Vivaldi` |
+| AC-10 | WHEN a tab is dragged sideways out of the list and released over the Favorites, THE tab SHALL stay in its window, pinned and linked, and THE page SHALL show once. | live: `a tab dragged sideways into the favorites stays in its window` |
+| AC-11 | WHEN a tab is dragged sideways out of the list and released over the folders, THE tab SHALL stay in its window and become a link there. | live: `a tab dragged sideways into the folders stays in its window` |
+| AC-12 | WHEN a second tab is dragged the same way right after the first, THE second tab SHALL also stay in its window, linked. | live: `a second tab dragged sideways also stays in its window` |
+
+AC-10 to AC-12 need a pointer of the system, because only that starts the native drag: the Linux lab installs
+`xdotool` for them. They run on Linux only. They do not prove macOS or Windows.
+
+### Out of scope of the amendment
+
+- Tabs that already lost their link: VivArcDi does not guess which Favorite they belong to.
+- Dragging a tab from one window to a grid or a folder of another window.
 
 ## Out of scope
 
