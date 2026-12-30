@@ -1,72 +1,30 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import type { Driver } from '../../../scripts/live/Driver.js';
-import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
-import { PANEL, closePanel, openPanel } from './addressEdit.js';
-import { rectOf } from './addressPopups.js';
-import { ADDRESS_INPUT, ROW_TOLERANCE, SEARCH_ICON, failOn, isDrawn, typeForSuggestions } from './openAddress.js';
-import { openTranslatePage, startTranslatePage } from './translatePage.js';
+import { withAddressInTabBar } from './addressActions.js';
 
-const BADGE = `${PANEL} .SiteInfoButton`;
-const WARNING = `${BADGE}:is(.warning, .insecure)`;
-const RESTING_WARNING = `${TAB_BAR_FIELD} .SiteInfoButton:is(.warning, .insecure)`;
-const BADGE_TEXT = `${WARNING} .button-badge`;
-const BADGE_SIZE = 22;
-
-function addressLeft(driver: Driver): Promise<number> {
-  return driver.evaluate<number>(`(() => {
-    const input = document.querySelector(${quoteForJavaScriptSource(ADDRESS_INPUT)});
-    return input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft);
-  })()`);
-}
-
-async function warningProblems(driver: Driver): Promise<string[]> {
-  if (!(await isDrawn(driver, WARNING))) {
-    return ["Vivaldi's warning is not visible"];
-  }
-  const problems: string[] = [];
-  const badge = await rectOf(driver, WARNING);
-  const width = badge.right - badge.left;
-  if (Math.abs(width - BADGE_SIZE) > ROW_TOLERANCE) {
-    problems.push(`the warning is ${width.toFixed(1)} px wide, not ${BADGE_SIZE}`);
-  }
-  const text = await addressLeft(driver);
-  if (badge.right > text) {
-    problems.push(`the warning ends at ${badge.right.toFixed(1)}, over the address that starts at ${text.toFixed(1)}`);
-  }
-  if (await isDrawn(driver, BADGE_TEXT)) {
-    problems.push('the warning shows its text');
-  }
-  if (await isDrawn(driver, SEARCH_ICON)) {
-    problems.push('the search icon is drawn beside the warning');
-  }
-  return problems;
-}
-
-async function editedProblems(driver: Driver): Promise<string[]> {
-  await typeForSuggestions(driver);
-  const problems: string[] = [];
-  if (await driver.exists(WARNING)) {
-    problems.push('Vivaldi still warns while another address is typed');
-  }
-  if (!(await isDrawn(driver, SEARCH_ICON))) {
-    problems.push('the search icon is not drawn');
-  }
-  return problems;
-}
-
-function badgeState(driver: Driver): Promise<string> {
+async function watch(driver: Driver, url: string): Promise<string> {
   return driver.evaluate<string>(`(async () => {
-    const found = [...document.querySelectorAll('.SiteInfoButton')].map((node) => {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+    const [first] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const read = () => [...document.querySelectorAll('.SiteInfoButton')].map((node) => {
       const key = Object.keys(node).find((name) => name.startsWith('__reactFiber'));
       let fiber = node[key];
       while (fiber && !(fiber.memoizedProps && 'sslState' in fiber.memoizedProps)) fiber = fiber.return;
-      const props = fiber?.memoizedProps ?? {};
-      const picked = Object.fromEntries(['sslState', 'isLoading', 'isLocal', 'isEditingUrl', 'isInternal', 'isUrlEmpty', 'pageId', 'url'].map((name) => [name, props[name]]));
-      return { className: String(node.className), ...picked };
-    });
-    const tabs = (await chrome.tabs.query({ currentWindow: true })).map(({ id, url, status, active }) => ({ id, url, status, active }));
-    return JSON.stringify({ found, tabs, focus: document.activeElement?.tagName });
+      const { sslState, isLoading, pageId, url } = fiber?.memoizedProps ?? {};
+      return [sslState, isLoading, pageId, url].join(' ');
+    }).join(' + ');
+    const seen = [];
+    if (${JSON.stringify(url)}) await chrome.tabs.update(first.id, { url: ${JSON.stringify(url)} });
+    for (let turn = 0; turn < 60; turn += 1) {
+      const now = read();
+      if (seen.at(-1) !== now) seen.push(now);
+      await pause();
+    }
+    const tab = await chrome.tabs.get(first.id);
+    return JSON.stringify({ tab: tab.id, url: tab.url, status: tab.status, seen });
   })()`);
 }
 
@@ -74,25 +32,24 @@ const scenario: Scenario = {
   name: 'the open address shows the warning of an insecure page',
   spec: '082',
   run: async (driver) => {
-    const page = await startTranslatePage();
+    const outside = Object.values(networkInterfaces()).flat().find((entry) => entry?.family === 'IPv4' && !entry.internal)?.address ?? 'none';
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><title>plain</title><h1>plain</h1>');
+    });
+    await new Promise<void>((done) => server.listen(0, '0.0.0.0', done));
+    const { port } = server.address() as AddressInfo;
+    const lines = [`before ${await watch(driver, '')}`];
     try {
       await withAddressInTabBar(driver, async () => {
-        await openTranslatePage(driver, page.url);
-        try {
-          await driver.waitForElement(RESTING_WARNING).catch(async (error: unknown) => {
-            throw new Error(`${await badgeState(driver)} | ${String(error)}`, { cause: error });
-          });
-          console.log(`PROBE warning present: ${await badgeState(driver)}`);
-          await openPanel(driver);
-          failOn(await warningProblems(driver), 'the open address of an http page');
-          failOn(await editedProblems(driver), 'the open address with text typed');
-        } finally {
-          await closePanel(driver);
-        }
+        lines.push(`local ${await watch(driver, `http://127.0.0.1:${port}/`)}`);
+        lines.push(`outside ${await watch(driver, `http://${outside}:${port}/`)}`);
+        lines.push(`local again ${await watch(driver, `http://127.0.0.1:${port}/`)}`);
       });
     } finally {
-      await page.close();
+      server.closeAllConnections();
+      server.close();
     }
+    throw new Error(`PROBE ${lines.join(' ## ')}`);
   },
 };
 
