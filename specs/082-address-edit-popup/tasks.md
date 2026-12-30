@@ -236,7 +236,7 @@ lab runs on GitHub only. The tasks run in order, one commit each.
   radius, list, water, upward order, badge, loading counter. Satisfies AC-30, AC-31 and AC-35 (FR-16 to FR-18).
 - [x] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
   `AddressEditPopupWindow`. Satisfies AC-32 (FR-18).
-- [ ] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
+- [x] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
   panel, and only that one. Satisfies AC-34 (FR-5).
 - [ ] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
   choice or a submit. Satisfies AC-10 and AC-18 (FR-7, FR-8).

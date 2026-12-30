@@ -3,6 +3,8 @@ import type { Timers } from '../../../core/support/Timers.js';
 
 export const IGNORE_FOCUS_MS = 300;
 
+const PRESS_ENDS = ['mousedown', 'pointerup', 'pointercancel'];
+
 export interface AddressEditTriggerDependencies {
   document: Document;
   field: () => HTMLElement | null;
@@ -17,7 +19,8 @@ export interface AddressEditTriggerDependencies {
  *
  * A trusted press on the field is the activation; the `focusin` of Vivaldi's focus shortcut is the fallback
  * only, and a press on a control inside the field is left to that control for `IGNORE_FOCUS_MS`. The focus of
- * such a control never opens the window.
+ * such a control never opens the window. The `mousedown` of the press that opened the window is prevented, so
+ * it does not undo the selection of the whole address.
  */
 export class AddressEditTrigger {
   #timers: Timers;
@@ -41,23 +44,44 @@ export class AddressEditTrigger {
       return;
     }
     this.#started = true;
-    this.dependencies.document.addEventListener('pointerdown', this.#onPress, true);
+    this.dependencies.document.addEventListener('pointerdown', this.#onPointerDown, true);
     this.dependencies.document.addEventListener('click', this.#onPress, true);
     this.dependencies.document.addEventListener('focusin', this.#onFocus);
   }
 
   /**
-   * Removes both listeners and drops an ignored press still waiting.
+   * Removes every listener and drops an ignored press still waiting.
    */
   public stop(): void {
     if (!this.#started) {
       return;
     }
     this.#started = false;
-    this.dependencies.document.removeEventListener('pointerdown', this.#onPress, true);
+    this.dependencies.document.removeEventListener('pointerdown', this.#onPointerDown, true);
     this.dependencies.document.removeEventListener('click', this.#onPress, true);
     this.dependencies.document.removeEventListener('focusin', this.#onFocus);
+    this.#endPress();
     this.#clearMark();
+  }
+
+  readonly #onPointerDown = (event: Event): void => {
+    const wasOpen = this.dependencies.isOpen();
+    this.#onPress(event);
+    if (!wasOpen && this.dependencies.isOpen()) {
+      PRESS_ENDS.forEach((type) => this.dependencies.document.addEventListener(type, this.#onOpeningPress, true));
+    }
+  };
+
+  readonly #onOpeningPress = (event: Event): void => {
+    this.#endPress();
+    const field = this.dependencies.field();
+    if (event.type === 'mousedown' && field !== null && this.#inside(field, event.target)) {
+      event.preventDefault();
+    }
+  };
+
+  #endPress(): void {
+    PRESS_ENDS.forEach((type) => this.dependencies.document.removeEventListener(type, this.#onOpeningPress, true));
   }
 
   readonly #onPress = (event: Event): void => {

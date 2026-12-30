@@ -249,3 +249,47 @@ test('address edit trigger ignores the focus of a control inside the field', () 
   focus(scene.document, scene.input);
   assert.deepEqual(scene.opened, [scene.field as unknown as HTMLElement]);
 });
+
+test('address edit trigger keeps the selection through the press that opens', () => {
+  const scene = setup();
+  const send = (type: string, target: unknown): number => {
+    let prevented = 0;
+    const event = { type, target, isTrusted: true, preventDefault: (): void => { prevented += 1; } };
+    scene.document.fire(type, event);
+    return prevented;
+  };
+  scene.trigger.start();
+  const resting = scene.document.count();
+
+  press(scene.document, scene.input);
+  assert.equal(send('mousedown', scene.input), 1);
+  assert.equal(scene.document.count(), resting);
+  assert.equal(send('mousedown', scene.input), 0);
+
+  press(scene.document, scene.input);
+  assert.equal(send('mousedown', scene.input), 0);
+
+  for (const end of ['pointerup', 'pointercancel']) {
+    scene.state.open = false;
+    press(scene.document, scene.input);
+    send(end, scene.input);
+    assert.equal(scene.document.count(), resting);
+    assert.equal(send('mousedown', scene.input), 0);
+  }
+
+  scene.state.open = false;
+  press(scene.document, scene.input);
+  assert.equal(send('mousedown', new PressTarget('div')), 0);
+  assert.equal(scene.document.count(), resting);
+
+  scene.state.open = false;
+  press(scene.document, scene.siteInfo);
+  assert.equal(send('mousedown', scene.siteInfo), 0);
+  click(scene.document, scene.input);
+  assert.equal(send('mousedown', scene.input), 0);
+
+  scene.state.open = false;
+  press(scene.document, scene.input);
+  scene.trigger.stop();
+  assert.equal(scene.document.count(), 0);
+});
