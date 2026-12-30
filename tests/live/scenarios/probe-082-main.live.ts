@@ -48,12 +48,19 @@ const scenario: Scenario = {
         await navigate(driver, `${BLANK_PAGE}?row=${row}`);
         await pause(250);
       }
-      const result = {
-        frame: await leaving(driver, () => clickOutside(driver, 'page')),
-        inPage: await leaving(driver, () => clickInPage(driver)),
-        strip: await leaving(driver, () => clickOutside(driver, 'strip')),
-        tab: await leaving(driver, () => driver.press('Tab')),
-      };
+      const ways: Array<[string, () => Promise<void>]> = [
+        ['frame', (): Promise<void> => clickOutside(driver, 'page')],
+        ['inPage', (): Promise<void> => clickInPage(driver)],
+        ['tab', (): Promise<void> => driver.press('Tab')],
+      ];
+      const result: Record<string, unknown> = {};
+      for (const [way, close] of ways) {
+        try {
+          result[way] = await leaving(driver, close);
+        } catch (error) {
+          result[way] = String(error);
+        }
+      }
       throw new Error(`PROBE082 ${JSON.stringify(result)}`);
     });
   },
