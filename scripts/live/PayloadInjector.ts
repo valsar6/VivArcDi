@@ -1,3 +1,4 @@
+import { STOCK_RELOAD_SOURCE } from './scenarios/StockReload.js';
 import type { CdpConnection } from './cdp/CdpConnection.js';
 
 const DEPLOYED_LOADER = 'vivarcdi/loader.js';
@@ -23,6 +24,11 @@ export class PayloadInjector {
    */
   public async start(): Promise<void> {
     await this.#cdp.send('Page.enable');
+    await this.#cdp.send('Runtime.evaluate', {
+      expression: `(${STOCK_RELOAD_SOURCE}).then((text) => { window.stockReload = text; }, (error) => { window.stockReload = 'error ' + error; })`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
     const loader = `new URL(${JSON.stringify(DEPLOYED_LOADER)}, location.href).href`;
     const reply = await this.#cdp.send('Runtime.evaluate', {
       expression: `import(${loader}).then(() => 'loaded', (error) => 'refused: ' + String(error))`,
