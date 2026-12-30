@@ -257,6 +257,7 @@ body:has([data-vivarcdi-searching]) #settings-nav::after {
   background: $panel;
   box-shadow: tokens.elevation(3);
   color: $ink;
+  overflow-wrap: break-word;
   scrollbar-color: $off transparent;
 
   @container page (width < #{$middle}) {
@@ -822,23 +823,18 @@ pre {
 }
 
 #settings-panel-look #icon {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
+  display: block;
 
   > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
     > div {
       display: flex;
+      flex-basis: 100%;
       gap: 22px;
-      margin-bottom: 18px;
-    }
-
-    > pre {
-      grid-column: 1;
-    }
-
-    > button {
-      grid-column: 2;
-      justify-self: start;
+      margin-bottom: 6px;
     }
   }
 
