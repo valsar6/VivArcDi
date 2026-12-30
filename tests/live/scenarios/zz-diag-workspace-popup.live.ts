@@ -1,57 +1,37 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { Toolbars } from './toolbar.js';
 
-const INSTALL_WRAP = `(() => {
-  if (window.__probeCalls) return true;
-  window.__probeCalls = [];
-  const safe = (value) => {
-    try { return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))); } catch { return String(value); }
-  };
-  window.__probeRestore = [];
-  const wrap = (path, holder, name) => {
-    const descriptor = Object.getOwnPropertyDescriptor(holder, name);
-    if (!descriptor || typeof descriptor.value !== 'function') return;
-    const originalFn = descriptor.value;
-    const wrapper = function (...args) {
-      window.__probeCalls.push({ path, args: JSON.stringify(safe(args).slice(0, 2)).slice(0, 3000) });
-      if (/menubarMenu\\.show|contextMenu\\.show/.test(path)) {
-        window.__probeMenuCallback = typeof args[1] === 'function' ? 'fn' : typeof args[1];
-        return undefined;
-      }
-      return originalFn.apply(this, args);
-    };
-    try {
-      Object.defineProperty(holder, name, { value: wrapper, configurable: true, writable: true });
-      window.__probeRestore.push(() => { try { Object.defineProperty(holder, name, { value: originalFn, configurable: true, writable: true }); } catch {} });
-    } catch {}
-  };
-  for (const name of Object.keys(vivaldi)) {
-    let value;
-    try { value = vivaldi[name]; } catch { continue; }
-    if (value && typeof value === 'object') {
-      for (const sub of Object.keys(value)) wrap('vivaldi.' + name + '.' + sub, value, sub);
-    }
-  }
-  return true;
-})()`;
-
-const SCAN = `(() => {
-  const labels = ['Delete Workspace', 'Edit Workspace', 'Hibernate', 'Open in a New Window'];
-  const bodyText = document.body.innerText || '';
-  const found = labels.filter((label) => bodyText.includes(label));
-  return JSON.stringify({ found, menuCallback: window.__probeMenuCallback || null, calls: window.__probeCalls || [], popup: document.querySelector('.WorkspacePopup') !== null });
-})()`;
-
-const TRIGGER_HANDLER = `(() => {
+const PROBE = `(async () => {
+  const out = {};
+  window.__probeRejections = [];
+  window.addEventListener('unhandledrejection', (event) => window.__probeRejections.push(String((event.reason && event.reason.stack) || event.reason)));
   const row = document.querySelector('.WorkspacePopup button.workspace-item-wrapper');
-  if (!row) return 'no row';
-  const key = Object.keys(row).find((k) => k.startsWith('__reactFiber$'));
-  const handler = row[key] && row[key].memoizedProps.onContextMenu;
-  if (typeof handler !== 'function') return 'no handler';
-  const box = row.getBoundingClientRect();
-  const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
-  try { handler(event); } catch (error) { return 'error ' + String(error); }
-  return 'called';
+  if (row) {
+    const key = Object.keys(row).find((k) => k.startsWith('__reactFiber$'));
+    const handler = row[key] && row[key].memoizedProps.onContextMenu;
+    const box = row.getBoundingClientRect();
+    const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+    try { if (typeof handler === 'function') handler(event); } catch (error) { out.handlerError = String(error); }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  out.rejections = window.__probeRejections;
+
+  const text = await (await fetch('chrome-extension://mpognobbkildjkofajifpdfhcoklimli/bundle.js')).text();
+  const around = (needle, before, after, limit) => {
+    const found = [];
+    let from = 0;
+    while (found.length < limit) {
+      const at = text.indexOf(needle, from);
+      if (at < 0) break;
+      found.push(text.slice(Math.max(0, at - before), at + after));
+      from = at + needle.length;
+    }
+    return found;
+  };
+  out.menubarMenu = around('menubarMenu', 200, 300, 8);
+  out.showDelete = around('MAIN_SHOW_DELETE_WORKSPACE', 500, 700, 3);
+  out.namedMenu = around('getNamedMenu(', 300, 900, 4);
+  return JSON.stringify(out);
 })()`;
 
 const scenario: Scenario = {
@@ -67,13 +47,9 @@ const scenario: Scenario = {
       await driver.waitForElement(driver.selector('workspaceMenuButton'));
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
-      await driver.evaluate(INSTALL_WRAP);
-      const called = await driver.evaluate<string>(TRIGGER_HANDLER);
-      driver.note(`diag ws handler called: ${called}`);
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      driver.note(`diag ws menu handler: ${await driver.evaluate<string>(SCAN)}`);
+      const probe = await driver.evaluate<string>(PROBE);
+      driver.note(`diag ws probe: ${probe}`);
       await driver.press('Escape');
-      await driver.evaluate('(window.__probeRestore || []).forEach((restore) => restore())');
       await driver.waitFor(`!document.querySelector(${JSON.stringify(driver.selector('workspacePopup'))})`, 1000).catch(() => undefined);
     } finally {
       await toolbars.write(original);
