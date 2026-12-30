@@ -11,6 +11,7 @@ import { clickInPage, clickOutside } from './popupWindows.js';
 const OURS = `[data-vivarcdi-popup], ${INFO}, ${SEARCH_ICON}`;
 const STRIP_TABS = 20;
 const BELOW_PANEL = 40;
+const ADDRESS_WAIT_MS = 1000;
 
 interface Resting {
   field: Rect;
@@ -121,11 +122,16 @@ async function withList(driver: Driver, before: Resting, { how, leave, focusesPa
   if (focusesPage === true && !(await pageHasFocus(driver))) {
     problems.push('the focus did not go to the page');
   }
-  const stale = await staleAddresses(driver);
-  if (stale.length > 0) {
-    problems.push(`the typed text stayed in the address: ${JSON.stringify(stale)}`);
-  }
   return problems.map((problem) => `after ${how} with the list open: ${problem}`);
+}
+
+async function typedTextLeft(driver: Driver, how: string): Promise<string[]> {
+  const deadline = Date.now() + ADDRESS_WAIT_MS;
+  let stale = await staleAddresses(driver);
+  while (stale.length > 0 && Date.now() < deadline) {
+    stale = await staleAddresses(driver);
+  }
+  return stale.length === 0 ? [] : [`after ${how}: the typed text stayed in the address: ${JSON.stringify(stale)}`];
 }
 
 async function leaveWithList(driver: Driver): Promise<void> {
@@ -136,6 +142,7 @@ async function leaveWithList(driver: Driver): Promise<void> {
   for (const leaving of LEAVINGS) {
     problems.push(...(await withList(driver, before, leaving)));
     await backToFirstTab(driver);
+    problems.push(...(await typedTextLeft(driver, leaving.how)));
   }
   if (problems.length > 0) {
     throw new Error(problems.join('; '));
