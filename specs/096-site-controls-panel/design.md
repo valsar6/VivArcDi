@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat), including the Translate dialog (Tore's approval of 2026-12-08) |
+| Amendment | 2026-12-30, [Faro](#amendment-of-2026-12-30-faro). Pending Tore's approval |
 | Spec | [spec.md](spec.md) (Approved, Tore, 2026-12-07; amended 2026-12-08) |
 | Tasks | [tasks.md](tasks.md) |
 | Builds on | [078 design](../078-url-pill-actions/design.md), [081 design](../081-popup-window/design.md), [093 design](../093-site-controls-focus/design.md) |
@@ -705,3 +706,178 @@ Run on 2026-12-08, Vivaldi 8.3.4191.52, commit `e177c5cd`, against `origin/main`
   normal profile is not measured.
 - **Probe guard.** `scripts/live/probe/ProbeGuard.ts` does not stop `management.setEnabled`,
   `setSitePermission` or `overrideBlockingCategoryForDomain`. The guard fix is a separate change.
+
+## Amendment of 2026-12-30: Faro
+
+For FR-16 to FR-29, AC-2, AC-7, AC-8, AC-14, AC-16 and AC-28 to AC-41. Pending Tore's approval. Mockup: B,
+"Faro" (canvas <https://claude.ai/artifact/3nD8MaTNcCVSySCdpfyxZn>). Where the sections above differ from
+this one, this one wins. The lighthouse and the water come from 082 and 119 as amended on 2026-12-30: the
+code starts after that work reaches `main`.
+
+### What stays
+
+`SiteControlsPopupWindow` as the window of the panel, `SiteControlsPlacer`, the four page actions and their
+services, `ExtensionIcon`, `PinnedExtensions`, `ExtensionMenuItems`, the address field buttons and
+`NativePageButtons`.
+
+### Sections and parts
+
+`SLOTS` of `SiteControlsPanel` becomes `site`, `page-actions`, `extensions`, `site-settings`, `footer`, and
+`PanelSectionFactories` gets `site`. After the footer slot nothing follows; the status line sits before it.
+
+| File (`src/modules/addressactions/`) | Change |
+|---|---|
+| `panel/SiteHeader.ts` (new) | The `site` section: lighthouse, hostname or page name, connection state (FR-12, FR-16). Takes `securityInfo` from `PanelFooter` |
+| `panel/PanelStatus.ts` (new) | One empty `role="status"` element, `[data-vivarcdi-status]`, built with the panel. `say(text)` and `clear()` |
+| `panel/PanelReason.ts` (new) | The visible reason of a disabled control (FR-26) |
+| `panel/PanelMenuPlace.ts` (new) | Pure function: where the tile menu goes inside the panel |
+| `panel/ReloadBand.ts` (new) | "Reload to apply" and its Reload button |
+| `panel/SiteSettingsRows.ts` | Three switches and the segment row, Reset. Split into `PermissionSwitch.ts` and `BlockingSegments.ts` |
+| `panel/ExtensionGrid.ts` | Three groups, the fold, the name in the heading, Manage |
+| `panel/PanelFooter.ts` | "Cookies and site data" and the ··· menu with All site settings |
+| `panel/PanelMenu.ts`, `PanelKeys.ts`, `QrCodePageAction.ts` | Overlay, Escape, groups |
+| `AddressIcons.ts` | Adds `unlit`: the lighthouse without rays, its lamp stroked and hollow. `info` is the lit one |
+
+`PanelHost` gets `status: PanelStatus`. `PanelIcons.lock`, `add` and `chevron` are removed.
+
+### The site section (FR-16)
+
+| Tab | Lighthouse | Name | State |
+|---|---|---|---|
+| `http`/`https`, `isSecure` | `AddressIcons.info`, highlight | hostname | Secure connection |
+| `http`/`https`, not secure | `AddressIcons.unlit`, alert | hostname | Not secure |
+| `chrome:`, `vivaldi:` | `unlit`, text color | Vivaldi page | none |
+| `file:` | `unlit`, text color | Local file | none |
+| other scheme | `unlit`, text color | the scheme without `:` | none |
+| `getSecurityInfo` fails | `unlit`, text color | hostname | none; the failure is logged |
+
+The drawing is 34 px, `aria-hidden`; the words carry the state. `[data-vivarcdi-connection]` moves here.
+
+### Escape and the inner box (FR-24)
+
+`PanelView` gets `dismissInner(): boolean`. The Escape listener of `SiteControlsPopupWindow` calls it first
+and closes the panel only when it returns `false`. `SiteControlsPanel.dismissInner` closes the open menu
+(`PanelMenu.dismiss()`, which focuses the opener), else asks each section (`PanelSection.dismissInner?`).
+`PageActionsRow` asks its actions (`PageAction.dismiss?`); `QrCodePageAction.dismiss` removes the box and
+focuses the QR code button, and `run` does the same when the box is already open. Focus return of the panel
+(FR-13) is unchanged.
+
+### The tile menu (FR-23)
+
+The extension menu is `position: absolute` in the panel; Share and ··· stay inline. `menuPlace(panel, tile,
+menu)` returns `top` and `left` in the panel's scrolled coordinates: below the tile when it fits in the
+visible height of the panel, else above, else at the bottom edge; `left` clamps to the panel minus its
+padding. So the sections do not move and the menu is not clipped (AC-39). The first item takes the focus.
+The panel is `position: fixed`, so it is the containing block.
+
+### Extensions (FR-5, FR-21, FR-22, FR-29)
+
+- `ExtensionList.groups(list, pinned)` returns `pinned` (turned on and pinned), `on` and `off`, each in the
+  order of `ExtensionList.of`. A pinned extension that is turned off is in `off`, with its dot.
+- Each group is its own six column grid. The `off` grid is hidden behind
+  `button[data-vivarcdi-extension-fold]`, "N turned off", `aria-expanded="false"` at each opening, absent
+  when N is 0.
+- A change (pin, turn) redraws the groups and keeps the focus on the same tile. A tile turned off while the
+  fold is closed stays folded: the fold button takes the focus, and its number counts it.
+- The open `off` grid is at most four rows high and scrolls inside itself, so many turned-off extensions
+  never push the site settings out of the panel.
+- `PanelKeys` reads the visible tiles of all groups as rows of at most six, a new row at each group. Left
+  and Right go by one tile; Up and Down keep the column, clamped to the row's length.
+- The heading reads the extension name while a tile has the pointer or the focus, then "Extensions" again.
+- A tile's `aria-label` is the name, then ", pinned" and ", turned off" as they apply; its `title` is
+  "right-click for options".
+- A turned-off tile is greyed and crossed with a diagonal drawn by `::before`.
+- `button[data-vivarcdi-extension-manage]`, "Manage", replaces the + button.
+
+### Site settings (FR-18 to FR-20, Q-9)
+
+- A permission row is a button with `role="switch"` and `aria-checked` true for `allow` and `sessionOnly`.
+  It keeps `aria-label="<name>: <value>"` and shows the value in words. A click writes as before.
+- After a successful permission write the `ReloadBand` appears. Reload calls `chrome.tabs.reload` and
+  removes the band.
+- Blocking is `[data-vivarcdi-setting="blocking"]` with `role="group"` and four
+  `button[data-vivarcdi-level]` with `aria-pressed`. A click on the pressed one does nothing; another writes
+  once and reloads once. An unknown level presses none and the row reads "Custom".
+- **Reset** (`button[data-vivarcdi-reset]`, in the heading) shows while an override of one of the three
+  permissions exists, or `getAllBlockingCategoryOverrides("ad_blocking")` lists the hostname. It removes
+  only what the site has: `setSitePermission(origin, "*", permission, "default", …)` and
+  `overrideBlockingCategoryForDomain("ad_blocking", hostname)` without the third argument. When blocking was
+  removed the page reloads once; else the band shows. `removeAllBlockingCategoryOverrides` is never called:
+  it removes the values of every site.
+
+`BrowserSiteSettings`:
+
+```ts
+setPermission(origin, permission, setting): Promise<void>;   // rejects on runtime.lastError
+removeBlocking(domain: string): Promise<boolean>;
+blockingExceptions(): Promise<BlockingException[]>;          // shape measured by T18
+showSiteData(tabId: number): Promise<void>;
+```
+
+Read in the bundle of Vivaldi 8.3.4191.69, not measured: Vivaldi lists the exceptions with
+`getAllBlockingCategoryOverrides` and removes one with `overrideBlockingCategoryForDomain` and two
+arguments. **Not measured:** the shape of an entry, whether a subdomain matches its parent's entry, and
+whether `"default"` removes a permission exception (Q-9). T18 measures them; a result against this design
+stops for Tore.
+
+### Failures and reasons (FR-25, FR-26)
+
+Each failure that is only logged today also calls `status.say`; the log stays. The texts are
+`PANEL_FAILURES` in `PanelTexts.ts`, one per failure: share, email, QR code, copy image, extensions unread,
+turn on or off, options, extensions page, setting read, setting change, reload, site data, site settings.
+The next successful action clears the line. Copy image writes "Copied" in its button until the box closes.
+
+`showPanelReason(control, reason, container)` adds `[data-vivarcdi-reason]` text in `container`, links it
+with `aria-describedby` and keeps the `title`: under the strip for page actions, a second line in a menu
+item, in place of the value in a settings row, under the button for Copy image. Two controls with the same
+reason in one section share one line.
+
+### Look (FR-17, FR-27, FR-28)
+
+- Tokens: width 300, radius 32, tile and menu radius 12, strips and segments pill, tile 42, tile icon 26,
+  lighthouse 34, switch 32×18.
+- The water of 082 moves into a mixin, `_water.scss`, with its tokens renamed `$water-*`;
+  `address-actions.scss` uses it and compiles to the same rules. The panel draws it on the footer section
+  (`::before`, `::after`, `pointer-events: none`, no animation), pulled to the edges of the panel, so it
+  scrolls with the content and never covers a control.
+- No card inside the panel: the footer band and the tinted setting area are removed.
+- Focus rings use `focus-ring` with a negative offset.
+- Colors: `$surface`, `$ink`, `$highlight` and the alert `#c2412d` (the value of `$dialog-invalid-ink`).
+  The alert is used as it is for the lighthouse (3:1) and mixed with `$ink` for "Not secure" (4.5:1); the
+  mix is set by AC-40 on the lab, not guessed here.
+
+### Live checks
+
+Three scenarios, `spec: '096'`, on the hooks above; contrast reuses `settingsContrast.ts`.
+
+| Scenario | Measures |
+|---|---|
+| `the lighthouse panel keeps its menu and focus rings inside` | Width 300, radius 32; the open tile menu inside the panel's box and hit on the grid; each control's ring (width plus offset) inside its box |
+| `the lighthouse panel stays readable in light and dark` | Every text 4.5:1; icons, switches, off tiles, disabled controls 3:1, in both themes |
+| `the lighthouse panel shows still water at its bottom` | Both layers present, `elementFromPoint` over them never returns them, no animation or transition |
+
+`site controls panel manages the fixture extension` opens the fold before it looks for the turned-off tile.
+
+### Acceptance criteria and tests
+
+| AC | Test name | File (`tests/modules/addressactions/`) |
+|---|---|---|
+| AC-2 | `site controls panel shows its five sections in order` | `panel/SiteControlsPanel.test.ts` |
+| AC-7 | `extensions section lists every user extension` | `panel/ExtensionGrid.test.ts` |
+| AC-8 | `extension tile shows pinned and turned off states` | `panel/ExtensionGrid.test.ts` |
+| AC-14 | `options and manage open the extension pages` | `panel/ExtensionGrid.test.ts` |
+| AC-16 | `footer shows cookies and the menu` | `panel/PanelFooter.test.ts` |
+| AC-28, AC-29 | `the site section shows the host and the state of the connection`, `a page without a web origin is named` | `panel/SiteHeader.test.ts` |
+| AC-30 to AC-32 | `a changed permission offers a reload`, `the blocking level is chosen in one step`, `reset removes the values of the site` | `panel/SiteSettingsRows.test.ts` |
+| AC-33, AC-34 | `turned off extensions are folded`, `a tile names its extension and its state` | `panel/ExtensionGrid.test.ts` |
+| AC-35 | `the extension menu opens next to its tile` | `panel/PanelMenu.test.ts` |
+| AC-36 | `escape closes the inner box first` | `popups/SiteControlsPopupWindow.test.ts` |
+| AC-37, AC-38 | `a failed action is told in the panel`, `a disabled control shows its reason` | `panel/SiteControlsPanel.test.ts` |
+| AC-39 to AC-41 | live, the three above | `tests/live/scenarios/` |
+
+### Risks of the amendment
+
+- **Reload band and the tab.** A tab change closes the panel, so the band is lost and the page keeps the old
+  value until the next load.
+- **Menu on a short window.** A panel lower than the menu scrolls; the menu goes to the bottom edge.
+- **Critique F6** (actions of a tile only on right-click) is only partly solved (Q-10).
