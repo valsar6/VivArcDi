@@ -28,8 +28,9 @@ interface View {
 /** The Light / Dark / Auto choice for how websites present themselves; themes are not touched. */
 export class WebsiteAppearanceSection implements SettingsSection {
   public readonly id = 'website-appearance';
-  public readonly title = 'Website appearance';
+  public readonly title = 'Websites';
   public readonly description = 'Ask websites for their light or dark version. Your theme stays as it is.';
+  public readonly tab = 'look';
 
   readonly #prefs: WindowPrefsApi | null;
 

@@ -16,6 +16,7 @@ export class WavesSection implements SettingsSection {
   public readonly id = 'tab-bar-waves';
   public readonly title = 'Tab bar';
   public readonly description = 'Choose how the toolbar buttons are arranged around the tabs.';
+  public readonly tab = 'look';
 
   readonly #waves: WavesApi;
   readonly #group = new CardGroup();

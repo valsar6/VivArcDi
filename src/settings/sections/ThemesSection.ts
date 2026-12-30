@@ -28,8 +28,9 @@ export { THEME_COMMAND };
 
 export class ThemesSection implements SettingsSection {
   public readonly id = 'themes';
-  public readonly title = 'Themes';
+  public readonly title = 'Theme';
   public readonly description = 'The VivArcDi themes for Vivaldi. The installer adds them with theme apply.';
+  public readonly tab = 'look';
 
   /**
    * Draws the switch "Colors from the Vivaldi theme" above the cards and the five themes as cards,

@@ -27,6 +27,7 @@ export class FeaturesSection implements SettingsSection {
   public readonly id = 'features';
   public readonly title = 'Features';
   public readonly description = 'Switch a feature on or off. A change applies the next time Vivaldi starts.';
+  public readonly tab = 'features';
 
   #source: FeatureSource;
 

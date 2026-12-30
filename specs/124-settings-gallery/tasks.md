@@ -20,7 +20,7 @@ depend on T3 to T6.
   sets of the probe and to the two neutral sets and asks for 4.5 and 3. Satisfies AC-10 and AC-11 (FR-6,
   FR-7, FR-8, NFR-3). Done when `uses the neutral colors when the window does not answer` and `shows no
   other colors while it waits for the window` pass.
-- [ ] **T3.** The [tabs](design.md#tabs): `tab` in `SettingsSection` and in each section, `SettingsTabs`,
+- [x] **T3.** The [tabs](design.md#tabs): `tab` in `SettingsSection` and in each section, `SettingsTabs`,
   the panels in `SettingsApp`, the new titles, `settings.html`. Satisfies AC-1 to AC-4 (FR-1 to FR-3).
   Done when their four checks pass, and a section that fails still leaves the others.
 - [ ] **T4.** The [drawing of a window](design.md#the-drawing-of-a-window) in the three kinds of card, the
