@@ -26,7 +26,7 @@ depend on T3 to T6.
 - [x] **T4.** The [drawing of a window](design.md#the-drawing-of-a-window) in the three kinds of card, the
   ring and the SVG check mark. Satisfies AC-5 and AC-6 (FR-4, FR-5). Done when `draws a window in every
   look card`, `draws each tab bar layout from its wave` and the tests of the three sections pass.
-- [ ] **T5.** The [feature names](design.md#feature-names) and the icon without a color of its own.
+- [x] **T5.** The [feature names](design.md#feature-names) and the icon without a color of its own.
   Satisfies AC-14 (FR-10, FR-11). Done when `names the features by what they do` passes and every module of
   `src/config.json` has a name in the table.
 - [ ] **T6.** The [search](design.md#search). Satisfies AC-12 and AC-13 (FR-9). Done when `finds an option

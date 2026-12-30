@@ -6,7 +6,7 @@ export const GROUP_ATTRIBUTE = 'data-vivarcdi-group';
 
 export class FeatureIcon {
   /**
-   * Draws a rounded square with the glyph of a group; the stylesheet colors it by the group attribute.
+   * Draws a rounded square with the glyph of a group, in the ink of the page.
    *
    * @param host Element that receives the icon.
    * @param group The group of the module.
