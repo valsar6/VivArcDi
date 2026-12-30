@@ -6,12 +6,12 @@
   box-sizing: border-box;
   margin: 0;
   padding: $inline-editor-padding;
-  border: 1px solid var(--colorHighlightBg, currentcolor);
+  border: 1px solid $highlight;
   border-radius: $inline-editor-radius;
   outline: none;
-  background-color: var(--colorBg, #{$surface-fallback});
+  background-color: $surface;
   box-shadow: $inline-editor-shadow;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font: inherit;
   -webkit-app-region: no-drag;
 }

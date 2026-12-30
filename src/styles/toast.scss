@@ -22,10 +22,10 @@ $toast-hidden-transform: translate(-50%, $toast-shift) scale($toast-scale);
   padding: 0 $toast-padding-end 0 $toast-padding-start;
   border-radius: $toast-radius;
   opacity: 0;
-  background-color: color-mix(in srgb, var(--colorBg, #{$surface-fallback}) $toast-opacity, transparent);
+  background-color: color-mix(in srgb, $surface $toast-opacity, transparent);
   backdrop-filter: blur($toast-blur) saturate($arc-saturation);
   box-shadow: $toast-shadow;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font-size: $toast-font-size;
   font-weight: $toast-font-weight;
   white-space: nowrap;
@@ -53,18 +53,18 @@ $toast-hidden-transform: translate(-50%, $toast-shift) scale($toast-scale);
     left: $toast-glyph-inset;
     width: $toast-glyph-size;
     height: $toast-glyph-size;
-    background-color: var(--colorHighlightBg, #{$accent-fallback});
+    background-color: $highlight;
     mask: $check-glyph center / contain no-repeat;
     transform: translateY(-50%);
   }
 
   &[#{$toast-kind}='neutral'] {
     &::before {
-      background-color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $toast-neutral-tint, transparent);
+      background-color: ink($toast-neutral-tint);
     }
 
     &::after {
-      background-color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $toast-neutral-glyph-tint, transparent);
+      background-color: ink($toast-neutral-glyph-tint);
       mask-image: $close-glyph;
     }
   }

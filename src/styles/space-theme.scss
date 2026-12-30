@@ -30,8 +30,8 @@
 }
 
 #{$root} #{$theme-panel} {
-  --vivarcdi-theme-fill: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-field}, transparent);
-  --vivarcdi-theme-chosen: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-highlight}, transparent);
+  --vivarcdi-theme-fill: #{ink($preview-tint-field)};
+  --vivarcdi-theme-chosen: #{ink($preview-tint-highlight)};
 
   position: fixed;
   z-index: $preview-layer;
@@ -42,9 +42,9 @@
   width: $theme-panel-width;
   padding: $gap * 1.5;
   border-radius: $preview-radius;
-  background-color: var(--colorBg, #222);
+  background-color: $surface;
   box-shadow: $preview-shadow;
-  color: var(--colorFg, inherit);
+  color: $ink;
   font-size: $text-base;
   -webkit-app-region: no-drag;
 
@@ -70,7 +70,7 @@
   }
 
   :is(button, input, #{$theme-handle}):focus-visible {
-    outline: 2px solid var(--colorHighlightBg, currentcolor);
+    outline: 2px solid $highlight;
     outline-offset: 2px;
   }
 
@@ -212,7 +212,7 @@
     input {
       width: 100%;
       margin: 0;
-      accent-color: var(--colorHighlightBg, auto);
+      accent-color: $highlight;
     }
   }
 }

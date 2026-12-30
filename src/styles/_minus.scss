@@ -28,10 +28,10 @@
   }
 
   &:hover {
-    background-color: color-mix(in srgb, var(--colorFg, #fff) $minus-badge-hover-tint, transparent);
+    background-color: ink($minus-badge-hover-tint);
 
     &::before {
-      background-color: color-mix(in srgb, currentcolor $minus-dash-hover-mix, var(--colorHighlightBg, currentcolor));
+      background-color: color-mix(in srgb, currentcolor $minus-dash-hover-mix, $highlight);
     }
   }
 }

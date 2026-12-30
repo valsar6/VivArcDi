@@ -148,7 +148,7 @@ function shadowValues(source: string): string[] {
 }
 
 function isExemptShadow(value: string): boolean {
-  return value === 'none' || value.startsWith('inset') || value.includes('var(--colorHighlightBg');
+  return value === 'none' || value.startsWith('inset') || value.includes('highlight(');
 }
 
 function resolvedLevels(values: string[], locals: Map<string, string>): number[] {

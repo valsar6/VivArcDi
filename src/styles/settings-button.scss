@@ -37,9 +37,9 @@ $popover-soft-tint: 10%;
 $popover-line-tint: 18%;
 $popover-mark-tint: 40%;
 $popover-shadow-tint: 30%;
-$popover-shadow: elevation(3, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-shadow-tint, transparent));
+$popover-shadow: elevation(3, ink($popover-shadow-tint));
 $caret-duration: 120ms;
-$ring-width: 2px;
+$ring-width: $focus-ring-width;
 $hairline: 1px;
 $clipped: 1px;
 $preview-gap: 1px;
@@ -86,7 +86,7 @@ $preview-radius: 1px;
   border: 0;
   border-radius: $button-radius;
   background: transparent;
-  color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-rest-tint, transparent);
+  color: ink($popover-rest-tint);
   cursor: pointer;
 
   svg {
@@ -111,16 +111,16 @@ $preview-radius: 1px;
 #{$panels} #{$container} #{$caret}:hover,
 #{$bottom-menu} #{$container} #{$open}:hover,
 #{$bottom-menu} #{$container} #{$caret}:hover {
-  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-hover-tint, transparent);
-  color: var(--colorFg, #{$ink-fallback});
+  background: ink($popover-hover-tint);
+  color: $ink;
 }
 
 #{$panels} #{$container} #{$open}:focus-visible,
 #{$panels} #{$container} #{$caret}:focus-visible,
 #{$bottom-menu} #{$container} #{$open}:focus-visible,
 #{$bottom-menu} #{$container} #{$caret}:focus-visible {
-  color: var(--colorFg, #{$ink-fallback});
-  outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+  color: $ink;
+  outline: $ring-width solid $highlight;
   outline-offset: -$ring-width;
 }
 
@@ -146,7 +146,7 @@ $preview-radius: 1px;
   min-width: 0;
   padding: 0 $popover-inline;
   overflow: hidden;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font: inherit;
   text-align: left;
   white-space: nowrap;
@@ -167,7 +167,7 @@ $preview-radius: 1px;
   border-radius: $popover-radius;
   background: var(--colorBgIntense, #{$surface-fallback});
   box-shadow: $popover-shadow;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font-size: $text-base;
   -webkit-app-region: no-drag;
 }
@@ -189,17 +189,17 @@ $preview-radius: 1px;
   border: 0;
   border-radius: $popover-row-radius;
   background: transparent;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font: inherit;
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+    background: ink($popover-soft-tint);
   }
 
   &:focus-visible {
-    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline: $ring-width solid $highlight;
     outline-offset: -$ring-width;
   }
 }
@@ -235,7 +235,7 @@ $preview-radius: 1px;
   padding: $settings-button-gap;
   overflow: hidden;
   border-radius: $popover-row-radius;
-  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+  background: ink($popover-soft-tint);
 }
 
 #{$popover} #{$preview} #{$preview-row} {
@@ -245,7 +245,7 @@ $preview-radius: 1px;
   gap: $preview-gap;
   height: $preview-line;
   border-radius: $preview-radius;
-  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-line-tint, transparent);
+  background: ink($popover-line-tint);
 }
 
 #{$popover} #{$preview} #{$preview-row}[data-width='fit'] {
@@ -261,7 +261,7 @@ $preview-radius: 1px;
   width: $preview-mark;
   height: $preview-mark;
   border-radius: $preview-radius;
-  background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-mark-tint, transparent);
+  background: ink($popover-mark-tint);
 }
 
 #{$popover} #{$preview} #{$preview-page} {
@@ -272,7 +272,7 @@ $preview-radius: 1px;
 
 #{$popover} #{$check} {
   flex: none;
-  color: var(--colorHighlightBg, #{$accent-fallback});
+  color: $highlight;
 }
 
 #{$popover} #{$check} svg {
@@ -298,13 +298,13 @@ $preview-radius: 1px;
   padding: 0 $popover-inline;
   border: 0;
   border-radius: $popover-row-radius;
-  background: var(--colorHighlightBg, #{$accent-fallback});
+  background: $highlight;
   color: var(--colorBgIntense, #{$surface-fallback});
   font: inherit;
   cursor: pointer;
 
   &:focus-visible {
-    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline: $ring-width solid $highlight;
     outline-offset: $ring-width;
   }
 }
@@ -316,20 +316,20 @@ $preview-radius: 1px;
   margin-top: $popover-row-gap;
   padding: 0 $popover-inline;
   border: 0;
-  border-top: $hairline solid color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-line-tint, transparent);
+  border-top: $hairline solid ink($popover-line-tint);
   border-radius: 0 0 $popover-row-radius $popover-row-radius;
   background: transparent;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font: inherit;
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $popover-soft-tint, transparent);
+    background: ink($popover-soft-tint);
   }
 
   &:focus-visible {
-    outline: $ring-width solid var(--colorHighlightBg, #{$accent-fallback});
+    outline: $ring-width solid $highlight;
     outline-offset: -$ring-width;
   }
 }

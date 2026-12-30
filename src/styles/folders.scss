@@ -2,14 +2,14 @@
 @use 'minus' as *;
 
 #{$root} #{$folders} {
-  --vivarcdi-folders-hover: color-mix(in srgb, var(--colorFg, #fff) #{$folders-tint-hover}, transparent);
+  --vivarcdi-folders-hover: #{ink($folders-tint-hover)};
 
   box-sizing: border-box;
   max-height: max(#{$folders-min-height}, 60vh);
   padding: $folders-padding;
   max-width: 100%;
   overflow: hidden auto;
-  color: var(--colorFg, inherit);
+  color: $ink;
   font-size: $text-base;
   user-select: none;
 
@@ -42,17 +42,17 @@
   }
 
   > [data-vivarcdi-drop='into'] {
-    background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-active}, transparent);
-    outline: 1px solid var(--colorHighlightBg, currentcolor);
+    background-color: ink($tint-active);
+    outline: 1px solid $highlight;
     outline-offset: -1px;
   }
 
   > [data-vivarcdi-drop='before'] {
-    box-shadow: inset 0 2px 0 var(--colorHighlightBg, currentcolor);
+    box-shadow: inset 0 2px 0 $highlight;
   }
 
   > [data-vivarcdi-drop='after'] {
-    box-shadow: inset 0 -2px 0 var(--colorHighlightBg, currentcolor);
+    box-shadow: inset 0 -2px 0 $highlight;
   }
 
   [data-vivarcdi-folder-id] .vivarcdi-folders-title {
@@ -74,7 +74,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0 4px;
-    border: 1px solid var(--colorHighlightBg, currentcolor);
+    border: 1px solid $highlight;
     border-radius: 3px;
     outline: none;
     color: inherit;
@@ -140,7 +140,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--colorBg, #{$surface-fallback});
+    color: $surface;
     pointer-events: none;
 
     svg {
@@ -170,7 +170,7 @@
   }
 
   [data-vivarcdi-link-active] {
-    background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-active}, transparent);
+    background-color: ink($tint-active);
   }
 
   [data-vivarcdi-link-unloaded] > :not(.vivarcdi-folders-minus) {

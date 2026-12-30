@@ -1,7 +1,7 @@
 @use 'tokens' as *;
 
 #{$private} {
-  --vivarcdi-incognito-hover: color-mix(in srgb, var(--colorFg, #fff) #{$folders-tint-hover}, transparent);
+  --vivarcdi-incognito-hover: #{ink($folders-tint-hover)};
 
   #{$private-hidden} {
     display: none !important;
@@ -21,7 +21,7 @@
     max-width: 100%;
     margin: $folders-padding;
     padding-inline: $gap;
-    color: var(--colorFg, inherit);
+    color: $ink;
     font-size: $text-base;
     user-select: none;
 
@@ -68,7 +68,7 @@
     border: 0;
     border-radius: var(--vivarcdi-radius, #{$radius});
     background: transparent;
-    color: var(--colorFg, inherit);
+    color: $ink;
     font: inherit;
     font-size: $text-base;
     text-align: start;
@@ -107,7 +107,7 @@
       border: 0;
       border-radius: var(--vivarcdi-radius, #{$radius});
       background: transparent;
-      color: var(--colorFg, inherit);
+      color: $ink;
       font: inherit;
       opacity: 0.7;
       cursor: pointer;

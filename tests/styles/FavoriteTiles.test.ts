@@ -11,7 +11,7 @@ const TILE = '\\[data-vivarcdi-tile\\]';
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const block = (selector: string): string => new RegExp(`${escaped(selector)} \\{([^}]*)\\}`).exec(css())?.[1] ?? '';
-const tint = (name: string): number => Number(new RegExp(`--vivarcdi-tile-bg${name}: color-mix\\(in srgb, var\\(--colorFg, #fff\\) (\\d+)%`).exec(block('[data-vivarcdi-tiles]'))?.[1]);
+const tint = (name: string): number => Number(new RegExp(`--vivarcdi-tile-bg${name}: color-mix\\(in srgb, var\\(--colorFg, #212121\\) (\\d+)%`).exec(block('[data-vivarcdi-tiles]'))?.[1]);
 
 test('the tiles show the favicon only, three per row in a narrow tab bar', () => {
   const grid = block('[data-vivarcdi-tiles]');

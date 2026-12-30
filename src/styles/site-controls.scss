@@ -27,9 +27,9 @@
 }
 
 #{$root} #{$site-controls} {
-  --vivarcdi-panel-bg: var(--colorBg, #{$paper-fallback});
-  --vivarcdi-panel-fg: var(--colorFg, #{$ink-fallback});
-  --vivarcdi-panel-accent: var(--colorHighlightBg, #{$accent-fallback});
+  --vivarcdi-panel-bg: #{$surface};
+  --vivarcdi-panel-fg: #{$ink};
+  --vivarcdi-panel-accent: #{$highlight};
   --vivarcdi-panel-fill: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-fill-tint}, transparent);
   --vivarcdi-panel-hover: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-hover-tint}, transparent);
   --vivarcdi-panel-faded: color-mix(in srgb, var(--vivarcdi-panel-fg) #{$site-controls-faded-tint}, var(--vivarcdi-panel-bg));

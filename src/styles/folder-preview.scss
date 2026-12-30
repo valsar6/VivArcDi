@@ -1,8 +1,8 @@
 @use 'tokens' as *;
 
 #{$root} #{$preview} {
-  --vivarcdi-preview-highlight: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-highlight}, transparent);
-  --vivarcdi-preview-field: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-field}, transparent);
+  --vivarcdi-preview-highlight: #{ink($preview-tint-highlight)};
+  --vivarcdi-preview-field: #{ink($preview-tint-field)};
 
   position: fixed;
   z-index: $preview-layer;
@@ -14,9 +14,9 @@
   max-height: $preview-max-height;
   padding: $gap;
   border-radius: $preview-radius;
-  background-color: var(--colorBg, #222);
+  background-color: $surface;
   box-shadow: $preview-shadow;
-  color: var(--colorFg, inherit);
+  color: $ink;
   font-size: $text-base;
 
   input {

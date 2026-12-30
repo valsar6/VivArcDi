@@ -68,9 +68,9 @@
   min-width: $menu-min-width;
   padding: $menu-padding;
   border-radius: $menu-radius;
-  background-color: var(--colorBg, #222);
+  background-color: $surface;
   box-shadow: $menu-shadow;
-  color: var(--colorFg, #fff);
+  color: $ink;
   font-size: $row-font-size;
   -webkit-app-region: no-drag;
 
@@ -83,14 +83,14 @@
     cursor: default;
 
     &:hover {
-      background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-hover}, transparent);
+      background-color: ink($tint-hover);
     }
   }
 
   > [role='separator'] {
     height: $menu-separator-height;
     margin: $menu-separator-margin $gap;
-    background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-separator}, transparent);
+    background-color: ink($tint-separator);
   }
 
   > [role='menuitemcheckbox'] {
@@ -117,7 +117,7 @@
     }
 
     &:hover {
-      background-color: color-mix(in srgb, var(--colorFg, #fff) #{$tint-hover}, transparent);
+      background-color: ink($tint-hover);
     }
   }
 

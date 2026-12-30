@@ -12,7 +12,7 @@ criteria are `auto:` tests, so there is no live-lab task.
 
 The tasks run in order: T2 uses the names of T1 and touches the same stylesheets.
 
-- [ ] **T1.** The colors and the tints of [design.md](design.md#definitions): read the line references
+- [x] **T1.** The colors and the tints of [design.md](design.md#definitions): read the line references
   again on the new base; add the three values, `$focus-ring-width`, `ink()` and `highlight()` to
   `_tokens.scss`; replace every use by the [rules](design.md#rules-for-the-replacements), with `#{}` in
   custom properties; leave `settings-page.scss` alone; remove `$paper-fallback`; add
