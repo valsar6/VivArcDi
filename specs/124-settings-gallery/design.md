@@ -138,8 +138,8 @@ highlight `#2f5fd0`; dark `#1c1c1e` with ink `#f2f2f2` and highlight `#9db8ff`.
    system. The sections are built meanwhile.
 2. The colors arrive: `PageLook` writes the properties and marks the root with `data-vivarcdi-colors`,
    which shows the body.
-3. Or 300 ms pass, the request fails, or a value cannot be read: the neutral set of
-   `prefers-color-scheme`.
+3. Or 300 ms pass, or a value cannot be read: the neutral set of `prefers-color-scheme`. A refused
+   request does not cut the wait: a window that is still starting refuses, then pushes its colors.
 4. A later push replaces either, without a reload.
 
 With `chrome.storage` or `vivaldi.prefs` missing, `PageStarter` applies the neutral set at once and shows

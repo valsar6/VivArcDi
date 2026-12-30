@@ -23,10 +23,12 @@ import { IconSection } from './sections/IconSection.js';
 import { ThemesSection } from './sections/ThemesSection.js';
 import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
 import { StoredDiagnostic } from './StoredDiagnostic.js';
+import type { PageLook } from './look/PageLook.js';
 import type { SettingsServices } from './SettingsServices.js';
 import { WavesSection } from './sections/WavesSection.js';
 import { WebsiteAppearanceSection } from './sections/WebsiteAppearanceSection.js';
 import { WavesClient } from './WavesClient.js';
+import { WindowColorsClient } from './WindowColorsClient.js';
 import { WindowPrefsClient } from './WindowPrefsClient.js';
 import { WorkspaceIconOption } from './sections/WorkspaceIconOption.js';
 
@@ -38,10 +40,17 @@ export interface PageGlobals {
   readonly vivaldi?: { readonly prefs?: PrefsApi | undefined } | undefined;
 }
 
+/** The elements of `settings.html` that the page fills. */
+export interface PagePlaces {
+  readonly nav: HTMLElement;
+  readonly main: HTMLElement;
+}
+
 export class PageStarter {
   #globals: PageGlobals;
   #nav: HTMLElement;
   #main: HTMLElement;
+  #look: PageLook;
   #logger: Logger;
 
   /**
@@ -49,14 +58,15 @@ export class PageStarter {
    * the services the sections share and draws the page.
    *
    * @param globals `chrome` and `vivaldi` of the page.
-   * @param nav The navigation element of the page.
-   * @param main The content element of the page.
+   * @param places The navigation and the content element of the page.
+   * @param look Paints the page with the colors of its window.
    * @param logger The page logger.
    */
-  constructor(globals: PageGlobals, nav: HTMLElement, main: HTMLElement, logger: Logger) {
+  constructor(globals: PageGlobals, { nav, main }: PagePlaces, look: PageLook, logger: Logger) {
     this.#globals = globals;
     this.#nav = nav;
     this.#main = main;
+    this.#look = look;
     this.#logger = logger;
   }
 
@@ -69,13 +79,15 @@ export class PageStarter {
     const { chrome, vivaldi } = this.#globals;
     if (chrome?.storage?.local === undefined || vivaldi?.prefs === undefined) {
       this.#logger.error('chrome.storage or vivaldi.prefs is missing in the settings page: the sections are not drawn');
+      this.#look.start(null);
       this.#message(MISSING_TEXT);
       return;
     }
+    const caller = BridgeCaller.over(chrome.runtime);
+    this.#look.start(caller === null ? null : new WindowColorsClient(caller));
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
     const registry = new SettingsRegistry(this.#logger.child('registry'));
-    const caller = BridgeCaller.over(chrome.runtime);
     const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
     this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services, caller));
     await this.#registerWaves(registry, caller, windowPrefs);

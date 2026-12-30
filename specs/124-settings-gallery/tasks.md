@@ -15,7 +15,7 @@ depend on T3 to T6.
   `SettingsPage`. Tests also cover a page of another window, which gets no answer and no push. Satisfies
   AC-17 and AC-18 (NFR-1, NFR-5). Done when `watches the colors only while the settings page is open`,
   `the color channel only reads` and all of `tests/modules/settingspage` pass.
-- [ ] **T2.** The [colors of the page](design.md#the-colors-of-the-page): `CssColor`, `PageColors`,
+- [x] **T2.** The [colors of the page](design.md#the-colors-of-the-page): `CssColor`, `PageColors`,
   `WindowColorsClient`, `PageLook`, and their start in `PageStarter`. A test applies the rules to the 32
   sets of the probe and to the two neutral sets and asks for 4.5 and 3. Satisfies AC-10 and AC-11 (FR-6,
   FR-7, FR-8, NFR-3). Done when `uses the neutral colors when the window does not answer` and `shows no
