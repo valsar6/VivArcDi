@@ -26,6 +26,7 @@ export class SiteBrowser {
   public category: string | undefined = 'ad_blocking_1';
   public secure = true;
   public stored = true;
+  public exceptions: BlockingException[] = [];
   public missing = false;
   public calls: unknown[][] = [];
   public contentWrites: string[] = [];
@@ -86,7 +87,7 @@ export class SiteBrowser {
       contentBlocking: {
         getAllBlockingCategoryOverrides: (group: string, callback: (list: BlockingException[]) => void): void => {
           this.#record('getAllBlockingCategoryOverrides', group);
-          callback([]);
+          callback([...this.exceptions]);
         },
         getEffectiveBlockingCategories: (url: string, callback: (list: EffectiveBlocking[]) => void): void => {
           this.#record('getEffectiveBlockingCategories', url);
@@ -97,7 +98,11 @@ export class SiteBrowser {
           const callback = rest.pop() as (success: boolean) => void;
           const choice = rest[0] as BlockingChoice | undefined;
           this.#record('overrideBlockingCategoryForDomain', group, domain, ...rest);
-          if (this.stored) this.category = choice?.blocking_category;
+          if (this.stored) {
+            this.category = choice?.blocking_category;
+            this.exceptions = this.exceptions.filter((entry) => entry.domain !== domain);
+            if (choice !== undefined) this.exceptions.push({ domain, selected_category: choice });
+          }
           callback(this.stored);
         },
       },
@@ -114,6 +119,8 @@ export interface SectionSetup {
   reloaded: number[];
   created: string[];
   closes: number[];
+  /** The text of the status line. */
+  status: () => string;
 }
 
 export interface SectionOptions {
@@ -145,6 +152,7 @@ export function startSection(
   const reloaded: number[] = [];
   const created: string[] = [];
   const closes: number[] = [];
+  const status = new PanelStatus(document.handle());
   const fail = (): void => {
     if (tabsFail === true) throw new Error('tabs failed');
   };
@@ -152,7 +160,7 @@ export function startSection(
     document: document.handle(),
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle()),
-    status: new PanelStatus(document.handle()),
+    status,
     close: (): void => void closes.push(1),
     tab: async () => (noTab === true ? undefined : ({ id: TAB_ID, url } as chrome.tabs.Tab)),
   };
@@ -172,7 +180,7 @@ export function startSection(
     logger: logger as unknown as Logger,
   });
   section.start(handle(slot));
-  return { document, slot, section, browser, logger, reloaded, created, closes };
+  return { status: () => status.element.textContent ?? '', document, slot, section, browser, logger, reloaded, created, closes };
 }
 
 export function found(slot: PanelNode, selector: string): PanelNode {

@@ -1,19 +1,18 @@
 import type { BrowserSiteSettings, SiteOverride, SitePermission } from '../../../core/browser/BrowserSiteSettings.js';
 import type { BrowserTabs } from '../../../core/browser/BrowserTabs.js';
 import type { Logger } from '../../../core/support/Logger.js';
-import { PanelIcons } from './PanelIcons.js';
+import { BlockingSegments } from './BlockingSegments.js';
 import { panelButton, setPanelDisabled } from './PanelMenu.js';
-import { BLOCKING_VALUES, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS, PERMISSION_VALUES } from './PanelTexts.js';
+import { showPanelReason } from './PanelReason.js';
+import { PANEL_FAILURES, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
+import { overrideOf, PermissionSwitch } from './PermissionSwitch.js';
+import { reloadBand } from './ReloadBand.js';
+import type { SettingContext } from './SettingContext.js';
 import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 
-const ROW_ATTRIBUTE = 'data-vivarcdi-setting';
-const VALUE_ATTRIBUTE = 'data-vivarcdi-setting-value';
-const CHEVRON_ATTRIBUTE = 'data-vivarcdi-setting-chevron';
+const RESET_ATTRIBUTE = 'data-vivarcdi-reset';
 const PERMISSIONS: readonly SitePermission[] = ['javascript', 'popups', 'sound'];
 const WEB_PROTOCOLS: readonly string[] = ['http:', 'https:'];
-const BLOCKING_GROUP = 'ad_blocking';
-const LEVELS = ['off', 'ad_blocking_1', 'ad_blocking_2', 'ad_blocking_3'] as const;
-const UNKNOWN_LEVEL = 'Custom';
 
 /** A tab on an `http` or `https` page. */
 export interface WebPage {
@@ -35,98 +34,32 @@ export function webPageOf(tab: chrome.tabs.Tab | undefined): WebPage | null {
 }
 
 export interface SiteSettingsRowsParts {
-  siteSettings: Pick<
-    BrowserSiteSettings,
-    'overrides' | 'defaultSetting' | 'setPermission' | 'blockingCategories' | 'setBlocking'
-  >;
+  siteSettings: SettingContext['siteSettings'] & Pick<BrowserSiteSettings, 'overrides'>;
   tabs: Pick<BrowserTabs, 'reload'>;
   logger: Logger;
 }
 
-type SettingId = SitePermission | 'blocking';
-
-interface SettingValue {
-  text: string;
-  change: () => void | Promise<void>;
-}
-
-type SettingReader = () => Promise<SettingValue>;
-
-const overrideOf = (overrides: readonly SiteOverride[], permission: SitePermission): SiteOverride | undefined =>
-  overrides.find(
-    (entry) =>
-      entry.permission === permission && (entry.secondaryOrigin ?? '*') === '*' && entry.setting !== 'default',
-  );
-
-class SettingRow {
-  public readonly element: HTMLElement;
-  #id: SettingId;
-  #text: HTMLElement;
-  #value: SettingValue | null = null;
-  #read: SettingReader | null = null;
-  #logger: Logger;
-  #stopped: () => boolean;
-
-  constructor(document: Document, id: SettingId, logger: Logger, stopped: () => boolean) {
-    this.#id = id;
-    this.#logger = logger;
-    this.#stopped = stopped;
-    this.element = panelButton(document, PANEL_TEXTS[id], () => void this.#change());
-    this.element.setAttribute(ROW_ATTRIBUTE, id);
-    const icon = document.createElement('span');
-    icon.innerHTML = PanelIcons[id];
-    const name = document.createElement('span');
-    name.textContent = PANEL_TEXTS[id];
-    this.#text = document.createElement('span');
-    this.#text.setAttribute(VALUE_ATTRIBUTE, '');
-    const chevron = document.createElement('span');
-    chevron.setAttribute(CHEVRON_ATTRIBUTE, '');
-    chevron.innerHTML = PanelIcons.chevron;
-    this.element.append(icon, name, this.#text, chevron);
-  }
-
-  public turnOff(reason: string): void {
-    setPanelDisabled(this.element, reason);
-  }
-
-  public async load(read: SettingReader): Promise<void> {
-    this.#read = read;
-    try {
-      const value = await read();
-      if (!this.#stopped()) this.#show(value);
-    } catch (error) {
-      this.#logger.error(PANEL_LOGS.settingFailed('read', this.#id), error);
-      this.turnOff(PANEL_REASONS.noApi);
-    }
-  }
-
-  #show(value: SettingValue): void {
-    this.#value = value;
-    this.#text.textContent = value.text;
-    this.element.setAttribute('aria-label', `${PANEL_TEXTS[this.#id]}: ${value.text}`);
-  }
-
-  async #change(): Promise<void> {
-    const value = this.#value;
-    if (value === null || this.#read === null) return;
-    this.#value = null;
-    try {
-      await value.change();
-    } catch (error) {
-      this.#logger.error(PANEL_LOGS.settingFailed('change', this.#id), error);
-    }
-    await this.load(this.#read);
-  }
+/** The values the site has of its own. */
+interface OwnValues {
+  permissions: readonly SitePermission[];
+  blocking: boolean;
 }
 
 export class SiteSettingsRows implements PanelSection {
   #host: PanelHost;
   #parts: SiteSettingsRowsParts;
+  #context: SettingContext;
   #stopped = false;
+  #slot: HTMLElement | null = null;
+  #band: HTMLElement | null = null;
+  #reset: HTMLElement | null = null;
+  #switches: readonly PermissionSwitch[] = [];
+  #blocking: BlockingSegments | null = null;
+  #own: OwnValues = { permissions: [], blocking: false };
 
   /**
-   * The site settings section of the panel: JavaScript, pop-ups, sound and the ad and tracker blocking
-   * level of the site. A click on a row changes its value.
+   * The site settings section of the panel: a switch each for JavaScript, pop-ups and sound, the four
+   * levels of ad and tracker blocking, and Reset while the site has values of its own.
    *
    * @param host The panel of this opening.
    * @param parts The settings of a site, the tabs and the logger.
@@ -134,20 +67,29 @@ export class SiteSettingsRows implements PanelSection {
   constructor(host: PanelHost, parts: SiteSettingsRowsParts) {
     this.#host = host;
     this.#parts = parts;
+    this.#context = {
+      ...parts,
+      document: host.document,
+      status: host.status,
+      stopped: (): boolean => this.#stopped,
+      changed: (page, reloaded): void => this.#changed(page, reloaded),
+      reload: (page): Promise<void> => this.#reload(page),
+    };
   }
 
   /**
-   * Draws the four rows at once, and their values when they are read.
+   * Draws the controls at once, and their values when they are read.
    *
    * @param slot The section of the panel.
    */
   public start(slot: HTMLElement): void {
-    const ids: SettingId[] = [...PERMISSIONS, 'blocking'];
-    const rows = ids.map(
-      (id) => new SettingRow(this.#host.document, id, this.#parts.logger, () => this.#stopped),
-    );
-    slot.append(...rows.map((row) => row.element));
-    void this.#fill(rows);
+    this.#slot = slot;
+    this.#reset = this.#resetButton();
+    (slot.querySelector('h2') ?? slot).append(this.#reset);
+    this.#switches = PERMISSIONS.map((permission) => new PermissionSwitch(permission, this.#context));
+    this.#blocking = new BlockingSegments(this.#context);
+    slot.append(...this.#switches.map((row) => row.element), this.#blocking.element);
+    void this.#fill(slot);
   }
 
   /**
@@ -157,70 +99,115 @@ export class SiteSettingsRows implements PanelSection {
     this.#stopped = true;
   }
 
-  async #fill(rows: readonly SettingRow[]): Promise<void> {
+  async #fill(slot: HTMLElement): Promise<void> {
     const page = webPageOf(await this.#host.tab().catch(() => undefined));
     if (this.#stopped) return;
     if (page === null) {
-      rows.forEach((row) => row.turnOff(PANEL_REASONS.noOrigin));
+      this.#switches.forEach((row) => {
+        setPanelDisabled(row.element, PANEL_REASONS.noOrigin);
+        showPanelReason(row.element, PANEL_REASONS.noOrigin, slot);
+      });
+      this.#blocking?.turnOff(PANEL_REASONS.noOrigin, slot);
       return;
     }
-    const readers = this.#readers(page);
-    rows.forEach((row, index) => {
-      const read = readers[index];
-      if (read !== undefined) void row.load(read);
-    });
+    await this.#load(page);
   }
 
-  #readers(page: WebPage): SettingReader[] {
-    const overrides = (): Promise<SiteOverride[]> => this.#parts.siteSettings.overrides(page.origin);
-    const opening = overrides();
-    const permissions = PERMISSIONS.map((permission): SettingReader => {
-      let unread: Promise<SiteOverride[]> | null = opening;
-      return (): Promise<SettingValue> => {
-        const read = unread ?? overrides();
-        unread = null;
-        return this.#permission(page, permission, read);
-      };
-    });
-    return [...permissions, (): Promise<SettingValue> => this.#blocking(page)];
+  async #load(page: WebPage): Promise<void> {
+    const overrides = this.#parts.siteSettings.overrides(page.origin);
+    await Promise.all([
+      ...this.#switches.map((row) => row.load(page, overrides)),
+      this.#blocking?.load(page),
+      this.#offerReset(page, overrides),
+    ]);
   }
 
-  async #permission(page: WebPage, permission: SitePermission, read: Promise<SiteOverride[]>): Promise<SettingValue> {
-    const { siteSettings } = this.#parts;
-    const setting =
-      overrideOf(await read, permission)?.setting ?? (await siteSettings.defaultSetting(permission, page.url));
-    if (setting === 'default') throw new Error(`${permission} has no value`);
-    const next = setting === 'allow' ? 'block' : 'allow';
-    return {
-      text: PERMISSION_VALUES[setting],
-      change: () => siteSettings.setPermission(page.origin, permission, next),
-    };
-  }
-
-  async #blocking(page: WebPage): Promise<SettingValue> {
-    const groups = await this.#parts.siteSettings.blockingCategories(page.url);
-    const group = groups.find((entry) => entry.group === BLOCKING_GROUP);
-    if (group === undefined) throw new Error(`no blocking group ${BLOCKING_GROUP}`);
-    const category: string = group.selected_category.blocking_category ?? 'off';
-    const index = LEVELS.findIndex((level) => level === category);
-    const level = LEVELS[index];
-    const next = LEVELS[(index + 1) % LEVELS.length] ?? 'off';
-    return {
-      text: level === undefined ? UNKNOWN_LEVEL : BLOCKING_VALUES[level],
-      change: () => this.#setBlocking(page, level === undefined ? 'ad_blocking_1' : next),
-    };
-  }
-
-  async #setBlocking(page: WebPage, level: (typeof LEVELS)[number]): Promise<void> {
-    const { siteSettings, tabs, logger } = this.#parts;
-    const choice = level === 'off' ? {} : { blocking_category: level };
-    if (!(await siteSettings.setBlocking(page.hostname, choice))) {
-      throw new Error('Vivaldi did not store the blocking level');
-    }
+  async #offerReset(page: WebPage, overrides: Promise<SiteOverride[]>): Promise<void> {
+    const { siteSettings, logger } = this.#parts;
     try {
-      await tabs.reload(page.tabId);
+      const [list, exceptions] = await Promise.all([overrides, siteSettings.blockingExceptions()]);
+      if (this.#stopped) return;
+      this.#own = {
+        permissions: PERMISSIONS.filter((permission) => overrideOf(list, permission) !== undefined),
+        blocking: exceptions.some(({ domain }) => domain === page.hostname),
+      };
+      this.#reset?.toggleAttribute('hidden', this.#own.permissions.length === 0 && !this.#own.blocking);
     } catch (error) {
-      logger.error('could not reload the page', error);
+      logger.error(PANEL_LOGS.settingFailed('read', 'exceptions'), error);
     }
+  }
+
+  #changed(page: WebPage, reloaded: boolean): void {
+    if (this.#stopped) return;
+    if (reloaded) this.#dropBand();
+    else this.#showBand(page);
+    void this.#offerReset(page, this.#parts.siteSettings.overrides(page.origin));
+  }
+
+  #showBand(page: WebPage): void {
+    if (this.#band !== null || this.#slot === null) return;
+    this.#band = reloadBand(this.#host.document, () => {
+      this.#band = null;
+      void this.#reload(page);
+    });
+    this.#slot.append(this.#band);
+  }
+
+  #dropBand(): void {
+    this.#band?.remove();
+    this.#band = null;
+  }
+
+  async #reload(page: WebPage): Promise<void> {
+    try {
+      await this.#parts.tabs.reload(page.tabId);
+    } catch (error) {
+      this.#parts.logger.error('could not reload the page', error);
+      this.#host.status.say(PANEL_FAILURES.reload);
+    }
+  }
+
+  #resetButton(): HTMLElement {
+    const reset = panelButton(this.#host.document, PANEL_TEXTS.reset, () => void this.#removeOwnValues());
+    reset.setAttribute(RESET_ATTRIBUTE, '');
+    reset.textContent = PANEL_TEXTS.reset;
+    reset.toggleAttribute('hidden', true);
+    return reset;
+  }
+
+  /** Removes what the site has of its own, and only that: the other sites keep their values. */
+  async #removeOwnValues(): Promise<void> {
+    const page = webPageOf(await this.#host.tab().catch(() => undefined));
+    if (page === null || this.#stopped) return;
+    const own = this.#own;
+    this.#own = { permissions: [], blocking: false };
+    if (own.permissions.length === 0 && !own.blocking) return;
+    try {
+      await this.#remove(page, own);
+      this.#host.status.clear();
+      await this.#show(page, own.blocking);
+    } catch (error) {
+      this.#parts.logger.error(PANEL_LOGS.settingFailed('change', 'reset'), error);
+      this.#host.status.say(PANEL_FAILURES.settingChange);
+    }
+    if (!this.#stopped) await this.#load(page);
+  }
+
+  async #remove(page: WebPage, { permissions, blocking }: OwnValues): Promise<void> {
+    const { siteSettings } = this.#parts;
+    await Promise.all(permissions.map((name) => siteSettings.setPermission(page.origin, name, 'default')));
+    if (blocking && !(await siteSettings.removeBlocking(page.hostname))) {
+      throw new Error('Vivaldi did not remove the blocking level');
+    }
+  }
+
+  /** A removed blocking level reloads the page at once, as choosing one does; else the band offers it. */
+  async #show(page: WebPage, blocking: boolean): Promise<void> {
+    if (!blocking) {
+      this.#showBand(page);
+      return;
+    }
+    this.#dropBand();
+    await this.#reload(page);
   }
 }
