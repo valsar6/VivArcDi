@@ -34,8 +34,6 @@ const BLOCKING_PATHS = ['M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z', 'M5.5 8h5'];
 
 const MORE_PATHS = ['M3.5 8h.01', 'M8 8h.01', 'M12.5 8h.01'];
 
-const CHEVRON_PATHS = ['M6.5 4l4 4-4 4'];
-
 const PIN_PATHS = ['M6 2.5h4l-.5 4 2.2 2.5H4.3l2.2-2.5z', 'M8 9v4.5'];
 
 const POWER_PATHS = ['M8 2.5v5', 'M5 4.4a4.7 4.7 0 1 0 6 0'];
@@ -98,9 +96,6 @@ export class PanelIcons {
 
   /** The three dots of the More button. */
   public static readonly more = svg(MORE_PATHS);
-
-  /** The arrow of a setting row under the pointer. */
-  public static readonly chevron = svg(CHEVRON_PATHS);
 
   /** The menu items, by item id. */
   public static readonly items: Readonly<Partial<Record<string, string>>> = ITEM_ICONS;

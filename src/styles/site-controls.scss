@@ -61,6 +61,8 @@
   line-height: $site-controls-line-height;
   text-align: left;
   -webkit-app-region: no-drag;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vivarcdi-panel-track) transparent;
 }
 
 #{$root} #{$site-controls} section {
@@ -248,6 +250,25 @@
 #{$root} #{$site-controls} button#{$panel-extension-fold} {
   justify-self: start;
   margin-top: $site-controls-small-gap;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: $site-controls-small-gap;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}::before {
+  content: '';
+  width: $site-controls-fold-glyph-size;
+  height: $site-controls-fold-glyph-size;
+  background: currentcolor;
+  mask: $site-controls-chevron 0 0 / contain no-repeat;
+  transition: transform $transition;
+}
+
+#{$root} #{$site-controls} button#{$panel-extension-fold}[aria-expanded='true']::before {
+  transform: rotate(90deg);
 }
 
 #{$root} #{$site-controls} #{$extension-grid} {
@@ -528,7 +549,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #{$root} #{$site-controls} :is(button, #{$panel-track}, #{$panel-track}::after) {
+  #{$root} #{$site-controls} :is(button, button::before, #{$panel-track}, #{$panel-track}::after) {
     transition: none;
   }
 }
