@@ -227,7 +227,7 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
   `docs/architecture.md`, the manual and `CHANGELOG.md`; the spec's amendment row loses "not yet
   implemented"; bump the minor in `package.json`, `package-lock.json`, `installer/vivarcdi/__init__.py`;
   `.claude/automation/pr-ready.sh`.
-- [ ] **T27. `/impeccable polish` and `audit`** on the panel as built: 4.5:1 for text, 3:1 for icons, light
+- [x] **T27. `/impeccable polish` and `audit`** on the panel as built: 4.5:1 for text, 3:1 for icons, light
   and dark. What they change goes in the same branch, within the spec.
 
 T14 is still open: its items for the panel are read against the amended panel.
