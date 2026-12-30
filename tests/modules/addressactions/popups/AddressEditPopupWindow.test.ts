@@ -116,7 +116,7 @@ test('address edit popup selects the whole url on open', () => {
   open();
   assert.equal(input.focused, 1);
   assert.equal(input.selected, 1);
-  assert.equal(field.properties.get('width'), '240px');
+  assert.equal(field.properties.get('width'), '560px');
   assert.equal(window.isOpen(), true);
   window.close();
 });

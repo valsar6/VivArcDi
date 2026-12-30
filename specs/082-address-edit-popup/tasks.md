@@ -230,7 +230,7 @@ lab runs on GitHub only. The tasks run in order, one commit each.
 
 - [ ] **T22. The live checks first.** The new scenarios of AC-27, AC-30, AC-31, AC-33, AC-34 and AC-35, and AC-18 with
   text typed and the list open. Done when one lab run shows each of them red for the expected reason.
-- [ ] **T23. The placement.** `AddressFieldPanel`: 560 px, 62 px row, direction, `bottom`, room, `flags()`, the writes of
+- [x] **T23. The placement.** `AddressFieldPanel`: 560 px, 62 px row, direction, `bottom`, room, `flags()`, the writes of
   FR-15; `#correct` and its test go. Satisfies AC-3, AC-26, AC-33 and AC-27 (FR-3, FR-15, FR-19).
 - [ ] **T24. The surface.** Tokens, `address-actions.scss`, `pageLoadTicker` in the selectors and the styles tests: size,
   radius, list, water, upward order, badge, loading counter. Satisfies AC-30, AC-31 and AC-35 (FR-16 to FR-18).

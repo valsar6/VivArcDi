@@ -13,9 +13,8 @@ import { PopupElement } from './fakes.js';
 class FieldElement extends PopupElement {
   public writes: Array<[string, string, string]> = [];
   public priorities = new Map<string, string>();
-  public shiftLeft = 0;
-  public shiftTop = 0;
   public deriveRect = false;
+  public narrowRightBar = false;
   public override style = {
     setProperty: (name: string, value: string, priority = ''): Map<string, string> => {
       this.writes.push([name, value, priority]);
@@ -34,10 +33,17 @@ class FieldElement extends PopupElement {
     if (!this.deriveRect) {
       return this.rect;
     }
-    const left = this.#pixels('left', 47) + this.shiftLeft;
-    const top = this.#pixels('top', 134) + this.shiftTop;
     const width = this.#pixels('width', 231);
+    const left = this.#pixels('left', 47) + this.#vivaldiShift(width);
+    const top = this.#pixels('top', 134);
     return { left, top, right: left + width, bottom: top + 30 };
+  }
+
+  #vivaldiShift(width: number): number {
+    const held = (name: string, value: string): boolean =>
+      this.properties.get(name) === value && this.priorities.get(name) === 'important';
+    const shift = this.narrowRightBar && !held('transform', 'none') ? -width : 0;
+    return this.narrowRightBar && !held('right', 'auto') ? shift + width / 2 : shift;
   }
 
   #pixels(name: string, fallback: number): number {
@@ -97,7 +103,7 @@ test('address edit popup opens over the pill without moving the layout', () => {
   assert.equal(input.properties.get('min-width'), '0');
   assert.deepEqual(
     field.writes.filter(([, , priority]) => priority === 'important').map(([name]) => name),
-    ['width', 'min-width', 'max-width'],
+    ['right', 'width', 'min-width', 'max-width', 'transform', 'margin'],
   );
   toolbar.rect = { top: 64, right: 284, bottom: 180, left: 57 };
   panel.place();
@@ -127,9 +133,10 @@ test('address edit popup width is the larger of the pill and the minimum', () =>
   const minimum = built({ restingWidth: 231 });
   new AddressFieldPanel(minimum.dependencies).place();
   assert.equal(minimum.field.properties.get('width'), `${MIN_PANEL_WIDTH}px`);
-  const wide = built({ restingWidth: 348 });
+  assert.equal(minimum.field.properties.get('width'), '560px');
+  const wide = built({ restingWidth: 648 });
   new AddressFieldPanel(wide.dependencies).place();
-  assert.equal(wide.field.properties.get('width'), '348px');
+  assert.equal(wide.field.properties.get('width'), '648px');
   const capped = built({ restingWidth: 348, clientWidth: 300 });
   new AddressFieldPanel(capped.dependencies).place();
   assert.equal(capped.field.properties.get('width'), '284px');
@@ -138,21 +145,55 @@ test('address edit popup width is the larger of the pill and the minimum', () =>
 
 test('address edit popup aligns to the end for a sidebar on the right', () => {
   const right = built({ restingWidth: 231, side: 'end' });
+  right.toolbar.rect = { top: 54, right: 1437, bottom: 170, left: 1200 };
   new AddressFieldPanel(right.dependencies).place();
-  assert.equal(right.field.properties.get('left'), '38px');
+  assert.equal(right.field.properties.get('left'), '871px');
   const edge = built({ restingWidth: 231, side: 'end' });
   edge.toolbar.rect = { top: 54, right: 60, bottom: 170, left: 8 };
   new AddressFieldPanel(edge.dependencies).place();
   assert.equal(edge.field.properties.get('left'), '8px');
 });
 
-test('address edit popup cancels a containing block that shifts a fixed field', () => {
-  const { field, dependencies } = built({ restingWidth: 344, side: 'end' });
-  field.shiftLeft = 290;
+test("address edit popup places the field over vivaldi's narrow right bar shift", () => {
+  const { field, toolbar, dependencies } = built({ restingWidth: 344, side: 'end' });
+  toolbar.rect = { top: 54, right: 1437, bottom: 170, left: 1087 };
+  field.narrowRightBar = true;
+  field.style.setProperty('margin', '3px');
+  const panel = new AddressFieldPanel(dependencies);
+  panel.place();
+  assert.equal(field.properties.get('left'), '871px');
+  assert.deepEqual(field.getBoundingClientRect(), { left: 871, top: 134, right: 1431, bottom: 164 });
+  assert.equal(field.properties.get('margin'), '0');
+  assert.equal(field.priorities.get('margin'), 'important');
+  panel.release();
+  assert.deepEqual([...field.properties.entries()], [['margin', '3px']]);
+  assert.equal(field.priorities.get('margin'), '');
+});
+
+test('address edit popup grows upward when the room above the pill is larger', () => {
+  const { field, toolbar, dependencies } = built();
+  const panel = new AddressFieldPanel(dependencies);
+  panel.place();
+  assert.deepEqual(panel.flags(), { flipped: false, tall: false });
+  assert.equal(field.properties.get('bottom'), 'auto');
+  toolbar.rect = { top: 700, right: 284, bottom: 816, left: 47 };
+  panel.place();
+  assert.deepEqual(panel.flags(), { flipped: true, tall: false });
+  assert.equal(field.properties.get('top'), 'auto');
+  assert.equal(field.properties.get('bottom'), '15px');
+  assert.equal(field.properties.get(PANEL_ROOM_PROPERTY), '802px');
+  panel.release();
+  assert.deepEqual([...field.properties.keys()], []);
+});
+
+test('address edit popup growing upward keeps the bottom of the pill beside the navigation row', () => {
+  const { field, toolbar, dependencies } = built();
+  toolbar.rect = { top: 700, right: 284, bottom: 816, left: 47 };
+  const navigation = new PopupElement('div');
+  navigation.rect = { left: 7, top: 780, right: 40, bottom: 810 };
+  dependencies.navigation = (): HTMLElement => navigation as unknown as HTMLElement;
   new AddressFieldPanel(dependencies).place();
-  assert.equal(Math.round(field.getBoundingClientRect().left), 47);
-  assert.equal(field.properties.get('left'), '-243px');
-  assert.equal(field.properties.get('position'), 'fixed');
+  assert.equal(field.properties.get('bottom'), '15px');
 });
 
 test('address edit popup freezes the toolbar height and restores it', () => {
