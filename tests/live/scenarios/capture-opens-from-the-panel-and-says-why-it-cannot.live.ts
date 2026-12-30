@@ -7,18 +7,22 @@ import { closeSiteControls, CONTROLS_PANEL, expectThat, openSiteControls } from 
 
 const STATUS_PREF = 'vivaldi.status_bar.display';
 const AREA = '#capture-area';
-const PRESSES = 5;
-const GONE_WAIT_MS = 1000;
 
-/** The overlay covers the whole window: every later step needs it gone, and it takes the focus late. */
+const CANCEL = '[data-vivarcdi-lab-cancel]';
+const MARK_CANCEL = `(() => {
+  const buttons = [...document.querySelectorAll('${AREA} button, ${AREA} input[type="button"], .ControlPanel button, .ControlPanel input[type="button"]')];
+  const names = buttons.map((button) => (button.textContent || button.value || button.title || '').trim());
+  buttons[names.findIndex((name) => /^cancel$/i.test(name))]?.setAttribute('data-vivarcdi-lab-cancel', '');
+  return names;
+})()`;
+
+/** The overlay covers the whole window, so every later step needs it gone. Its Cancel button closes it. */
 async function closeSelection(driver: Driver): Promise<void> {
-  for (let press = 0; press < PRESSES && (await driver.exists(AREA)); press++) {
-    await driver.press('Escape');
-    await driver.waitFor(`!document.querySelector('${AREA}')`, GONE_WAIT_MS).catch(() => undefined);
-  }
-  if (await driver.exists(AREA)) {
-    throw new Error('the capture selection stays open after Escape');
-  }
+  driver.note(`buttons of the capture selection: ${JSON.stringify(await driver.evaluate<string[]>(MARK_CANCEL))}`);
+  await driver.click(CANCEL);
+  await driver
+    .waitFor(`!document.querySelector('${AREA}')`)
+    .catch(() => Promise.reject(new Error('the capture selection stays open after Cancel')));
 }
 
 async function selection(driver: Driver): Promise<void> {
