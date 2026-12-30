@@ -37,7 +37,7 @@ export const MOVES_SOURCE = `(async () => {
   ${HELPERS}
   const POSITION = 'vivaldi.tabs.bar.position';
   const NARROW = 'vivaldi.tabs.bar.expand_on_hover';
-  const get = (path) => new Promise((resolve) => vivaldi.prefs.get(path, resolve));
+  const get = (path) => new Promise((resolve) => vivaldi.prefs.get(path, (result) => resolve(result.value)));
   const set = async (path, value) => { vivaldi.prefs.set({ path, value }); await pause(450); };
   const original = await get(POSITION);
   const narrow = await get(NARROW);
