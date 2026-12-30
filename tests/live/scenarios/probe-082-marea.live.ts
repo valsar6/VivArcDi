@@ -3,15 +3,14 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, navigate, withAddressInTabBar } from './addressActions.js';
-import { PANEL, closePanel, gridHits, openPanel, openPanelByFocus, typeText } from './addressEdit.js';
-import { inPlacement, movedRects, sidebarRects } from './addressPopups.js';
-import { dragBarTo, keepingBarWidth } from './compactBar.js';
+import { PANEL, gridHits, openPanel, openPanelByFocus, typeText } from './addressEdit.js';
+import { movedRects, sidebarRects } from './addressPopups.js';
+import { keepingBarWidth } from './compactBar.js';
 import { BLANK_PAGE } from './fixturePages.js';
 import { atPosition, readBounds, writeBounds } from './popupWindows.js';
 import { openTranslatePage, startTranslatePage } from './translatePage.js';
 import { DARK_THEME, LIGHT_THEME, setTheme, withThemeCatalog } from './vivaldiSkin.js';
 
-const BLUR_ALL = 'document.activeElement?.blur()';
 const SELECT = `document.querySelector(${quoteForJavaScriptSource(`${TAB_BAR_FIELD} input.UrlBar-UrlField`)})?.select()`;
 const OUT = 'build/live/screenshots';
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -46,6 +45,33 @@ const MAREA = `
   ${WARNS} .SiteInfoButton { visibility: visible !important; position: absolute !important; left: 17px !important; top: 19px !important; width: 22px !important; }
   ${WARNS} .SiteInfoButton button { visibility: visible !important; }
 `;
+
+const RISES = `
+  ${FIELD} { top: auto !important; bottom: 41px !important; align-items: flex-end !important; }
+  ${FIELD} .UrlField { display: flex !important; flex-direction: column-reverse !important; }
+  ${FIELD} .UrlField > input { flex: 0 0 60px !important; }
+  ${FIELD} .OmniDropdown { padding: 16px 10px 4px !important; max-height: 600px !important; }
+  ${FIELD} [data-vivarcdi-address-actions], ${FIELD} [data-vivarcdi-address-edit-info] { top: auto !important; bottom: 19px !important; }
+  ${FIELD} .UrlBar-UrlFieldWrapper::before { top: auto !important; bottom: 22px !important; }
+`;
+
+const PAINT = `(() => {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1; const pen = canvas.getContext('2d', { willReadFrequently: true });
+  const solid = (value) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = value; pen.fillRect(0, 0, 1, 1); return Array.from(pen.getImageData(0, 0, 1, 1).data); };
+  const field = document.querySelector(${quoteForJavaScriptSource(PANEL)});
+  const bottom = field.getBoundingClientRect().bottom;
+  const holder = document.createElement('i'); field.append(holder);
+  const named = Object.fromEntries(['--colorHighlightBg', '--colorFg', '--colorBg', '--colorBgIntense', '--colorBorder'].map((name) => { holder.style.color = 'var(' + name + ')'; return [name, solid(getComputedStyle(holder).color)]; }));
+  holder.remove();
+  const under = (node) => { for (let at = node; at; at = at.parentElement) { const c = solid(getComputedStyle(at).backgroundColor); if (c[3] > 250) return c; } return null; };
+  const texts = [];
+  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) { const node = walker.currentNode; const text = node.textContent.trim(); if (!text) continue; const range = document.createRange(); range.selectNodeContents(node); const box = range.getBoundingClientRect(); if (box.width === 0) continue; const style = getComputedStyle(node.parentElement); if (style.visibility === 'hidden') continue; texts.push([text.slice(0, 24), node.parentElement.className || node.parentElement.tagName, solid(style.color), under(node.parentElement), style.opacity, Math.round(bottom - box.bottom)]); }
+  const input = field.querySelector('input.UrlBar-UrlField');
+  const badge = field.querySelector('.SiteInfoButton'); const box = badge?.getBoundingClientRect(); const inner = badge?.querySelector('button'); const icon = badge?.querySelector('svg, img');
+  return { named, field: solid(getComputedStyle(field).backgroundColor), input: [solid(getComputedStyle(input).color), getComputedStyle(input).fontSize], texts, above: field.closest('.above, .below')?.className,
+    badge: badge && { cls: badge.className, box: [box.left, box.top, box.width, box.height], shown: getComputedStyle(badge).visibility, title: inner?.title, text: badge.textContent, icon: icon && [icon.getBoundingClientRect().width, getComputedStyle(icon).visibility, solid(getComputedStyle(icon).color), solid(getComputedStyle(icon).fill === 'none' ? 'transparent' : getComputedStyle(icon).fill)] } };
+})()`;
 
 const FIELD_STATE = `(() => {
   const input = document.querySelector(${quoteForJavaScriptSource(`${TAB_BAR_FIELD} input.UrlBar-UrlField`)});
@@ -83,12 +109,14 @@ const scenario: Scenario = {
       await open(driver);
       await pause(500);
       reading['open'] = await driver.evaluate(RECTS);
+      reading['paintOpen'] = await driver.evaluate(PAINT);
       reading['movedOpen'] = movedRects(sidebar, await sidebarRects(driver));
       await shot(`${label}-open`);
       await driver.evaluate(SELECT);
       await typeText(driver, text);
       await pause(1200);
       reading['typed'] = await driver.evaluate(RECTS);
+      reading['paintTyped'] = await driver.evaluate(PAINT);
       reading['movedTyped'] = movedRects(sidebar, await sidebarRects(driver));
       reading['grid'] = await gridHits(driver, PANEL);
       reading['state'] = await driver.evaluate(FIELD_STATE);
@@ -109,69 +137,38 @@ const scenario: Scenario = {
           await navigate(driver, `${BLANK_PAGE}?row=${row}`);
           await pause(250);
         }
-        await attempt('selection', async () => {
-          const readings: unknown[] = [];
-          for (const [way, open] of [['click', openPanel], ['click', openPanel], ['click', openPanel], ['focus', openPanelByFocus], ['focus', openPanelByFocus]] as const) {
-            await open(driver);
-            await pause(300);
-            readings.push([way, await driver.evaluate(FIELD_STATE)]);
-            await closePanel(driver);
-            await pause(600);
-          }
-          return readings;
-        });
-        await attempt('escape', async () => {
-          const readings: unknown[] = [];
-          for (const select of [true, true, true, false, false, false]) {
-            await openPanel(driver);
-            if (select) {
-              await driver.evaluate(SELECT);
-            }
-            await typeText(driver, 'blank');
-            await pause(800);
-            const typed = await driver.evaluate(FIELD_STATE);
-            await driver.press('Escape');
-            await pause(300);
-            const soon = await driver.evaluate(FIELD_STATE);
-            await pause(1500);
-            readings.push({ select, typed, soon, late: await driver.evaluate(FIELD_STATE) });
-            await driver.evaluate(BLUR_ALL);
-            await pause(300);
-          }
-          return readings;
-        });
         await withThemeCatalog(driver, async () => {
           await setTheme(driver, LIGHT_THEME);
           await wear(driver, MAREA);
-          await attempt('long', () => states('long'));
-          const bounds = await readBounds(driver);
-          await attempt('short', async () => {
-            await writeBounds(driver, { width: 900, height: 400, state: 'normal' });
-            await pause(600);
-            return states('short');
-          });
-          await writeBounds(driver, bounds);
-          await pause(600);
-          await attempt('narrow', async () => {
-            await dragBarTo(driver, 190);
-            return states('narrow');
-          });
-          await dragBarTo(driver, 360).catch(() => undefined);
-          await attempt('right', () => inPlacement(driver, 'right', async () => { result['right-reading'] = await states('right'); }));
-          await attempt('compact', () => inPlacement(driver, 'compact', async () => { result['compact-reading'] = await states('compact'); }));
-          await attempt('bottom', () => atPosition(driver, 'bottom', async () => { result['bottom-reading'] = await states('bottom', openPanelByFocus); }));
           await attempt('warning', async () => {
             await openTranslatePage(driver, page.url);
-            return states('warning', openPanel, 'x');
+            return states('warning', openPanel, 'blank');
           });
           await attempt('insecure', async () => {
-            await navigate(driver, 'https://expired.badssl.com/');
+            await navigate(driver, 'https://expired.badssl.com/').catch(() => undefined);
             await pause(2500);
-            return states('insecure', openPanel, 'x');
+            return states('insecure', openPanel, 'blank');
           });
           await setTheme(driver, DARK_THEME);
           await pause(700);
-          await attempt('dark', () => states('dark'));
+          await attempt('insecure-dark', async () => {
+            await navigate(driver, 'https://self-signed.badssl.com/').catch(() => undefined);
+            await pause(2500);
+            return states('insecure-dark', openPanel, 'blank');
+          });
+          await setTheme(driver, LIGHT_THEME);
+          await navigate(driver, `${BLANK_PAGE}?row=1`);
+          await attempt('short', async () => {
+            const bounds = await readBounds(driver);
+            await writeBounds(driver, { width: 900, height: 400, state: 'normal' });
+            await pause(2500);
+            const reading = await states('short');
+            await writeBounds(driver, bounds);
+            await pause(1000);
+            return reading;
+          });
+          await wear(driver, `${MAREA}${RISES}`);
+          await attempt('bottom', () => atPosition(driver, 'bottom', async () => { result['bottom-reading'] = await states('bottom', openPanelByFocus); }));
         });
       }));
     } finally {
