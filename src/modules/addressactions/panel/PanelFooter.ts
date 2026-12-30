@@ -2,14 +2,16 @@ import type { BrowserSiteSettings } from '../../../core/browser/BrowserSiteSetti
 import type { BrowserTabs } from '../../../core/browser/BrowserTabs.js';
 import type { Logger } from '../../../core/support/Logger.js';
 import { PanelIcons } from './PanelIcons.js';
-import { panelButton } from './PanelMenu.js';
+import { panelButton, setPanelDisabled } from './PanelMenu.js';
 import type { PanelMenuItem } from './PanelMenu.js';
-import { PANEL_ITEMS, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
+import { showPanelReason } from './PanelReason.js';
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
 import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 import { webPageOf } from './SiteSettingsRows.js';
 
 export const PANEL_FOOTER_ATTRIBUTE = 'data-vivarcdi-panel-footer';
 const MORE_ATTRIBUTE = 'data-vivarcdi-more';
+const SITE_DATA_ATTRIBUTE = 'data-vivarcdi-site-data';
 
 export interface PanelFooterParts {
   siteSettings: Pick<BrowserSiteSettings, 'showSiteData' | 'siteSettingsUrl'>;
@@ -17,10 +19,8 @@ export interface PanelFooterParts {
   logger: Logger;
 }
 
-type ItemId = 'site-data' | 'all-settings';
-
-const item = (id: ItemId, run: (() => void) | null): PanelMenuItem => {
-  const shown = { id, label: PANEL_ITEMS[id] };
+const settingsItem = (run: (() => void) | null): PanelMenuItem => {
+  const shown = { id: 'all-settings', label: PANEL_ITEMS['all-settings'] };
   return run === null
     ? { ...shown, run: (): void => undefined, disabledReason: PANEL_REASONS.noOrigin }
     : { ...shown, run };
@@ -33,7 +33,7 @@ export class PanelFooter implements PanelSection {
   #tab: { read: chrome.tabs.Tab | undefined } | null = null;
 
   /**
-   * The footer of the panel: the More menu with the site data and the settings of the site.
+   * The footer of the panel: Cookies and site data, and the More menu with the settings of the site.
    *
    * @param host The panel of this opening.
    * @param parts The settings of a site, the tabs and the logger.
@@ -44,7 +44,7 @@ export class PanelFooter implements PanelSection {
   }
 
   /**
-   * Draws the More button at once; it opens once the tab is read.
+   * Draws both buttons at once; they work once the tab is read.
    *
    * @param slot The section of the panel.
    */
@@ -52,9 +52,10 @@ export class PanelFooter implements PanelSection {
     const { document } = this.#host;
     const bar = document.createElement('div');
     bar.setAttribute(PANEL_FOOTER_ATTRIBUTE, '');
-    bar.append(this.#moreButton(bar));
+    const siteData = this.#siteDataButton();
+    bar.append(siteData, this.#moreButton(bar));
     slot.append(bar);
-    void this.#fill();
+    void this.#fill(siteData, bar);
   }
 
   /**
@@ -62,6 +63,19 @@ export class PanelFooter implements PanelSection {
    */
   public stop(): void {
     this.#stopped = true;
+  }
+
+  #siteDataButton(): HTMLElement {
+    const button = panelButton(this.#host.document, PANEL_TEXTS.siteData, () => {
+      const tabId = this.#tab?.read?.id;
+      if (tabId !== undefined) void this.#showSiteData(tabId);
+    });
+    button.setAttribute(SITE_DATA_ATTRIBUTE, '');
+    const name = this.#host.document.createElement('span');
+    name.textContent = PANEL_TEXTS.siteData;
+    button.innerHTML = PanelIcons.siteData;
+    button.append(name);
+    return button;
   }
 
   #moreButton(bar: HTMLElement): HTMLElement {
@@ -77,26 +91,28 @@ export class PanelFooter implements PanelSection {
     return more;
   }
 
-  async #fill(): Promise<void> {
+  async #fill(siteData: HTMLElement, bar: HTMLElement): Promise<void> {
     const tab = await this.#host.tab().catch(() => undefined);
-    if (!this.#stopped) this.#tab = { read: tab };
+    if (this.#stopped) return;
+    this.#tab = { read: tab };
+    if (tab?.id !== undefined) return;
+    setPanelDisabled(siteData, PANEL_REASONS.noOrigin);
+    showPanelReason(siteData, PANEL_REASONS.noOrigin, bar);
   }
 
   #items(tab: chrome.tabs.Tab | undefined): PanelMenuItem[] {
-    const tabId = tab?.id;
     const page = webPageOf(tab);
-    return [
-      item('site-data', tabId === undefined ? null : (): void => void this.#showSiteData(tabId)),
-      item('all-settings', page === null ? null : (): void => void this.#openSettings(page.origin)),
-    ];
+    return [settingsItem(page === null ? null : (): void => void this.#openSettings(page.origin))];
   }
 
   async #showSiteData(tabId: number): Promise<void> {
     this.#host.menu.close();
     try {
       await this.#parts.siteSettings.showSiteData(tabId);
+      this.#host.status.clear();
     } catch (error) {
       this.#parts.logger.error('could not show the site data', error);
+      this.#host.status.say(PANEL_FAILURES.siteData);
     }
   }
 
@@ -105,8 +121,10 @@ export class PanelFooter implements PanelSection {
     this.#host.menu.close();
     try {
       await tabs.create({ url: siteSettings.siteSettingsUrl(origin) });
+      this.#host.status.clear();
     } catch (error) {
       logger.error('could not open the site settings', error);
+      this.#host.status.say(PANEL_FAILURES.siteSettings);
     }
   }
 }

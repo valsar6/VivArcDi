@@ -84,6 +84,8 @@ export interface RowSetup {
   written: FakeClipboardItem[];
   capture: PanelNode;
   translate: PanelNode;
+  /** The text of the status line. */
+  status: () => string;
   open: () => { slot: PanelNode; section: PanelSection };
 }
 
@@ -106,12 +108,12 @@ function view(options: RowOptions, written: FakeClipboardItem[]): object {
   };
 }
 
-function hostOf(document: PanelDocument, events: string[], options: RowOptions): PanelHost {
+function hostOf(document: PanelDocument, events: string[], options: RowOptions, status: PanelStatus): PanelHost {
   return {
     document: document.handle(),
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
-    status: new PanelStatus(document.handle()),
+    status,
     close: (): void => void events.push('close'),
     tab: options.tab ?? (async (): Promise<chrome.tabs.Tab> => TAB),
   };
@@ -144,13 +146,25 @@ export function pageActions(options: RowOptions = {}): RowSetup {
     logger: logger.handle(),
   };
   const factory = pageActionsSection(parts);
+  const status = new PanelStatus(document.handle());
   const open = (): { slot: PanelNode; section: PanelSection } => {
     const slot = new PanelNode('section', document);
-    const section = factory(hostOf(document, events, options));
+    const section = factory(hostOf(document, events, options, status));
     section.start(handle(slot));
     return { slot, section };
   };
-  return { document, tools, logger, events, created, written, capture, translate, open };
+  return {
+    status: () => status.element.textContent ?? '',
+    document,
+    tools,
+    logger,
+    events,
+    created,
+    written,
+    capture,
+    translate,
+    open,
+  };
 }
 
 export async function opened(options: RowOptions = {}): Promise<RowSetup & { slot: PanelNode; section: PanelSection }> {

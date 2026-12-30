@@ -28,7 +28,14 @@ function built(): Built {
     within: handle(within),
     items,
   });
-  return { document, menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))), within, opener, runs, request };
+  return {
+    document,
+    menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
+    within,
+    opener,
+    runs,
+    request,
+  };
 }
 
 const boxesOf = (within: PanelNode): PanelNode[] => within.querySelectorAll('[data-vivarcdi-panel-menu]');
@@ -67,7 +74,10 @@ test('panel menu items carry the icon of what they do', () => {
   const { menu, within, request } = built();
   const item = (id: string): PanelMenuItem => ({ id, label: id, run: (): void => undefined });
   menu.show(request([...Object.keys(PANEL_ITEMS), 'other'].map(item)));
-  const drawn = boxesOf(within)[0]?.querySelectorAll('button').map((node) => node.innerHTML) ?? [];
+  const drawn =
+    boxesOf(within)[0]
+      ?.querySelectorAll('button')
+      .map((node) => node.innerHTML) ?? [];
   assert.equal(drawn.pop(), '');
   assert.equal(drawn.length, Object.keys(PANEL_ITEMS).length);
   assert.ok(drawn.every((markup) => markup.startsWith('<svg')));
@@ -75,7 +85,10 @@ test('panel menu items carry the icon of what they do', () => {
 
 test('panel menu without an extension has a name and no header', () => {
   const { menu, within, opener } = built();
-  for (const [kind, label] of [['share', 'Share'], ['more', 'More']] as const) {
+  for (const [kind, label] of [
+    ['share', 'Share'],
+    ['more', 'More'],
+  ] as const) {
     menu.show({ kind, opener: handle(opener), within: handle(within), items: [] });
     const [box] = boxesOf(within);
     assert.equal(box?.getAttribute('aria-label'), label);
@@ -113,7 +126,9 @@ test('an inline menu does not take the focus when it opens', () => {
 
 test('a disabled panel control keeps its reason and ignores activation', () => {
   const { document, menu, within, runs, request } = built();
-  menu.show(request([{ id: 'turn-off', label: 'Turn off', disabledReason: 'why', run: (): void => void runs.push('off') }]));
+  menu.show(
+    request([{ id: 'turn-off', label: 'Turn off', disabledReason: 'why', run: (): void => void runs.push('off') }]),
+  );
   const item = boxesOf(within)[0]?.querySelector('button');
   assert.equal(item?.getAttribute('aria-disabled'), 'true');
   assert.equal(item?.getAttribute('title'), 'why');

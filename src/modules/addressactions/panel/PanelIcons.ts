@@ -64,7 +64,6 @@ const ITEM_ICONS: Readonly<Record<keyof typeof PANEL_ITEMS, string>> = {
   options: svg(OPTIONS_PATHS),
   'copy-link': AddressIcons.copyLink,
   email: svg(EMAIL_PATHS),
-  'site-data': svg(SITE_DATA_PATHS),
   'all-settings': AddressIcons.siteControls,
 };
 
@@ -81,6 +80,9 @@ export class PanelIcons {
 
   /** The capture page action. */
   public static readonly capture = svg(CAPTURE_PATHS);
+
+  /** The Cookies and site data button. */
+  public static readonly siteData = svg(SITE_DATA_PATHS);
 
   /** The JavaScript row. */
   public static readonly javascript = svg(JAVASCRIPT_PATHS);

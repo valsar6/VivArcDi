@@ -2,7 +2,9 @@ import type { BrowserPageTools } from '../../../core/browser/BrowserPageTools.js
 import type { Logger } from '../../../core/support/Logger.js';
 import type { PageAction, PageActionOutcome, PageActionPlace, Unavailable } from './PageAction.js';
 import { panelButton, setPanelDisabled } from './PanelMenu.js';
-import { PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
+import { showPanelReason } from './PanelReason.js';
+import type { PanelStatus } from './PanelStatus.js';
+import { PANEL_FAILURES, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
 
 const BOX_ATTRIBUTE = 'data-vivarcdi-qr';
 const COPY_ATTRIBUTE = 'data-vivarcdi-qr-copy';
@@ -18,6 +20,7 @@ export interface QrCodePageActionParts {
   clipboard: Pick<Clipboard, 'write'> | undefined;
   /** The `ClipboardItem` of the window, or undefined where it does not exist. */
   clipboardItem: typeof ClipboardItem | undefined;
+  status: PanelStatus;
   logger: Logger;
 }
 
@@ -30,6 +33,7 @@ export class QrCodePageAction implements PageAction {
   public readonly id = 'qr';
   #parts: QrCodePageActionParts;
   #slot: HTMLElement | null = null;
+  #button: HTMLElement | null = null;
   #box: HTMLElement | null = null;
 
   /**
@@ -58,8 +62,19 @@ export class QrCodePageAction implements PageAction {
   /**
    * @param place Where the code is shown.
    */
-  public mount({ slot }: PageActionPlace): void {
+  public mount({ button, slot }: PageActionPlace): void {
+    this.#button = button;
     this.#slot = slot;
+  }
+
+  /**
+   * @returns Whether the code was shown; it is closed and its button focused.
+   */
+  public dismiss(): boolean {
+    if (this.#box === null) return false;
+    this.#close();
+    this.#button?.focus();
+    return true;
   }
 
   /**
@@ -71,14 +86,16 @@ export class QrCodePageAction implements PageAction {
 
   /**
    * @param tab The tab of the panel.
-   * @returns `stay`: the panel shows the code. Never rejects.
+   * @returns `stay`: the panel shows the code, or no longer does when it did. Never rejects.
    */
   public async run(tab: chrome.tabs.Tab): Promise<PageActionOutcome> {
-    if (tab.id === undefined) return 'stay';
+    if (this.dismiss() || tab.id === undefined) return 'stay';
     try {
       this.#show(await this.#parts.pageTools.qrCode(tab.url || tab.pendingUrl || '', tab.id));
+      this.#parts.status.clear();
     } catch (error) {
       this.#parts.logger.error(QR_FAILED, error);
+      this.#parts.status.say(PANEL_FAILURES.qrCode);
     }
     return 'stay';
   }
@@ -91,28 +108,41 @@ export class QrCodePageAction implements PageAction {
     const image = document.createElement('img');
     image.setAttribute('src', dataUrl);
     image.setAttribute('alt', PANEL_TEXTS.qrCode);
-    box.append(image, this.#copyButton(dataUrl));
-    this.#box?.remove();
+    box.append(image);
+    this.#addCopyButton(box, dataUrl);
+    this.#close();
     this.#box = box;
     this.#slot.append(box);
   }
 
-  #copyButton(dataUrl: string): HTMLElement {
-    const { document, clipboard, clipboardItem } = this.#parts;
-    const copy = panelButton(document, PANEL_TEXTS.copyImage, () => void this.#copy(dataUrl));
-    copy.setAttribute(COPY_ATTRIBUTE, '');
-    copy.textContent = PANEL_TEXTS.copyImage;
-    if (clipboard === undefined || clipboardItem === undefined) setPanelDisabled(copy, PANEL_REASONS.noApi);
-    return copy;
+  #close(): void {
+    this.#box?.remove();
+    this.#box = null;
   }
 
-  async #copy(dataUrl: string): Promise<void> {
-    const { clipboard, clipboardItem: Item, logger } = this.#parts;
+  #addCopyButton(box: HTMLElement, dataUrl: string): void {
+    const { document, clipboard, clipboardItem } = this.#parts;
+    const copy: HTMLElement = panelButton(document, PANEL_TEXTS.copyImage, () => void this.#copy(copy, dataUrl));
+    copy.setAttribute(COPY_ATTRIBUTE, '');
+    copy.textContent = PANEL_TEXTS.copyImage;
+    box.append(copy);
+    if (clipboard === undefined || clipboardItem === undefined) {
+      setPanelDisabled(copy, PANEL_REASONS.noApi);
+      showPanelReason(copy, PANEL_REASONS.noApi, box);
+    }
+  }
+
+  async #copy(button: HTMLElement, dataUrl: string): Promise<void> {
+    const { clipboard, clipboardItem: Item, status, logger } = this.#parts;
     if (clipboard === undefined || Item === undefined) return;
     try {
       await clipboard.write([new Item({ [IMAGE_TYPE]: pngOf(dataUrl) })]);
+      status.clear();
+      button.textContent = PANEL_TEXTS.copied;
+      button.setAttribute('aria-label', PANEL_TEXTS.copied);
     } catch (error) {
       logger.error(COPY_FAILED, error);
+      status.say(PANEL_FAILURES.copyImage);
     }
   }
 }

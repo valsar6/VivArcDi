@@ -64,7 +64,15 @@ function built(withExtensions = true): Built {
     },
   });
   panel.start();
-  return { document, panel, root: asNode(panel.element), sections, reads: (): number => reads, closes: (): number => closes, anchor };
+  return {
+    document,
+    panel,
+    root: asNode(panel.element),
+    sections,
+    reads: (): number => reads,
+    closes: (): number => closes,
+    anchor,
+  };
 }
 
 const sectionNodes = (root: PanelNode): PanelNode[] =>
@@ -170,7 +178,12 @@ test('a disabled control shows its reason', () => {
   const host = sections.footer.host;
   const slot = sections.footer.slot;
   assert.ok(host && slot);
-  const item = (id: string): PanelMenuItem => ({ id, label: id, run: (): void => undefined, disabledReason: PANEL_REASONS.noOrigin });
+  const item = (id: string): PanelMenuItem => ({
+    id,
+    label: id,
+    run: (): void => undefined,
+    disabledReason: PANEL_REASONS.noOrigin,
+  });
   host.menu.show({ kind: 'more', opener: handle(slot), within: handle(slot), items: [item('a')] });
   const button = asNode(handle(slot).querySelector('[data-vivarcdi-item="a"]'));
   const line = asNode(handle(button).querySelector('[data-vivarcdi-reason]'));

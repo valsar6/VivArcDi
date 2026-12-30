@@ -180,7 +180,17 @@ export function startSection(
     logger: logger as unknown as Logger,
   });
   section.start(handle(slot));
-  return { status: () => status.element.textContent ?? '', document, slot, section, browser, logger, reloaded, created, closes };
+  return {
+    status: () => status.element.textContent ?? '',
+    document,
+    slot,
+    section,
+    browser,
+    logger,
+    reloaded,
+    created,
+    closes,
+  };
 }
 
 export function found(slot: PanelNode, selector: string): PanelNode {

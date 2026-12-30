@@ -56,7 +56,6 @@ export const PANEL_ITEMS = {
   options: 'Options',
   'copy-link': 'Copy link',
   email: 'Send by email',
-  'site-data': 'Cookies and site data',
   'all-settings': 'All site settings',
 } as const;
 

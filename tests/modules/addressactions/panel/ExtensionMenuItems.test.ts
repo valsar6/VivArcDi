@@ -5,11 +5,7 @@ import { filledGrid, installed, settle } from './extensionFakes.js';
 
 test('extension menu offers the items of its state', async () => {
   const setup = await filledGrid({
-    list: [
-      installed('on', { optionsUrl: 'o.html' }),
-      installed('off', { enabled: false }),
-      installed('pinned'),
-    ],
+    list: [installed('on', { optionsUrl: 'o.html' }), installed('off', { enabled: false }), installed('pinned')],
     pins: ['pinned'],
   });
   const labels = (): Array<string | null> =>
@@ -36,7 +32,10 @@ test('turn off and on call set enabled', async () => {
   assert.equal(setup.document.activeElement, setup.item('turn-on'));
   setup.item('turn-on').click();
   await settle();
-  assert.deepEqual(setup.extensions.turned, [['a', false], ['a', true]]);
+  assert.deepEqual(setup.extensions.turned, [
+    ['a', false],
+    ['a', true],
+  ]);
   assert.equal(setup.tile('a').hasAttribute('data-vivarcdi-off'), false);
   assert.deepEqual(setup.items(), ['pin', 'turn-off']);
   assert.deepEqual(setup.events, ['changed', 'changed']);
@@ -62,7 +61,10 @@ test('an extension that cannot be turned off has a disabled item', async () => {
   setup.open('broken');
   setup.open('broken');
   assert.equal(setup.item('turn-off').getAttribute('aria-disabled'), 'true');
-  assert.deepEqual(setup.logger.errors.map(([message]) => message), [PANEL_LOGS.extensionNotTurned('off', 'broken')]);
+  assert.deepEqual(
+    setup.logger.errors.map(([message]) => message),
+    [PANEL_LOGS.extensionNotTurned('off', 'broken')],
+  );
   assert.deepEqual(setup.events, []);
 });
 

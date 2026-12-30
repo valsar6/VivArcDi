@@ -48,6 +48,10 @@ test('page action without its api is disabled', async () => {
     button(first.slot, id).click();
   }
   await settle();
+  assert.deepEqual(
+    first.slot.querySelectorAll('[data-vivarcdi-reason]').map((node) => node.textContent),
+    [PANEL_REASONS.noApi, PANEL_REASONS.noStatusBar],
+  );
   assert.equal(button(first.slot, 'share').hasAttribute('aria-disabled'), false);
   assert.deepEqual(tools.calls, []);
   assert.deepEqual(setup.events, []);

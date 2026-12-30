@@ -28,6 +28,8 @@ export interface PageAction {
   run(tab: chrome.tabs.Tab): Promise<PageActionOutcome> | PageActionOutcome;
   /** Tells the action where it is drawn. */
   mount?(place: PageActionPlace): void;
+  /** Closes what the action shows under the row and focuses its button; false when it shows nothing. */
+  dismiss?(): boolean;
   /** Drops the answers still on their way. */
   unmount?(): void;
 }

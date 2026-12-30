@@ -160,7 +160,20 @@ export function startGrid({ list = [], order = [], pins = [], prepare, createFai
     logger: logger as unknown as Logger,
   });
   grid.start(handle(slot));
-  return { status: () => status.element.textContent ?? '', document, anchor, slot, grid, extensions, pinned, logger, created, ran, events, ...lookups(slot) };
+  return {
+    status: () => status.element.textContent ?? '',
+    document,
+    anchor,
+    slot,
+    grid,
+    extensions,
+    pinned,
+    logger,
+    created,
+    ran,
+    events,
+    ...lookups(slot),
+  };
 }
 
 /** The same section after its list arrived. */
