@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FILTERED_ATTRIBUTE, SEARCHING_ATTRIBUTE, SettingsSearch } from '../../src/settings/SettingsSearch.js';
-import { GROUP_TITLE_ATTRIBUTE } from '../../src/settings/sections/FeaturesSection.js';
 import { CardGroup } from '../../src/settings/widgets/CardGroup.js';
 import { SettingsCard } from '../../src/settings/widgets/SettingsCard.js';
 import { SwitchRow } from '../../src/settings/widgets/SwitchRow.js';
@@ -39,13 +38,11 @@ const cards = (...names: string[]): DomNode => {
   return host;
 };
 
-const group = (title: string, ...rows: DomNode[]): DomNode[] => {
+const group = (title: string, ...rows: DomNode[]): DomNode => {
   const host = node('div');
-  const name = node('span', title);
-  name.setAttribute(GROUP_TITLE_ATTRIBUTE, '');
-  host.append(name);
+  host.append(node('span', title));
   SettingsCard.render(asElement(host), rows as unknown as HTMLElement[]);
-  return [...host.children];
+  return host;
 };
 
 const section = (title: string, ...content: DomNode[]): DomNode => node('section', '', node('h2', title), node('p', `About ${title}`), node('div', '', ...content));
@@ -53,7 +50,7 @@ const section = (title: string, ...content: DomNode[]): DomNode => node('section
 function setUp(): Setup {
   const panels = [
     node('div', '', section('Theme', cards('Light', 'Dark')), section('Websites', cards('Light page', 'Auto'))),
-    node('div', '', section('Features', ...group('Tabs', row('Peek', 'Opens a link in a floating window'), row('Drag to split view')), ...group('Pages', row('Café')))),
+    node('div', '', section('Features', group('Tabs', row('Peek', 'Opens a link in a floating window'), row('Drag to split view')), group('Pages', row('Café')))),
     node('div', '', section('Import from Arc', node('p', 'Choose the file'))),
     node('div', '', section('Troubleshooting', node('pre', 'report'))),
   ];

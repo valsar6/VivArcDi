@@ -1,6 +1,5 @@
 import { CARD_ATTRIBUTE } from './widgets/CardGroup.js';
 import { ROW_ATTRIBUTE } from './widgets/SwitchRow.js';
-import { GROUP_TITLE_ATTRIBUTE } from './sections/FeaturesSection.js';
 
 /** On the content element while the search field has text. */
 export const SEARCHING_ATTRIBUTE = 'data-vivarcdi-searching';
@@ -8,7 +7,7 @@ export const SEARCHING_ATTRIBUTE = 'data-vivarcdi-searching';
 export const FILTERED_ATTRIBUTE = 'data-vivarcdi-filtered';
 export const RESULTS_ATTRIBUTE = 'data-vivarcdi-results';
 
-const LABEL = 'Search settings';
+const LABEL = 'Find a setting';
 const MAGNIFIER = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM10.7 10.7 14 14"/></svg>';
 
 /** Calls back when something is drawn again in one of the elements. */
@@ -123,12 +122,7 @@ export class SettingsSearch {
     }
     const inside = Array.from(element.children).map((child) => this.#mark(child, words));
     const found = { options: inside.reduce((sum, { options }) => sum + options, 0), shown: inside.reduce((sum, { shown }) => sum + shown, 0) };
-    const empty = found.options > 0 && found.shown === 0;
-    element.toggleAttribute(FILTERED_ATTRIBUTE, empty);
-    const title = element.previousElementSibling;
-    if (title?.hasAttribute(GROUP_TITLE_ATTRIBUTE) === true) {
-      title.toggleAttribute(FILTERED_ATTRIBUTE, empty);
-    }
+    element.toggleAttribute(FILTERED_ATTRIBUTE, found.options > 0 && found.shown === 0);
     return found;
   }
 

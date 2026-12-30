@@ -31,7 +31,7 @@ depend on T3 to T6.
   `src/config.json` has a name in the table.
 - [x] **T6.** The [search](design.md#search). Satisfies AC-12 and AC-13 (FR-9). Done when `finds an option
   in any settings tab` and `says when no setting matches` pass, also after a section draws itself again.
-- [ ] **T7.** The stylesheet: `settings-page.scss` with the [layout](design.md#layout), the states for
+- [x] **T7.** The stylesheet: `settings-page.scss` with the [layout](design.md#layout), the states for
   focus, pointer and disabled, and the motion. The only colors written in it are those of the theme
   drawings. Satisfies AC-19 (FR-12, NFR-2, NFR-4). Done when `the settings page keeps still with reduced
   motion` and all of `tests/styles` pass, and the page built from the branch matches the chosen sketch at

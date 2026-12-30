@@ -22,6 +22,7 @@ const TYPE_SCALE: Array<[string, string]> = [
   ['$text-2xl', '17px'],
   ['$text-3xl', '18px'],
   ['$text-4xl', '20px'],
+  ['$text-5xl', '22px'],
 ];
 
 const FONT_ALIASES: Array<[string, string]> = [
@@ -190,7 +191,7 @@ test('every text size comes from the type scale', () => {
   }
   assert.equal(/\b(?:12\.5px|9px)\b/.test(tokens), false, '_tokens.scss has no 12.5px or 9px');
   assert.ok(read('settings-button.scss').includes('$popover-status-size: $text-xs;'));
-  assert.ok(read('settings-page.scss').includes('$heading-size: tokens.$text-2xl;'));
+  assert.ok(read('settings-page.scss').includes('$heading-size: tokens.$text-5xl;'));
   assert.equal(read('favorites.scss').includes('$tile-symbol-scale'), false);
   for (const name of stylesheets()) {
     const source = read(name);
@@ -256,7 +257,7 @@ test('the elevation scale keeps the depth order of the surfaces', () => {
   }
   assert.deepEqual(levelsOfFile('favorites.scss'), [2, 2]);
   assert.deepEqual(levelsOfFile('settings-button.scss'), [3]);
-  assert.deepEqual(levelsOfFile('settings-page.scss'), [1]);
+  assert.deepEqual(levelsOfFile('settings-page.scss'), [3]);
   assert.deepEqual(levelsOfFile('site-controls.scss'), [4]);
   assert.deepEqual(levelsOfFile('space-theme.scss'), [4, 1]);
   const tiers = FR4_TIERS.map((tier) => tierLevel(tier, TOKEN_DEFINITIONS));
