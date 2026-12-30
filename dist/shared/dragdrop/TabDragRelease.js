@@ -12,8 +12,9 @@ class TabDragRelease {
    * Lets a tab of Vivaldi's list be released over a place. The tab is followed with the mouse, and
    * when Vivaldi turns the drag into an HTML5 one, which carries `vivaldi/x-tab-entries` and sends
    * no mouse events, the `dragover` and `drop` over a target are accepted so the drag is not
-   * cancelled. Both ways end in `release`, at most once for each press of the mouse. Drags that
-   * carry no tab are left alone. `onDrag` and `onEnd` follow either kind of drag, for the pill.
+   * cancelled. Both ways end in `release`, at most once for each press of the mouse. A drop that is
+   * released is kept from Vivaldi, which would move the tab to a new window. Drags that carry no
+   * tab are left alone. `onDrag` and `onEnd` follow either kind of drag, for the pill.
    *
    * @param dependencies Everything it collaborates with.
    */
@@ -24,7 +25,7 @@ class TabDragRelease {
       document,
       wrapperSelector,
       onMove: (x, y) => this.#moved(x, y),
-      onDrop: (_tabId, x, y) => this.#release(place.at(x, y)),
+      onDrop: (_tabId, x, y) => void this.#release(place.at(x, y)),
       onEnd: () => this.#finish()
     });
   }
@@ -91,8 +92,19 @@ class TabDragRelease {
     this.#finish();
     if (target !== null) {
       event.preventDefault();
-      this.#release(target);
+      const tabId = this.#release(target);
+      if (tabId !== null && TabEntries.includes(event.dataTransfer, tabId)) {
+        this.#keepFromVivaldi(event);
+      }
     }
+  }
+  /**
+   * Hiding the drop is not enough: when none of its `drop` listeners ran, Vivaldi moves the tab to a
+   * new window at the end of the drag. A `drop` without data makes them run and do nothing else.
+   */
+  #keepFromVivaldi(event) {
+    event.stopPropagation();
+    this.#deps.document.defaultView?.dispatchEvent(new Event("drop"));
   }
   #targetOf(event) {
     return TabEntries.carriedBy(event.dataTransfer) ? this.#deps.place.at(event.clientX, event.clientY) : null;
@@ -100,10 +112,11 @@ class TabDragRelease {
   #release(target) {
     const press = this.#drag.lastPress;
     if (target === null || press === null || press.serial === this.#handled) {
-      return;
+      return null;
     }
     this.#handled = press.serial;
     this.#deps.place.release(press.tabId, target);
+    return press.tabId;
   }
 }
 export {
