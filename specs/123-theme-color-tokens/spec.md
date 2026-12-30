@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): Q-1 and Q-2 as proposed. Q-3, opened after that by a measurement, as proposed on the same day, with the design |
@@ -113,12 +113,17 @@ override each other. The compiled Settings page was identical.
   `address-actions.scss`. Proposal: this one waits until the code of Marea is merged. Alternative:
   this one first, and Marea is written with the new names.
   Answered (Tore, 2026-12-30): after the code of Marea is merged, as proposed.
+  Changed (Tore, 2026-12-30, in chat: "si, riparti"): this one first, because Marea has an approved spec
+  and no design yet. Marea is written with the new names.
 - [x] **Q-3. The Settings page.** Q-1 was answered before the measurement showed that this page paints
   its fallbacks. Proposal: the page keeps its own three colors and their tints, and takes only the
   shared focus ring, in its own highlight, so it looks exactly as today. Alternative: it takes the
   light fallbacks too; its background becomes white like its cards, its text a little lighter and its
   highlight a darker blue.
   Answered (Tore, 2026-12-30): the page keeps its own colors, as proposed.
+  Note of 2026-12-30: [124](../124-settings-gallery/spec.md) has since given the page the colors of its
+  window through its own `--page-*` properties. It names no theme color any more, so the exceptions for
+  `settings-page.scss` have nothing left to except.
 
 ## References
 

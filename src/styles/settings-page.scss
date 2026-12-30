@@ -1,3 +1,4 @@
+@use 'focus-ring' as *;
 @use 'tokens';
 
 $ground: var(--page-ground);
@@ -74,8 +75,7 @@ html {
 }
 
 :focus-visible {
-  outline: 2px solid $highlight;
-  outline-offset: 2px;
+  @include focus-ring(2px, $highlight);
 }
 
 body {

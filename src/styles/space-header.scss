@@ -1,7 +1,7 @@
 @use 'tokens' as *;
 
 #{$root} #{$space-header} {
-  --vivarcdi-space-hover: color-mix(in srgb, var(--colorFg, #fff) #{$folders-tint-hover}, transparent);
+  --vivarcdi-space-hover: #{ink($folders-tint-hover)};
 
   display: flex;
   align-items: center;
@@ -12,7 +12,7 @@
   margin: $folders-padding;
   padding-inline: $gap;
   border-radius: var(--vivarcdi-radius);
-  color: var(--colorFg, inherit);
+  color: $ink;
   font-size: $text-base;
   cursor: default;
   user-select: none;
@@ -24,7 +24,7 @@
   }
 
   &[data-vivarcdi-drop] {
-    outline: 1px solid var(--colorHighlightBg, currentcolor);
+    outline: 1px solid $highlight;
     outline-offset: -1px;
   }
 

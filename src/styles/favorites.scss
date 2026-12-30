@@ -2,7 +2,7 @@
 @use 'minus' as *;
 
 @mixin tint($name, $percent) {
-  --vivarcdi-tile-bg#{$name}: color-mix(in srgb, var(--colorFg, #fff) #{$percent}, transparent);
+  --vivarcdi-tile-bg#{$name}: #{ink($percent)};
 }
 
 #{$root} #{$grid} {
@@ -151,7 +151,7 @@
   height: var(--vivarcdi-favorites-tile-height, #{$tile-height});
   border-radius: var(--vivarcdi-radius);
   background-color: var(--vivarcdi-tile-bg);
-  color: var(--colorFg, inherit);
+  color: $ink;
   cursor: default;
   transition:
     background-color var(--vivarcdi-transition),
@@ -185,8 +185,8 @@
   &#{$tile-current} {
     background-color: var(--vivarcdi-tile-bg-active);
     box-shadow:
-      0 0 0 $glow-width color-mix(in srgb, var(--colorHighlightBg, #4c8bf5) #{$glow-strength}, transparent),
-      0 0 $glow-blur color-mix(in srgb, var(--colorHighlightBg, #4c8bf5) #{$glow-strength}, transparent);
+      0 0 0 $glow-width highlight($glow-strength),
+      0 0 $glow-blur highlight($glow-strength);
   }
 
   &#{$unloaded} > * {
@@ -198,9 +198,9 @@
 #{$root} #{$tiles} > #{$drop-gap} {
   box-sizing: border-box;
   height: var(--vivarcdi-favorites-tile-height, #{$tile-height});
-  border: $gap-border-width dashed color-mix(in srgb, var(--colorHighlightBg, #4c8bf5) #{$gap-border-tint}, transparent);
+  border: $gap-border-width dashed highlight($gap-border-tint);
   border-radius: var(--vivarcdi-radius);
-  background-color: color-mix(in srgb, var(--colorFg, #fff) #{$gap-tint}, transparent);
+  background-color: ink($gap-tint);
   pointer-events: none;
   -webkit-app-region: no-drag;
 }
@@ -216,8 +216,8 @@
 #{$root} #{$first-tile}#{$first-tile-open} {
   height: var(--vivarcdi-favorites-tile-height, #{$tile-height});
   margin: var(--vivarcdi-favorites-gap, #{$gap});
-  border: $gap-border-width dashed color-mix(in srgb, var(--colorHighlightBg, #4c8bf5) #{$gap-border-tint}, transparent);
-  background-color: color-mix(in srgb, var(--colorFg, #fff) #{$gap-tint}, transparent);
+  border: $gap-border-width dashed highlight($gap-border-tint);
+  background-color: ink($gap-tint);
 }
 
 #{$root} #{$tiles} > #{$own-tile} {
@@ -233,7 +233,7 @@
 }
 
 #{$root} #{$drop-today} {
-  outline: $today-outline-width solid color-mix(in srgb, var(--colorHighlightBg, #4c8bf5) #{$today-outline-tint}, transparent);
+  outline: $today-outline-width solid highlight($today-outline-tint);
   outline-offset: -$today-outline-width;
 }
 
@@ -265,9 +265,9 @@ $tile-name-max-width: 240px;
   padding: 4px 8px;
   overflow: hidden;
   border-radius: 6px;
-  background-color: var(--colorBg, #222);
+  background-color: $surface;
   box-shadow: $elevation-2;
-  color: var(--colorFg, #fff);
+  color: $ink;
   font-size: $text-xs;
   text-overflow: ellipsis;
   white-space: nowrap;

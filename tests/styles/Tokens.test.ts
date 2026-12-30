@@ -144,11 +144,11 @@ function levelOf(expression: string, locals: Map<string, string>): number | unde
 }
 
 function shadowValues(source: string): string[] {
-  return [...source.matchAll(/box-shadow:\s*([^;]+);/g)].map(([, value]) => (value ?? '').trim());
+  return [...source.matchAll(/box-shadow:\s*([^;]+);|floating-surface\([^,]+,\s*([^)]+)\)/g)].map(([, value, argument]) => (value ?? argument ?? '').trim());
 }
 
 function isExemptShadow(value: string): boolean {
-  return value === 'none' || value.startsWith('inset') || value.includes('var(--colorHighlightBg');
+  return value === 'none' || value.startsWith('inset') || value.includes('highlight(');
 }
 
 function resolvedLevels(values: string[], locals: Map<string, string>): number[] {

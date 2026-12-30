@@ -23,7 +23,7 @@
   height: var(--vivarcdi-peek-height, 90%);
   overflow: hidden;
   border-radius: $peek-radius;
-  background: var(--colorBg, #fff);
+  background: $surface;
   box-shadow: $peek-shadow;
   transform: translate(-50%, -50%);
   animation: vivarcdi-peek-rise $peek-duration $peek-easing;

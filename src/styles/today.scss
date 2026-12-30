@@ -1,4 +1,5 @@
 @use 'bottom-button' as *;
+@use 'floating-surface' as *;
 @use 'tokens' as *;
 
 $archive: '[data-vivarcdi-archive]';
@@ -16,22 +17,18 @@ $clear-max-width: 60px;
 }
 
 #{$root} #{$archive} {
-  --vivarcdi-archive-highlight: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-highlight}, transparent);
-  --vivarcdi-archive-field: color-mix(in srgb, var(--colorFg, #fff) #{$preview-tint-field}, transparent);
+  --vivarcdi-archive-highlight: #{ink($preview-tint-highlight)};
+  --vivarcdi-archive-field: #{ink($preview-tint-field)};
 
-  position: fixed;
+  @include floating-surface($preview-radius, $preview-shadow);
+
   z-index: $preview-layer;
   display: flex;
   flex-direction: column;
   gap: $gap;
-  box-sizing: border-box;
   width: $archive-width;
   max-height: $archive-max-height;
   padding: $gap;
-  border-radius: $preview-radius;
-  background-color: var(--colorBg, #222);
-  box-shadow: $preview-shadow;
-  color: var(--colorFg, inherit);
   font-size: $text-base;
 
   .vivarcdi-archive-header {
@@ -191,7 +188,7 @@ $clear-max-width: 60px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--vivarcdi-muted, color-mix(in srgb, var(--colorFg, #fff) #{$muted-ink}, transparent));
+  color: var(--vivarcdi-muted, ink($muted-ink));
   font: inherit;
   font-size: $text-2xs;
   font-weight: 600;
@@ -210,7 +207,7 @@ $clear-max-width: 60px;
 
   &:hover,
   &:focus-visible {
-    color: var(--vivarcdi-ink, var(--colorFg, inherit));
+    color: var(--vivarcdi-ink, $ink);
   }
 }
 

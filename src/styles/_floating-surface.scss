@@ -1,0 +1,10 @@
+@use 'tokens' as *;
+
+@mixin floating-surface($radius, $shadow) {
+  position: fixed;
+  box-sizing: border-box;
+  border-radius: $radius;
+  background-color: $surface;
+  box-shadow: $shadow;
+  color: $ink;
+}

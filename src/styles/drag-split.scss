@@ -18,9 +18,9 @@ $drop-border: 70%;
   #{$drop-area} {
     position: absolute;
     box-sizing: border-box;
-    border: $drop-border-width solid color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $drop-border, transparent);
+    border: $drop-border-width solid highlight($drop-border);
     border-radius: $dialog-radius;
-    background-color: color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $drop-fill, transparent);
+    background-color: highlight($drop-fill);
     pointer-events: none;
 
     &[hidden] {

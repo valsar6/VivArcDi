@@ -1,0 +1,6 @@
+@use 'tokens' as *;
+
+@mixin focus-ring($offset, $color: $highlight) {
+  outline: $focus-ring-width solid $color;
+  outline-offset: $offset;
+}
