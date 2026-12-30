@@ -85,6 +85,6 @@ On `fix/dropped-tab-stays-in-window`, in order:
 
 - [x] **T6. Keep a taken drop from Vivaldi (AC-8, AC-9).** Red tests first, then `TabDragRelease` and
   `TabEntries.includes`.
-- [ ] **T7. The live scenarios (AC-10 to AC-12).** `systemDrag.ts`, the three scenarios, `NotCheckedHere`, `xdotool` in
+- [x] **T7. The live scenarios (AC-10 to AC-12).** `systemDrag.ts`, the three scenarios, `NotCheckedHere`, `xdotool` in
   `live-lab-job.yml` and `snapshot-watch.yml`; green on the GitHub lab.
-- [ ] **T8. Version and changelog.** Patch bump.
+- [x] **T8. Version and changelog.** Patch bump.
