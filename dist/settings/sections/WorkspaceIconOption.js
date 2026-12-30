@@ -11,6 +11,7 @@ class WorkspaceIconOption {
   id = "tab-bar";
   title = "Tab bar";
   description = "Choose how the workspace button looks.";
+  tab = "look";
   #prefs;
   /** @param prefs The window preferences, over the bridge. */
   constructor(prefs) {

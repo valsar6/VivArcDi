@@ -6,6 +6,7 @@ class TroubleshootingSection {
   id = "troubleshooting";
   title = "Troubleshooting";
   description = "The summary of the last start of VivArcDi. It holds versions and module names, no address or title.";
+  tab = "help";
   #copier;
   /**
    * The boot diagnostic in a box, a **Copy** button and a link to report a problem.

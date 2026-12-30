@@ -10,6 +10,7 @@ import { SettingsOpener } from "./SettingsOpener.js";
 import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from "./SettingsPageOptions.js";
 import { ShortcutPattern } from "./ShortcutPattern.js";
 import { WavesBridge } from "./WavesBridge.js";
+import { WindowColorsBridge } from "./WindowColorsBridge.js";
 import { WindowPrefsBridge } from "./WindowPrefsBridge.js";
 class SettingsPage extends Module {
   static id = "settings-page";
@@ -21,6 +22,7 @@ class SettingsPage extends Module {
   #drawing = 0;
   #listener = null;
   #waves = null;
+  #colors = null;
   /**
    * Opens the VivArcDi Settings page in a tab on the `shortcut` option, pressed in the interface or in
    * a web page. A shortcut that is not a combination falls back to the default, with a warning. The
@@ -52,6 +54,8 @@ class SettingsPage extends Module {
     this.#button = null;
     this.#waves?.stop();
     this.#waves = null;
+    this.#colors?.stop();
+    this.#colors = null;
     this.#listener?.detach();
     this.#listener = null;
   }
@@ -66,7 +70,7 @@ class SettingsPage extends Module {
     this.#button = new SettingsButton({ document, selectors, opener, logger });
     this.#button.start();
   }
-  #startBridge({ document, runtime, prefs, logger }) {
+  #startBridge({ document, selectors, runtime, prefs, logger }) {
     if (!runtime.messagesAvailable || !runtime.connectionsAvailable) {
       logger.warn("the settings page bridge is off: chrome.runtime messages and ports are not available");
       return;
@@ -76,6 +80,8 @@ class SettingsPage extends Module {
     this.#waves.start();
     new WindowPrefsBridge(listener, prefs, runtime, logger).start();
     new FocusBridge(listener, document).start();
+    this.#colors = new WindowColorsBridge(listener, { document, browser: selectors.get("browser"), runtime, logger });
+    void this.#colors.start();
     listener.attach(this.#windowRuntime(runtime));
     this.#listener = listener;
   }

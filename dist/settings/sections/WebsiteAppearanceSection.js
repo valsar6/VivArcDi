@@ -1,25 +1,26 @@
 import { WEBSITE_APPEARANCE_PREF, WEBSITE_APPEARANCES } from "../../modules/settingspage/bridge/WebsiteAppearancePref.js";
 import { CommandRunner } from "../commands/CommandRunner.js";
 import { WriteWindowPrefCommand } from "../commands/WriteWindowPrefCommand.js";
+import { CurrentLayout } from "../look/CurrentLayout.js";
 import { CardGroup } from "../widgets/CardGroup.js";
+import { WindowDrawing } from "../widgets/WindowDrawing.js";
 const PRIVATE_REASON = "The website appearance cannot be changed in a private window.";
 const UNAVAILABLE_REASON = "The website appearance is not available here, so it cannot be changed.";
-const APPEARANCE_ATTRIBUTE = "data-vivarcdi-appearance";
-const LIGHT_IMAGE = "icons/vivarcdi.svg";
-const DARK_IMAGE = "icons/vivarcdi-dark.svg";
-const IMAGES = {
-  light: [LIGHT_IMAGE],
-  dark: [DARK_IMAGE],
-  auto: [LIGHT_IMAGE, DARK_IMAGE]
-};
+const PAGES = { light: "light", dark: "dark", auto: "both" };
 class WebsiteAppearanceSection {
   id = "website-appearance";
-  title = "Website appearance";
+  title = "Websites";
   description = "Ask websites for their light or dark version. Your theme stays as it is.";
+  tab = "look";
   #prefs;
-  /** @param prefs The window preferences, over the bridge, or null where there is no bridge. */
-  constructor(prefs) {
+  #layout;
+  /**
+   * @param prefs The window preferences, over the bridge, or null where there is no bridge.
+   * @param layout The tab bar layout the drawings show.
+   */
+  constructor(prefs, layout = new CurrentLayout()) {
     this.#prefs = prefs;
+    this.#layout = layout;
   }
   /**
    * Draws the three cards, disabled until the preference is read, and reads it again each time the
@@ -43,13 +44,7 @@ class WebsiteAppearanceSection {
     void this.#show(view, services);
   }
   #picture(preview, id) {
-    preview.setAttribute(APPEARANCE_ATTRIBUTE, id);
-    for (const source of IMAGES[id]) {
-      const picture = preview.ownerDocument.createElement("img");
-      picture.setAttribute("src", source);
-      picture.setAttribute("alt", "");
-      preview.append(picture);
-    }
+    this.#layout.watch((rows) => WindowDrawing.draw(preview, { rows, page: PAGES[id] }));
   }
   async #show(view, services) {
     const current = await this.#read(services);

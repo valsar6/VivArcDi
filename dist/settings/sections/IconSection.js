@@ -4,8 +4,9 @@ import { CopyTextCommand } from "../commands/CopyTextCommand.js";
 import { CardGroup } from "../widgets/CardGroup.js";
 class IconSection {
   id = "icon";
-  title = "Icon";
+  title = "App icon";
   description = "The application icon of VivArcDi. This page only shows the command that applies it.";
+  tab = "look";
   #copier;
   /** @param copier Puts the command on the clipboard. */
   constructor(copier) {

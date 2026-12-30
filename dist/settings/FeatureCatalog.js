@@ -21,8 +21,8 @@ class FeatureCatalog {
     const config = await this.#payload.json("config.json");
     return Object.entries(config.modules).map(([id, options]) => ({
       id,
-      name: words(id),
-      explanation: FEATURE_TEXTS[id] ?? "",
+      name: FEATURE_TEXTS[id]?.name ?? words(id),
+      explanation: FEATURE_TEXTS[id]?.explanation ?? "",
       enabled: options.enabled === true
     }));
   }

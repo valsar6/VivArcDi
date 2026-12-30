@@ -2,16 +2,16 @@ import { CONFIRM_BUTTON, CONFIRM_TEXT, confirmTextOf } from "../../modules/setti
 import { ChooseWaveCommand } from "../commands/ChooseWaveCommand.js";
 import { CommandRunner } from "../commands/CommandRunner.js";
 import { CardGroup } from "../widgets/CardGroup.js";
-import { PreviewDrawing } from "./PreviewDrawing.js";
+import { WindowDrawing } from "../widgets/WindowDrawing.js";
 const STATUS_ATTRIBUTE = "data-vivarcdi-status";
 const CONFIRM_ATTRIBUTE = "data-vivarcdi-confirm";
 class WavesSection {
   id = "tab-bar-waves";
   title = "Tab bar";
   description = "Choose how the toolbar buttons are arranged around the tabs.";
+  tab = "look";
   #waves;
   #group = new CardGroup();
-  #drawing = new PreviewDrawing();
   #above;
   /**
    * @param waves The waves, over the bridge.
@@ -27,11 +27,12 @@ class WavesSection {
    */
   render(host, services) {
     const document = host.ownerDocument;
-    this.#above?.render(host, services);
+    const above = document.createElement("div");
+    this.#above?.render(above, services);
     const cards = document.createElement("div");
     const status = document.createElement("p");
     status.setAttribute(STATUS_ATTRIBUTE, "");
-    host.append(cards, status);
+    host.append(above, cards, status);
     void this.#draw(cards, status, services).catch((error) => services.logger.error("the waves cannot be drawn", error));
   }
   async #draw(cards, status, services) {
@@ -42,7 +43,7 @@ class WavesSection {
     this.#waves.onChange((changed) => this.#group.mark(changed ?? ""));
   }
   #card(wave) {
-    return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
+    return { id: wave.id, name: wave.name, preview: (host) => WindowDrawing.draw(host, { rows: wave.preview }) };
   }
   async #choose(cards, status, wave, services) {
     const { id } = wave;

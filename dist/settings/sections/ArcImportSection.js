@@ -15,6 +15,7 @@ class ArcImportSection {
   id = "import-from-arc";
   title = "Import from Arc";
   description = "Bring the Favorites, spaces, folders and pinned links of Arc into Vivaldi. The file is read on this computer and nothing you already have is changed.";
+  tab = "import";
   #importing;
   #platform;
   /**

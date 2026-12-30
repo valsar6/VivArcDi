@@ -9,6 +9,7 @@ class FeaturesSection {
   id = "features";
   title = "Features";
   description = "Switch a feature on or off. A change applies the next time Vivaldi starts.";
+  tab = "features";
   #source;
   /**
    * One switch per module of `config.json`; a switch writes only the module's `enabled` choice.
@@ -38,8 +39,10 @@ class FeaturesSection {
     const title = host.ownerDocument.createElement("span");
     title.setAttribute(GROUP_TITLE_ATTRIBUTE, "");
     title.textContent = GROUP_STYLES[group].name;
-    host.append(title);
-    SettingsCard.render(host, rows);
+    const block = host.ownerDocument.createElement("div");
+    block.append(title);
+    SettingsCard.render(block, rows);
+    host.append(block);
   }
   #row(host, feature, checked, services) {
     const staging = host.ownerDocument.createElement("div");

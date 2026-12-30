@@ -67,5 +67,6 @@ class SwitchRow {
   }
 }
 export {
+  ROW_ATTRIBUTE,
   SwitchRow
 };

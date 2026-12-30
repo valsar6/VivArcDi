@@ -1,5 +1,5 @@
 class SettingsRegistry {
-  #sections = [];
+  #entries = [];
   #logger;
   /**
    * Holds the sections of the settings page in registration order.
@@ -15,17 +15,25 @@ class SettingsRegistry {
    * @param section The section to add.
    */
   register(section) {
-    if (this.#sections.some((known) => known.id === section.id)) {
+    if (this.#entries.some((known) => "id" in known && known.id === section.id)) {
       this.#logger.warn(`section "${section.id}" is already registered`);
       return;
     }
-    this.#sections.push(section);
+    this.#entries.push(section);
   }
   /**
-   * @returns The registered sections, in registration order.
+   * Keeps the next place for a section that is not known yet.
+   *
+   * @param section The tab, and the section when it arrives.
    */
-  sections() {
-    return [...this.#sections];
+  expect(section) {
+    this.#entries.push(section);
+  }
+  /**
+   * @returns The registered and the expected sections, in registration order.
+   */
+  entries() {
+    return [...this.#entries];
   }
 }
 export {
