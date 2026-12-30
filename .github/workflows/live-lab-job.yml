@@ -37,7 +37,7 @@ jobs:
           DEPENDS: ${{ inputs.depends }}
         run: |
           sudo apt-get update
-          sudo apt-get satisfy -y --no-install-recommends "xvfb, x11-utils, xdotool, ${DEPENDS}"
+          sudo apt-get satisfy -y --no-install-recommends "xvfb, ${DEPENDS}"
       - name: Install Vivaldi 8.3.4191.57 with Chocolatey, not Xvfb
         if: runner.os == 'Windows'
         shell: pwsh

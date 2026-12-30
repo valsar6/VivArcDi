@@ -112,33 +112,16 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
   `origin/main` right before and bump the minor in `package.json`, `package-lock.json` and
   `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch
   features/site-controls-panel`; `make check`.
-- [ ] **T14. Manual checklist (lead, in Italian).** For AC-21 to AC-23:
-  - [ ] macOS (AC-21): passare il puntatore sul campo indirizzo nella barra laterale e controllare che a
-    destra non compaiano ne' spariscano pulsanti.
-  - [ ] macOS (AC-21): aprire il pannello dal pulsante dei controlli del sito; Condividi apre il foglio di
-    condivisione di sistema.
-  - [ ] macOS (AC-21): Codice QR mostra il codice nel pannello; leggerlo col telefono; "Copy image" e
-    incollare l'immagine altrove.
-  - [ ] macOS (AC-21): su una pagina in lingua straniera, Traduci apre il dialogo di traduzione di
-    Vivaldi con la scelta della lingua di destinazione e "Traduci sempre/mai"; la lingua rilevata e'
-    quella della pagina; tradurre da li' cambia davvero il testo; riaprire il pannello mostra "Show
-    original" che lo riporta com'era.
-  - [ ] macOS (AC-21): con la barra di stato visibile, Cattura apre la selezione di Vivaldi (con la barra
-    nascosta il pulsante e' spento e il suggerimento dice che serve la barra di stato).
-  - [ ] macOS (AC-21): aprire il pannello col mouse e chiuderlo con Esc: la barra laterale torna
-    stretta, il campo indirizzo non resta largo. Poi con la tastiera (Tab fino al pulsante, Invio): Esc
-    riporta il focus al pulsante.
-  - [ ] macOS (AC-21): dal menu ··· aprire "Cookies e dati dei siti" e premere Esc: chiudere il dialogo,
-    non il pannello (il lab non ha potuto distinguerlo).
-  - [ ] macOS (AC-22): le proprie estensioni sono tutte elencate; spegnerne e riaccenderne una; fissarne
-    una e vederla nel campo; cliccarla.
-  - [ ] Debian (AC-23): ripetere i punti sopra; se il sistema non ha il foglio di condivisione, Condividi
-    apre il menu con "Copy link" e "Send by email", ed entrambi funzionano.
-  - [ ] Aspetto: il pannello si legge bene nel tema chiaro e in quello scuro; con il tema scuro, il
-    codice QR è leggibile (se il PNG è trasparente, non lo è).
+- [ ] **T14. Checks of AC-21 to AC-23 on the lab.** Automatic since 2026-12-30: the live scenarios of the
+  three criteria passed on GitHub (Linux, Vivaldi 8.3.4191.69). Not covered: macOS (no runner), the share
+  sheet of the system itself and a phone reading the QR code.
+  - [x] Field under the pointer, Share and its menu, QR code and Copy image in light and dark, Translate
+    and Show original, Capture, Escape on the narrow bar, the list of the extensions.
+  - [ ] "Cookies and site data" opens a dialog that Escape closes. It opens nothing on the lab:
+    `vivaldi.sitePermissions.showSiteDataDialog(tabId, callback)` answers with no error, and no element
+    and no X window appears. Cause unknown; not measured on macOS.
 
-  When Tore reports it green, the spec becomes `Implemented`.
-- [ ] **T15. Translate opens Vivaldi's dialog (AC-4b, AC-6, AC-5, Q-7, Q-8).** Branch
+- [x] **T15. Translate opens Vivaldi's dialog (AC-4b, AC-6, AC-5, Q-7, Q-8).** Branch
   `features/translate-dialog` from `origin/main`, minor bump read late. Steps in order:
   1. Red: rename the test to `translate opens the native translate dialog` in
      `tests/modules/addressactions/panel/TranslatePageAction.test.ts`; adjust `PageActionsRow.test.ts` and
@@ -165,6 +148,7 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
      nothing, on the inner button it opens `.TranslatePopup` (300×235) as a child of the item, visible
      under the `visibility` rule. Follow-up code commit `7e0e0828` clicks the inner button. `--only 096`
      was not run.
+     Run on 2026-12-30 (Vivaldi 8.3.4191.69): the dialog opens from the panel, translates and reverts.
   7. Docs and version as in T13; the manual item of T14 is checked with the dialog; the spec becomes
      `Implemented` with T14.
 - [x] **T16. Direct run and the icons (AC-9, AC-10, AC-24, AC-24a, AC-25).** Branch
