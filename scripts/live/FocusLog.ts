@@ -9,8 +9,5 @@ export const FOCUS_LOG = `(() => {
       for (const type of ['focusin', 'focusout']) {
         document.addEventListener(type, (event) => focusMark(type + ' ' + say(event.target)), { capture: true, signal: focusStop.signal });
       }
-      for (const type of ['keydown', 'keyup']) {
-        window.addEventListener(type, (event) => focusMark(type + ' ' + event.key + ' ' + say(event.target)), { capture: true, signal: focusStop.signal });
-      }
       focusMark('reset');
     })()`;
