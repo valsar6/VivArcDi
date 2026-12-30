@@ -113,13 +113,15 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
   `installer/vivarcdi/__init__.py`; `npm run release -- check --base origin/main --branch
   features/site-controls-panel`; `make check`.
 - [ ] **T14. Checks of AC-21 to AC-23 on the lab.** Automatic since 2026-12-30: the live scenarios of the
-  three criteria passed on GitHub (Linux, Vivaldi 8.3.4191.69). Not covered: macOS (no runner), the share
-  sheet of the system itself and a phone reading the QR code.
+  three criteria passed on GitHub (Linux, Vivaldi 8.3.4191.69). The scenarios also passed on macOS in a VM
+  (Vivaldi 8.3.4191.64, 2026-12-30). Not covered: the share sheet of the system itself and a phone reading
+  the QR code.
   - [x] Field under the pointer, Share and its menu, QR code and Copy image in light and dark, Translate
     and Show original, Capture, Escape on the narrow bar, the list of the extensions.
-  - [ ] "Cookies and site data" opens a dialog that Escape closes. It opens nothing on the lab:
+  - [ ] "Cookies and site data" opens a dialog that Escape closes. It opens nothing on the Linux lab:
     `vivaldi.sitePermissions.showSiteDataDialog(tabId, callback)` answers with no error, and no element
-    and no X window appears. Cause unknown; not measured on macOS.
+    and no X window appears. Cause unknown (issue #747). On macOS a second Vivaldi window of 448x200
+    appears at the click and closes on Escape; its content was not seen.
 
 - [x] **T15. Translate opens Vivaldi's dialog (AC-4b, AC-6, AC-5, Q-7, Q-8).** Branch
   `features/translate-dialog` from `origin/main`, minor bump read late. Steps in order:
