@@ -595,7 +595,22 @@ press in the page never reaches that document, and losing the focus is not one o
 - `dismiss()` runs before the next popup window presses its native button, so the event cannot close that popup.
 - When the panel closes because a suggestion was chosen or the address was submitted, the event is not sent: our `click`
   handler runs before Vivaldi's own, and the list must still be there for Vivaldi to act on it.
-- Escape: the 0 ms timeout lets Vivaldi revert the address and close its list; the event only covers the rest.
+- Escape: the 0 ms timeout lets Vivaldi close its list; the event only covers the rest. With the list open that first
+  Escape does not revert the address, and the panel is gone before a second one.
+
+The typed text (FR-8, NFR-5). Measured with "blank" typed (runs 52807706383 on this branch, 52807714418 on `main`): after
+Escape, a press over the page or Tab the field still reads "blank" on both, and the info icon then sends the tab to a
+search for the text left in the field instead of opening the site information, because Vivaldi's site info button submits
+an edited address. An Escape `keydown` sent to the input once the list is closed reverts it, and Vivaldi then selects the
+address of the main toolbar, which takes the focus.
+
+- `AddressEditRevert` notes the first `input` event while the panel is open. When the panel closes and nothing was chosen
+  or submitted, it sends that Escape in a microtask, after Vivaldi has closed its list, and gives the focus back to the
+  element that had it. When nothing had it, the input takes and drops it, so a Tab that closed the panel goes on
+  from the address and not from the main toolbar.
+- The `focusin` of that round trip is stopped: with no address field in the main toolbar Vivaldi selects the field of the
+  tab bar, and `AddressEditTrigger` would open the panel again.
+- The info icon closes the panel first when text was typed, and opens the site information after the revert.
 
 ### Tests
 
@@ -603,6 +618,7 @@ press in the page never reaches that document, and losing the focus is not one o
 |---|---|---|
 | AC-3 | `address edit popup width is the larger of the pill and the minimum` (560) | `AddressFieldPanel.test.ts` |
 | AC-10 | `address edit popup keyboard enter arrows and escape` | `AddressEditPopupWindow.test.ts` |
+| FR-8, NFR-5 | `address edit popup gives the typed text back to vivaldi when it closes`, `address edit popup info icon waits for the typed text to leave` (new); live in `address edit popup closes and the pill returns without a jump` and `address edit popup info icon takes the press` | `AddressEditPopupWindow.test.ts` |
 | AC-26 | `address edit popup places the field over vivaldi's narrow right bar shift` (new); `address edit popup cancels a containing block that shifts a fixed field` goes with `#correct` | `AddressFieldPanel.test.ts` |
 | AC-32 | `address edit popup draws the search icon and removes it on close` (new) | `AddressEditPopupWindow.test.ts` |
 | AC-34 | `address edit trigger keeps the selection through the press that opens` (new) | `AddressEditTrigger.test.ts` |
