@@ -10,7 +10,7 @@ Branch `features/settings-gallery` from the newest `origin/main`, after the desi
 feature branch: minor bump. The checks are written red first. The tasks run in order; T1 and T2 do not
 depend on T3 to T6.
 
-- [ ] **T1.** The [color channel](design.md#the-color-channel), window side: `WindowColorsProtocol`,
+- [x] **T1.** The [color channel](design.md#the-color-channel), window side: `WindowColorsProtocol`,
   `WindowColorsBridge`, the bound channels and the count of open pages in `BridgeListener`, the wiring in
   `SettingsPage`. Tests also cover a page of another window, which gets no answer and no push. Satisfies
   AC-17 and AC-18 (NFR-1, NFR-5). Done when `watches the colors only while the settings page is open`,

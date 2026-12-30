@@ -14,6 +14,7 @@ import { DEFAULT_SHORTCUT, SETTINGS_PAGE_OPTIONS } from './SettingsPageOptions.j
 import type { SettingsPageOptions } from './SettingsPageOptions.js';
 import { ShortcutPattern } from './ShortcutPattern.js';
 import { WavesBridge } from './WavesBridge.js';
+import { WindowColorsBridge } from './WindowColorsBridge.js';
 import { WindowPrefsBridge } from './WindowPrefsBridge.js';
 
 export class SettingsPage extends Module<SettingsPageOptions> {
@@ -28,6 +29,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
   #drawing = 0;
   #listener: BridgeListener | null = null;
   #waves: WavesBridge | null = null;
+  #colors: WindowColorsBridge | null = null;
 
   /**
    * Opens the VivArcDi Settings page in a tab on the `shortcut` option, pressed in the interface or in
@@ -61,6 +63,8 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     this.#button = null;
     this.#waves?.stop();
     this.#waves = null;
+    this.#colors?.stop();
+    this.#colors = null;
     this.#listener?.detach();
     this.#listener = null;
   }
@@ -77,7 +81,7 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     this.#button.start();
   }
 
-  #startBridge({ document, runtime, prefs, logger }: ModuleContext<SettingsPageOptions>): void {
+  #startBridge({ document, selectors, runtime, prefs, logger }: ModuleContext<SettingsPageOptions>): void {
     if (!runtime.messagesAvailable || !runtime.connectionsAvailable) {
       logger.warn('the settings page bridge is off: chrome.runtime messages and ports are not available');
       return;
@@ -87,6 +91,8 @@ export class SettingsPage extends Module<SettingsPageOptions> {
     this.#waves.start();
     new WindowPrefsBridge(listener, prefs, runtime, logger).start();
     new FocusBridge(listener, document).start();
+    this.#colors = new WindowColorsBridge(listener, { document, browser: selectors.get('browser'), runtime, logger });
+    void this.#colors.start();
     listener.attach(this.#windowRuntime(runtime));
     this.#listener = listener;
   }
