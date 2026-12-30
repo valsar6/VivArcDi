@@ -258,7 +258,7 @@ test('the elevation scale keeps the depth order of the surfaces', () => {
   assert.deepEqual(levelsOfFile('favorites.scss'), [2, 2]);
   assert.deepEqual(levelsOfFile('settings-button.scss'), [3]);
   assert.deepEqual(levelsOfFile('settings-page.scss'), [3]);
-  assert.deepEqual(levelsOfFile('site-controls.scss'), [4]);
+  assert.deepEqual(levelsOfFile('site-controls.scss'), [4, 4]);
   assert.deepEqual(levelsOfFile('space-theme.scss'), [4, 1]);
   const tiers = FR4_TIERS.map((tier) => tierLevel(tier, TOKEN_DEFINITIONS));
   assert.deepEqual(tiers, [1, 2, 3, 4, 4, 5, 6]);

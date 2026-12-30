@@ -1,0 +1,28 @@
+@use 'tokens' as *;
+
+// Two still layers of sea at the bottom of an element, which has to be their containing block.
+@mixin water($host, $radius) {
+  #{$host}::before,
+  #{$host}::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: $water-height;
+    border-radius: 0 0 $radius $radius;
+    background: $highlight;
+    mask: $water-wave 0 0 / #{$water-width} #{$water-height} repeat-x;
+    pointer-events: none;
+  }
+
+  #{$host}::before {
+    opacity: $water-back;
+  }
+
+  #{$host}::after {
+    opacity: $water-front;
+    mask-position: $water-front-shift;
+  }
+}

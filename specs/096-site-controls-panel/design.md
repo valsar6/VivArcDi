@@ -839,7 +839,7 @@ reason in one section share one line.
 
 ### Look (FR-17, FR-27, FR-28)
 
-- Tokens: width 300, radius 32, tile and menu radius 12, strips and segments pill, tile 42, tile icon 26,
+- Tokens: width 300, radius 32, tile and menu radius 12, strips and segments pill, tile 42, tile icon 24 (FR-5),
   lighthouse 34, switch 32×18.
 - The water of 082 moves into a mixin, `_water.scss`, with its tokens renamed `$water-*`;
   `address-actions.scss` uses it and compiles to the same rules. The panel draws it on the footer section

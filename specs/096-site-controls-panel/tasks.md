@@ -220,7 +220,7 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
   Manage, `PanelKeys` across groups, `menuPlace` and the overlay. Rename the test of AC-14.
 - [x] **T24. Page actions and footer (AC-16, AC-36, AC-37).** QR toggle and `dismiss`, "Copied", the failures
   of the page actions, the footer. Rename the test of AC-16.
-- [ ] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
+- [x] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
   (its compiled rules do not change), `site-controls.scss`, tokens, `tests/styles/SiteControls.test.ts`
   (width 300 and the new hooks).
 - [ ] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
