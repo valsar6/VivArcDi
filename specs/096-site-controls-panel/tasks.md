@@ -4,6 +4,7 @@
 |---|---|
 | Status | Approved |
 | Approved | Tore, 2026-12-07 (merge of PR #474); amended 2026-12-08 (in chat), including T15 after Tore's approval of the Translate dialog |
+| Amendment | 2026-12-30, [Faro](#amendment-of-2026-12-30-faro). Pending Tore's approval |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -179,3 +180,47 @@ T14 manual (unchanged items) and T15 Translate dialog (after its amendment) in e
   2. The + button beside the title, six tiles per row, `PanelKeys` by six, an icon on every menu item, the
      setting rows on one line, the footer band.
   3. Look checked on Vivaldi 8.3.4191.64 in a macOS virtual machine, in the light and the dark theme.
+
+## Amendment of 2026-12-30: Faro
+
+Pending Tore's approval. From [the amended design](design.md#amendment-of-2026-12-30-faro). Branch
+`features/site-controls-faro` from `origin/main`, **after the 082 and 119 work of 2026-12-30 is on `main`**;
+minor bump read late. Test-first, one commit per task, each green on its own tests, lint and type check.
+
+```text
+T18 lab measurement -> T19 live scenarios (red) -> T20 services -> T21 shell and site section
+T21 -> T22 site settings    T21 -> T23 extensions    T21 -> T24 page actions and footer
+T22, T23, T24 -> T25 look -> T26 lab, docs, version -> T27 polish and audit
+```
+
+T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21).
+
+- [ ] **T18. Measure Q-9 and the blocking exceptions.** A temporary scenario on a throwaway branch, run on
+  GitHub (`gh workflow run live-lab.yml`), never committed to the feature branch: set a permission
+  exception, set `"default"`, read `getOverridesForSite`; set a blocking level for a hostname, read
+  `getAllBlockingCategoryOverrides("ad_blocking")` (shape of an entry, also from a subdomain), remove it
+  with two arguments, read again. Record the results in `design.md`. A result against the design stops for
+  Tore.
+- [ ] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
+  `site-controls-panel-manages-the-fixture-extension.live.ts`; helpers in `siteControls.ts`.
+- [ ] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
+  reject on `lastError`; `removeBlocking`, `blockingExceptions`. Tests first.
+- [ ] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
+  `PanelStatus`, `PanelReason`, `dismissInner`, `AddressIcons.unlit`, every new text and icon,
+  `SiteControlsWindowBuilder`. Rename the test of AC-2.
+- [ ] **T22. Site settings (AC-30 to AC-32).** `PermissionSwitch`, `BlockingSegments`, `ReloadBand`, Reset.
+- [ ] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
+  Manage, `PanelKeys` across groups, `menuPlace` and the overlay. Rename the test of AC-14.
+- [ ] **T24. Page actions and footer (AC-16, AC-36, AC-37).** QR toggle and `dismiss`, "Copied", the failures
+  of the page actions, the footer. Rename the test of AC-16.
+- [ ] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
+  (its compiled rules do not change), `site-controls.scss`, tokens, `tests/styles/SiteControls.test.ts`
+  (width 300 and the new hooks).
+- [ ] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
+  `docs/architecture.md`, the manual and `CHANGELOG.md`; the spec's amendment row loses "not yet
+  implemented"; bump the minor in `package.json`, `package-lock.json`, `installer/vivarcdi/__init__.py`;
+  `.claude/automation/pr-ready.sh`.
+- [ ] **T27. `/impeccable polish` and `audit`** on the panel as built: 4.5:1 for text, 3:1 for icons, light
+  and dark. What they change goes in the same branch, within the spec.
+
+T14 is still open: its items for the panel are read against the amended panel.
