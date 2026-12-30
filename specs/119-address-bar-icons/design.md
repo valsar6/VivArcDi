@@ -239,10 +239,13 @@ action reads `activeTab()` at run time.
   resting field top from the toolbar offset and does not read the Back/Forward/Reload row. T1 measured
   the field and the `nestedButtons` row in all placements: the row bottom is 4 px above the resting
   field top. `AddressFieldPanelDependencies` and `AddressEditParts` gain
-  `navigation?: () => HTMLElement | null` (from `selectors.get('nestedButtons')` in
-  `AddressActionSet.#buildAddressWindow`); `#placed` raises `top` to `Math.max(top, rowBottom +
+  `navigation?: () => HTMLElement | null`, read through `NavigationRow.find` with `selectors.get('nestedButtons')`
+  in `AddressActionSet.#buildAddressWindow`; `#placed` raises `top` to `Math.max(top, rowBottom +
   DEFAULT_GAP)`, still within the 4 px top tolerance of 082 AC-15. `AddressEditPopupWindow` forwards
-  `navigation` to the panel.
+  `navigation` to the panel. Vivaldi gives the same class to the row of the tabs and workspace buttons,
+  whose bottom sits below the pill top in the default lab layout, so `NavigationRow.find` takes only the
+  row that holds the Back, Forward and Reload buttons; that other row never moves the panel (measured on
+  the 2026-12-29 watch, 16 px on 8.4 and 17.5 px on 8.3).
 
 ### Bookmark and native Translate item (FR-6, FR-7, AC-7, AC-8)
 
