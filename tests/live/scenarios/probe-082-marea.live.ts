@@ -7,9 +7,9 @@ import { PANEL, gridHits, openPanel, openPanelByFocus, typeText } from './addres
 import { movedRects, sidebarRects } from './addressPopups.js';
 import { keepingBarWidth } from './compactBar.js';
 import { BLANK_PAGE } from './fixturePages.js';
-import { atPosition, readBounds, writeBounds } from './popupWindows.js';
+import { atPosition } from './popupWindows.js';
 import { openTranslatePage, startTranslatePage } from './translatePage.js';
-import { DARK_THEME, LIGHT_THEME, setTheme, withThemeCatalog } from './vivaldiSkin.js';
+import { LIGHT_THEME, setTheme, withThemeCatalog } from './vivaldiSkin.js';
 
 const SELECT = `document.querySelector(${quoteForJavaScriptSource(`${TAB_BAR_FIELD} input.UrlBar-UrlField`)})?.select()`;
 const OUT = 'build/live/screenshots';
@@ -43,12 +43,13 @@ const MAREA = `
   ${FIELD} .UrlBar-UrlFieldWrapper::before { content: ''; position: absolute; left: 20px; top: 22px; width: 16px; height: 16px; background: var(--colorFg); mask: ${LENS} center / contain no-repeat; pointer-events: none; z-index: 4; }
   ${WARNS} .UrlBar-UrlFieldWrapper::before { display: none; }
   ${WARNS} .SiteInfoButton { visibility: visible !important; position: absolute !important; left: 17px !important; top: 19px !important; width: 22px !important; }
-  ${WARNS} .SiteInfoButton button { visibility: visible !important; }
+  ${WARNS} .SiteInfoButton button { visibility: visible !important; width: 22px !important; min-width: 0 !important; padding: 0 !important; justify-content: center !important; }
+  ${WARNS} .SiteInfoButton .button-badge { display: none !important; }
 `;
 
 const RISES = `
   ${FIELD} { top: auto !important; bottom: 41px !important; align-items: flex-end !important; }
-  ${FIELD} .UrlField { display: flex !important; flex-direction: column-reverse !important; }
+  ${FIELD} .UrlBar-UrlFieldWrapper :has(> .UrlField) { display: flex !important; flex-direction: column-reverse !important; }
   ${FIELD} .UrlField > input { flex: 0 0 60px !important; }
   ${FIELD} .OmniDropdown { padding: 16px 10px 4px !important; max-height: 600px !important; }
   ${FIELD} [data-vivarcdi-address-actions], ${FIELD} [data-vivarcdi-address-edit-info] { top: auto !important; bottom: 19px !important; }
@@ -144,28 +145,19 @@ const scenario: Scenario = {
             await openTranslatePage(driver, page.url);
             return states('warning', openPanel, 'blank');
           });
-          await attempt('insecure', async () => {
-            await navigate(driver, 'https://expired.badssl.com/').catch(() => undefined);
-            await pause(2500);
-            return states('insecure', openPanel, 'blank');
-          });
-          await setTheme(driver, DARK_THEME);
-          await pause(700);
-          await attempt('insecure-dark', async () => {
-            await navigate(driver, 'https://self-signed.badssl.com/').catch(() => undefined);
-            await pause(2500);
-            return states('insecure-dark', openPanel, 'blank');
-          });
-          await setTheme(driver, LIGHT_THEME);
           await navigate(driver, `${BLANK_PAGE}?row=1`);
-          await attempt('short', async () => {
-            const bounds = await readBounds(driver);
-            await writeBounds(driver, { width: 900, height: 400, state: 'normal' });
-            await pause(2500);
-            const reading = await states('short');
-            await writeBounds(driver, bounds);
-            await pause(1000);
-            return reading;
+          await attempt('click-kept', async () => {
+            await driver.evaluate(`(() => { window.probeKeep = (event) => { if (event.target.closest?.(${quoteForJavaScriptSource(TAB_BAR_FIELD)})) event.preventDefault(); }; document.addEventListener('mousedown', window.probeKeep, true); return true; })()`);
+            const kept: unknown[] = [];
+            for (let round = 0; round < 6; round++) {
+              await openPanel(driver);
+              await pause(400);
+              kept.push(await driver.evaluate(FIELD_STATE));
+              await driver.press('Escape');
+              await pause(700);
+            }
+            await driver.evaluate(`document.removeEventListener('mousedown', window.probeKeep, true)`);
+            return kept;
           });
           await wear(driver, `${MAREA}${RISES}`);
           await attempt('bottom', () => atPosition(driver, 'bottom', async () => { result['bottom-reading'] = await states('bottom', openPanelByFocus); }));
