@@ -8,15 +8,21 @@ import { closeSiteControls, CONTROLS_PANEL, expectThat, openSiteControls } from 
 const STATUS_PREF = 'vivaldi.status_bar.display';
 const AREA = '#capture-area';
 
-/**
- * The overlay covers the whole window and takes no key sent by the lab. It belongs to the button of the
- * status bar, so hiding that bar removes it.
- */
+const CANCEL = '[data-vivarcdi-lab-cancel]';
+const MARK_CANCEL = `(() => {
+  const buttons = [...document.querySelectorAll('.ControlPanel :is(button, input:not([type="radio"], [type="checkbox"]))')];
+  const names = buttons.map((button) => (button.value || button.textContent || '').trim());
+  buttons[names.findIndex((name) => /^cancel$/i.test(name))]?.setAttribute('data-vivarcdi-lab-cancel', '');
+  return names;
+})()`;
+
+/** The overlay covers the whole window, so every later step needs it gone: its Cancel button closes it. */
 async function closeSelection(driver: Driver): Promise<void> {
-  await setPref(driver, STATUS_PREF, 'off');
+  driver.note(`buttons of the capture dialog: ${JSON.stringify(await driver.evaluate<string[]>(MARK_CANCEL))}`);
+  await driver.click(CANCEL);
   await driver
     .waitFor(`!document.querySelector('${AREA}')`)
-    .catch(() => Promise.reject(new Error('the capture selection stays open with the status bar hidden')));
+    .catch(() => Promise.reject(new Error('the capture selection stays open after Cancel')));
 }
 
 async function selection(driver: Driver): Promise<void> {
@@ -49,6 +55,7 @@ const scenario: Scenario = {
       try {
         await setPref(driver, STATUS_PREF, 'on');
         await selection(driver);
+        await setPref(driver, STATUS_PREF, 'off');
         await reason(driver);
       } finally {
         await setPref(driver, STATUS_PREF, before);
