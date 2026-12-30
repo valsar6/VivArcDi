@@ -114,15 +114,15 @@ export class PanelFooter implements PanelSection {
     const tabId = tab?.id;
     const page = webPageOf(tab);
     return [
-      item('site-data', tabId === undefined ? null : (): void => this.#showSiteData(tabId)),
+      item('site-data', tabId === undefined ? null : (): void => void this.#showSiteData(tabId)),
       item('all-settings', page === null ? null : (): void => void this.#openSettings(page.origin)),
     ];
   }
 
-  #showSiteData(tabId: number): void {
+  async #showSiteData(tabId: number): Promise<void> {
     this.#host.menu.close();
     try {
-      this.#parts.siteSettings.showSiteData(tabId);
+      await this.#parts.siteSettings.showSiteData(tabId);
     } catch (error) {
       this.#parts.logger.error('could not show the site data', error);
     }

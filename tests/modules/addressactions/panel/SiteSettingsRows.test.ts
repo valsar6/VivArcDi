@@ -202,9 +202,7 @@ test('a setting that cannot be read turns its row off and is logged', async () =
 
 test('a permission that cannot be written is logged', async () => {
   const setup = await filled();
-  setup.browser.settings.setPermission = (): void => {
-    throw new Error('refused');
-  };
+  setup.browser.settings.setPermission = (): Promise<void> => Promise.reject(new Error('refused'));
   await click(setup, 'javascript');
   assert.equal(value(setup, 'javascript'), PERMISSION_VALUES.allow);
   assert.deepEqual(

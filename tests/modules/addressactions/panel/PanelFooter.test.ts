@@ -106,6 +106,7 @@ test('a connection that cannot be read is logged and the menu stays usable', asy
   assert.equal(more(setup).getAttribute('aria-disabled'), null);
   more(setup).click();
   item(setup, 'site-data').click();
+  await settle();
   assert.deepEqual(
     setup.logger.errors.map(([message]) => message),
     [PANEL_LOGS.settingFailed('read', 'connection'), 'could not show the site data'],

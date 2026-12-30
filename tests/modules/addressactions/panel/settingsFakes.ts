@@ -30,8 +30,8 @@ export class SiteBrowser {
 
   public readonly settings: BrowserSiteSettings;
 
-  constructor(logger: Logger) {
-    this.settings = new BrowserSiteSettings(this.#chrome(), this.#vivaldi(), logger);
+  constructor() {
+    this.settings = new BrowserSiteSettings(this.#chrome(), this.#vivaldi());
   }
 
   public named(name: string): unknown[][] {
@@ -87,14 +87,11 @@ export class SiteBrowser {
           const selected = this.category === undefined ? {} : { blocking_category: this.category };
           callback([{ group: 'ad_blocking', selected_category: selected as BlockingChoice }]);
         },
-        overrideBlockingCategoryForDomain: (
-          group: string,
-          domain: string,
-          choice: BlockingChoice,
-          callback: (success: boolean) => void,
-        ): void => {
-          this.#record('overrideBlockingCategoryForDomain', group, domain, choice);
-          if (this.stored) this.category = choice.blocking_category;
+        overrideBlockingCategoryForDomain: (group: string, domain: string, ...rest: unknown[]): void => {
+          const callback = rest.pop() as (success: boolean) => void;
+          const choice = rest[0] as BlockingChoice | undefined;
+          this.#record('overrideBlockingCategoryForDomain', group, domain, ...rest);
+          if (this.stored) this.category = choice?.blocking_category;
           callback(this.stored);
         },
       },
@@ -137,7 +134,7 @@ export function startSection(
   const document = new PanelDocument();
   const slot = new PanelNode('section', document);
   const logger = new FakeLogger();
-  const browser = new SiteBrowser(logger as unknown as Logger);
+  const browser = new SiteBrowser();
   prepare?.(browser);
   const reloaded: number[] = [];
   const created: string[] = [];

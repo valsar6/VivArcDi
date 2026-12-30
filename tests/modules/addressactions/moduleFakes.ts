@@ -31,7 +31,7 @@ export function windowServices(priv = false): Record<string, unknown> {
       current: async (): Promise<{ id: number; incognito: boolean }> => ({ id: WINDOW_ID, incognito: priv }),
     },
     pageTools: new BrowserPageTools(undefined, undefined),
-    siteSettings: new BrowserSiteSettings(undefined, undefined, silentLogger()),
+    siteSettings: new BrowserSiteSettings(undefined, undefined),
     notices: NO_NOTICES,
   };
 }
