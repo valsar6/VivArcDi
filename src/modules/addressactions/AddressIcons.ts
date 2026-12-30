@@ -23,6 +23,8 @@ const TRANSLATE_PATHS = [
 
 const INFO_PATHS = ['M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z', 'M8 7.2v3.8', 'M8 5.2h.01'];
 
+const SEARCH_PATHS = ['M7 2.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 1 0 0-8.4z', 'M10.2 10.2 14 14'];
+
 const svg = (paths: readonly string[]): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" ` +
   `stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
@@ -41,4 +43,7 @@ export class AddressIcons {
 
   /** The site information icon: an i in a circle. */
   public static readonly info = svg(INFO_PATHS);
+
+  /** The search icon that starts the open address: a lens. */
+  public static readonly search = svg(SEARCH_PATHS);
 }

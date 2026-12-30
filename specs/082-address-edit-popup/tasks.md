@@ -234,7 +234,7 @@ lab runs on GitHub only. The tasks run in order, one commit each.
   FR-15; `#correct` and its test go. Satisfies AC-3, AC-26, AC-33 and AC-27 (FR-3, FR-15, FR-19).
 - [x] **T24. The surface.** Tokens, `address-actions.scss`, `pageLoadTicker` in the selectors and the styles tests: size,
   radius, list, water, upward order, badge, loading counter. Satisfies AC-30, AC-31 and AC-35 (FR-16 to FR-18).
-- [ ] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
+- [x] **T25. The search icon.** `AddressIcons.search`, `AddressEditSearchIcon` and its creation and removal by
   `AddressEditPopupWindow`. Satisfies AC-32 (FR-18).
 - [ ] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
   panel, and only that one. Satisfies AC-34 (FR-5).

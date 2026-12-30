@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ADDRESS_EDIT_INFO_ATTRIBUTE,
 } from '../../../../src/modules/addressactions/popups/AddressEditInfoButton.js';
+import { ADDRESS_EDIT_SEARCH_ATTRIBUTE } from '../../../../src/modules/addressactions/popups/AddressEditSearchIcon.js';
+import { AddressIcons } from '../../../../src/modules/addressactions/AddressIcons.js';
 import { AddressEditPopupWindow } from '../../../../src/modules/addressactions/popups/AddressEditPopupWindow.js';
 import type { AddressEditParts } from '../../../../src/modules/addressactions/popups/AddressEditPopupWindow.js';
 import { POPUP_ATTRIBUTE, PopupWindow } from '../../../../src/modules/addressactions/popups/PopupWindow.js';
@@ -159,6 +161,22 @@ test('address edit popup shows the top row and highlights the first suggestion',
   assert.equal(site?.opened.length, 1);
   assert.equal(site?.opened[0], field as unknown as HTMLElement);
   window.close();
+});
+
+test('address edit popup draws the search icon and removes it on close', () => {
+  for (const withSite of [true, false]) {
+    const { window, field, open } = built({ withSite });
+    const icons = (): PanelElement[] => field.children.filter((child) => child.hasAttribute(ADDRESS_EDIT_SEARCH_ATTRIBUTE)) as PanelElement[];
+    open();
+    const [icon] = icons();
+    assert.equal(icons().length, 1);
+    assert.equal(icon?.tagName, 'span');
+    assert.equal(icon?.getAttribute('aria-hidden'), 'true');
+    assert.equal((icon as unknown as { innerHTML: string }).innerHTML, AddressIcons.search);
+    assert.match(AddressIcons.search, /<path d="M7 2\.8a4\.2 4\.2 0 1 0 0 8\.4a4\.2 4\.2 0 1 0 0-8\.4z"\/><path d="M10\.2 10\.2 14 14"\/>/);
+    window.close();
+    assert.equal(icons().length, 0);
+  }
 });
 
 test('address edit popup closes on outside press, escape and a second window', () => {

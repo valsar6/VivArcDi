@@ -1,4 +1,5 @@
 import { AddressEditInfoButton } from './AddressEditInfoButton.js';
+import { AddressEditSearchIcon } from './AddressEditSearchIcon.js';
 import { AddressFieldPanel } from './AddressFieldPanel.js';
 import type { AddressFieldElements, AddressFieldResting } from './AddressFieldPanel.js';
 import { PopupWindow } from './PopupWindow.js';
@@ -24,6 +25,7 @@ export class AddressEditPopupWindow extends PopupWindow {
   #field: HTMLElement | null = null;
   #resting: AddressFieldResting | null = null;
   #info: AddressEditInfoButton | null = null;
+  #search: AddressEditSearchIcon | null = null;
 
   /**
    * The native address field taken out of flow as the edit panel, over the resting pill.
@@ -54,6 +56,8 @@ export class AddressEditPopupWindow extends PopupWindow {
     this.#resting = this.#restingOf(anchor);
     input.focus({ preventScroll: true });
     input.select();
+    this.#search = new AddressEditSearchIcon(this.dependencies.document, anchor);
+    this.#search.start();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);
     this.dependencies.document.addEventListener('keyup', this.#onKeyup, true);
@@ -98,6 +102,8 @@ export class AddressEditPopupWindow extends PopupWindow {
     this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
     this.dependencies.document.removeEventListener('keyup', this.#onKeyup, true);
     this.#field?.removeEventListener('click', this.#onClick);
+    this.#search?.stop();
+    this.#search = null;
     this.#info?.stop();
     this.#info = null;
     this.#field = null;
