@@ -1,4 +1,7 @@
+import { systemTimers } from "../../../core/support/Timers.js";
 import { AddressEditInfoButton } from "./AddressEditInfoButton.js";
+import { AddressEditRevert } from "./AddressEditRevert.js";
+import { AddressEditSearchIcon } from "./AddressEditSearchIcon.js";
 import { AddressFieldPanel } from "./AddressFieldPanel.js";
 import { PopupWindow } from "./PopupWindow.js";
 const MISSING_INPUT = "the address field has no input to edit";
@@ -9,6 +12,10 @@ class AddressEditPopupWindow extends PopupWindow {
   #field = null;
   #resting = null;
   #info = null;
+  #search = null;
+  #revert = null;
+  #escape = null;
+  #handedOver = false;
   /**
    * The native address field taken out of flow as the edit panel, over the resting pill.
    *
@@ -35,6 +42,10 @@ class AddressEditPopupWindow extends PopupWindow {
     this.#resting = this.#restingOf(anchor);
     input.focus({ preventScroll: true });
     input.select();
+    this.#search = new AddressEditSearchIcon(this.dependencies.document, anchor);
+    this.#search.start();
+    this.#revert = new AddressEditRevert(this.dependencies.document, input);
+    this.#revert.start();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener("keydown", this.#onKeydown, true);
     this.dependencies.document.addEventListener("keyup", this.#onKeyup, true);
@@ -70,11 +81,24 @@ class AddressEditPopupWindow extends PopupWindow {
     if (input !== null && this.dependencies.document.activeElement === input) {
       input.blur();
     }
+    if (this.#handedOver) {
+      return;
+    }
+    if (this.#field !== null && this.#field.querySelector(this.#parts.dropdown) !== null) {
+      this.dependencies.document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    }
+    this.#revert?.run();
   }
   releaseContent() {
     this.dependencies.document.removeEventListener("keydown", this.#onKeydown, true);
     this.dependencies.document.removeEventListener("keyup", this.#onKeyup, true);
     this.#field?.removeEventListener("click", this.#onClick);
+    this.#cancelEscape();
+    this.#handedOver = false;
+    this.#revert?.stop();
+    this.#revert = null;
+    this.#search?.stop();
+    this.#search = null;
     this.#info?.stop();
     this.#info = null;
     this.#field = null;
@@ -94,15 +118,18 @@ class AddressEditPopupWindow extends PopupWindow {
     if (this.#parts.site === null) {
       return;
     }
-    this.#info = new AddressEditInfoButton(this.dependencies.document, anchor, () => this.#parts.site?.open(anchor));
+    this.#info = new AddressEditInfoButton(this.dependencies.document, anchor, () => this.#openSite(anchor));
     this.#info.start();
+  }
+  #openSite(anchor) {
+    if (this.#revert?.before(() => this.#parts.site?.open(anchor)) === true) {
+      this.close();
+    }
   }
   #onKeydown = (event) => {
     const { key } = event;
     if (key === "Escape") {
-      event.preventDefault();
-      this.close();
-      this.#parts.page()?.focus();
+      this.#closeAfterVivaldi();
       return;
     }
     if (key === "Tab") {
@@ -111,15 +138,36 @@ class AddressEditPopupWindow extends PopupWindow {
   };
   #onKeyup = (event) => {
     if (event.key === "Enter") {
-      queueMicrotask(() => this.close());
+      queueMicrotask(() => this.#handOver());
     }
   };
   #onClick = (event) => {
     const target = event.target;
     if (target !== null && typeof target.closest === "function" && target.closest(this.#parts.dropdown) !== null) {
-      this.close();
+      this.#handOver();
     }
   };
+  #handOver() {
+    this.#handedOver = this.isOpen();
+    this.close();
+  }
+  #closeAfterVivaldi() {
+    this.#cancelEscape();
+    this.#escape = this.#timers.set(() => {
+      this.#escape = null;
+      this.close();
+      this.#parts.page()?.focus();
+    }, 0);
+  }
+  #cancelEscape() {
+    if (this.#escape !== null) {
+      this.#timers.clear(this.#escape);
+      this.#escape = null;
+    }
+  }
+  get #timers() {
+    return this.dependencies.timers ?? systemTimers;
+  }
 }
 export {
   AddressEditPopupWindow

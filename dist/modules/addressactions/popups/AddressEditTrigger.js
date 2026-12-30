@@ -1,5 +1,6 @@
 import { systemTimers } from "../../../core/support/Timers.js";
 const IGNORE_FOCUS_MS = 300;
+const PRESS_ENDS = ["mousedown", "pointerup", "pointercancel"];
 class AddressEditTrigger {
   /**
    * @param dependencies The document, the field, the window state, how to open it, the controls to ignore and
@@ -22,22 +23,40 @@ class AddressEditTrigger {
       return;
     }
     this.#started = true;
-    this.dependencies.document.addEventListener("pointerdown", this.#onPress, true);
+    this.dependencies.document.addEventListener("pointerdown", this.#onPointerDown, true);
     this.dependencies.document.addEventListener("click", this.#onPress, true);
     this.dependencies.document.addEventListener("focusin", this.#onFocus);
   }
   /**
-   * Removes both listeners and drops an ignored press still waiting.
+   * Removes every listener and drops an ignored press still waiting.
    */
   stop() {
     if (!this.#started) {
       return;
     }
     this.#started = false;
-    this.dependencies.document.removeEventListener("pointerdown", this.#onPress, true);
+    this.dependencies.document.removeEventListener("pointerdown", this.#onPointerDown, true);
     this.dependencies.document.removeEventListener("click", this.#onPress, true);
     this.dependencies.document.removeEventListener("focusin", this.#onFocus);
+    this.#endPress();
     this.#clearMark();
+  }
+  #onPointerDown = (event) => {
+    const wasOpen = this.dependencies.isOpen();
+    this.#onPress(event);
+    if (!wasOpen && this.dependencies.isOpen()) {
+      PRESS_ENDS.forEach((type) => this.dependencies.document.addEventListener(type, this.#onOpeningPress, true));
+    }
+  };
+  #onOpeningPress = (event) => {
+    this.#endPress();
+    const field = this.dependencies.field();
+    if (event.type === "mousedown" && field !== null && this.#inside(field, event.target)) {
+      event.preventDefault();
+    }
+  };
+  #endPress() {
+    PRESS_ENDS.forEach((type) => this.dependencies.document.removeEventListener(type, this.#onOpeningPress, true));
   }
   #onPress = (event) => {
     if (!event.isTrusted) {

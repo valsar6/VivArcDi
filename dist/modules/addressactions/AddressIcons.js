@@ -17,8 +17,10 @@ const TRANSLATE_PATHS = [
   "M8 14l3-7 3 7",
   "M9.1 11.5h3.8"
 ];
-const INFO_PATHS = ["M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z", "M8 7.2v3.8", "M8 5.2h.01"];
-const svg = (paths) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.map((path) => `<path d="${path}"/>`).join("")}</svg>`;
+const LIGHTHOUSE_LINES = ["M2.3 3h2.2M11.5 3h2.2M4.5 14.2h7"];
+const LIGHTHOUSE_SHAPES = ["M5 6.2h4.4v1.6l.9 6H5.9l.8-6H5z", "M8 1.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z"];
+const SEARCH_PATHS = ["M7 2.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 1 0 0-8.4z", "M10.2 10.2 14 14"];
+const svg = (lines, shapes = []) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${lines.map((path) => `<path d="${path}"/>`).join("")}${shapes.map((path) => `<path d="${path}" fill="currentColor" stroke="none"/>`).join("")}</svg>`;
 class AddressIcons {
   /** The copy link icon: two chain links. */
   static copyLink = svg(LINK_PATHS);
@@ -26,8 +28,10 @@ class AddressIcons {
   static siteControls = svg(SLIDERS_PATHS);
   /** The translate icon, also in the panel and while it reads Show original. */
   static translate = svg(TRANSLATE_PATHS);
-  /** The site information icon: an i in a circle. */
-  static info = svg(INFO_PATHS);
+  /** The site information icon: an i drawn as a lighthouse. */
+  static info = svg(LIGHTHOUSE_LINES, LIGHTHOUSE_SHAPES);
+  /** The search icon that starts the open address: a lens. */
+  static search = svg(SEARCH_PATHS);
 }
 export {
   AddressIcons
