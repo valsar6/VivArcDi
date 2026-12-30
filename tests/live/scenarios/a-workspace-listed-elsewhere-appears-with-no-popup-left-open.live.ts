@@ -4,6 +4,7 @@ import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource
 import { WORKSPACE_NAMES, withSeededWorkspace } from './seededWorkspace.js';
 import { Toolbars } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
+import { diagState } from './diagState.js';
 
 const WORKSPACE_BUTTON = 'WorkspaceButton';
 const SYNC_FOLDER = 'VivArcDi Sync';
@@ -147,6 +148,7 @@ const scenario: Scenario = {
       }
       await toolbars.write(original);
     }
+    driver.note(`diag 088 end: ${await diagState(driver)}`);
   },
 };
 

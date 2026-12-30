@@ -45,6 +45,12 @@ export class ScenarioCheck implements Check {
     const { name, spec } = this.#scenario;
     try {
       await session.driver.reset();
+      const before = await session.driver.evaluate<string>(`(async () => {
+        const names = await new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (r) => resolve((r.value ?? r ?? []).map((e) => e.name))));
+        const tabs = await chrome.tabs.query({});
+        return JSON.stringify({ names, tabs: tabs.map((t) => (t.active ? '*' : '') + (t.url || t.pendingUrl || '')) });
+      })()`).catch((error: unknown) => 'unreadable ' + String(error));
+      session.driver.note(`diag start "${name}": ${before}`);
       await this.#scenario.run(session.driver, lab);
       return [{ name, outcome: 'pass', detail: `spec ${spec}` }];
     } catch (error) {

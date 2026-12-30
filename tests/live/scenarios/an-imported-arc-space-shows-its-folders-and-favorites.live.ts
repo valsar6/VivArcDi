@@ -4,6 +4,7 @@ import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource
 import { FAVORITE_LINK, FOLDER_LINK, FOLDER_NAME, SPACE_NAME, bookmarkIdOf, importMadeUpFile, removeImported, spaceEntryUrl } from './arcImport.js';
 import { WORKSPACE_NAMES, withSeededWorkspace } from './seededWorkspace.js';
 import { closeSettingsTabs, openSettingsSection, pressSettingsShortcut, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
+import { diagState } from './diagState.js';
 
 const LISTED_WAIT_MS = 40_000;
 const SHOWN_WAIT_MS = 15_000;
@@ -41,10 +42,13 @@ const scenario: Scenario = {
         await expectFolder(driver);
         await expectShown(driver, FOLDER_LINK, 'data-vivarcdi-link-id');
         await driver.waitFor(SHOWS_OWN_COLOR, SHOWN_WAIT_MS);
+        driver.note(`diag 118 check end: ${await diagState(driver)}`);
       });
     } finally {
+      driver.note(`diag 118 finally begin: ${await diagState(driver)}`);
       await removeImported(driver);
       await closeSettingsTabs(driver);
+      driver.note(`diag 118 finally end: ${await diagState(driver)}`);
     }
   },
 };

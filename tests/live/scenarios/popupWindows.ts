@@ -236,7 +236,10 @@ export async function clickOutside(driver: Driver, where: 'strip' | 'page'): Pro
 export async function clickInPage(driver: Driver): Promise<void> {
   await driver.hover(driver.selector('webviewContainer'));
   await driver.evaluate(RECORD_FOCUS);
-  await driver.clickInTab(await activeUrl(driver), PAGE_HEADING);
+  const url = await activeUrl(driver);
+  const names = await driver.evaluate<unknown>(`new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (r) => resolve((r.value ?? r ?? []).map((e) => e.name))))`).catch(() => 'unreadable');
+  driver.note(`diag clickInPage tab=${url} names=${JSON.stringify(names)}`);
+  await driver.clickInTab(url, PAGE_HEADING);
 }
 
 /**

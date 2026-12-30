@@ -1,5 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
+import { diagState } from './diagState.js';
 
 export const OUTSIDE_WORKSPACES = 'button.this-window';
 
@@ -122,11 +123,16 @@ export async function expectSeedGone(driver: Driver, seed: Seed, names: string[]
 }
 
 async function removeSeed(driver: Driver, seed: Seed, names: string[]): Promise<void> {
+  driver.note(`diag removeSeed begin ${seed.name}: ${await diagState(driver)}`);
   await leaveWorkspaces(driver);
+  driver.note(`diag after leave: ${await diagState(driver)}`);
   await driver.evaluate(removeWorkspaceExpression(seed.name));
   await waitUntilUnlisted(driver, seed.name);
+  driver.note(`diag after unlisted: ${await diagState(driver)}`);
   await dropBookmark(driver, seed.url);
+  driver.note(`diag after dropBookmark: ${await diagState(driver)}`);
   await expectSeedGone(driver, seed, names);
+  driver.note(`diag after expectSeedGone: ${await diagState(driver)}`);
 }
 
 /**

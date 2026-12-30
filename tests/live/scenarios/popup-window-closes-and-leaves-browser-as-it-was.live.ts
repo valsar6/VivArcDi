@@ -2,6 +2,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { withAddressInTabBar } from './addressActions.js';
 import { inPlacement, PLACEMENTS } from './addressPopups.js';
 import { browserChildren, clickInPage, closeWindow, expectGone, openWindow, afterOpen } from './popupWindows.js';
+import { diagState } from './diagState.js';
 
 /**
  * Needs the fixture extension in the lab Vivaldi: run it with
@@ -15,9 +16,12 @@ const scenario: Scenario = {
       for (const placement of PLACEMENTS) {
         await inPlacement(driver, placement, async () => {
           const before = await browserChildren(driver);
+          driver.note(`diag 081 placement ${placement} begin: ${await diagState(driver)}`);
           try {
             await openWindow(driver, 'site');
+            driver.note(`diag 081 placement ${placement} opened: ${await diagState(driver)}`);
             await afterOpen(driver);
+            driver.note(`diag 081 placement ${placement} afterOpen: ${await diagState(driver)}`);
             await clickInPage(driver);
             await expectGone(driver, 'site', 'a click on the page');
             const after = await browserChildren(driver);
