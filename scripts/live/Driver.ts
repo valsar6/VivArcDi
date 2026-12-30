@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { isRemoteTruthy, throwIfThrown } from './cdp/RemoteValue.js';
 import { FailureShot } from './FailureShot.js';
+import { FOCUS_LOG } from './FocusLog.js';
 import { clickFrameSource } from './ClickFrame.js';
 import type { ClickFrame } from './ClickFrame.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
@@ -296,18 +297,7 @@ export class Driver {
    * Returns to the first workspace with a single new tab, so that no tab of an earlier scenario is used again.
    */
   public async reset(): Promise<void> {
-    await this.evaluate(`(() => {
-      const say = (element) => element === null ? 'null' : element.localName + '#' + element.id + '.' + String(element.className).slice(0, 30) + (element.tab_id ? '@' + element.tab_id : '');
-      const start = performance.now();
-      globalThis.focusLog = [];
-      globalThis.focusMark = (text) => focusLog.push(Math.round(performance.now() - start) + ' ' + text + ' active=' + say(document.activeElement));
-      globalThis.focusStop?.abort();
-      globalThis.focusStop = new AbortController();
-      for (const type of ['focusin', 'focusout']) {
-        document.addEventListener(type, (event) => focusMark(type + ' ' + say(event.target)), { capture: true, signal: focusStop.signal });
-      }
-      focusMark('reset');
-    })()`);
+    await this.evaluate(FOCUS_LOG);
     await this.evaluate(`(async () => {
       const tabs = (await chrome.tabs.query({ currentWindow: true })).sort((a, b) => a.id - b.id);
       const [first, ...others] = tabs;
