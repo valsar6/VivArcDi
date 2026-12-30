@@ -7,7 +7,8 @@ import { afterOpen, SITE_SHORTCUT } from './popupWindows.js';
 export const CONTROLS_PANEL = '[data-vivarcdi-site-controls][data-vivarcdi-popup="controls"]';
 export const FIXTURE_NAME = 'VivArcDi fixture extension';
 
-const MENU = `${CONTROLS_PANEL} [data-vivarcdi-panel-menu="extension"]`;
+export const EXTENSION_MENU = `${CONTROLS_PANEL} [data-vivarcdi-panel-menu="extension"]`;
+export const EXTENSION_FOLD = `${CONTROLS_PANEL} button[data-vivarcdi-extension-fold]`;
 const PINS_KEY = quoteForJavaScriptSource('vivarcdi.pinnedExtensions');
 const GONE_WAIT_MS = 3000;
 
@@ -115,6 +116,21 @@ export async function runFromPanel(driver: Driver, fixture: Fixture): Promise<vo
 }
 
 /**
+ * Opens the folded group of the turned-off extensions when the fixture tile is in it.
+ *
+ * @param driver The lab driver.
+ * @param fixture The fixture extension.
+ */
+export async function unfold(driver: Driver, fixture: Fixture): Promise<void> {
+  const folded = await driver.evaluate<boolean>(
+    `document.querySelector(${quoteForJavaScriptSource(fixture.tile)})?.checkVisibility() === false`,
+  );
+  if (folded) {
+    await driver.click(EXTENSION_FOLD);
+  }
+}
+
+/**
  * Chooses an item in the menu of the fixture extension, in the open panel; a right click opens the menu.
  *
  * @param driver The lab driver.
@@ -123,11 +139,12 @@ export async function runFromPanel(driver: Driver, fixture: Fixture): Promise<vo
  * @throws {Error} When the tile or the enabled item is not there.
  */
 export async function chooseItem(driver: Driver, fixture: Fixture, item: string): Promise<void> {
-  if (!(await driver.exists(MENU))) {
+  if (!(await driver.exists(EXTENSION_MENU))) {
+    await unfold(driver, fixture);
     await scrollTo(driver, fixture.tile);
     await driver.rightClick(fixture.tile);
   }
-  const button = `${MENU} button[data-vivarcdi-item="${item}"]:not([aria-disabled="true"])`;
+  const button = `${EXTENSION_MENU} button[data-vivarcdi-item="${item}"]:not([aria-disabled="true"])`;
   await scrollTo(driver, button);
   await driver.click(button);
 }

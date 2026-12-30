@@ -203,8 +203,11 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
   Tore.
 
   Done on 2026-12-30 (run 52815300006): all as designed; results in the design.
-- [ ] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
+- [x] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
   `site-controls-panel-manages-the-fixture-extension.live.ts`; helpers in `siteControls.ts`.
+
+  Written before the code; not run on the lab until T26. The switch scenario expects a
+  `[data-vivarcdi-track]` inside each switch, with the knob on its `::after`.
 - [x] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
   reject on `lastError`; `removeBlocking`, `blockingExceptions`. Tests first.
 - [ ] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
