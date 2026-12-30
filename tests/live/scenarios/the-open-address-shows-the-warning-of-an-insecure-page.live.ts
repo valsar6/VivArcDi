@@ -1,11 +1,12 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, navigate, withAddressInTabBar } from './addressActions.js';
 import { PANEL, closePanel, openPanel } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
+import { BLANK_PAGE } from './fixturePages.js';
+import { startInsecurePage } from './insecurePage.js';
 import { ADDRESS_INPUT, ROW_TOLERANCE, SEARCH_ICON, failOn, isDrawn, typeForSuggestions } from './openAddress.js';
-import { openTranslatePage, startTranslatePage } from './translatePage.js';
 
 const BADGE = `${PANEL} .SiteInfoButton`;
 const WARNING = `${BADGE}:is(.warning, .insecure)`;
@@ -55,23 +56,36 @@ async function editedProblems(driver: Driver): Promise<string[]> {
   return problems;
 }
 
+async function inFreshTab(driver: Driver, check: () => Promise<void>): Promise<void> {
+  const id = await driver.evaluate<number>(
+    `chrome.tabs.create({ url: ${quoteForJavaScriptSource(BLANK_PAGE)}, active: true }).then((tab) => tab.id)`,
+  );
+  try {
+    await check();
+  } finally {
+    await driver.evaluate(`chrome.tabs.remove(${id}).then(() => true)`);
+  }
+}
+
+async function checkWarning(driver: Driver, url: string): Promise<void> {
+  await navigate(driver, url);
+  try {
+    await driver.waitForElement(RESTING_WARNING);
+    await openPanel(driver);
+    failOn(await warningProblems(driver), 'the open address of an http page');
+    failOn(await editedProblems(driver), 'the open address with text typed');
+  } finally {
+    await closePanel(driver);
+  }
+}
+
 const scenario: Scenario = {
   name: 'the open address shows the warning of an insecure page',
   spec: '082',
   run: async (driver) => {
-    const page = await startTranslatePage();
+    const page = await startInsecurePage();
     try {
-      await withAddressInTabBar(driver, async () => {
-        await openTranslatePage(driver, page.url);
-        try {
-          await driver.waitForElement(RESTING_WARNING);
-          await openPanel(driver);
-          failOn(await warningProblems(driver), 'the open address of an http page');
-          failOn(await editedProblems(driver), 'the open address with text typed');
-        } finally {
-          await closePanel(driver);
-        }
-      });
+      await inFreshTab(driver, () => withAddressInTabBar(driver, () => checkWarning(driver, page.url)));
     } finally {
       await page.close();
     }
