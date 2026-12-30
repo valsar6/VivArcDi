@@ -8,6 +8,7 @@
 | Amended by | [093 design](../093-site-controls-focus/design.md) (2026-12-06): the ignored press of `AddressEditTrigger` lasts an interval, not the next task; marked below as superseded in part. |
 | Amended by | [096 design](../096-site-controls-panel/design.md) (2026-12-08): the `focusin` rule of `AddressEditTrigger` also returns when the target is inside `ignore()`; marked below. |
 | Amendment | 2026-12-08, AC-25 (issue [#478](https://github.com/valsar6/VivArcDi/issues/478)): the info icon paints above Vivaldi's right `.toolbar-insideinput`; approved by Tore, 2026-12-08 (see the amendment below). |
+| Amendment | 2026-12-30, Marea: 560 px, round surface, water, search icon, upward from a bottom bar, and the amendment of 2026-12-11 (Escape, narrow right bar). See [the amendment](#amendment-of-2026-12-30-marea). Pending Tore's approval |
 
 Written after the spec was `Approved`. It says **how**; the spec says **what**. Decisions already taken and not
 reopened here: wrap Vivaldi's native omnibox dropdown (Q-1), keep the native field and make it the panel with
@@ -510,3 +511,126 @@ a scripted `click` on the node did and hid the defect from the unit test.
 - Vivaldi may raise its box above 3 in a later release: only the styles test and the live check of AC-25 notice.
 - The value `2` is Tore's measure on 8.3.4191.52. The analysis left a probe unrun; the implementation re-measures
   it before writing the token, with Tore's agreement for the lab.
+
+## Amendment of 2026-12-30: Marea
+
+The open address becomes one tall rounded surface with water at its bottom (FR-16 to FR-19, AC-30 to AC-35). It also
+implements the amendment of 2026-12-11 on Escape and the narrow right bar (FR-8, FR-15, AC-10, AC-26, AC-27), because
+both change the same two classes.
+
+### Measured
+
+GitHub live lab, Debian, 2026-12-30: stable 8.3.4191.69 (runs 52788166245, 52789150783, 52795521161, 52796632341,
+52797981776) and snapshot 8.4 (run 52795528706). The shape was tried with a style sheet injected in the window; no
+product code was changed. Values in px, `[left, top, width, height]`.
+
+| Reading | Value |
+|---|---|
+| Pill, bar 360 wide, window 1260x1004 | `[7,128,348,30]` |
+| Panel, no list | `[8,128,560,62]`; the 1 px on the left is the 8 px margin |
+| Panel with 12 suggestions | `[8,128,560,498.6]`; list 324 of 324 visible; 25 of 25 points of the grid hit the panel |
+| Window 900x400 | Panel 264 high (272 on 8.4), inside the window; the list scrolls, 89 of 324 visible (97 on 8.4) |
+| Bar at the bottom, growing upward | Pill `[204,933,300,30]`; panel `[204,901,560,62]`, then `[204,476.4,560,486.6]`; the bottom edge stays at 963 |
+| Toolbar, column, strip | Unmoved in every case above, except the strip in the 900x400 window on stable: 4 px, already before the typing, not on 8.4. The scenario waits for the resize to settle before it takes its first reading |
+| Address over the water | 11.31:1 in light, 10.46:1 in dark; 16.1:1 without water |
+| Vivaldi's list, its own colors | Links 3.93:1 (light); highlighted row 3.93:1 (light) and 3.55:1 (dark) |
+| Vivaldi's `.above` and `.below` on the field | `above` once text is typed, also in a bar at the top: not a direction we can use |
+| Badge of an `http` page | Classes `SiteInfoButton warning`, text "Not Secure"; while typing the class becomes `internal` or `web` |
+| Selection after a click | 0 of 3 clicks keep the whole URL selected on `main`; 6 of 6 with the native `mousedown` prevented |
+
+### What changes
+
+| File | Before | After |
+|---|---|---|
+| `popups/AddressFieldPanel.ts` | Minimum 240 px; always from the top of the pill; `#correct` moves the field in two rounds; `flags()` never flipped | Minimum 560 px, row of 62 px; chooses the direction; writes `transform: none`, `right: auto` and `margin: 0`, all `!important`, in place of `#correct` (FR-15); `flags().flipped` is true when it grows upward |
+| `popups/AddressEditSearchIcon.ts` (new) | - | A `span` of ours in the field, `data-vivarcdi-address-edit-search`, `aria-hidden="true"`, with `AddressIcons.search`; `start()` and `stop()` as `AddressEditInfoButton` |
+| `popups/AddressEditPopupWindow.ts` | Creates the info button; Escape is prevented and closes at once | Also creates the search icon; Escape is not prevented and closes from a 0 ms timeout after the `keydown`, cancelled if the panel closes first |
+| `popups/AddressEditTrigger.ts` | Opens on `pointerdown`; the `mousedown` that follows is Vivaldi's | After a `pointerdown` that opened the panel, prevents the first `mousedown` inside the field; the listener goes with that press (`mousedown`, `pointerup`, `pointercancel`) and with `stop()` |
+| `AddressIcons.ts` | No search icon | `search`: `M7 2.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 1 0 0-8.4z` and `M10.2 10.2 14 14`; the lighthouse is in [119](../119-address-bar-icons/design.md#amendment-of-2026-12-30-the-lighthouse) |
+| `src/styles/_tokens.scss` | `$address-panel-radius: 12px`, `$address-panel-inset: 4px` | Radius 32 px; new tokens for the row (62 px), the water (24 px high, 12% and 20%), the left edge of the text (48 px) and the side of the buttons (20 px); the inset is computed from the row and the button |
+| `src/styles/address-actions.scss` | The panel is the field row; the list keeps Vivaldi's box | The rules below |
+| `src/selectors/8.1.json` | `siteInfoButton` | Also `pageLoadTicker`: `.pageload-ticker` |
+
+### The surface
+
+- The field grows to hold the list: `height: auto`, `min-height: 62px`, `border-radius: 32px`, `box-sizing: border-box`.
+  Its row is 60 px high inside the 1 px border, with the address at 16 px.
+- `.OmniDropdown` becomes `position: static`, transparent and without border, shadow or radius, with a bottom padding of
+  32 px that leaves the water free. Its `max-height` is `--vivarcdi-address-panel-room` less the 62 px of the row, and
+  only `.OmniDropdown-Collection` scrolls.
+- The water is `::before` and `::after` of the field: `$highlight` through a repeated wave mask of 140x24 px, the second
+  shifted by `-35px 9px`, `pointer-events: none`, `z-index: 0` and the inner radius of the panel. No animation and no
+  element of ours.
+- The search icon is 20 px from the left. `.SiteInfoButton:is(.warning, .insecure)` in the open panel is shown at 22 px
+  without `.button-badge`, and `:has()` on the same selector hides the search icon. The browser keeps the two in step
+  while Vivaldi changes the class, so no observer is needed.
+- `.pageload-ticker` is hidden in the open panel only.
+
+### The direction (FR-19)
+
+`AddressFieldPanel` compares the room below (`clientHeight - restingTop - 8`) with the room above
+(`restingBottom - 8`). The larger one wins and is written to `--vivarcdi-address-panel-room`. Downward it writes `top`;
+upward it writes `top: auto` and `bottom`, so the bottom edge holds while the list grows, without measuring the list.
+`PopupMarks` already turns `flipped` into `data-vivarcdi-popup-flip`, which the styles use to put the list above the
+row: `column-reverse` on the parent of `.UrlField`, because `.UrlField` and `.OmniDropdown` are siblings there. The
+address panel has no slide, so the flag does not change its animation.
+
+### Leaving the address
+
+Measured on `main`, 5 rounds each, with text typed and the list open (runs 52798276774 with the panel, 52798285110 with
+`addressEdit` off):
+
+| Way of leaving | List still open after 1.5 s, panel on | Panel off | After a `mousedown` on `document.body` |
+|---|---|---|---|
+| Press over the page, sent to the window | 5 of 5 | 5 of 5 | closed, 10 of 10 |
+| Press inside the page | 5 of 5 | 5 of 5 | closed, 10 of 10 |
+| Tab | 5 of 5 | 5 of 5 (Tab stays in Vivaldi's list there) | closed, 10 of 10 |
+
+Escape left it open 0 of 10 times after 0.8 s and 1 of 10 after 2.5 s (run 52795787323). Vivaldi closes the list only on
+a `mousedown` that reaches its document outside the field, on Escape while the field has the focus, and on a submit; a
+press in the page never reaches that document, and losing the focus is not one of the signals.
+
+- `AddressEditPopupWindow.dismiss()` blurs the input as today and then, if `omniDropdown` is still in the field, sends a
+  bubbling `mousedown` to `document.body`: the signal Vivaldi already listens to.
+- `dismiss()` runs before the next popup window presses its native button, so the event cannot close that popup.
+- When the panel closes because a suggestion was chosen or the address was submitted, the event is not sent: our `click`
+  handler runs before Vivaldi's own, and the list must still be there for Vivaldi to act on it.
+- Escape: the 0 ms timeout lets Vivaldi revert the address and close its list; the event only covers the rest.
+
+### Tests
+
+| Criterion | Check | Where |
+|---|---|---|
+| AC-3 | `address edit popup width is the larger of the pill and the minimum` (560) | `AddressFieldPanel.test.ts` |
+| AC-10 | `address edit popup keyboard enter arrows and escape` | `AddressEditPopupWindow.test.ts` |
+| AC-26 | `address edit popup places the field over vivaldi's narrow right bar shift` (new); `address edit popup cancels a containing block that shifts a fixed field` goes with `#correct` | `AddressFieldPanel.test.ts` |
+| AC-32 | `address edit popup draws the search icon and removes it on close` (new) | `AddressEditPopupWindow.test.ts` |
+| AC-34 | `address edit trigger keeps the selection through the press that opens` (new) | `AddressEditTrigger.test.ts` |
+| AC-27, AC-30, AC-31, AC-33, AC-34, AC-35 | One new scenario each, with the name of the criterion | `tests/live/scenarios/` |
+| AC-7, AC-15, AC-16, AC-18, AC-20, AC-21, AC-24, AC-25 | The scenarios of today, with the bottom case of AC-20 measured from the bottom edge and AC-18 with the list open | `tests/live/scenarios/` |
+
+The direction, `bottom` and the room have unit tests of their own in `AddressFieldPanel.test.ts`, and the rules of the
+surface in `tests/styles/AddressActions.test.ts`.
+
+### Choices
+
+- **One grown surface, not a separate card for the list.** A second box would need its own radius, shadow and water,
+  and a frame between the two that FR-6 does not want.
+- **Our own direction, not Vivaldi's class.** The class says `above` also in a bar at the top.
+- **CSS decides between the badge and the search icon.** Vivaldi changes the class of the badge while the person types;
+  a rule follows it at once and leaves nothing to restore.
+- **Prevent one `mousedown`, not select again later.** A second selection after the press would also undo a caret that
+  the person placed on purpose. The cost: the press that opens the panel cannot start a selection by dragging.
+- **Vivaldi's rows and colors stay.** The panel does not restyle suggestions (FR-6).
+
+### Risks
+
+- **The shape depends on Vivaldi's `.UrlField`, `.OmniDropdown` and `.button-badge`.** They were the same on stable and
+  snapshot; the live scenarios are the alarm for a later version.
+- **Settings that change the field**, such as Vivaldi's own corner radius or a denser interface, were not measured. The
+  panel sets its own height, radius and font size, so they should not reach it.
+- **The synthetic `mousedown` reaches every listener of the window.** Ours that close on an outside press (icon picker,
+  bottom menu, archive panel) close too, as with a real press outside; the drag listeners ignore `body`.
+- **macOS is not measured.** The lab has no macOS runner; nothing here depends on the system except the font.
+- **A very narrow window.** Under 576 px the panel is the window less 16 px, by AC-3; the text keeps 48 px on the left
+  and 104 px on the right.
