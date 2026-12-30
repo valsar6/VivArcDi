@@ -5,7 +5,7 @@
 | Status | Draft |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): both open questions as proposed. The status becomes `Approved` with the design |
+| Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): Q-1 and Q-2 as proposed. Q-3 was opened after that by a measurement, so the status stays `Draft` until it is answered |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -26,7 +26,8 @@ VivArcDi looks.
 
 Nothing visible changes. Under any Vivaldi theme the colors, rings and surfaces are painted as
 today. Only the fallback, the color used when the theme does not define a variable, becomes the same
-everywhere.
+everywhere. The Settings page is the exception: its fallbacks are the colors it paints, so it keeps
+them ([Q-3](#open-questions)).
 
 ## Measured on 2026-12-30
 
@@ -42,11 +43,18 @@ On `origin/main` at `089b4700`, in `src/styles`:
 | Floating surface: fixed, theme background and ink, radius, shadow | 6 rules: menu, repository editor, Archive, folder preview, space theme panel, icon picker |
 
 The fallbacks disagree in kind: `#222` with `#fff` is a dark panel, `#fff` with `#212121` a light one.
-Vivaldi sets the variables on `#browser` ([120](../120-vivaldi-skin/design.md)), so they are only a
-safety net.
+Vivaldi sets the variables on `#browser` ([120](../120-vivaldi-skin/design.md)), so in the window
+they are only a safety net.
 
-A trial on a copy of the stylesheets replaced the 59 expressions with two functions. Twelve compiled
-files changed, and every changed line differed only in a fallback.
+**The Settings page gets no theme variable.** It is a document of its own, without `#browser`. A probe
+in the live lab (GitHub run 52741793939, Vivaldi 8.3.4191.69, payload 0.122.1) read all of
+`--colorFg`, `--colorBg`, `--colorBgIntense`, `--colorHighlightBg` and `--colorBorder` as empty there,
+while `#browser` had them. The page paints its fallbacks: text `#1a1a1a` on `#f4f4f6`. The light
+fallbacks of Q-1 would turn its background white, the color of its cards.
+
+A trial on a copy of the stylesheets made the whole change, with the Settings page as in Q-3. Of 29
+compiled files 15 changed: 9 only in fallbacks, 6 also in the order of declarations that do not
+override each other. The compiled Settings page was identical.
 
 ## Requirements
 
@@ -54,9 +62,10 @@ files changed, and every changed line differed only in a fallback.
 
 - **FR-1.** `_tokens.scss` SHALL define the theme ink, surface and highlight once each, with one
   fallback each (Q-1), and no other stylesheet SHALL name `--colorFg`, `--colorBg` or
-  `--colorHighlightBg`.
+  `--colorHighlightBg`, except `settings-page.scss` (Q-3).
 - **FR-2.** `_tokens.scss` SHALL define one function that mixes the ink into transparent and one that
-  mixes the highlight into transparent, each taking the tint, and every such mix SHALL use them.
+  mixes the highlight into transparent, each taking the tint, and every such mix SHALL use them, except in
+  `settings-page.scss` (Q-3).
 - **FR-3.** THE design system SHALL define one focus ring, 2px in the highlight color, taking the
   offset, and every focus ring in the highlight color SHALL use it with the offset it has today.
 - **FR-4.** THE design system SHALL define one floating surface, taking the radius and the shadow, and
@@ -75,8 +84,8 @@ files changed, and every changed line differed only in a fallback.
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | NO stylesheet in `src/styles` apart from `_tokens.scss` SHALL name `--colorFg`, `--colorBg` or `--colorHighlightBg`. | auto: `only the tokens name the theme colors` |
-| AC-2 | EVERY compiled use of `--colorFg`, `--colorBg` and `--colorHighlightBg` SHALL carry the one fallback of its color. | auto: `each theme color has one fallback` |
+| AC-1 | NO stylesheet in `src/styles` apart from `_tokens.scss` and `settings-page.scss` SHALL name `--colorFg`, `--colorBg` or `--colorHighlightBg`. | auto: `only the tokens name the theme colors` |
+| AC-2 | EVERY compiled use of `--colorFg`, `--colorBg` and `--colorHighlightBg` SHALL carry the one fallback of its color, except in `settings-page.css`. | auto: `each theme color has one fallback` |
 | AC-3 | EVERY focus ring in the highlight color SHALL compile to a 2px solid ring and keep the offset it has today. | auto: `every highlight focus ring comes from the shared ring` |
 | AC-4 | THE menu, the repository editor, the Archive, the folder preview, the space theme panel and the icon picker SHALL compile to the theme background and ink, with the radius and the elevation they have today. | auto: `the floating panels share one surface` |
 
@@ -90,17 +99,25 @@ files changed, and every changed line differed only in a fallback.
   own colors on purpose.
 - The connect panel, the toast and the dialog as floating surfaces: two are translucent, one is modal.
 - Spacing, radii, icon sizes and font weights.
+- **Bringing the theme colors to the Settings page.** AC-7 of [075](../075-settings-page/spec.md) asks
+  for Vivaldi's dark colors under a dark theme, and its test reads only the stylesheet. The
+  measurement above means the page stays light. That is a defect of 075, for its own fix.
 
 ## Open questions
 
-- [x] **Q-1. The fallbacks.** Proposal: the light ones `DESIGN.md` already states, ink `#212121`,
+- [x] **Q-1. The fallbacks.** Proposal: the light ones most stylesheets already use, ink `#212121`,
   surface `#fff`, highlight `#3159ab`, for the Settings page too. Alternative: the dark ones, `#fff`
   on `#222`, which the older panels use.
-  Answered (Tore, 2026-12-30): the light ones, as proposed.
+  Answered (Tore, 2026-12-30): the light ones, as proposed. Q-3 reopens only the Settings page.
 - [x] **Q-2. Order with the Marea address panel** (pull request #729, specs 082 and 119). Both touch
   `address-actions.scss`. Proposal: this one waits until the code of Marea is merged. Alternative:
   this one first, and Marea is written with the new names.
   Answered (Tore, 2026-12-30): after the code of Marea is merged, as proposed.
+- [ ] **Q-3. The Settings page.** Q-1 was answered before the measurement showed that this page paints
+  its fallbacks. Proposal: the page keeps its own three colors and their tints, and takes only the
+  shared focus ring, in its own highlight, so it looks exactly as today. Alternative: it takes the
+  light fallbacks too; its background becomes white like its cards, its text a little lighter and its
+  highlight a darker blue.
 
 ## References
 
