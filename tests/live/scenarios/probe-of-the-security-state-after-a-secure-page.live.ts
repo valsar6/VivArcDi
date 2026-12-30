@@ -2,9 +2,10 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
+import { BLANK_PAGE } from './fixturePages.js';
 
 const SECURE = 'https://example.com/';
-const PLAIN = 'http://neverssl.com/';
+const START = 'chrome://vivaldi-webui/startpage';
 
 async function newTab(driver: Driver, url: string): Promise<number> {
   return driver.evaluate<number>(`chrome.tabs.create({ url: ${JSON.stringify(url)}, active: true }).then((tab) => tab.id)`);
@@ -36,6 +37,19 @@ async function settle(driver: Driver, id: number, url: string): Promise<string> 
   })()`);
 }
 
+async function hop(driver: Driver, id: number, url: string): Promise<string> {
+  await driver.evaluate(`(async () => {
+    await chrome.tabs.update(${id}, { url: ${JSON.stringify(url)} });
+    for (let turn = 0; turn < 100; turn += 1) {
+      const tab = await chrome.tabs.get(${id});
+      if (tab.url === ${JSON.stringify(url)}) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return true;
+  })()`);
+  return 'hop';
+}
+
 async function go(driver: Driver, id: number, url: string): Promise<string> {
   await driver.evaluate(`chrome.tabs.update(${id}, { url: ${JSON.stringify(url)} }).then(() => true)`);
   return settle(driver, id, url);
@@ -52,13 +66,21 @@ const scenario: Scenario = {
     const local = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
     const lines: string[] = [];
     try {
-      const fresh = await newTab(driver, local);
-      lines.push(`fresh>local ${await settle(driver, fresh, local)}`);
-      const used = await newTab(driver, SECURE);
-      lines.push(`fresh>secure ${await settle(driver, used, SECURE)}`);
-      lines.push(`secure>local ${await go(driver, used, local)}`);
-      lines.push(`local>secure ${await go(driver, used, SECURE)}`);
-      lines.push(`secure>plain ${await go(driver, used, PLAIN)}`);
+      for (const [name, first] of [['secure', SECURE], ['start', START]] as const) {
+        for (const quick of [false, true]) {
+          const id = await newTab(driver, first);
+          lines.push(`${name} ${await settle(driver, id, first)}`);
+          const middle = quick ? await hop(driver, id, BLANK_PAGE) : await go(driver, id, BLANK_PAGE);
+          lines.push(`${name}>file ${middle}`);
+          lines.push(`${name}>file>local quick=${String(quick)} ${await go(driver, id, local)}`);
+        }
+        const id = await newTab(driver, first);
+        await settle(driver, id, first);
+        await go(driver, id, BLANK_PAGE);
+        await hop(driver, id, first);
+        await hop(driver, id, BLANK_PAGE);
+        lines.push(`${name}>file>${name}>file>local all quick ${await go(driver, id, local)}`);
+      }
     } finally {
       server.closeAllConnections();
       server.close();
