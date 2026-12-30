@@ -1,4 +1,5 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
+import type { LabControl } from '../../../scripts/live/LabRestart.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const OUTSIDE_WORKSPACES = 'button.this-window';
@@ -27,7 +28,12 @@ export interface Seed {
   url: string;
 }
 
-function removeWorkspaceExpression(name: string): string {
+/** The driver of the running Vivaldi: a cleanup that restarts Vivaldi swaps it for the new window's driver. */
+export interface LiveDriver {
+  current: Driver;
+}
+
+function unlistWorkspaceExpression(name: string): string {
   return `new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => {
     const list = result.value ?? result ?? [];
     const seeded = list.filter((entry) => entry.name === ${quoteForJavaScriptSource(name)}).map((entry) => String(entry.id));
@@ -121,32 +127,37 @@ export async function expectSeedGone(driver: Driver, seed: Seed, names: string[]
   }
 }
 
-async function removeSeed(driver: Driver, seed: Seed, names: string[]): Promise<void> {
-  await leaveWorkspaces(driver);
-  await driver.evaluate(removeWorkspaceExpression(seed.name));
-  await waitUntilUnlisted(driver, seed.name);
-  await dropBookmark(driver, seed.url);
-  await expectSeedGone(driver, seed, names);
+async function removeSeed(live: LiveDriver, lab: LabControl, seed: Seed, names: string[]): Promise<void> {
+  await leaveWorkspaces(live.current);
+  await live.current.evaluate(unlistWorkspaceExpression(seed.name));
+  await waitUntilUnlisted(live.current, seed.name);
+  await dropBookmark(live.current, seed.url);
+  live.current = await lab.restart();
+  await expectSeedGone(live.current, seed, names);
 }
 
 /**
  * Runs a check that seeds a workspace, then puts the window back outside every workspace, removes the
  * workspace, its tabs and its bookmark, and verifies it. Creating a workspace through Vivaldi's menu
- * moves the window into it, and every tab opened later would land there. When the check fails, a
+ * moves the window into it, and every tab opened later would land there. The preference list is not
+ * enough to remove a workspace: Vivaldi keeps it in its own store and puts it back the next time it
+ * writes the list, so the cleanup restarts Vivaldi on the same profile, which loads the store from the
+ * filtered list, and swaps `live.current` for the driver of the new window. When the check fails, a
  * failed cleanup is only noted, so the report keeps the first error.
  *
- * @param driver The lab driver.
+ * @param live The driver of the running Vivaldi.
+ * @param lab What the scenario may ask of the lab.
  * @param seed The workspace the check seeds.
  * @param check What to run with the seed.
  */
-export async function withSeededWorkspace(driver: Driver, seed: Seed, check: () => Promise<void>): Promise<void> {
-  const names = await driver.evaluate<string[]>(WORKSPACE_NAMES);
+export async function withSeededWorkspace(live: LiveDriver, lab: LabControl, seed: Seed, check: () => Promise<void>): Promise<void> {
+  const names = await live.current.evaluate<string[]>(WORKSPACE_NAMES);
   let passed = false;
   try {
     await check();
     passed = true;
   } finally {
-    const removing = removeSeed(driver, seed, names);
-    await (passed ? removing : removing.catch((error: unknown) => driver.note(`could not remove the seeded workspace: ${String(error)}`)));
+    const removing = removeSeed(live, lab, seed, names);
+    await (passed ? removing : removing.catch((error: unknown) => live.current.note(`could not remove the seeded workspace: ${String(error)}`)));
   }
 }
