@@ -2,7 +2,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { isRemoteTruthy, throwIfThrown } from './cdp/RemoteValue.js';
 import { FailureShot } from './FailureShot.js';
-import { OPEN_FRESH_TAB, keepOnlyTabSource } from './FreshTab.js';
 import { clickFrameSource } from './ClickFrame.js';
 import type { ClickFrame } from './ClickFrame.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
@@ -309,12 +308,12 @@ export class Driver {
       }
       focusMark('reset');
     })()`);
-    const id = await this.evaluate<number>(OPEN_FRESH_TAB);
-    await this.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.status === 'complete')`);
-    const closed = await this.evaluate<string | null>(keepOnlyTabSource(id));
-    if (closed !== null) {
-      await this.waitFor(`document.querySelector(${quoteForJavaScriptSource(closed)}) === null`);
-    }
+    await this.evaluate(`(async () => {
+      const tabs = (await chrome.tabs.query({ currentWindow: true })).sort((a, b) => a.id - b.id);
+      const [first, ...others] = tabs;
+      await chrome.tabs.update(first.id, { active: true });
+      await chrome.tabs.remove(others.map((tab) => tab.id));
+    })()`);
   }
 
   /**
