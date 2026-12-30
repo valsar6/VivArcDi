@@ -108,10 +108,14 @@ runs the lab on Linux in GitHub Actions; the label `lab` on a pull request runs 
 
 `any` is not allowed. Add tests with every behavior change.
 
-`npm ci` installs a `pre-push` hook (`scripts/git-hooks/pre-push`) in the repository's common git
-directory, so it covers every branch and worktree of the clone. It runs `npm run lint` and
-`npm run typecheck` on each pushed commit and refuses the push when one fails: fix the code, commit
-and push again. A worktree needs its own `node_modules` (`npm ci`) to push.
+`npm ci` installs the hooks of `scripts/git-hooks/` in the repository's common git directory, so they
+cover every branch and worktree of the clone:
+
+- `commit-msg` refuses a commit whose subject is not 50 to 80 characters long. Merges and `fixup!`,
+  `squash!` and `amend!` commits pass.
+- `pre-push` runs `npm run lint` and `npm run typecheck` on each pushed commit and refuses the push when
+  one fails: fix the code, commit and push again. A worktree needs its own `node_modules` (`npm ci`) to
+  push.
 
 ## Branches, versions and releases
 
