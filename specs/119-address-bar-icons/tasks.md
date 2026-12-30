@@ -82,7 +82,7 @@ version. **T8** is last and runs alone.
 Approved by Tore, 2026-12-30, in chat. Same branch and same version as the Marea amendment of
 [082](../082-address-edit-popup/tasks.md): both redraw the open address, and one lab run covers both.
 
-- [ ] **T9. The drawing.** The test of AC-1 first, red on the circle; then `AddressIcons.ts` as the design says.
+- [x] **T9. The drawing.** The test of AC-1 first, red on the circle; then `AddressIcons.ts` as the design says.
   Satisfies AC-1 (FR-1). Done when `the site information button draws its icon` passes and the other icons do not change.
 - [ ] **T10. The live check.** The scenario of AC-11 reads the filled parts too. Done when it passes in the GitHub lab
   on stable and snapshot, and the screenshots of both themes have been looked at.
