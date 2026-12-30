@@ -1,6 +1,6 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, staleAddresses, withAddressInTabBar } from './addressActions.js';
 import { INFO, PANEL, closePanel, openPanel, pageHasFocus, rectProblems, styleOf, toolbarHeight, waitPanelGone } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import type { Rect } from './addressPopups.js';
@@ -118,6 +118,10 @@ async function withList(driver: Driver, before: Resting, { how, leave, focusesPa
   const problems = await afterClose(driver, before);
   if (focusesPage === true && !(await pageHasFocus(driver))) {
     problems.push('the focus did not go to the page');
+  }
+  const stale = await staleAddresses(driver);
+  if (stale.length > 0) {
+    problems.push(`the typed text stayed in the address: ${JSON.stringify(stale)}`);
   }
   return problems.map((problem) => `after ${how} with the list open: ${problem}`);
 }

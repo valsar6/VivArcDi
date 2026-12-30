@@ -180,6 +180,15 @@ function readFields(driver: Driver): Promise<FieldReading> {
 }
 
 /**
+ * @param driver The lab driver.
+ * @returns What each address field reads when it is not the address of the active tab.
+ */
+export async function staleAddresses(driver: Driver): Promise<string[]> {
+  const { url, values } = await readFields(driver);
+  return values.filter((value) => !addressFieldShows(value, url));
+}
+
+/**
  * Puts the address fields back on the address of the active tab. Vivaldi can keep a submitted address in its
  * field after the tab is sent elsewhere by the tabs API, and a later click in the field would load it again:
  * Escape in a field that reads another address reverts it, then the focus leaves the field.
@@ -200,9 +209,8 @@ export async function revertAddressFields(driver: Driver): Promise<void> {
     await driver.press('Escape');
     await driver.evaluate('document.activeElement?.blur()');
   }
-  const { url, values } = await readFields(driver);
-  const stale = values.filter((value) => !addressFieldShows(value, url));
+  const stale = await staleAddresses(driver);
   if (stale.length > 0) {
-    throw new Error(`the address field reads ${JSON.stringify(stale)} while the tab is at ${url}`);
+    throw new Error(`the address field reads ${JSON.stringify(stale)} while the tab is at ${await activeUrl(driver)}`);
   }
 }

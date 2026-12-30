@@ -255,6 +255,81 @@ test("address edit popup closes vivaldi's list unless a suggestion was chosen or
   assert.equal(presses.length, 2);
 });
 
+function vivaldiEscapes(scene: PopupScene, input: PanelInput, mainBar: PopupElement): string[] {
+  const seen: string[] = [];
+  Object.assign(input, {
+    dispatchEvent: (event: KeyboardEvent): boolean => {
+      seen.push(`${event.type} ${event.key}${event.bubbles ? ' bubbling' : ''}`);
+      let reached = true;
+      const focusin = { target: mainBar, stopImmediatePropagation: (): void => { reached = false; } } as unknown as Event;
+      [...(scene.document.listeners.get('focusin') ?? [])].forEach((listener) => listener(focusin));
+      seen.push(reached ? 'focus seen' : 'focus hidden');
+      Object.assign(scene.document, { activeElement: mainBar });
+      return true;
+    },
+  });
+  return seen;
+}
+
+test('address edit popup gives the typed text back to vivaldi when it closes', async (context) => {
+  const pointer = new PointerFakes();
+  pointer.install();
+  context.after(() => pointer.restore());
+  const { scene, window, field, input, page, open } = built();
+  const mainBar = new PanelInput('input');
+  const seen = vivaldiEscapes(scene, input, mainBar);
+  open();
+  window.close();
+  await Promise.resolve();
+  assert.deepEqual(seen, []);
+  open();
+  input.dispatch('input');
+  Object.assign(scene.document, { activeElement: page });
+  window.close();
+  await Promise.resolve();
+  assert.deepEqual(seen, ['keydown Escape bubbling', 'focus hidden']);
+  assert.equal(page.focused, 1);
+  assert.equal(scene.listeners(), 0);
+  open();
+  input.dispatch('input');
+  Object.assign(scene.document, { activeElement: scene.document.body });
+  window.close();
+  await Promise.resolve();
+  assert.equal(seen.length, 4);
+  assert.equal(mainBar.blurred, 1);
+  open();
+  input.dispatch('input');
+  field.dispatch('click', { target: new DropdownItem() });
+  await Promise.resolve();
+  assert.equal(window.isOpen(), false);
+  assert.equal(seen.length, 4);
+  open();
+  window.close();
+  await Promise.resolve();
+  assert.equal(seen.length, 4);
+});
+
+test('address edit popup info icon waits for the typed text to leave', async (context) => {
+  const pointer = new PointerFakes();
+  pointer.install();
+  context.after(() => pointer.restore());
+  const { scene, window, field, input, site, open } = built();
+  const seen = vivaldiEscapes(scene, input, new PanelInput('input'));
+  const press = (): void => field.children.find((child) => child.hasAttribute(ADDRESS_EDIT_INFO_ATTRIBUTE))?.dispatch('click');
+  open();
+  press();
+  assert.equal(site?.opened.length, 1);
+  window.close();
+  open();
+  input.dispatch('input');
+  press();
+  assert.equal(window.isOpen(), false);
+  assert.equal(site?.opened.length, 1);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(seen.length, 2);
+  assert.equal(site?.opened.length, 2);
+});
+
 test('address edit popup close leaves nothing behind', () => {
   const { scene, window, field, input, toolbar, open } = built();
   field.style.setProperty('top', '1px', 'important');

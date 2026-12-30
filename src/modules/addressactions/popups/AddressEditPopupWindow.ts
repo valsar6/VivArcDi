@@ -1,6 +1,7 @@
 import { systemTimers } from '../../../core/support/Timers.js';
 import type { Timers } from '../../../core/support/Timers.js';
 import { AddressEditInfoButton } from './AddressEditInfoButton.js';
+import { AddressEditRevert } from './AddressEditRevert.js';
 import { AddressEditSearchIcon } from './AddressEditSearchIcon.js';
 import { AddressFieldPanel } from './AddressFieldPanel.js';
 import type { AddressFieldElements, AddressFieldResting } from './AddressFieldPanel.js';
@@ -28,6 +29,7 @@ export class AddressEditPopupWindow extends PopupWindow {
   #resting: AddressFieldResting | null = null;
   #info: AddressEditInfoButton | null = null;
   #search: AddressEditSearchIcon | null = null;
+  #revert: AddressEditRevert | null = null;
   #escape: unknown = null;
   #handedOver = false;
 
@@ -62,6 +64,8 @@ export class AddressEditPopupWindow extends PopupWindow {
     input.select();
     this.#search = new AddressEditSearchIcon(this.dependencies.document, anchor);
     this.#search.start();
+    this.#revert = new AddressEditRevert(this.dependencies.document, input);
+    this.#revert.start();
     this.#addInfo(anchor);
     this.dependencies.document.addEventListener('keydown', this.#onKeydown, true);
     this.dependencies.document.addEventListener('keyup', this.#onKeyup, true);
@@ -100,9 +104,13 @@ export class AddressEditPopupWindow extends PopupWindow {
     if (input !== null && this.dependencies.document.activeElement === input) {
       input.blur();
     }
-    if (!this.#handedOver && this.#field !== null && this.#field.querySelector(this.#parts.dropdown) !== null) {
+    if (this.#handedOver) {
+      return;
+    }
+    if (this.#field !== null && this.#field.querySelector(this.#parts.dropdown) !== null) {
       this.dependencies.document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     }
+    this.#revert?.run();
   }
 
   protected override releaseContent(): void {
@@ -111,6 +119,8 @@ export class AddressEditPopupWindow extends PopupWindow {
     this.#field?.removeEventListener('click', this.#onClick);
     this.#cancelEscape();
     this.#handedOver = false;
+    this.#revert?.stop();
+    this.#revert = null;
     this.#search?.stop();
     this.#search = null;
     this.#info?.stop();
@@ -136,8 +146,14 @@ export class AddressEditPopupWindow extends PopupWindow {
     if (this.#parts.site === null) {
       return;
     }
-    this.#info = new AddressEditInfoButton(this.dependencies.document, anchor, () => this.#parts.site?.open(anchor));
+    this.#info = new AddressEditInfoButton(this.dependencies.document, anchor, () => this.#openSite(anchor));
     this.#info.start();
+  }
+
+  #openSite(anchor: HTMLElement): void {
+    if (this.#revert?.before(() => this.#parts.site?.open(anchor)) === true) {
+      this.close();
+    }
   }
 
   readonly #onKeydown = (event: Event): void => {
