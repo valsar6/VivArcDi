@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { FRESH_TAB_SOURCE, START_PAGE } from '../../scripts/live/FreshTab.js';
+import { OPEN_FRESH_TAB, START_PAGE, keepOnlyTabSource } from '../../scripts/live/FreshTab.js';
 
 interface FakeTab {
   id: number;
@@ -14,7 +14,7 @@ const inWorkspace = (id: number, workspaceId?: number): FakeTab => ({ id, active
 
 const workspaces = (tabs: FakeTab[]): unknown[] => tabs.map((tab): unknown => JSON.parse(tab.vivExtData));
 
-async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: number; left: FakeTab[] }> {
+async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: number; opened: unknown[]; left: FakeTab[] }> {
   let left = tabs;
   const find = (id: number): FakeTab => left.find((tab) => tab.id === id) as FakeTab;
   const update = async (id: number, changes: Partial<FakeTab>): Promise<FakeTab> => {
@@ -31,14 +31,22 @@ async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: numbe
     left = left.filter((tab) => !ids.includes(tab.id));
   };
   const chrome = { tabs: { query: async (): Promise<FakeTab[]> => [...left], get: async (id: number): Promise<FakeTab> => find(id), update, create, remove } };
-  const id = (await runInNewContext(FRESH_TAB_SOURCE, { chrome })) as number;
-  return { id, left };
+  const id = (await runInNewContext(OPEN_FRESH_TAB, { chrome })) as number;
+  const opened = left.map((tab) => [tab.id, tab.active]);
+  await runInNewContext(keepOnlyTabSource(id), { chrome });
+  return { id, opened, left };
 }
 
 test('the reset keeps no tab of the scenario before and leaves one new active tab on the start page', async () => {
   const { id, left } = await resetTabs([inWorkspace(7, 1), inWorkspace(3, 1)], 1);
 
   assert.deepEqual(left.map((tab) => [tab.id, tab.active, tab.url]), [[id, true, START_PAGE]]);
+});
+
+test('the new tab of the reset opens in the background while the oldest tab is shown', async () => {
+  const { id, opened } = await resetTabs([inWorkspace(7, 1), inWorkspace(3, 1)], 1);
+
+  assert.deepEqual(opened, [[7, false], [3, true], [id, false]]);
 });
 
 test('the new tab of the reset is in the workspace of the oldest tab', async () => {
