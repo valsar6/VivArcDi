@@ -11,25 +11,48 @@ const PROBE = `(async () => {
   const props = fiber && fiber.memoizedProps;
   const handler = props && props.onContextMenu;
   const out = { handler: typeof handler === 'function' ? String(handler).slice(0, 1500) : String(handler) };
+
   const original = vivaldi.contextMenu.show;
   let captured = null;
-  let patched = false;
-  try {
-    vivaldi.contextMenu.show = function (...args) { captured = { params: args[0], callback: typeof args[1] }; return undefined; };
-    patched = vivaldi.contextMenu.show !== original;
-  } catch (error) { out.patchError = String(error); }
-  out.patched = patched;
-  if (patched && typeof handler === 'function') {
+  vivaldi.contextMenu.show = function (...args) { captured = { params: args[0], callback: typeof args[1] }; return undefined; };
+
+  const calls = [];
+  const restorers = [];
+  const safe = (value) => {
+    try { return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))); } catch { return String(value); }
+  };
+  const wrap = (path, holder, name) => {
+    const originalFn = holder[name];
+    if (typeof originalFn !== 'function') return;
     try {
-      const box = row.getBoundingClientRect();
-      const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
-      const result = handler(event);
-      if (result && typeof result.then === 'function') { await result; }
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    } catch (error) { out.handlerError = String(error); }
+      holder[name] = function (...args) {
+        calls.push({ path, args: safe(args).slice(0, 3) });
+        return originalFn.apply(this, args);
+      };
+      restorers.push(() => { try { holder[name] = originalFn; } catch {} });
+    } catch {}
+  };
+  for (const name of Object.keys(vivaldi)) {
+    let value;
+    try { value = vivaldi[name]; } catch { continue; }
+    if (typeof value === 'function') { wrap('vivaldi.' + name, vivaldi, name); continue; }
+    if (value && typeof value === 'object') {
+      for (const sub of Object.keys(value)) {
+        if (typeof value[sub] === 'function') { wrap('vivaldi.' + name + '.' + sub, value, sub); }
+      }
+    }
   }
-  try { vivaldi.contextMenu.show = original; } catch {}
-  out.captured = captured ? JSON.parse(JSON.stringify(captured, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))) : null;
+  try {
+    const box = row.getBoundingClientRect();
+    const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+    const result = handler(event);
+    if (result && typeof result.then === 'function') { await result; }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  } catch (error) { out.handlerError = String(error); }
+  restorers.forEach((restore) => restore());
+  vivaldi.contextMenu.show = original;
+  out.calls = calls;
+  out.captured = captured ? safe(captured) : null;
   return JSON.stringify(out);
 })()`;
 
