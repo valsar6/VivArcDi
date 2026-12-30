@@ -124,28 +124,29 @@ async function driveWindow(driver: Driver): Promise<void> {
 const scenario: Scenario = {
   name: 'a workspace listed elsewhere appears with no popup left open',
   spec: '088',
-  run: async (driver) => {
-    await waitForFocus(driver);
-    const toolbars = new Toolbars(driver);
+  run: async (first, lab) => {
+    await waitForFocus(first);
+    const toolbars = new Toolbars(first);
     await toolbars.ready();
     const original = await toolbars.read();
+    const live = { current: first };
     let quietTab: number | null = null;
     try {
-      await showWorkspaceButton(driver, toolbars, original);
-      quietTab = await createTab(driver);
-      await leaveTextField(driver);
-      await waitForQuiet(driver);
-      await withSeededWorkspace(driver, { name: SEED_NAME, url: `${SPACE_URL}${SEED_SYNC_ID}` }, async () => {
-        await seedSpace(driver, SEED_NAME, SEED_SYNC_ID);
-        await waitForWorkspace(driver, SEED_NAME);
-        await expectPopupGone(driver, CREATE_LEFT_POPUP);
-        await driveWindow(driver);
+      await showWorkspaceButton(first, toolbars, original);
+      quietTab = await createTab(first);
+      await leaveTextField(first);
+      await waitForQuiet(first);
+      await withSeededWorkspace(live, lab, { name: SEED_NAME, url: `${SPACE_URL}${SEED_SYNC_ID}` }, async () => {
+        await seedSpace(first, SEED_NAME, SEED_SYNC_ID);
+        await waitForWorkspace(first, SEED_NAME);
+        await expectPopupGone(first, CREATE_LEFT_POPUP);
+        await driveWindow(first);
       });
     } finally {
       if (quietTab !== null) {
-        await driver.evaluate(`chrome.tabs.remove(${quietTab}).catch(() => undefined)`);
+        await live.current.evaluate(`chrome.tabs.remove(${quietTab}).catch(() => undefined)`).catch((error: unknown) => first.note(`could not close the quiet tab: ${String(error)}`));
       }
-      await toolbars.write(original);
+      await new Toolbars(live.current).write(original).catch((error: unknown) => first.note(`could not put the toolbars back: ${String(error)}`));
     }
   },
 };
