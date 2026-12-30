@@ -8,6 +8,7 @@ import { PayloadInjector } from './PayloadInjector.js';
 import type { Report } from './Report.js';
 import { waitForInterface } from './RestoredInterface.js';
 
+/** Another window of the lab Vivaldi with the payload in it. */
 export interface PrivateWindow {
   driver: Driver;
   /**
@@ -33,22 +34,32 @@ export interface PrivateWindowParts {
   settings: PrivateWindowSettings;
 }
 
+/** A private window, or a second normal one. */
+export type WindowKind = 'private' | 'second';
+
 type Stage = 'open' | 'target' | 'interface' | 'inject';
 
-const CREATE = 'chrome.windows.create({ incognito: true, focused: true }).then(() => null)';
+const CREATE: Readonly<Record<WindowKind, string>> = {
+  private: 'chrome.windows.create({ incognito: true, focused: true }).then(() => null)',
+  second: 'chrome.windows.create({ focused: false }).then(() => null)',
+};
 const CLOSE_ITSELF = 'setTimeout(() => chrome.windows.getCurrent().then((current) => chrome.windows.remove(current.id))) > 0';
 
 export class PrivateWindows {
   #parts: PrivateWindowParts;
+  #kind: WindowKind;
   #seen: string[] = [];
 
   /**
-   * Opens a private window of the lab Vivaldi and starts the payload in it (spec 116 AC-19).
+   * Opens another window of the lab Vivaldi and starts the payload in it: a private one (spec 116 AC-19) or a
+   * second normal one (spec 124 AC-8).
    *
    * @param parts The endpoint, the selectors and the steps that tests replace.
+   * @param kind The window to open.
    */
-  constructor(parts: PrivateWindowParts) {
+  constructor(parts: PrivateWindowParts, kind: WindowKind = 'private') {
     this.#parts = parts;
+    this.#kind = kind;
   }
 
   /**
@@ -57,13 +68,13 @@ export class PrivateWindows {
    * its id, so the private window closes itself; one that never showed a target closes with Vivaldi.
    *
    * @returns The driver of the private window and the way to close it.
-   * @throws {Error} Starting `private window: <stage>:` when a stage fails; a window already connected is then closed again.
+   * @throws {Error} Starting `<kind> window: <stage>:` when a stage fails; a window already connected is then closed again.
    */
   public async open(): Promise<PrivateWindow> {
     const { endpoint, settings } = this.#parts;
     const list = settings.listTargets ?? listTargets;
     const known = WindowTarget.urls(await list(endpoint));
-    await this.#stage('open', () => new Driver(this.#parts.normal(), this.#parts.selectors).evaluate(CREATE));
+    await this.#stage('open', () => new Driver(this.#parts.normal(), this.#parts.selectors).evaluate(CREATE[this.#kind]));
     const connection = await this.#stage('target', () => this.#connect(known));
     const close = this.#closing(connection);
     try {
@@ -120,7 +131,7 @@ export class PrivateWindows {
     try {
       return await work();
     } catch (error) {
-      throw new Error(`private window: ${stage}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      throw new Error(`${this.#kind} window: ${stage}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
 }

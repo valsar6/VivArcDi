@@ -131,7 +131,7 @@ Modules are registered in `src/modules/index.ts` and enabled in `config.json` un
 | `space-theme` | `spacetheme/` | The color of each workspace: `ThemeEditor` and `ThemePanel` choose it, `SpacePalette` computes the colors and the ink, `ColorFade` fades between two workspaces; it paints through `src/shared/look/SidebarColors.ts`, the one writer of the window's colors, which `sidebar-look` uses for its palette | [019](../specs/019-space-theme-color/spec.md) |
 | `workspace-sync` | `workspacesync/` | Syncs workspaces and their pinned tabs between computers; `LabelSync` carries the names of saved rows and `IconSync` the icons of folders (`icon:uuid:<uuid>`, `{ v: 1, symbol }`), both placing a bookmark in its workspace through `LabelPlaces`; `ColorSync` carries the color of a workspace | [030](../specs/030-workspace-sync/spec.md) |
 | `toolbar-waves` | `toolbarwaves/` | Four toolbar layouts (Still water, Ripple, Swell, Breaking wave) written to Vivaldi's toolbar lists; publishes the service for the settings page | [074](../specs/074-toolbar-waves/spec.md) |
-| `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`), from the boot notice, from its button at the end of the panel bar and from the VivArcDi Settings item of Library; the button, drawn in a normal window wherever the bar shows, and the item show the icon of the current wave, and each caret opens a list of the four waves, read from the service of `toolbar-waves` through `globalThis[Symbol.for('vivarcdi.waves')]`; hosts the window side of the page's bridges; keeps the page script `settings-keys` in the tab pages, which forwards the shortcut with the token of the window (not forwarded without `Mod` or `Alt`) | [075](../specs/075-settings-page/spec.md), [085](../specs/085-settings-button/spec.md), [097](../specs/097-single-column-sidebar/spec.md) |
+| `settings-page` | `settingspage/` | Opens the VivArcDi Settings page in a tab with a shortcut (default `Mod+Alt+,`), from the boot notice, from its button at the end of the panel bar and from the VivArcDi Settings item of Library; the button, drawn in a normal window wherever the bar shows, and the item show the icon of the current wave, and each caret opens a list of the four waves, read from the service of `toolbar-waves` through `globalThis[Symbol.for('vivarcdi.waves')]`; hosts the window side of the page's bridges; keeps the page script `settings-keys` in the tab pages, which forwards the shortcut with the token of the window (not forwarded without `Mod` or `Alt`) | [075](../specs/075-settings-page/spec.md), [085](../specs/085-settings-button/spec.md), [097](../specs/097-single-column-sidebar/spec.md), [124](../specs/124-settings-gallery/spec.md) |
 | `single-column` | `singlecolumn/` | One column at the side of the window: marks `#browser` with `data-vivarcdi-single-column`, and `styles/single-column.css` hides Vivaldi's panel bar and gives back its room while the tab bar holds the Library button; in place of the Archive icon it puts the Library button and its menu (Archive, the Vivaldi and web panels, VivArcDi Settings, through `LibraryEntries` and `PanelBar`), and it takes over Vivaldi's visible `NewTab` for the "+" menu (New tab, New folder, New space) and makes the button reachable with Tab | [097](../specs/097-single-column-sidebar/spec.md) |
 | `workspace-label` | `workspacelabel/` | Marks `body` with `data-vivarcdi-workspace-name="hidden"` while `vivaldi.workspaces.button.show_name` is `false`; `styles/workspace-label.css` hides the name of the workspace button under that mark | [075](../specs/075-settings-page/spec.md) |
 
@@ -154,23 +154,26 @@ is a square icon button at every width of the tab bar, styled in `styles/today.c
 
 ### Settings page
 
-The page of [075](../specs/075-settings-page/spec.md) is a document of VivArcDi's own, not a module of
+The page of [075](../specs/075-settings-page/spec.md) and [124](../specs/124-settings-gallery/spec.md) is a document of VivArcDi's own, not a module of
 `window.html`. `src/settings/` is built into `dist/settings/` and opens as a normal tab at
 `chrome-extension://<id>/vivarcdi/settings.html`; the `.html` shell is a static file that the build
 copies next to the scripts. A page script of the folder (`main.ts`) draws `SettingsApp`, which asks
-`SettingsRegistry` for its sections (Tab bar, Themes, Features, Icon, Troubleshooting) and renders each in
-its own `try`, so one broken section never takes the page down. Sections and widgets are plain classes
+`SettingsRegistry` for its sections and renders each in its own `try`, so one broken section never takes
+the page down. A section names its tab, and one that names none goes to Features. `SettingsTabs` draws the
+four tabs and opens the one that holds the section in the address (`PageAddress`), and `SettingsSearch`
+hides what does not match, in every tab at once. Sections and widgets are plain classes
 over services passed in, so tests drive them with fakes. The page imports `src/core/` and
 `src/shared/` only, like a module.
 
 Every on/off choice is a `SwitchRow` (`role="switch"`), rows of a group sit in one `SettingsCard`, and
-a Features row carries a `FeatureIcon` whose color follows the group of its module (`FeatureGroups`).
+a Features row carries a `FeatureIcon` whose shape follows the group of its module (`FeatureGroups`).
+`WindowDrawing` draws the small window of the cards of the Look tab.
 DOM marks are `data-vivarcdi-*` attributes, never classes. The widgets know no command: they take an
 `onChange` or `onChoose` callback. What a user action does is a Command (GoF) in `src/settings/commands/`
 (`ToggleModuleCommand`, `WriteWindowPrefCommand`, `ChooseWaveCommand`, `ApplyThemeCommand`,
 `CopyTextCommand`); a `CommandRunner`, the invoker, runs it, calls `undo` when it fails, puts the widget
 back and shows the outcome message in one place. There is no command registry: nothing looks commands
-up by name. The Icon section only shows the application icons and the command that applies one
+up by name. The App icon section only shows the application icons and the command that applies one
 (`AppIcons.ts`); applying is the installer's job, spec [079](../specs/079-app-icon/spec.md).
 
 The page keeps its choices in `chrome.storage.local` under one versioned key, `vivarcdi.settings`
@@ -184,6 +187,12 @@ one port, never `postMessage`. The window side is `settings-page`: a bridge for 
 `toolbar-waves` and a bridge for **window preferences**, which accepts a key only if it is on an
 allow-list (today `vivaldi.workspaces.button.show_name` and nothing else) and refuses writes in a
 private window.
+
+A third bridge, `WindowColorsBridge`, answers one read-only call with the colors the window wears (space,
+ink, gradient, highlight) and sends them again when they change. It answers only the pages of its own
+window, and watches only while one of them is open. In the page, `PageLook` waits at most 300 ms for them
+with the body hidden, then takes a neutral set; `PageColors` turns them into the `--page-*` properties,
+which are the only colors of `settings-page.scss`, and keeps the contrast of text and marks.
 
 `workspace-label` exists because Vivaldi 8.3 ignores `show_name` for a workspace button inside a tab
 bar toolbar while the tab bar is on the left or right. The preference stays Vivaldi's, so Vivaldi's

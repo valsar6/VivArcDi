@@ -9,7 +9,7 @@
 | Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): the allow-list of FR-13 also holds `vivaldi.PreferredColorScheme` |
 | Amendment | Q-13 (the shortcut from a web page), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-13](#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus). |
-| Amendment | 2026-12-30, [124](../124-settings-gallery/spec.md#what-changes-in-075): the layout and the colors of the page. It replaces FR-1, FR-2, FR-19, AC-2, AC-7, AC-18, AC-35, AC-38 and AC-39 when it is implemented |
+| Amendment | 2026-12-30, [124](../124-settings-gallery/spec.md#what-changes-in-075): the layout and the colors of the page. It replaces FR-1, FR-2, FR-19, AC-2, AC-7, AC-18, AC-35, AC-38 and AC-39 |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -146,9 +146,9 @@ before the code that makes it pass.
 
 ### Functional
 
-- **FR-1.** A page "VivArcDi Settings" opens from one entry point and shows the sections in a
+- **FR-1.** (Replaced by [124](../124-settings-gallery/spec.md#what-changes-in-075).) A page "VivArcDi Settings" opens from one entry point and shows the sections in a
   navigation list and a content area.
-- **FR-2.** The page draws headings, descriptions, cards and switches in the way of Vivaldi's own
+- **FR-2.** (Replaced by [124](../124-settings-gallery/spec.md#what-changes-in-075).) The page draws headings, descriptions, cards and switches in the way of Vivaldi's own
   settings, in light and dark.
 - **FR-3.** Sections are objects in a registry; the page draws whatever the registry holds, in
   registration order, and a module can add one.
@@ -191,7 +191,7 @@ before the code that makes it pass.
 - **FR-18.** The rows of a section are grouped in **cards** (`SettingsCard`): one rounded card per
   group, a 1px hairline between rows, no line after the last. Choices that exclude each other stay
   `CardGroup` cards with a preview (the waves, the themes), as in FR-4 and FR-5.
-- **FR-19.** Each row of the **Features** section carries a small icon in a rounded square. The color
+- **FR-19.** (Replaced by [124](../124-settings-gallery/spec.md#what-changes-in-075).) Each row of the **Features** section carries a small icon in a rounded square. The color
   of the square follows the **group** of the module; the groups are data of the page (a table from
   module id to group, and from group to color), with a neutral color for a module the table does not
   know. A new module therefore needs no change in the widget.
@@ -224,12 +224,12 @@ red tests exist first.
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN the user uses the entry point, THE window SHALL open the page "VivArcDi Settings" | live: `opens the VivArcDi Settings page` |
-| AC-2 | THE page SHALL list the registered sections in registration order, in the navigation and in the content | auto: `lists the registered sections in order` |
+| AC-2 | Superseded by [124](../124-settings-gallery/spec.md) AC-1 and AC-2: THE page SHALL list the registered sections in registration order, in the navigation and in the content | auto: `opens the settings on the look tab` |
 | AC-3 | WHEN a module registers a section, THE page SHALL show it without a change to the page | auto: `shows a section registered by a module` |
 | AC-4 | IF a section throws while drawing, THEN THE page SHALL show the others and one line naming the section in the console | auto: `keeps the other sections when one fails` |
 | AC-5 | THE page SHALL draw a card choice with a preview, a name and a check mark on the chosen card only | auto: `marks only the chosen card` |
 | AC-6 | THE page SHALL draw an on/off choice with its gray explanation (amended: as a switch, AC-32; the test keeps its name) | auto: `draws a checkbox with its explanation` |
-| AC-7 | WHILE Vivaldi uses the dark theme, THE page SHALL use Vivaldi's dark colors, and the light ones otherwise; the stylesheet SHALL take every color of the headings, cards, switches, separators and feature icons from Vivaldi's variables with a fallback value, and use no hard-coded color outside the fallbacks and the group palette | auto: `takes its colors from Vivaldi's variables` |
+| AC-7 | Superseded by [124](../124-settings-gallery/spec.md) AC-7 to AC-10: WHILE Vivaldi uses the dark theme, THE page SHALL use Vivaldi's dark colors, and the light ones otherwise; the stylesheet SHALL take every color of the headings, cards, switches, separators and feature icons from Vivaldi's variables with a fallback value, and use no hard-coded color outside the fallbacks and the group palette | live: `the settings page wears the colors of the window` |
 | AC-8 | THE Tab bar section SHALL show four cards named, in this order, Still water, Ripple, Swell and Breaking wave | auto: `shows the four wave layouts as cards in order` |
 | AC-9 | WHEN the user chooses a card of the Tab bar section, THE window SHALL store the choice and set `data-vivarcdi-wave` on the window's body to the chosen id, without a restart | live: `applies a wave layout from the settings page` |
 | AC-10 | THE Themes section SHALL mark the current VivArcDi theme and list the five themes of 051 | auto: `marks the current theme among the five` |
@@ -240,7 +240,7 @@ red tests exist first.
 | AC-15 | WHILE the window is private, THE page SHALL show the choices and SHALL NOT write any | auto: `writes nothing in a private window` |
 | AC-16 | IF the page cannot be reached, THEN THE window SHALL start as today, log one warning and show no blank tab | auto: `starts normally when the settings page is missing` |
 | AC-17 | WHEN a save fails, THE page SHALL show the notice of 041 and keep the old choice drawn as chosen | auto: `shows the save notice and keeps the old choice` |
-| AC-18 | WHEN Tore opens the page in light and in dark on macOS and Debian, THE page SHALL look like a section of Vivaldi's settings, with switches, grouped cards, feature icons and the Icon section drawn as described | manual |
+| AC-18 | Superseded by [124](../124-settings-gallery/spec.md) AC-7 and AC-15: WHEN Tore opens the page in light and in dark on macOS and Debian, THE page SHALL look like a section of Vivaldi's settings, with switches, grouped cards, feature icons and the Icon section drawn as described | live: `the settings page is readable on every theme` |
 | AC-19 | THE build SHALL put the settings page file in `dist/`, and the installer SHALL copy it into the install's `vivarcdi/` folder | auto: `builds and installs the settings page file` |
 | AC-20 | THE wave card previews SHALL follow the measured structure of 074: full-width rows for Workspace and NewTab, a horizontal group for the small buttons, flexible spacers, with `before` drawn above the page area and `after` below it | auto: `draws the previews with the measured structure` |
 | AC-21 | WHEN Tore uses the entry point on his install, THE opened page SHALL have `vivaldi.prefs` and read and write a choice | manual |
@@ -257,11 +257,11 @@ red tests exist first.
 | AC-32 | THE page SHALL draw every on/off choice as a switch with `role="switch"` and `aria-checked`, the label and an italic faded explanation at the left and the toggle at the right, and SHALL draw no checkbox | auto: `draws an on/off choice as a switch` |
 | AC-33 | WHEN the user activates a switch, THE page SHALL flip it and report the new value once; WHILE a switch is disabled, IT SHALL keep its state, ignore the activation and show its reason | auto: `a disabled switch keeps its state and shows its reason` |
 | AC-34 | THE page SHALL draw the rows of a group in one card with a hairline between two rows and none after the last | auto: `draws the rows of a group in one card with separators` |
-| AC-35 | THE Features section SHALL draw an icon square for each module, colored by the group of the module, and a neutral one for a module without a group | auto: `colors the feature icon by the group of its module` |
+| AC-35 | Superseded by [124](../124-settings-gallery/spec.md#what-changes-in-075): THE Features section SHALL draw an icon square for each module, colored by the group of the module, and a neutral one for a module without a group | auto: `keeps the features of a group in one card` |
 | AC-36 | THE Icon section SHALL show one radio card per application icon, with its name, and a check mark on the chosen card only | auto: `lists the application icons as radio cards` |
 | AC-37 | WHEN the user chooses an icon card, THE section SHALL show the command that applies it with a Copy button, and SHALL write no choice, call no preference and run nothing | auto: `shows the command for the chosen application icon and applies nothing` |
-| AC-38 | THE stylesheet SHALL draw the switch (off and on), the group card, the separator and the feature icon square from Vivaldi's variables, and SHALL NOT style `input[type=checkbox]` | auto: `styles the switch and the group card from Vivaldi's variables` |
-| AC-39 | WHILE the page is longer than the window, THE navigation SHALL stay in view and only the content SHALL scroll, so that a click on a navigation link shows its section | auto: `keeps the navigation in view and scrolls only the content` |
+| AC-38 | Superseded by [124](../124-settings-gallery/spec.md) AC-15: THE stylesheet SHALL draw the switch (off and on), the group card, the separator and the feature icon square from Vivaldi's variables, and SHALL NOT style `input[type=checkbox]` | live: `the settings page is readable on every theme` |
+| AC-39 | Superseded by [124](../124-settings-gallery/spec.md) AC-1 and AC-4: WHILE the page is longer than the window, THE navigation SHALL stay in view and only the content SHALL scroll, so that a click on a navigation link shows its section | auto: `keeps the tabs in view while the panel scrolls` |
 
 AC-28 runs in the lab, whose fixture has the tab bar on the left (`vivaldi.tabs.bar.position` is
 `left` in `tests/live/profile/Preferences.json`): the name is hidden there only by our CSS, so the

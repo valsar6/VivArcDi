@@ -28,7 +28,7 @@ on the left, the address field in it, the `sky` palette and a Vivaldi theme of t
 6. [Incognito](incognito.md): the private window.
 7. [Sync between computers](sync.md): the pinned tabs of each workspace on every computer.
 8. [Live folders](live-folders.md): folders that fill themselves with your GitHub pull requests.
-9. [The settings page](settings.md): the one place for VivArcDi's options, the toolbar waves and a diagnostic.
+9. [The settings page](settings.md): the looks to choose from, the features, the import from Arc and a diagnostic.
 10. [What comes next](roadmap.md): the Arc features that are designed but not built yet.
 11. [Images and GIFs](assets.md): the graphic assets of this manual and the recordings still to make.
 

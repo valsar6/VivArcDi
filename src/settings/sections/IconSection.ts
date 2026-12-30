@@ -8,8 +8,9 @@ import { CardGroup } from '../widgets/CardGroup.js';
 
 export class IconSection implements SettingsSection {
   public readonly id = 'icon';
-  public readonly title = 'Icon';
+  public readonly title = 'App icon';
   public readonly description = 'The application icon of VivArcDi. This page only shows the command that applies it.';
+  public readonly tab = 'look';
 
   readonly #copier: CopyStrategy;
 

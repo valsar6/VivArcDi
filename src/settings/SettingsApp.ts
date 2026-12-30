@@ -1,63 +1,82 @@
 import type { Logger } from '../core/support/Logger.js';
-import type { SettingsRegistry } from './SettingsRegistry.js';
+import type { ExpectedSection, SettingsRegistry } from './SettingsRegistry.js';
 import type { SettingsSection } from './SettingsSection.js';
 import type { SettingsServices } from './SettingsServices.js';
+import type { SettingsTabs } from './SettingsTabs.js';
 
 export class SettingsApp {
-  #nav: HTMLElement;
-  #main: HTMLElement;
+  #document: Document;
+  #tabs: SettingsTabs;
   #registry: SettingsRegistry;
   #services: SettingsServices;
   #logger: Logger;
 
   /**
-   * Draws the navigation and the content of the settings page from a registry.
+   * Draws the sections of a registry in the tabs of the settings page.
    *
-   * @param nav Element that receives one link per section.
-   * @param main Element that receives one block per section.
+   * @param document The document of the page.
+   * @param tabs The tabs that hold the sections.
    * @param registry The sections to draw.
    * @param services Passed to every section.
    */
-  constructor(nav: HTMLElement, main: HTMLElement, registry: SettingsRegistry, services: SettingsServices) {
-    this.#nav = nav;
-    this.#main = main;
+  constructor(document: Document, tabs: SettingsTabs, registry: SettingsRegistry, services: SettingsServices) {
+    this.#document = document;
+    this.#tabs = tabs;
     this.#registry = registry;
     this.#services = services;
     this.#logger = services.logger.child('settings');
   }
 
   /**
-   * Draws every registered section in order; a section that throws is logged and left out.
+   * Draws every registered section in its tab, in order; one that names no tab goes after the features. A section
+   * that throws is logged and left out, and one that is still expected takes its place when it arrives.
    */
   public start(): void {
-    const drawn = this.#registry.sections().flatMap((section) => this.#draw(section));
-    this.#nav.replaceChildren(...drawn.map((part) => part.link));
-    this.#main.replaceChildren(...drawn.map((part) => part.block));
-  }
-
-  #draw(section: SettingsSection): Array<{ link: HTMLElement; block: HTMLElement }> {
-    const block = this.#block(section);
-    try {
-      section.render(this.#element('div', '', block), this.#services);
-    } catch (error) {
-      this.#logger.error(`section "${section.id}" failed`, error);
-      return [];
+    const entries = this.#registry.entries();
+    const [named, unnamed] = [entries.filter(({ tab }) => tab !== undefined), entries.filter(({ tab }) => tab === undefined)];
+    for (const entry of [...named, ...unnamed]) {
+      const block = 'arrives' in entry ? this.#keepPlace(entry) : this.#draw(entry);
+      if (block !== null) {
+        this.#tabs.place(entry.tab ?? 'features', block);
+      }
     }
-    const link = this.#element('a', section.title);
-    link.setAttribute('href', `#${section.id}`);
-    return [{ link, block }];
   }
 
-  #block(section: SettingsSection): HTMLElement {
+  #keepPlace({ arrives }: ExpectedSection): HTMLElement {
+    const place = this.#element('section');
+    place.setAttribute('hidden', '');
+    arrives.then(
+      (section) => {
+        const block = section === null ? null : this.#draw(section);
+        if (block === null) {
+          place.remove();
+        } else {
+          place.replaceWith(block);
+        }
+      },
+      (error: unknown) => this.#logger.error('an expected section did not arrive', error),
+    );
+    return place;
+  }
+
+  #draw(section: SettingsSection): HTMLElement | null {
     const block = this.#element('section');
     block.setAttribute('id', section.id);
-    this.#element('h2', section.title, block);
+    const title = this.#element('h2', section.title, block);
+    title.setAttribute('id', `${section.id}-title`);
+    block.setAttribute('aria-labelledby', `${section.id}-title`);
     this.#element('p', section.description, block);
-    return block;
+    try {
+      section.render(this.#element('div', '', block), this.#services);
+      return block;
+    } catch (error) {
+      this.#logger.error(`section "${section.id}" failed`, error);
+      return null;
+    }
   }
 
   #element(tag: string, text = '', parent?: HTMLElement): HTMLElement {
-    const element = this.#main.ownerDocument.createElement(tag);
+    const element = this.#document.createElement(tag);
     element.textContent = text;
     parent?.append(element);
     return element;

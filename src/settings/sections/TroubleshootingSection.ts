@@ -12,6 +12,7 @@ export class TroubleshootingSection implements SettingsSection {
   public readonly id = 'troubleshooting';
   public readonly title = 'Troubleshooting';
   public readonly description = 'The summary of the last start of VivArcDi. It holds versions and module names, no address or title.';
+  public readonly tab = 'help';
 
   #copier: CopyStrategy;
 

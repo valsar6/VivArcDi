@@ -60,7 +60,7 @@ test('puts the switch back when the save fails', async () => {
   assert.equal(checkedOf(box), true);
 });
 
-test('colors the feature icon by the group of its module', async () => {
+test('keeps the features of a group in one card', async () => {
   const entry = (id: string): FeatureEntry => ({ id, name: id, explanation: '', enabled: true });
   const { host } = await draw(undefined, ['peek', 'copy-url', 'workspace-label', 'unlisted-module'].map(entry));
 

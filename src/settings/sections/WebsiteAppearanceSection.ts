@@ -5,19 +5,14 @@ import { CommandRunner } from '../commands/CommandRunner.js';
 import { WriteWindowPrefCommand } from '../commands/WriteWindowPrefCommand.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
+import { CurrentLayout } from '../look/CurrentLayout.js';
 import { CardGroup } from '../widgets/CardGroup.js';
+import { WindowDrawing } from '../widgets/WindowDrawing.js';
 
 export const PRIVATE_REASON = 'The website appearance cannot be changed in a private window.';
 export const UNAVAILABLE_REASON = 'The website appearance is not available here, so it cannot be changed.';
 
-const APPEARANCE_ATTRIBUTE = 'data-vivarcdi-appearance';
-const LIGHT_IMAGE = 'icons/vivarcdi.svg';
-const DARK_IMAGE = 'icons/vivarcdi-dark.svg';
-const IMAGES: Record<WebsiteAppearance['id'], readonly string[]> = {
-  light: [LIGHT_IMAGE],
-  dark: [DARK_IMAGE],
-  auto: [LIGHT_IMAGE, DARK_IMAGE],
-};
+const PAGES = { light: 'light', dark: 'dark', auto: 'both' } as const;
 
 interface View {
   readonly group: CardGroup;
@@ -28,14 +23,20 @@ interface View {
 /** The Light / Dark / Auto choice for how websites present themselves; themes are not touched. */
 export class WebsiteAppearanceSection implements SettingsSection {
   public readonly id = 'website-appearance';
-  public readonly title = 'Website appearance';
+  public readonly title = 'Websites';
   public readonly description = 'Ask websites for their light or dark version. Your theme stays as it is.';
+  public readonly tab = 'look';
 
   readonly #prefs: WindowPrefsApi | null;
+  readonly #layout: CurrentLayout;
 
-  /** @param prefs The window preferences, over the bridge, or null where there is no bridge. */
-  constructor(prefs: WindowPrefsApi | null) {
+  /**
+   * @param prefs The window preferences, over the bridge, or null where there is no bridge.
+   * @param layout The tab bar layout the drawings show.
+   */
+  constructor(prefs: WindowPrefsApi | null, layout: CurrentLayout = new CurrentLayout()) {
     this.#prefs = prefs;
+    this.#layout = layout;
   }
 
   /**
@@ -61,13 +62,7 @@ export class WebsiteAppearanceSection implements SettingsSection {
   }
 
   #picture(preview: HTMLElement, id: WebsiteAppearance['id']): void {
-    preview.setAttribute(APPEARANCE_ATTRIBUTE, id);
-    for (const source of IMAGES[id]) {
-      const picture = preview.ownerDocument.createElement('img');
-      picture.setAttribute('src', source);
-      picture.setAttribute('alt', '');
-      preview.append(picture);
-    }
+    this.#layout.watch((rows) => WindowDrawing.draw(preview, { rows, page: PAGES[id] }));
   }
 
   async #show(view: View, services: SettingsServices): Promise<void> {

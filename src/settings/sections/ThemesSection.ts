@@ -1,10 +1,14 @@
+import { ThemePalettes } from '../../modules/sidebarlook/ThemePalettes.js';
 import { Palettes } from '../../shared/look/Palettes.js';
 import { ApplyThemeCommand, CURRENT_THEME_KEY, THEME_COMMAND } from '../commands/ApplyThemeCommand.js';
 import { CommandRunner } from '../commands/CommandRunner.js';
+import { CurrentLayout } from '../look/CurrentLayout.js';
+import { PageColors } from '../look/PageColors.js';
 import { CardGroup } from '../widgets/CardGroup.js';
 import type { Card } from '../widgets/CardGroup.js';
 import { SettingsCard } from '../widgets/SettingsCard.js';
 import { SwitchRow } from '../widgets/SwitchRow.js';
+import { WindowDrawing } from '../widgets/WindowDrawing.js';
 import type { SettingsSection } from '../SettingsSection.js';
 import type { SettingsServices } from '../SettingsServices.js';
 
@@ -17,19 +21,27 @@ export const SKIN_SAVE_FAILED = 'The choice could not be saved.';
 
 /** The VivArcDi themes of spec 051, in the order of `theme list`. */
 export const THEMES: ReadonlyArray<{ readonly id: string; readonly name: string }> = [
-  { id: 'vivarcdi-light', name: 'VivArcDi Light' },
-  { id: 'vivarcdi-pink', name: 'VivArcDi Pink' },
-  { id: 'vivarcdi-green', name: 'VivArcDi Green' },
-  { id: 'vivarcdi-dark', name: 'VivArcDi Dark' },
-  { id: 'vivarcdi-pure-dark', name: 'VivArcDi Pure Dark' },
+  { id: 'vivarcdi-light', name: 'Light' },
+  { id: 'vivarcdi-pink', name: 'Pink' },
+  { id: 'vivarcdi-green', name: 'Green' },
+  { id: 'vivarcdi-dark', name: 'Dark' },
+  { id: 'vivarcdi-pure-dark', name: 'Pure Dark' },
 ];
 
 export { THEME_COMMAND };
 
 export class ThemesSection implements SettingsSection {
   public readonly id = 'themes';
-  public readonly title = 'Themes';
+  public readonly title = 'Theme';
   public readonly description = 'The VivArcDi themes for Vivaldi. The installer adds them with theme apply.';
+  public readonly tab = 'look';
+
+  readonly #layout: CurrentLayout;
+
+  /** @param layout The tab bar layout the drawings show. */
+  constructor(layout: CurrentLayout = new CurrentLayout()) {
+    this.#layout = layout;
+  }
 
   /**
    * Draws the switch "Colors from the Vivaldi theme" above the cards and the five themes as cards,
@@ -44,10 +56,16 @@ export class ThemesSection implements SettingsSection {
     const group = new CardGroup();
     const note = host.ownerDocument.createElement('p');
     const grid = host.ownerDocument.createElement('div');
-    const cards: Card[] = THEMES.map(({ id, name }) => ({ id, name, preview: (preview): void => preview.setAttribute('data-vivarcdi-theme', id) }));
+    const cards: Card[] = THEMES.map(({ id, name }) => ({ id, name, preview: (preview): void => this.#picture(preview, id) }));
     group.render(grid, cards, '', (id) => this.#choose(id, group, note, services));
     host.append(grid, note);
     void this.#markCurrent(group, services);
+  }
+
+  #picture(preview: HTMLElement, id: string): void {
+    const colors = Palettes.byName(ThemePalettes.paletteFor(id));
+    const page = PageColors.isLight(colors.ink) ? 'dark' : 'light';
+    this.#layout.watch((rows) => WindowDrawing.draw(preview, { colors, rows, page }));
   }
 
   #drawSkin(host: HTMLElement, services: SettingsServices): void {

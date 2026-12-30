@@ -432,3 +432,20 @@ test('a private window left open is closed once at the end of the run', async ()
   const removeIndex = made.events.indexOf('window remove');
   assert.ok(removeIndex > made.events.indexOf('window create'));
 });
+
+test('a second window opens as a normal window without the focus', async () => {
+  const made = rig(() => [
+    {
+      run: async (_session, control): Promise<CheckResult[]> => {
+        await (await (control as LabControl).secondWindow()).close();
+        return [{ name: 'with a second window', outcome: 'pass', detail: '' }];
+      },
+    },
+  ]);
+
+  assert.equal(await made.run.run(), 0);
+
+  const create = evaluations(made.sockets[0] as FakeSocket).filter((expression) => expression.includes('chrome.windows.create'));
+  assert.deepEqual(create, ['chrome.windows.create({ focused: false }).then(() => null)']);
+  assert.equal(made.privateSockets[0]?.closed, true);
+});

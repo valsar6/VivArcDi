@@ -27,6 +27,7 @@ export class FeaturesSection implements SettingsSection {
   public readonly id = 'features';
   public readonly title = 'Features';
   public readonly description = 'Switch a feature on or off. A change applies the next time Vivaldi starts.';
+  public readonly tab = 'features';
 
   #source: FeatureSource;
 
@@ -61,8 +62,10 @@ export class FeaturesSection implements SettingsSection {
     const title = host.ownerDocument.createElement('span');
     title.setAttribute(GROUP_TITLE_ATTRIBUTE, '');
     title.textContent = GROUP_STYLES[group].name;
-    host.append(title);
-    SettingsCard.render(host, rows);
+    const block = host.ownerDocument.createElement('div');
+    block.append(title);
+    SettingsCard.render(block, rows);
+    host.append(block);
   }
 
   #row(host: HTMLElement, feature: FeatureEntry, checked: boolean, services: SettingsServices): HTMLElement {

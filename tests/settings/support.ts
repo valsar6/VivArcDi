@@ -3,10 +3,21 @@ import { BrowserPrefs } from '../../src/core/browser/BrowserPrefs.js';
 import type { PrefsApi } from '../../src/core/browser/BrowserPrefs.js';
 import { Logger } from '../../src/core/support/Logger.js';
 import { SkinChoice } from '../../src/modules/sidebarlook/SkinChoice.js';
+import type { PageAddress } from '../../src/settings/PageAddress.js';
 import { SettingsChoices } from '../../src/settings/SettingsChoices.js';
 import type { DiagnosticSource, SettingsServices } from '../../src/settings/SettingsServices.js';
 import { SilentSink } from '../loader/fakes.js';
 import { OutcomeStorage } from '../modules/today/fakes.js';
+
+export class FakeAddress implements PageAddress {
+  public change: () => void = () => undefined;
+
+  constructor(public id = '') {}
+
+  public read = (): string => this.id;
+  public replace = (id: string): void => void (this.id = id);
+  public onChange = (listener: () => void): void => void (this.change = listener);
+}
 
 export interface SectionSetup {
   host: DomNode;

@@ -52,7 +52,7 @@ class RuntimeChrome {
       },
       windows: {
         create: (): void => undefined,
-        getCurrent: (callback: (info: { incognito: boolean }) => void): void => callback({ incognito }),
+        getCurrent: (callback: (info: { id: number; incognito: boolean }) => void): void => callback({ id: 1, incognito }),
       },
     } as unknown as ChromeApi;
   }

@@ -18,6 +18,7 @@ export class WorkspaceIconOption implements SettingsSection {
   public readonly id = 'tab-bar';
   public readonly title = 'Tab bar';
   public readonly description = 'Choose how the workspace button looks.';
+  public readonly tab = 'look';
 
   readonly #prefs: WindowPrefsApi;
 

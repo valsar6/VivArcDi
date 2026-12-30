@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-30 (in chat: "approvo la 124"): Q-1 to Q-4 as proposed. Design and tasks approved on the same day |

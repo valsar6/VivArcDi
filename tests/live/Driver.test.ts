@@ -341,5 +341,10 @@ test('the tab lookup picks the page that ends in the address and says what it sa
   await pageTabs('http://127.0.0.1:1', async (): Promise<typeof targets> => targets, open).connect(SETTINGS);
 
   assert.deepEqual(opened, ['ws://settings']);
+
+  const atSection = targets.map((target) => ({ ...target, url: `${target.url}#features` }));
+  await pageTabs('http://127.0.0.1:1', async (): Promise<typeof targets> => atSection, open).connect(SETTINGS);
+
+  assert.deepEqual(opened, ['ws://settings', 'ws://settings'], 'the section in the address does not hide the page');
   await assert.rejects(pageTabs('http://127.0.0.1:1', async (): Promise<typeof targets> => targets.slice(0, 1), open).connect(SETTINGS), /window.html/);
 });

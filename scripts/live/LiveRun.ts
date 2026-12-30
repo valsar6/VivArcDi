@@ -173,6 +173,7 @@ export class LiveRun {
     return {
       restart: (): Promise<Driver> => (this.#lab as LabRestart).restart(session),
       privateWindow: (): Promise<PrivateWindow> => (this.#lab as LabRestart).privateWindow(),
+      secondWindow: (): Promise<PrivateWindow> => (this.#lab as LabRestart).secondWindow(),
     };
   }
 
