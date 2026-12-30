@@ -152,6 +152,7 @@ export function evaluations(socket: FakeSocket): string[] {
 export const NO_LAB: LabControl = {
   restart: () => Promise.reject(new Error('this test cannot restart Vivaldi')),
   privateWindow: () => Promise.reject(new Error('this test cannot open a private window')),
+  secondWindow: () => Promise.reject(new Error('this test cannot open a second window')),
 };
 
 export interface FakeProcessRow {

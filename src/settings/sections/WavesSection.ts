@@ -5,7 +5,7 @@ import type { SettingsServices } from '../SettingsServices.js';
 import { ChooseWaveCommand } from '../commands/ChooseWaveCommand.js';
 import { CommandRunner } from '../commands/CommandRunner.js';
 import { CardGroup } from '../widgets/CardGroup.js';
-import { PreviewDrawing } from './PreviewDrawing.js';
+import { WindowDrawing } from '../widgets/WindowDrawing.js';
 
 export { CONFIRM_TEXT };
 export const STATUS_ATTRIBUTE = 'data-vivarcdi-status';
@@ -16,10 +16,10 @@ export class WavesSection implements SettingsSection {
   public readonly id = 'tab-bar-waves';
   public readonly title = 'Tab bar';
   public readonly description = 'Choose how the toolbar buttons are arranged around the tabs.';
+  public readonly tab = 'look';
 
   readonly #waves: WavesApi;
   readonly #group = new CardGroup();
-  readonly #drawing = new PreviewDrawing();
   readonly #above: SettingsSection | null;
 
   /**
@@ -37,11 +37,12 @@ export class WavesSection implements SettingsSection {
    */
   public render(host: HTMLElement, services: SettingsServices): void {
     const document = host.ownerDocument;
-    this.#above?.render(host, services);
+    const above = document.createElement('div');
+    this.#above?.render(above, services);
     const cards = document.createElement('div');
     const status = document.createElement('p');
     status.setAttribute(STATUS_ATTRIBUTE, '');
-    host.append(cards, status);
+    host.append(above, cards, status);
     void this.#draw(cards, status, services).catch((error: unknown) => services.logger.error('the waves cannot be drawn', error));
   }
 
@@ -54,7 +55,7 @@ export class WavesSection implements SettingsSection {
   }
 
   #card(wave: WaveInfo): { id: string; name: string; preview: (host: HTMLElement) => void } {
-    return { id: wave.id, name: wave.name, preview: (host) => this.#drawing.draw(host, wave.preview) };
+    return { id: wave.id, name: wave.name, preview: (host) => WindowDrawing.draw(host, { rows: wave.preview }) };
   }
 
   async #choose(cards: HTMLElement, status: HTMLElement, wave: WaveInfo, services: SettingsServices): Promise<void> {

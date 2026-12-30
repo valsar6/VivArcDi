@@ -2,10 +2,10 @@
 
 [Back to the manual](README.md)
 
-VivArcDi has a settings page of its own, in the style of Vivaldi's: a list of sections on the left,
-and on the right uppercase headings with a rule, a short description, cards with a preview and a check
-mark on the chosen one, and on/off switches in rounded cards, as in Arc's settings, each with a gray
-explanation. It follows the light and the dark theme of Vivaldi.
+VivArcDi has a settings page of its own. It wears the colors of the window it is in, gradient included,
+and changes with them, without a reload. Four tabs hold the sections, and each theme, tab bar layout and
+website appearance is a card with a small window drawn as the choice will make it; a ring and a check mark
+show the chosen one.
 
 ## Open it
 
@@ -71,39 +71,50 @@ Downloads panel.
 
 ## Sections
 
-The name of the page stands above the list of sections, beside a lighthouse.
+The four tabs are at the top of the page, beside its name and a lighthouse. With the focus on a tab, the
+left and right arrows, Home and End move between them.
 
-- **Tab bar**: the workspace icon option and the four toolbar waves, as cards. See
+**Look** holds what you can see:
+
+- **Theme**: the VivArcDi themes, and the switch **Colors from the Vivaldi theme**, which gives the
+  sidebar and this page the colors of the active Vivaldi theme; see [The Arc look](tab-bar.md#the-arc-look).
+- **Tab bar**: the workspace icon option and the four toolbar waves. See
   [The tab bar](tab-bar.md) for what the waves change.
-- **Themes**: the VivArcDi themes, and at the top the switch **Colors from the Vivaldi theme**, which
-  gives the sidebar the colors of the active Vivaldi theme; see
-  [The Arc look](tab-bar.md#the-arc-look).
-- **Website appearance**: Light, Dark or Auto for the websites you open. See
-  [Website appearance](#website-appearance).
-- **Features**: every feature of VivArcDi with a switch, in a card per group (sidebar, address bar,
-  tabs, pages, system) and a small colored icon at the left of each row. A switch takes effect the
-  next time Vivaldi starts. **Unread dot** (sidebar group) is the only feature that starts off; see
-  [Unread dot](tab-bar.md#unread-dot).
-- **Import from Arc**: brings the Favorites, spaces, folders and pinned links of Arc into Vivaldi. See
-  [Import from Arc](#import-from-arc).
-- **Icon**: the VivArcDi application icons as cards, and the command that applies the chosen one. The
+- **Websites**: Light, Dark or Auto for the websites you open. See [Websites](#websites).
+- **App icon**: the VivArcDi application icons, and the command that applies the chosen one. The
   page only shows the command and lets you copy it; it changes nothing.
-- **Troubleshooting**: a diagnostic of the last start that you can copy into a report.
+
+**Features** lists every feature of VivArcDi with a switch, by group (sidebar, address bar, tabs, pages,
+system). A switch takes effect the next time Vivaldi starts. **Unread dot** (sidebar group) is the only
+feature that starts off; see [Unread dot](tab-bar.md#unread-dot).
+
+**Import from Arc** brings the Favorites, spaces, folders and pinned links of Arc into Vivaldi. See
+[Import from Arc](#import-from-arc).
+
+**Help** has a diagnostic of the last start that you can copy into a report.
+
+## Find a setting
+
+Type in **Find a setting**, at the top right. The page shows the options of every tab whose name or
+description holds the text, and hides the others. **Clear search**, Escape or an empty field bring the
+tabs back.
+
+## Where your choices are kept
 
 Your choices are kept in Vivaldi's own storage, on this computer. In a private window the page shows
 them but saves nothing.
 
 ## Show only the icon of the workspace
 
-A switch of the Tab bar section. On, the workspace button shows its icon without the name.
+A switch of the **Tab bar** section. On, the workspace button shows its icon without the name.
 It sets Vivaldi's own preference, so the same option in Vivaldi's settings always agrees, and it works
 with the tab bar on any side: VivArcDi hides the name itself where Vivaldi does not. The waves do not
 change it. In a private window it is shown and disabled.
 
 Through this channel the page can read and change only this preference and the
-[website appearance](#website-appearance) one; it refuses any other.
+[website appearance](#websites) one; it refuses any other.
 
-## Website appearance
+## Websites
 
 **Light** and **Dark** ask websites for that version; **Auto** is Vivaldi's own Auto, which follows the
 system. Your theme, the colors of VivArcDi and the application icon do not change, and a website with

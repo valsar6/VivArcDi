@@ -17,16 +17,23 @@ import { FeatureCatalog } from './FeatureCatalog.js';
 import { SettingsApp } from './SettingsApp.js';
 import { SettingsChoices } from './SettingsChoices.js';
 import { SettingsRegistry } from './SettingsRegistry.js';
+import { SettingsSearch } from './SettingsSearch.js';
+import { SettingsTabs } from './SettingsTabs.js';
 import { ArcImportSection } from './sections/ArcImportSection.js';
 import { FeaturesSection } from './sections/FeaturesSection.js';
 import { IconSection } from './sections/IconSection.js';
 import { ThemesSection } from './sections/ThemesSection.js';
 import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
 import { StoredDiagnostic } from './StoredDiagnostic.js';
+import type { PageAddress } from './PageAddress.js';
+import type { SettingsSection } from './SettingsSection.js';
+import { CurrentLayout } from './look/CurrentLayout.js';
+import type { PageLook } from './look/PageLook.js';
 import type { SettingsServices } from './SettingsServices.js';
 import { WavesSection } from './sections/WavesSection.js';
 import { WebsiteAppearanceSection } from './sections/WebsiteAppearanceSection.js';
 import { WavesClient } from './WavesClient.js';
+import { WindowColorsClient } from './WindowColorsClient.js';
 import { WindowPrefsClient } from './WindowPrefsClient.js';
 import { WorkspaceIconOption } from './sections/WorkspaceIconOption.js';
 
@@ -38,10 +45,23 @@ export interface PageGlobals {
   readonly vivaldi?: { readonly prefs?: PrefsApi | undefined } | undefined;
 }
 
+/** The elements of `settings.html` that the page fills. */
+export interface PagePlaces {
+  readonly nav: HTMLElement;
+  readonly main: HTMLElement;
+  /** Receives the search field. */
+  readonly search: HTMLElement;
+  /** Names the section to open. */
+  readonly address: PageAddress;
+}
+
 export class PageStarter {
   #globals: PageGlobals;
   #nav: HTMLElement;
   #main: HTMLElement;
+  #search: HTMLElement;
+  #address: PageAddress;
+  #look: PageLook;
   #logger: Logger;
 
   /**
@@ -49,14 +69,17 @@ export class PageStarter {
    * the services the sections share and draws the page.
    *
    * @param globals `chrome` and `vivaldi` of the page.
-   * @param nav The navigation element of the page.
-   * @param main The content element of the page.
+   * @param places The tab list, the content element, the host of the search and the address of the page.
+   * @param look Paints the page with the colors of its window.
    * @param logger The page logger.
    */
-  constructor(globals: PageGlobals, nav: HTMLElement, main: HTMLElement, logger: Logger) {
+  constructor(globals: PageGlobals, { nav, main, search, address }: PagePlaces, look: PageLook, logger: Logger) {
     this.#globals = globals;
     this.#nav = nav;
     this.#main = main;
+    this.#search = search;
+    this.#address = address;
+    this.#look = look;
     this.#logger = logger;
   }
 
@@ -69,40 +92,43 @@ export class PageStarter {
     const { chrome, vivaldi } = this.#globals;
     if (chrome?.storage?.local === undefined || vivaldi?.prefs === undefined) {
       this.#logger.error('chrome.storage or vivaldi.prefs is missing in the settings page: the sections are not drawn');
+      this.#look.start(null);
       this.#message(MISSING_TEXT);
       return;
     }
+    const caller = BridgeCaller.over(chrome.runtime);
+    this.#look.start(caller === null ? null : new WindowColorsClient(caller));
     const document = this.#main.ownerDocument;
     const services = await this.#services(chrome, vivaldi.prefs, document);
     const registry = new SettingsRegistry(this.#logger.child('registry'));
-    const caller = BridgeCaller.over(chrome.runtime);
-    const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
-    this.#register(registry, document, windowPrefs, this.#arcImport(chrome, document, services, caller));
-    await this.#registerWaves(registry, caller, windowPrefs);
-    new SettingsApp(this.#nav, this.#main, registry, services).start();
+    this.#register(registry, document, caller, this.#arcImport(chrome, document, services, caller));
+    const tabs = new SettingsTabs(this.#nav, this.#main, this.#address);
+    new SettingsApp(document, tabs, registry, services).start();
+    const search = new SettingsSearch({ host: this.#search, main: this.#main, panels: tabs.panels });
+    tabs.start(() => search.clear());
   }
 
-  async #registerWaves(registry: SettingsRegistry, caller: BridgeCaller | null, windowPrefs: WindowPrefsClient | null): Promise<void> {
+  #register(registry: SettingsRegistry, document: Document, caller: BridgeCaller | null, arcImport: ArcImportSection): void {
+    const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
+    const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
+    const layout = new CurrentLayout();
+    registry.register(new ThemesSection(layout));
+    registry.expect({ tab: 'look', arrives: this.#tabBar(caller, windowPrefs, layout) });
+    registry.register(new WebsiteAppearanceSection(windowPrefs, layout));
+    registry.register(new IconSection(copier));
+    registry.register(new FeaturesSection(new FeatureCatalog(this.#payload(document))));
+    registry.register(arcImport);
+    registry.register(new TroubleshootingSection(copier));
+  }
+
+  async #tabBar(caller: BridgeCaller | null, windowPrefs: WindowPrefsClient | null, layout: CurrentLayout): Promise<SettingsSection | null> {
     const client = caller === null ? null : new WavesClient(caller);
     const option = windowPrefs === null ? null : new WorkspaceIconOption(windowPrefs);
-    if (client !== null && (await client.available().catch(() => false))) {
-      registry.register(new WavesSection(client, option));
-    } else if (option !== null) {
-      registry.register(option);
+    if (client === null || !(await client.available().catch(() => false))) {
+      return option;
     }
-  }
-
-  #register(registry: SettingsRegistry, document: Document, windowPrefs: WindowPrefsClient | null, arcImport: ArcImportSection): void {
-    const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
-    const sections = [
-      new ThemesSection(),
-      new WebsiteAppearanceSection(windowPrefs),
-      new FeaturesSection(new FeatureCatalog(this.#payload(document))),
-      arcImport,
-      new IconSection(copier),
-      new TroubleshootingSection(copier),
-    ];
-    sections.forEach((section) => registry.register(section));
+    layout.follow(client).catch((error: unknown) => this.#logger.warn('the current tab bar layout is not known', error));
+    return new WavesSection(client, option);
   }
 
   #arcImport(chrome: ChromeApi, document: Document, services: SettingsServices, caller: BridgeCaller | null): ArcImportSection {

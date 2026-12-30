@@ -23,6 +23,7 @@ export class ArcImportSection implements SettingsSection {
   public readonly id = 'import-from-arc';
   public readonly title = 'Import from Arc';
   public readonly description = 'Bring the Favorites, spaces, folders and pinned links of Arc into Vivaldi. The file is read on this computer and nothing you already have is changed.';
+  public readonly tab = 'import';
 
   readonly #importing: ArcImporting | null;
   readonly #platform: string;

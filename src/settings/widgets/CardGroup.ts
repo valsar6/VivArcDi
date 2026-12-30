@@ -1,7 +1,7 @@
 export const CARD_ATTRIBUTE = 'data-vivarcdi-card';
 export const CHECK_ATTRIBUTE = 'data-vivarcdi-check';
 
-const CHECK_MARK = '✓';
+const CHECK_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
 
 /** One choice of a card group: a preview drawn by the section, and a name below it. */
 export interface Card {
@@ -15,7 +15,7 @@ export class CardGroup {
   #check: HTMLElement | null = null;
 
   /**
-   * Draws one button per card with its preview and name, and a check mark on the chosen card only.
+   * Draws one button per card with its preview and name, and a check mark before the name of the chosen card only.
    * A click calls `onChoose`; the check mark moves only when the caller calls `mark`.
    *
    * @param host Element that receives the cards.
@@ -47,8 +47,9 @@ export class CardGroup {
     for (const [id, button] of this.#buttons) {
       button.setAttribute('aria-pressed', String(id === chosen));
       if (id === chosen) {
-        this.#check = this.#part(button, 'span', CHECK_MARK, CHECK_ATTRIBUTE);
-        button.append(this.#check);
+        this.#check = this.#part(button, 'span', '', CHECK_ATTRIBUTE);
+        this.#check.innerHTML = CHECK_MARK;
+        Array.from(button.children).at(-1)?.before(this.#check);
       }
     }
   }

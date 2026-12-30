@@ -7,6 +7,19 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.123.0"></a>
+## [0.123.0] - 2026-12-30
+
+### Added
+- **Find a setting** in the settings page searches the options of every tab (spec 124).
+
+### Changed
+- The settings page has a new layout: four tabs (Look, Features, Import from Arc, Help), and a small window drawn in each card of the themes, the tab bar layouts and the website appearance (spec 124).
+- The features have names that say what they do, such as **Drag to split view** in place of **Drag split** (spec 124).
+
+### Fixed
+- The settings page wears the colors of its window and follows them. Before, it stayed light under every theme (spec 124).
+
 <a id="0.122.1"></a>
 ## [0.122.1] - 2026-12-30
 
