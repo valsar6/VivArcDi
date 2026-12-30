@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed. Amended by Tore, 2026-12-28 (in chat): a click on a tile runs the extension with no Run to press, and every extension shows its icon (FR-5, FR-6, FR-7, FR-13, AC-9, AC-10, AC-24, AC-25). Look amended and approved by Tore, 2026-12-28 (in chat): the calm look A, with an island in place of the puzzle for an extension with no icon (Expected behavior, FR-5, FR-10, FR-14, AC-7, AC-14, AC-24b, AC-26, AC-27) |
+| Amendment | 2026-12-30, "Faro": a new look and behavior of the panel (FR-2, FR-5, FR-12, AC-2, AC-7, AC-8, AC-14 and AC-16 changed; FR-16 to FR-29 and AC-28 to AC-41 added). See [the amendment](#amendment-of-2026-12-30-faro). Approved by Tore, 2026-12-30, in chat, with Q-9, Q-10 and Q-11 answered as recommended; not yet implemented |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07. The look of the panel since 2026-12-28: canvas <https://claude.ai/artifact/JFpPj7E9yuE3Qx5jKVsq6s>, artboards "A · Acqua calma" and "A · Stati" |
@@ -106,7 +107,8 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 - **FR-1.** WHEN the site-controls button of 078 is clicked, THE module SHALL open the site controls
   panel, a concrete `PopupWindow` of 081, anchored to that button. A second click SHALL close it. This
   replaces 078 FR-3; the press handling of 093 stays.
-- **FR-2.** THE panel SHALL show the sections Page actions, Extensions, Site settings and Footer, in this
+- **FR-2.** THE panel SHALL show the sections Site, Page actions, Extensions, Site settings and Footer, in this
+  order (amended 2026-12-30, "Faro").
   order, as described in Expected behavior.
 - **FR-3.** WHEN a page action is clicked, THE module SHALL act on the active tab as follows (Q-3):
   - Share: call `navigator.share` with the title and address of the tab and close the panel; WHERE
@@ -135,7 +137,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   between pages), so it is found by a rule recorded in the design. HOW the module hides the Translate
   button SHALL leave its dialog able to open and be seen (Q-7).
 - **FR-5.** THE Extensions section SHALL list every installed item of type `extension` that
-  `chrome.management.getAll` returns, except VivArcDi itself and Vivaldi's component extensions, each as
+  `chrome.management.getAll` returns, except VivArcDi itself and Vivaldi's component extensions, in three groups, pinned, then the other turned-on ones, then the turned-off ones (FR-21), each in Vivaldi's order, each as
   a tile with its 24 px icon, or the island of AC-24b when it has none, its name as `aria-label` and `title`, a dot when it is pinned, and a greyed
   look when it is turned off. The list SHALL be read again each time the panel opens.
 - **FR-6.** WHEN a tile is right-clicked, or its context menu is asked with the keyboard, or the tile of a
@@ -160,7 +162,10 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   order, before Copy link. This replaces the single extension of 078 FR-4a; the option `extensionId`
   is removed with no migration: the button a user sees today is gone until that extension is pinned
   (accepted by Tore, 2026-12-08).
-- **FR-12.** THE Footer SHALL show the connection state of the active tab, read with
+- **FR-12.** THE Site section SHALL show the hostname of the active tab and its connection state, read with
+  `vivaldi.sitePermissions.getSecurityInfo`. THE Footer SHALL show **Cookies and site data**
+  (`vivaldi.sitePermissions.showSiteDataDialog`) and a ··· menu with All site settings, which opens Vivaldi's
+  settings page of the site in a new tab (amended 2026-12-30).
   `vivaldi.sitePermissions.getSecurityInfo`, and the ··· menu with Cookies and site data
   (`vivaldi.sitePermissions.showSiteDataDialog`) and All site settings, which opens Vivaldi's settings
   page of the site in a new tab.
@@ -181,6 +186,39 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 - **FR-14.** Every button, tile and menu item SHALL be a `button`, reachable with Tab and, for the tiles, the
   arrow keys (Left and Right by one, Up and Down by a row of six), operable with Enter and Space, with an `aria-label` and a visible focus ring.
 
+Added by the amendment of 2026-12-30, "Faro":
+
+- **FR-16.** THE Site section SHALL draw the lighthouse of [119](../119-address-bar-icons/spec.md): lit, in the
+  theme highlight, with the hostname and "Secure connection"; unlit, in the alert color, with "Not secure".
+  WHERE the tab has no web origin, it SHALL be unlit in the text color and read "Vivaldi page", "Local file" or
+  the name of the scheme. No lock is drawn.
+- **FR-17.** THE panel SHALL be 300 px wide with a 32 px radius, on the theme surface, with no card inside it, and
+  SHALL show under its footer two still layers of water as [082](../082-address-edit-popup/spec.md) FR-17 draws
+  them. Colors come from `--colorBg`, `--colorFg`, `--colorHighlightBg` and the alert color only.
+- **FR-18.** THE JavaScript, Pop-ups and Sound rows SHALL be switches with their value in words. WHEN one
+  changes, THE section SHALL show "Reload to apply" with a Reload button.
+- **FR-19.** THE Ads and trackers row SHALL be four segments, Off, Light, Strong and Aggressive. A click SHALL
+  write that level as FR-15 says and reload the page once. WHERE Vivaldi reports another level, no segment SHALL
+  be pressed and the row SHALL read "Custom".
+- **FR-20.** WHILE the site has a value of its own for one of the four rows, THE heading SHALL show **Reset**,
+  which SHALL remove those values (Q-9).
+- **FR-21.** THE turned-off extensions SHALL be behind a button "N turned off", closed at each opening. The arrow
+  keys of FR-14 SHALL work across the three groups.
+- **FR-22.** WHILE a tile has the pointer or the focus, THE Extensions heading SHALL read the name of the
+  extension. The `aria-label` of a tile SHALL add "pinned" or "turned off", and its `title` "right-click for
+  options" (Q-10).
+- **FR-23.** THE menu of a tile SHALL lie over the panel next to its tile, inside the panel, without moving the
+  sections, and SHALL take the focus.
+- **FR-24.** WHEN Escape is pressed with a menu or the QR code open, THE module SHALL close that box only and
+  focus the control that opened it. A second click on QR code SHALL close the code.
+- **FR-25.** IF an action or a change fails, THEN THE panel SHALL say so in a status line (`role="status"`) and
+  log it as today. WHEN Copy image succeeds, its button SHALL read "Copied".
+- **FR-26.** WHERE a control is disabled, THE panel SHALL show the reason as visible text near it, not only in a
+  tooltip.
+- **FR-27.** Every focus ring SHALL be drawn inside its control.
+- **FR-28.** Tiles and menus SHALL have a 12 px radius; strips and segments SHALL be pills.
+- **FR-29.** THE button that opens Vivaldi's extensions page SHALL read **Manage**, in place of the + button.
+
 ### Non-functional
 
 - **NFR-1.** THE panel SHALL open within one frame of the click; the extension list is read with one
@@ -199,7 +237,7 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | ID | Criterion | Check |
 |---|---|---|
 | AC-1 | WHEN the site-controls button is clicked, THE module SHALL open the site controls panel anchored to it, and a second click SHALL close it. | auto: `site controls button toggles the site controls panel` |
-| AC-2 | THE panel SHALL show Page actions, Extensions, Site settings and Footer, in this order. | auto: `site controls panel shows its four sections in order` |
+| AC-2 | THE panel SHALL show Site, Page actions, Extensions, Site settings and Footer, in this order. | auto: `site controls panel shows its five sections in order` |
 | AC-3 | THE Page actions row SHALL hold Share, QR code, Translate and Capture, in this order, and no Boost button. | auto: `page actions are share, qr code, translate and capture` |
 | AC-4 | WHEN Share is clicked, THE module SHALL call `navigator.share` with the tab's title and address; WHERE it is missing, it SHALL open the menu Copy link and Send by email. | auto: `share uses the system sheet or the fallback menu` |
 | AC-4a | WHEN QR code is clicked, THE panel SHALL show the image `generateQRCode` returns for the tab's address and stay open. | auto: `qr code shows the generated image in the panel` |
@@ -207,16 +245,16 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-4c | WHEN Capture is clicked, THE module SHALL press Vivaldi's `CaptureImages` button and close the panel. | auto: `capture presses the native capture button` |
 | AC-5 | IF the API or native button of a page action is missing, THEN its button SHALL be disabled with a tooltip and one warning logged. | auto: `page action without its api is disabled` |
 | AC-6 | WHILE the address field is in the tab bar, Vivaldi's page buttons of that field SHALL be hidden and stay in the DOM; the field of the main bar SHALL keep them. | auto: `native page buttons are hidden in the tab bar field only` |
-| AC-7 | THE Extensions section SHALL show one tile per installed extension except VivArcDi and component extensions, and a + button beside its title. | auto: `extensions section lists every user extension` |
-| AC-8 | A pinned extension's tile SHALL carry the pinned dot, and a turned-off extension's tile SHALL look greyed. | auto: `extension tile shows pinned and turned off states` |
+| AC-7 | THE Extensions section SHALL show one tile per installed extension except VivArcDi and component extensions, and a Manage button beside its title. | auto: `extensions section lists every user extension` |
+| AC-8 | A pinned extension's tile SHALL carry the pinned dot, and a turned-off extension's tile SHALL look greyed and crossed. | auto: `extension tile shows pinned and turned off states` |
 | AC-9 | WHEN the menu of a tile opens, IT SHALL offer Pin or Unpin, Turn off or Turn on, and Options only when the extension has an options page. | auto: `extension menu offers the items of its state` |
 | AC-10 | WHEN the tile of a turned-on extension is clicked, THE module SHALL close the panel and run the action of the extension, with no menu; WHEN the tile of a turned-off one is clicked, IT SHALL open the menu. | auto: `a click on an extension tile runs its action` |
 | AC-11 | WHEN Pin is chosen, THE address field SHALL show the extension's button within one frame; WHEN Unpin is chosen, it SHALL drop it. | auto: `pin and unpin update the address field` |
 | AC-12 | WHEN Turn off or Turn on is chosen, THE module SHALL call `chrome.management.setEnabled` with the new state and update the tile. | auto: `turn off and on call set enabled` |
 | AC-13 | IF `setEnabled` fails or `mayDisable` is false, THEN the item SHALL be disabled with a tooltip and the error logged once. | auto: `an extension that cannot be turned off has a disabled item` |
-| AC-14 | WHEN Options is chosen, THE module SHALL call `showExtensionOptions` for the extension; WHEN + is chosen, it SHALL open `vivaldi://extensions` in a new tab. | auto: `options and plus open the extension pages` |
+| AC-14 | WHEN Options is chosen, THE module SHALL call `showExtensionOptions` for the extension; WHEN Manage is chosen, it SHALL open `vivaldi://extensions` in a new tab. | auto: `options and manage open the extension pages` |
 | AC-15 | THE address field SHALL show one button per pinned, turned-on extension, before Copy link, and no `extensionId` option SHALL exist; a pinned id that is not installed SHALL give no button and stay stored. | auto: `address field shows every pinned extension` |
-| AC-16 | THE Footer SHALL show the connection state and a ··· menu with Cookies and site data and All site settings, and no Install as app. | auto: `footer shows the connection state and its menu` |
+| AC-16 | THE Footer SHALL show Cookies and site data and a ··· menu with All site settings, and no Install as app. | auto: `footer shows cookies and the menu` |
 | AC-16a | THE Site settings rows SHALL read with `getOverridesForSite` and `getEffectiveBlockingCategories`, write with `setSitePermission` and `overrideBlockingCategoryForDomain`, and never write with `chrome.contentSettings`. | auto: `site settings rows use the vivaldi site permission calls` |
 | AC-17 | WHEN the keyboard opened the panel and Escape is pressed or the Site controls button is clicked again, THE panel SHALL close and focus SHALL return to that button; WHEN the panel was opened with the pointer, THE focus SHALL NOT stay on that button; WHEN outside is clicked or the active tab changes, THE panel SHALL close and the focus SHALL NOT be moved. | auto: `site controls panel closes and returns the focus` |
 | AC-18 | Every control of the panel SHALL be reachable and operable with the keyboard and have an `aria-label`. | auto: `site controls panel is operable by keyboard` |
@@ -231,6 +269,20 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
 | AC-25 | On a live Vivaldi, a click on the tile of an extension whose only icon is 128 px wide SHALL open its popup, and the tile SHALL show that icon. | live: `a click on an extension tile runs the extension` |
 | AC-26 | THE panel SHALL show four page actions and six tiles per row. | auto: `site controls lay out four page actions and six tiles per row` |
 | AC-27 | THE panel SHALL be flat: tinted areas and no outlines. | auto: `site controls panel is flat, without outlines` |
+| AC-28 | THE Site section SHALL show the hostname, a lit lighthouse with "Secure connection" on a secure page, and an unlit one in the alert color with "Not secure" otherwise. | auto: `the site section shows the host and the state of the connection` |
+| AC-29 | WHERE the tab has no web origin, THE Site section SHALL read "Vivaldi page", "Local file" or the name of the scheme, with an unlit lighthouse and no lock. | auto: `a page without a web origin is named` |
+| AC-30 | WHEN a permission row is clicked, THE switch SHALL change and a band "Reload to apply" with a Reload button SHALL appear; Reload SHALL reload the tab. | auto: `a changed permission offers a reload` |
+| AC-31 | THE Ads and trackers row SHALL show Off, Light, Strong and Aggressive with the current one pressed; a click on another SHALL write it once and reload once. | auto: `the blocking level is chosen in one step` |
+| AC-32 | WHILE the site has a value of its own, THE Site settings heading SHALL show Reset, which SHALL remove them. | auto: `reset removes the values of the site` |
+| AC-33 | THE turned-off extensions SHALL be behind a "N turned off" button, closed at each opening and absent when there are none. | auto: `turned off extensions are folded` |
+| AC-34 | WHILE a tile has the pointer or the focus, THE Extensions heading SHALL read its name; its `aria-label` SHALL say when it is pinned or turned off. | auto: `a tile names its extension and its state` |
+| AC-35 | WHEN the menu of a tile opens, IT SHALL lie over the panel next to the tile without moving the sections, with the focus on its first item; Escape SHALL close it alone and focus the tile. | auto: `the extension menu opens next to its tile` |
+| AC-36 | WHEN Escape is pressed with a menu or the QR code open, THE panel SHALL stay; a second click on QR code SHALL close the code. | auto: `escape closes the inner box first` |
+| AC-37 | IF an action or a change fails, THEN THE panel SHALL say so in a status line; WHEN Copy image succeeds, its button SHALL read "Copied". | auto: `a failed action is told in the panel` |
+| AC-38 | WHERE a control is disabled, THE reason SHALL be visible text in the panel. | auto: `a disabled control shows its reason` |
+| AC-39 | THE panel SHALL be 300 px wide with a 32 px radius, its menu SHALL not be clipped, and every focus ring SHALL be drawn inside its control. | live: `the lighthouse panel keeps its menu and focus rings inside` |
+| AC-40 | In the light and dark themes, every text of the panel SHALL reach 4.5:1 and every icon, switch, turned-off tile and disabled control 3:1. | live: `the lighthouse panel stays readable in light and dark` |
+| AC-41 | THE panel SHALL show two still layers of water under its footer, not hit by `elementFromPoint` and without animation. | live: `the lighthouse panel shows still water at its bottom` |
 
 ## Out of scope
 
@@ -319,6 +371,55 @@ Share, QR code, Translate and Vivaldi's capture until 024 and 025 exist (Tore, 2
   open the dialog again? Proposed answer: it still reads Show original and calls
   `revertTranslatePage`, as today; Vivaldi's dialog keeps its own Show original for a translation made
   outside the panel. **Answered (Tore, 2026-12-08, in chat): as proposed.**
+
+## Amendment of 2026-12-30: Faro
+
+Approved by Tore on 2026-12-30, in chat. A `/impeccable critique` of the panel scored it 21/40 with 21 findings: it looked like a
+panel of any browser, "Not secure" wore the same closed padlock as "Secure", the blocking level cycled with a
+reload at each click, and the rows drew a submenu arrow but changed at once. Tore asked for all 21 to be fixed
+and chose mockup **B, "Faro"**, over A, in chat on 2026-12-30:
+<https://claude.ai/artifact/3nD8MaTNcCVSySCdpfyxZn>. The mockups are static; nothing below is measured on
+Vivaldi. Where the Expected behavior above differs from this section, this section wins.
+
+| | Before | Amended |
+|---|---|---|
+| Top | Page actions | The site: lighthouse, hostname, connection state (FR-16) |
+| Look | 280 px, tinted areas, look "A, Acqua calma" | 300 px, 32 px radius, water at the bottom; the reference look for other panels (FR-17) |
+| Permissions | Rows that change on click | Switches, "Reload to apply", Reset (FR-18, FR-20) |
+| Blocking | One row that cycles four levels | Four segments, one reload (FR-19) |
+| Extensions | Vivaldi's order, all shown, + | Pinned first, turned-off folded, name in the heading, Manage (FR-5, FR-21, FR-22, FR-29) |
+| Footer | Connection state and ··· | Cookies and site data and ··· (FR-12) |
+| Failures and reasons | Log and tooltips | Visible in the panel (FR-25, FR-26) |
+
+The QR code box, the Share menu and the pages without a web origin are not drawn in the mockups.
+
+### Design record, on approval
+
+`DESIGN.md` (private) adds this panel to the places where the sea appears, the still water to it as to the open
+address, and "Not secure" to the states that use the alert color.
+
+### Order of the work
+
+The lighthouse and the water are those of [082](../082-address-edit-popup/spec.md) and
+[119](../119-address-bar-icons/spec.md), amended on 2026-12-30: this amendment is implemented after that work
+reaches `main`, and reuses its drawings.
+
+### Out of scope of the amendment
+
+A neutral theme built on mockup A: a separate spec, if Tore asks for it.
+
+### Open questions of the amendment
+
+- [x] **Q-9.** How is a permission exception removed? Not measured. **Recommendation:**
+  `setSitePermission(origin, "*", permission, "default")`, and for blocking the call without the third argument
+  (Q-2); the design measures the first in the lab.
+  Answer (Tore, 2026-12-30): as recommended.
+- [x] **Q-10.** The actions of a tile stay on right-click and the context-menu key. **Recommendation:** keep it
+  so, with the name in the heading and the hint in the tooltip, and no extra button on each tile.
+  Answer (Tore, 2026-12-30): as recommended.
+- [x] **Q-11.** Does the turned-off group remember that it was opened? **Recommendation:** no, closed at each
+  opening, so nothing new is stored.
+  Answer (Tore, 2026-12-30): as recommended.
 
 ## References
 
