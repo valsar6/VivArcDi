@@ -12,6 +12,7 @@
 | Amendment | 2026-12-11, issue [#519](https://github.com/valsar6/VivArcDi/issues/519): Escape reaches Vivaldi before the panel closes (FR-8, AC-10 changed), and the field stays where the panel places it in a right bar under 360 px (FR-4 changed, FR-15, AC-26 and AC-27 added). See [the amendment](#amendment-of-2026-12-11-escape-and-the-narrow-right-bar-issue-519). Approved by Tore, 2026-12-11; not yet implemented |
 | Amendment | 2026-12-11, lab of issue [#519](https://github.com/valsar6/VivArcDi/issues/519): AC-17 measures the sidebar as the user sees it (the tab slots, the scroll of the column, the strip frame with `--vivarcdi-strip-overflow`), no longer the box of `.tab-strip`; the live check name does not change. See [the amendment](#amendment-of-2026-12-11-ac-17-measures-the-visible-sidebar). Approved by Tore, 2026-12-11; not yet implemented |
 | Amendment | 2026-12-16, issue [#621](https://github.com/valsar6/VivArcDi/issues/621): a blur that gives the focus to the page while the native site popup is still opening no longer closes the popup window; AC-28 added, then AC-29: the site popup window presses the native button again once when Vivaldi lost the first press (see the amendment below). AC-28 approved by Tore, 2026-12-16, in chat; AC-29 pending his review of the pull request |
+| Amendment | 2026-12-30, "Marea": the panel is 560 px wide, with a 32 px radius, water at its bottom and a search icon (FR-3 and AC-3 changed; FR-16 to FR-18 and AC-30 to AC-32 added). See [the amendment](#amendment-of-2026-12-30-marea). Approved by Tore, 2026-12-30, in chat; not yet implemented |
 | Extends | [081](../081-popup-window/spec.md) (Approved and implemented on `origin/main`: the `PopupWindow` base, `PopupPlacement`, `PopupWindows`, the animation rule and the one-at-a-time rule; D-1: wrapped native content stays in place with `position: fixed`, no host). Relates to [074](../074-toolbar-waves/spec.md), [076](../076-compact-breaking-wave/spec.md), [078](../078-url-pill-actions/spec.md). |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -119,6 +120,7 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
 - **FR-3.** The panel SHALL be at least as wide as the pill and SHALL grow beyond the sidebar when the sidebar is
   narrower than the minimum width of the panel (Q-6): width = the larger of the pill width and a minimum of
   240 px, inside the window with the margin of 081/Q-7 (8 px).
+  Amended 2026-12-30: the minimum width is 560 px.
 - **FR-4.** The panel SHALL NOT be clipped or moved by the sidebar. It SHALL stay where Vivaldi renders the field:
   no re-parenting of the native field (081/D-1) and no host element. Its own DOM ascendants SHALL NOT be
   restyled; only the field, its input and its toolbar receive the inline styles that FR-2, FR-13 and FR-14
@@ -163,6 +165,14 @@ page; or I click outside, and it closes and the pill is back as it was, with no 
   particular the rule for a tab bar that is not `.wide` (under 360 px) with the sidebar on the right, which sets
   `transform: translateX(-100%)` and `right: -100%` on `.UrlBar-AddressField:focus-within` (Vivaldi
   8.3.4191.57, `style/common.css`). The properties the panel writes for this follow FR-14.
+- **FR-16.** (Amendment of 2026-12-30.) WHILE the panel is open, ITS corners SHALL have a 32 px
+  radius and its top row SHALL be 62 px high.
+- **FR-17.** (Same amendment.) WHILE the panel is open, THE bottom of the panel, under the last row of content,
+  SHALL show two still layers of water in the highlight color of the theme. The water SHALL NOT take pointer events,
+  SHALL be clipped by the radius of the panel and SHALL NOT be animated.
+- **FR-18.** (Same amendment.) WHILE the panel is open, THE top row SHALL start with a search icon of 16 px in the
+  stroke of the address buttons, in place of Vivaldi's site badge; IF the badge warns that the page is not secure or
+  dangerous, THEN the badge SHALL stay and the search icon SHALL NOT be drawn (Q-19).
 
 ### Non-functional
 
@@ -249,6 +259,9 @@ the amendment.
 | AC-27 | WITH the sidebar on the right and the bar at 340, 356 and 360 px, WHEN the pill is clicked, THE right edge of the panel SHALL be within 4 px of the pill's resting right edge (or clamped inside the window), and the panel and its info icon SHALL be inside the window. | live: `address edit popup stays over the pill in a narrow right bar` |
 | AC-28 | WHILE the popup window of 081 is open and the native popup has not appeared yet, WHEN the window blurs and the page takes the focus, THE popup window SHALL stay open and SHALL NOT press the native button again; once the native popup is engaged the same blur SHALL close it. | auto: `a page focus before the native popup appears does not close the window` (the check of 080 AC-50, which ships the same guard); live: `address edit popup closes the site info popup when the page takes the focus once it is open` |
 | AC-29 | WHEN the site popup window has pressed the native button and, 300 ms later, it is still open and no native popup has appeared, THE window SHALL press the native button once more; WHEN the native popup has appeared or the window has closed, it SHALL NOT press again. | auto: `site settings window presses the native button again when Vivaldi lost the first press`, `site settings window does not press again once the native popup appeared`, `site settings window stops waiting for the native popup when it closes`; live: `address edit popup info icon takes the press` |
+| AC-30 | WHILE the panel is open, ITS corners SHALL have a radius of 32 px and its top row SHALL be 62 px high, with the toolbar and the column unmoved. | live: `the open address panel is round and tall` |
+| AC-31 | WHILE the panel is open, in the light and dark themes, THE two layers of water SHALL be at its bottom, in the theme highlight, without animation, not hit by `elementFromPoint`, and every text of the panel SHALL keep a contrast of at least 4.5:1. | live: `the open address shows the tide at its bottom` |
+| AC-32 | WHILE the panel is open, THE top row SHALL start with the search icon, unless Vivaldi's badge warns about the page; after close the icon SHALL be gone and the badge as before. | auto: `address edit popup draws the search icon and removes it on close` |
 
 ## Out of scope
 
@@ -592,6 +605,33 @@ passes in the full catalog and in 3 of 3 runs of the pair.
 
 Why Vivaldi loses the first press only after those scenarios is not measured; the second press recovers it. The caller of `close` in the failing run is inferred (the trace cuts its stack): `PopupPageFocus` is the only
 caller that fits. The frequency in the full catalog is one sample.
+
+## Amendment of 2026-12-30: Marea
+
+Approved by Tore on 2026-12-30, in chat, with Q-19 answered as recommended. Tore found the open address ineffective and ugly when it widens, and chose the
+"Marea" mockup among four, in chat on 2026-12-30. The mockups are static, light theme only; nothing below is
+measured on Vivaldi.
+
+| | Before | Amended |
+|---|---|---|
+| Width | Larger of the pill and 240 px | Larger of the pill and 560 px, capped to the window minus 16 px (FR-3, AC-3; same test name) |
+| Shape | 12 px radius | 32 px radius, top row 62 px (FR-16, AC-30) |
+| Bottom | Plain | Two still layers of water (FR-17, AC-31) |
+| Left of the address | Vivaldi's badge | A search icon (FR-18, AC-32) |
+
+The border of [119](../119-address-bar-icons/spec.md) FR-8 and the soft shadow stay.
+
+### To measure in the design
+
+Whether the native `.OmniDropdown` follows a 560 px field; how the water sits under it, since the list is Vivaldi's;
+how the 62 px row combines with the frozen toolbar height (FR-13).
+
+### Open questions of the amendment
+
+- [x] **Q-19.** Does the search icon replace Vivaldi's site badge at the left? **Recommendation:** yes on a secure
+  page, where the site information button already leads to the badge's content; a warning badge (not secure,
+  dangerous) stays and the search icon is not drawn.
+  Answer (Tore, 2026-12-30): as recommended.
 
 ## References
 
