@@ -7,7 +7,7 @@
 | Owner | Tore |
 | Approved | Tore, 2026-12-04 |
 | Implemented | 2026-12-04 |
-| Amendment | 2026-12-30, issue [#380](https://github.com/valsar6/VivArcDi/issues/380), reopened: a tab dragged with a sideways move ends in a new window and loses its link (FR-9 to FR-11, AC-8 to AC-12 added; AC-1 to AC-7 are not changed). See [the amendment](#amendment-of-2026-12-30-a-dropped-tab-stays-in-its-window-issue-380). Pending Tore's approval. |
+| Amendment | 2026-12-30, issue [#380](https://github.com/valsar6/VivArcDi/issues/380), reopened: a tab dragged with a sideways move ends in a new window and loses its link (FR-9 to FR-11, AC-8 to AC-12 added; AC-1 to AC-7 are not changed). See [the amendment](#amendment-of-2026-12-30-a-dropped-tab-stays-in-its-window-issue-380). Approved by Tore, 2026-12-30. |
 | Related | [issue #380](https://github.com/valsar6/VivArcDi/issues/380); [001 Favorites grid](../001-favorites-grid/spec.md); [003 Favorites and pinned tabs](../003-pinned-tabs-and-folders/spec.md); [020 Drag a tab into the Favorites](../020-drag-tab-to-favorites/spec.md); [031 Pin and tile commands](../031-pin-and-tile-commands/spec.md); [042 vivExtData owner](../042-vivextdata-owner/spec.md); [057 Menu of a Favorites tile](../057-tile-menu/spec.md) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -123,9 +123,9 @@ it must not change. AC-7 proves the whole path on a real Vivaldi.
 
 ## Amendment of 2026-12-30: a dropped tab stays in its window (issue #380)
 
-The extra tab was reported again on 0.122.0, on macOS. The lab reproduces the same result this way: when the pointer leaves the tab list sideways, Vivaldi turns the drag into a
-native one. On the release VivArcDi takes the drop, but Vivaldi handles it too and moves the tab to a new window.
-The tab is then pinned there without the link, because the link is written only to tabs of the own window (FR-8),
+The extra tab was reported again on 0.122.0, on macOS. The lab reproduces the same result this way: when the
+pointer leaves the tab list sideways, Vivaldi turns the drag into a native one. On the release VivArcDi takes the
+drop, but Vivaldi handles it too and moves the tab to a new window. The tab is then pinned there without the link, because the link is written only to tabs of the own window (FR-8),
 and the repair of FR-2 is skipped for the same reason. A pinned tab without a link is drawn as a full-width tile.
 
 Measured on GitHub with a real pointer (Linux, Vivaldi 8.3.4191.69, VivArcDi 0.126.0), in the runs
