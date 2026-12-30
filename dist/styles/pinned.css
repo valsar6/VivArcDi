@@ -39,10 +39,10 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 7h14v2H1z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 #browser[data-vivarcdi-active][data-vivarcdi-pinned-unload] .tab-position.is-pinned [data-vivarcdi-pinned-minus]:hover {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 26%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 26%, transparent);
 }
 #browser[data-vivarcdi-active][data-vivarcdi-pinned-unload] .tab-position.is-pinned [data-vivarcdi-pinned-minus]:hover::before {
-  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, currentcolor));
+  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, #3159ab));
 }
 
 #browser[data-vivarcdi-active][data-vivarcdi-pinned-unload] .tab-position.is-pinned:hover [data-vivarcdi-pinned-minus] {

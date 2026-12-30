@@ -58,14 +58,14 @@
 
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] {
   position: fixed;
-  z-index: 75;
   box-sizing: border-box;
+  border-radius: 8px;
+  background-color: var(--colorBg, #fff);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 20px rgba(40, 30, 60, 0.12);
+  color: var(--colorFg, #212121);
+  z-index: 75;
   min-width: 160px;
   padding: 4px;
-  border-radius: 8px;
-  background-color: var(--colorBg, #222);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 20px rgba(40, 30, 60, 0.12);
-  color: var(--colorFg, #fff);
   font-size: 14px;
   -webkit-app-region: no-drag;
 }
@@ -78,12 +78,12 @@
   cursor: default;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] > [role=menuitem]:hover {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 14%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 14%, transparent);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] > [role=separator] {
   height: 1px;
   margin: 4px 8px;
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 15%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 15%, transparent);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] > [role=menuitemcheckbox] {
   display: flex;
@@ -107,7 +107,7 @@
   opacity: 1;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] > [role=menuitemcheckbox]:hover {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 14%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 14%, transparent);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-menu] > [data-vivarcdi-disabled] {
   opacity: 0.45;

@@ -1,11 +1,11 @@
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] {
-  --vivarcdi-folders-hover: color-mix(in srgb, var(--colorFg, #fff) 10%, transparent);
+  --vivarcdi-folders-hover: color-mix(in srgb, var(--colorFg, #212121) 10%, transparent);
   box-sizing: border-box;
   max-height: max(120px, 60vh);
   padding: 6px;
   max-width: 100%;
   overflow: hidden auto;
-  color: var(--colorFg, inherit);
+  color: var(--colorFg, #212121);
   font-size: 13px;
   user-select: none;
 }
@@ -33,15 +33,15 @@
   opacity: 0.4;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-drop=into] {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 26%, transparent);
-  outline: 1px solid var(--colorHighlightBg, currentcolor);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 26%, transparent);
+  outline: 1px solid var(--colorHighlightBg, #3159ab);
   outline-offset: -1px;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-drop=before] {
-  box-shadow: inset 0 2px 0 var(--colorHighlightBg, currentcolor);
+  box-shadow: inset 0 2px 0 var(--colorHighlightBg, #3159ab);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-drop=after] {
-  box-shadow: inset 0 -2px 0 var(--colorHighlightBg, currentcolor);
+  box-shadow: inset 0 -2px 0 var(--colorHighlightBg, #3159ab);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] [data-vivarcdi-folder-id] .vivarcdi-folders-title {
   font-weight: 600;
@@ -60,7 +60,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0 4px;
-  border: 1px solid var(--colorHighlightBg, currentcolor);
+  border: 1px solid var(--colorHighlightBg, #3159ab);
   border-radius: 3px;
   outline: none;
   color: inherit;
@@ -142,7 +142,7 @@
   }
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] [data-vivarcdi-link-active] {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 26%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 26%, transparent);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] [data-vivarcdi-link-unloaded] > :not(.vivarcdi-folders-minus) {
   opacity: 0.55;
@@ -174,10 +174,10 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 7h14v2H1z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] .vivarcdi-folders-minus:hover {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 26%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 26%, transparent);
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] .vivarcdi-folders-minus:hover::before {
-  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, currentcolor));
+  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, #3159ab));
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-link-open]:hover [data-vivarcdi-link-minus],
 #browser[data-vivarcdi-active] [data-vivarcdi-folders] > [data-vivarcdi-folder-unload]:hover [data-vivarcdi-folder-minus] {

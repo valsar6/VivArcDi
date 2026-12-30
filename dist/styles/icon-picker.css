@@ -1,17 +1,17 @@
 #browser[data-vivarcdi-active] [data-vivarcdi-picker] {
   position: fixed;
-  z-index: 79;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   box-sizing: border-box;
-  width: 320px;
-  height: 360px;
-  padding: 8px;
   border-radius: 12px;
   background-color: var(--colorBg, #fff);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
   color: var(--colorFg, #212121);
+  z-index: 79;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 320px;
+  height: 360px;
+  padding: 8px;
   font-size: 14px;
   -webkit-app-region: no-drag;
 }

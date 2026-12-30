@@ -133,10 +133,10 @@
   pointer-events: auto;
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-wrapper .close:hover {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 26%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 26%, transparent);
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > :not([data-vivarcdi-favorite]) .tab-wrapper .close:hover::before {
-  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, currentcolor));
+  background-color: color-mix(in srgb, currentcolor 85%, var(--colorHighlightBg, #3159ab));
 }
 #browser[data-vivarcdi-look] #tabs-container .tab-strip > [data-vivarcdi-favorite] .tab-wrapper,
 #browser[data-vivarcdi-look] [data-vivarcdi-tile] {

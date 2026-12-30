@@ -6,7 +6,7 @@
   position: sticky;
   z-index: 4;
   top: 0;
-  background-color: var(--vivarcdi-space, var(--colorBg));
+  background-color: var(--vivarcdi-space, var(--colorBg, #fff));
   background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
   background-size: 128px 128px, auto;
   background-attachment: fixed;
@@ -15,7 +15,7 @@
   position: sticky;
   z-index: 3;
   top: var(--vivarcdi-fixed-top-bar, 0);
-  background-color: var(--vivarcdi-space, var(--colorBg));
+  background-color: var(--vivarcdi-space, var(--colorBg, #fff));
   background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
   background-size: 128px 128px, auto;
   background-attachment: fixed;
@@ -25,7 +25,7 @@
   z-index: 2;
   bottom: var(--vivarcdi-fixed-footer, 0);
   margin-block: auto 0;
-  background-color: var(--vivarcdi-space, var(--colorBg));
+  background-color: var(--vivarcdi-space, var(--colorBg, #fff));
   background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
   background-size: 128px 128px, auto;
   background-attachment: fixed;
@@ -51,7 +51,7 @@
   position: sticky;
   z-index: 2;
   bottom: 0;
-  background-color: var(--vivarcdi-space, var(--colorBg));
+  background-color: var(--vivarcdi-space, var(--colorBg, #fff));
   background-image: var(--vivarcdi-grain, none), var(--vivarcdi-gradient, none);
   background-size: 128px 128px, auto;
   background-attachment: fixed;

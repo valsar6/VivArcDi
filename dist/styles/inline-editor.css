@@ -4,7 +4,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0 6px;
-  border: 1px solid var(--colorHighlightBg, currentcolor);
+  border: 1px solid var(--colorHighlightBg, #3159ab);
   border-radius: 4px;
   outline: none;
   background-color: var(--colorBg, #fff);

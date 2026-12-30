@@ -24,20 +24,20 @@
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] {
-  --vivarcdi-theme-fill: color-mix(in srgb, var(--colorFg, #fff) 8%, transparent);
-  --vivarcdi-theme-chosen: color-mix(in srgb, var(--colorFg, #fff) 16%, transparent);
+  --vivarcdi-theme-fill: color-mix(in srgb, var(--colorFg, #212121) 8%, transparent);
+  --vivarcdi-theme-chosen: color-mix(in srgb, var(--colorFg, #212121) 16%, transparent);
   position: fixed;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background-color: var(--colorBg, #fff);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
+  color: var(--colorFg, #212121);
   z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-sizing: border-box;
   width: 264px;
   padding: 12px;
-  border-radius: 12px;
-  background-color: var(--colorBg, #222);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
-  color: var(--colorFg, inherit);
   font-size: 13px;
   -webkit-app-region: no-drag;
 }
@@ -60,7 +60,7 @@
   opacity: 0.4;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] :is(button, input, [data-vivarcdi-theme-handle]):focus-visible {
-  outline: 2px solid var(--colorHighlightBg, currentcolor);
+  outline: 2px solid var(--colorHighlightBg, #3159ab);
   outline-offset: 2px;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-schemes {
@@ -172,5 +172,5 @@
 #browser[data-vivarcdi-active] [data-vivarcdi-theme-panel] .vivarcdi-theme-slider input {
   width: 100%;
   margin: 0;
-  accent-color: var(--colorHighlightBg, auto);
+  accent-color: var(--colorHighlightBg, #3159ab);
 }

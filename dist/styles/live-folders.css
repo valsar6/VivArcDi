@@ -24,7 +24,7 @@
   margin-inline-end: auto;
   padding: 1px 4px;
   border-radius: 4px;
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 14%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 14%, transparent);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -58,17 +58,17 @@
 
 #browser[data-vivarcdi-active] [data-vivarcdi-repository-editor] {
   position: fixed;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background-color: var(--colorBg, #fff);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 20px rgba(40, 30, 60, 0.12);
+  color: var(--colorFg, #212121);
   z-index: 76;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  box-sizing: border-box;
   width: 260px;
   padding: 8px;
-  border-radius: 8px;
-  background-color: var(--colorBg, #222);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 20px rgba(40, 30, 60, 0.12);
-  color: var(--colorFg, #fff);
   font-size: 14px;
   -webkit-app-region: no-drag;
 }
@@ -82,7 +82,7 @@
   box-sizing: border-box;
   min-height: calc(6 * 1.25em);
   padding: 4px;
-  border: 1px solid var(--colorHighlightBg, currentcolor);
+  border: 1px solid var(--colorHighlightBg, #3159ab);
   border-radius: 3px;
   outline: none;
   color: inherit;
@@ -98,7 +98,7 @@
   border-radius: 4px;
   color: inherit;
   font: inherit;
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 14%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 14%, transparent);
   cursor: default;
 }
 

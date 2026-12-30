@@ -4,21 +4,21 @@
 }
 
 #browser[data-vivarcdi-active] [data-vivarcdi-archive] {
-  --vivarcdi-archive-highlight: color-mix(in srgb, var(--colorFg, #fff) 16%, transparent);
-  --vivarcdi-archive-field: color-mix(in srgb, var(--colorFg, #fff) 8%, transparent);
+  --vivarcdi-archive-highlight: color-mix(in srgb, var(--colorFg, #212121) 16%, transparent);
+  --vivarcdi-archive-field: color-mix(in srgb, var(--colorFg, #212121) 8%, transparent);
   position: fixed;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background-color: var(--colorBg, #fff);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
+  color: var(--colorFg, #212121);
   z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-sizing: border-box;
   width: 340px;
   max-height: 70vh;
   padding: 8px;
-  border-radius: 12px;
-  background-color: var(--colorBg, #222);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(40, 30, 60, 0.12);
-  color: var(--colorFg, inherit);
   font-size: 13px;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-archive] .vivarcdi-archive-header {
@@ -159,7 +159,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--vivarcdi-muted, color-mix(in srgb, var(--colorFg, #fff) 60%, transparent));
+  color: var(--vivarcdi-muted, color-mix(in srgb, var(--colorFg, #212121) 60%, transparent));
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -174,7 +174,7 @@
   margin-inline-end: 4px;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-clear-row] [data-vivarcdi-clear]:hover, #browser[data-vivarcdi-active] [data-vivarcdi-clear-row] [data-vivarcdi-clear]:focus-visible {
-  color: var(--vivarcdi-ink, var(--colorFg, inherit));
+  color: var(--vivarcdi-ink, var(--colorFg, #212121));
 }
 
 #browser[data-vivarcdi-active] :is(#tabs-tabbar-container:is(.left, .right):hover, [data-vivarcdi-clear-row]:focus-within) [data-vivarcdi-clear] {
@@ -203,7 +203,7 @@
   border: 0;
   border-radius: var(--vivarcdi-radius);
   background: transparent;
-  color: var(--colorFg, inherit);
+  color: var(--colorFg, #212121);
   opacity: 0.7;
   cursor: pointer;
   transition: background-color var(--vivarcdi-transition), opacity var(--vivarcdi-transition);
@@ -214,10 +214,10 @@
   height: 18px;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-archive-footer] button:hover, #browser[data-vivarcdi-active] [data-vivarcdi-archive-footer] button:focus-visible {
-  background-color: color-mix(in srgb, var(--colorFg, #fff) 10%, transparent);
+  background-color: color-mix(in srgb, var(--colorFg, #212121) 10%, transparent);
   opacity: 1;
 }
 #browser[data-vivarcdi-active] [data-vivarcdi-archive-footer] button:focus-visible {
-  outline: 2px solid var(--colorHighlightBg, currentcolor);
+  outline: 2px solid var(--colorHighlightBg, #3159ab);
   outline-offset: -2px;
 }
