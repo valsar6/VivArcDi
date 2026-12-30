@@ -2,44 +2,39 @@ import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { TAB_BAR_FIELD, navigate, withAddressInTabBar } from './addressActions.js';
-import { PANEL, closePanel, openPanel, openPanelByFocus, typeText } from './addressEdit.js';
+import { PANEL, typeText } from './addressEdit.js';
 import { BLANK_PAGE } from './fixturePages.js';
-import { clickOutside } from './popupWindows.js';
+import { clickInPage, clickOutside } from './popupWindows.js';
 
-const INPUT = quoteForJavaScriptSource(`${TAB_BAR_FIELD} input.UrlBar-UrlField`);
+const INPUT_CSS = `${TAB_BAR_FIELD} input.UrlBar-UrlField`;
+const INPUT = quoteForJavaScriptSource(INPUT_CSS);
 const STATE = `(() => {
   const input = document.querySelector(${INPUT});
   return { length: input?.value.length, start: input?.selectionStart, end: input?.selectionEnd, focused: document.activeElement === input, list: document.querySelector('.OmniDropdown') !== null, panel: document.querySelector(${quoteForJavaScriptSource(PANEL)}) !== null };
 })()`;
-const ROUNDS = 10;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function selection(driver: Driver): Promise<unknown[]> {
-  const readings: unknown[] = [];
-  for (const [way, open] of [['click', openPanel], ['click', openPanel], ['click', openPanel], ['focus', openPanelByFocus], ['focus', openPanelByFocus]] as const) {
-    await open(driver);
-    await pause(300);
-    readings.push([way, await driver.evaluate(STATE)]);
-    await closePanel(driver);
-    await pause(600);
-  }
-  return readings;
-}
+const LEFT_MS = 1500;
+const HIDE = `(() => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); return true; })()`;
 
-async function closing(driver: Driver, wait: number, close: () => Promise<void>): Promise<unknown[]> {
+async function leaving(driver: Driver, close: () => Promise<void>): Promise<unknown[]> {
   const readings: unknown[] = [];
-  for (let round = 0; round < ROUNDS; round += 1) {
-    await openPanel(driver);
+  for (let round = 0; round < 5; round += 1) {
+    await navigate(driver, `${BLANK_PAGE}?leave=${round}`);
+    await pause(400);
+    await driver.click(INPUT_CSS);
+    await pause(500);
     await driver.evaluate(`document.querySelector(${INPUT})?.select()`);
     await typeText(driver, 'blank');
-    await pause(wait);
-    const typed = await driver.evaluate<{ list: boolean }>(STATE);
+    await pause(1200);
+    const typed = await driver.evaluate(STATE);
     await close();
-    await pause(1500);
-    readings.push([typed.list, await driver.evaluate(STATE)]);
-    await driver.evaluate('document.activeElement?.blur()');
+    await pause(LEFT_MS);
+    const left = await driver.evaluate(STATE);
+    await driver.evaluate(HIDE);
     await pause(300);
+    readings.push({ typed, left, hidden: await driver.evaluate(STATE) });
   }
   return readings;
 }
@@ -54,10 +49,10 @@ const scenario: Scenario = {
         await pause(250);
       }
       const result = {
-        selection: await selection(driver),
-        escapeSoon: await closing(driver, 800, () => driver.press('Escape')),
-        escapeLate: await closing(driver, 2500, () => driver.press('Escape')),
-        outside: await closing(driver, 1200, () => clickOutside(driver, 'page')),
+        frame: await leaving(driver, () => clickOutside(driver, 'page')),
+        inPage: await leaving(driver, () => clickInPage(driver)),
+        strip: await leaving(driver, () => clickOutside(driver, 'strip')),
+        tab: await leaving(driver, () => driver.press('Tab')),
       };
       throw new Error(`PROBE082 ${JSON.stringify(result)}`);
     });
