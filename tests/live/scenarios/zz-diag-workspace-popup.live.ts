@@ -1,41 +1,50 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { Toolbars } from './toolbar.js';
 
-const PROBE = `(async () => {
-  const out = {};
-  out.listenersBefore = vivaldi.menubarMenu.onAction.hasListeners ? vivaldi.menubarMenu.onAction.hasListeners() : 'no method';
-  out.dispatchSource = String(vivaldi.menubarMenu.onAction.dispatch).slice(0, 600);
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  return JSON.stringify(out);
+const INSTALL = `(() => {
+  window.__probeShows = [];
+  window.__probeRestore = [];
+  const safe = (value) => {
+    try { return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))); } catch { return String(value); }
+  };
+  const api = vivaldi.contextMenu;
+  const original = api.show;
+  const wrapper = function (...args) {
+    window.__probeShows.push({ params: JSON.parse(JSON.stringify(safe(args[0]))), callback: typeof args[1] });
+    window.__probeCallback = typeof args[1] === 'function' ? args[1] : null;
+    return original.apply(this, args);
+  };
+  Object.defineProperty(api, 'show', { value: wrapper, configurable: true, writable: true });
+  window.__probeRestore.push(() => { try { Object.defineProperty(api, 'show', { value: original, configurable: true, writable: true }); } catch {} });
+  return true;
 })()`;
 
-const AFTER = `JSON.stringify({
-  listeners: vivaldi.menubarMenu.onAction.hasListeners ? vivaldi.menubarMenu.onAction.hasListeners() : 'no method',
-  closeListeners: vivaldi.menubarMenu.onClose.hasListeners ? vivaldi.menubarMenu.onClose.hasListeners() : 'no method',
+const TRIGGER_HANDLER = `(() => {
+  const row = document.querySelector('.WorkspacePopup button.workspace-item-wrapper');
+  const key = Object.keys(row).find((k) => k.startsWith('__reactFiber$'));
+  const handler = row[key].memoizedProps.onContextMenu;
+  const box = row.getBoundingClientRect();
+  const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+  handler(event);
+  return true;
+})()`;
+
+const READ_SHOW = `JSON.stringify({
+  shows: window.__probeShows,
+  listeners: vivaldi.menubarMenu.onAction.hasListeners ? vivaldi.menubarMenu.onAction.hasListeners() : 'n/a',
   dialog: document.querySelector('.dialog-delete-workspace') !== null,
-  popup: document.querySelector('.WorkspacePopup') !== null,
 })`;
 
-const BUNDLE = `(async () => {
-  const text = await (await fetch('chrome-extension://mpognobbkildjkofajifpdfhcoklimli/bundle.js')).text();
-  const around = (needle, before, after, limit) => {
-    const found = [];
-    let from = 0;
-    while (found.length < limit) {
-      const at = text.indexOf(needle, from);
-      if (at < 0) break;
-      found.push(text.slice(Math.max(0, at - before), at + after));
-      from = at + needle.length;
-    }
-    return found;
-  };
-  return JSON.stringify({
-    showCalls: around('menubarMenu.show', 1400, 1400, 3),
-    actionListener: around('menubarMenu.onAction.addListener', 1200, 1800, 3),
-    onOpen: around('.onOpen.addListener', 800, 1200, 3),
-    converter: around('function tR(', 200, 1500, 2),
-  });
+const CLICK_DELETE = `(() => {
+  const dialog = document.querySelector('.dialog-delete-workspace');
+  if (!dialog) return 'no dialog';
+  const input = dialog.querySelector('input.danger');
+  if (!input) return 'no button';
+  input.click();
+  return 'clicked';
 })()`;
+
+const NAMES = `new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (result) => resolve((result.value ?? []).map((entry) => entry.name))))`;
 
 const scenario: Scenario = {
   name: 'diag workspace popup',
@@ -50,11 +59,31 @@ const scenario: Scenario = {
       await driver.waitForElement(driver.selector('workspaceMenuButton'));
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
-      driver.note(`diag ws probe: ${await driver.evaluate<string>(PROBE)}`);
-      await driver.rightClick('.WorkspacePopup button.workspace-item-wrapper');
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      driver.note(`diag ws after right click: ${await driver.evaluate<string>(AFTER)}`);
-      driver.note(`diag ws bundle: ${await driver.evaluate<string>(BUNDLE)}`);
+      await driver.evaluate(INSTALL);
+      driver.note(`diag ws names before: ${JSON.stringify(await driver.evaluate<string[]>(NAMES))}`);
+      await driver.evaluate(TRIGGER_HANDLER);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      driver.note(`diag ws show: ${await driver.evaluate<string>(READ_SHOW)}`);
+      const shows = JSON.parse(await driver.evaluate<string>(READ_SHOW)).shows;
+      const children = shows[0] && shows[0].params ? shows[0].params.children : [];
+      const flat = [];
+      const walk = (nodes) => {
+        for (const node of nodes || []) {
+          if (node && node.item) flat.push(node.item);
+          if (node && node.children) walk(node.children);
+        }
+      };
+      walk(children);
+      const del = flat.find((item) => /delete/i.test(String(item.action || '')) || /delete/i.test(String(item.name || '')));
+      driver.note(`diag ws delete item: ${JSON.stringify(del)}`);
+      if (del) {
+        await driver.evaluate(`vivaldi.menubarMenu.onAction.dispatch(${JSON.stringify(del.id)})`);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        driver.note(`diag ws after dispatch: ${await driver.evaluate<string>(READ_SHOW)}`);
+        driver.note(`diag ws click: ${await driver.evaluate<string>(CLICK_DELETE)}`);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        driver.note(`diag ws names after: ${JSON.stringify(await driver.evaluate<string[]>(NAMES))}`);
+      }
       await driver.press('Escape');
       await driver.press('Escape');
     } finally {
