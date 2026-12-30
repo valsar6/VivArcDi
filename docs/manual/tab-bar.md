@@ -115,7 +115,7 @@ the top or bottom edge to put one above the other.
 - **Change your mind.** Press Escape, or release anywhere but on an area.
 - **Tabs of today** keep Vivaldi's own areas, which appear when you drag a tab of the list over the page.
 
-To turn it off, use **Drag split** in the [settings page](settings.md).
+To turn it off, use **Drag to split view** in the [settings page](settings.md).
 
 ### Unread dot
 
@@ -124,7 +124,7 @@ With **Unread dot** on, a Favorite tile or a pinned tile whose open tab has such
 at its bottom right, in the theme's accent colour. The dot goes away as soon as the count leaves the title;
 clicking the tile does not clear it. Only the tabs of the current workspace count, a tab that Vivaldi has
 unloaded shows no dot, and nothing shows if Vivaldi's own count detection is off. The rows of the tab list
-keep Vivaldi's own number. The option is off by default: turn it on in the Features section of the
+keep Vivaldi's own number. The option is off by default: turn it on in the **Features** tab of the
 [settings page](settings.md#sections); it applies when the window starts again. In a private window no dot
 is shown.
 
@@ -165,7 +165,7 @@ from one color to the other, unless your system asks for less motion.
 
 The tabs outside every workspace have a color of their own too. With [sync](sync.md) on, the colors of the
 workspaces reach your other computers. The start page and the web pages do not change. It needs the sidebar
-look; turn it off with **Space theme color** in the settings page
+look; turn it off with **Colors for each workspace** in the settings page
 ([spec 019](../../specs/019-space-theme-color/spec.md)).
 
 ## Folders
@@ -349,7 +349,7 @@ titles centered in their row, a scroll bar that shows only while scrolling, and 
 `palette` option. This is the sidebar look ([spec 028](../../specs/028-arc-sidebar-look/spec.md)), and
 the [Arc Light theme](../../specs/029-arc-light-theme/spec.md) extends it to the rest of Vivaldi.
 
-The switch **Colors from the Vivaldi theme**, at the top of the Themes section of VivArcDi Settings,
+The switch **Colors from the Vivaldi theme**, in the **Look** tab of VivArcDi Settings,
 gives the tab bar and the sidebar the space, the pill and the text of the active Vivaldi theme instead
 of a palette, and follows a change of theme without a restart ([spec 120](../../specs/120-vivaldi-skin/spec.md)).
 A workspace with its own [theme color](#theme-color) keeps it. The grey text of the sidebar is

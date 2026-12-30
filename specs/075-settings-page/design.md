@@ -237,12 +237,12 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC | Check | File |
 |---|---|---|
 | AC-1 | live: `opens the VivArcDi Settings page` | `tests/live/scenarios/opens-the-vivarcdi-settings-page.live.ts` |
-| AC-2 | auto: `lists the registered sections in order` | `tests/settings/SettingsApp.test.ts` |
+| AC-2 | auto: `opens the settings on the look tab` | `tests/settings/SettingsApp.test.ts` (124) |
 | AC-3 | auto: `shows a section registered by a module` | `tests/settings/SettingsApp.test.ts` |
 | AC-4 | auto: `keeps the other sections when one fails` | `tests/settings/SettingsApp.test.ts` |
 | AC-5 | auto: `marks only the chosen card` | `tests/settings/widgets.test.ts` |
 | AC-6 | auto: `draws a checkbox with its explanation` | `tests/settings/widgets.test.ts` (draws a `SwitchRow` after T20; the name is kept) |
-| AC-7 | auto: `takes its colors from Vivaldi's variables` | `tests/styles/settings-page.test.ts` (extended in T20 and T21 to the new rules; the name is kept) |
+| AC-7 | live: `the settings page wears the colors of the window` | live lab (124) |
 | AC-8 | auto: `shows the four wave layouts as cards in order` | `tests/settings/WavesSection.test.ts` |
 | AC-9 | live: `applies a wave layout from the settings page` | `tests/live/scenarios/applies-a-wave-layout-from-the-settings-page.live.ts` |
 | AC-10 | auto: `marks the current theme among the five` | `tests/settings/ThemesSection.test.ts` |
@@ -253,7 +253,7 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC-15 | auto: `writes nothing in a private window` | `tests/settings/SettingsChoices.test.ts` |
 | AC-16 | auto: `starts normally when the settings page is missing` | `tests/modules/settingspage/SettingsPage.test.ts` |
 | AC-17 | auto: `shows the save notice and keeps the old choice` | `tests/settings/SettingsChoices.test.ts` |
-| AC-18 | manual: look in light and dark | checklist T10 |
+| AC-18 | live: `the settings page is readable on every theme` | live lab (124) |
 | AC-19 | auto: `builds and installs the settings page file` | `tests/release/BuildAssets.test.ts` and `tests/installer/test_payload.py` |
 | AC-20 | auto: `draws the previews with the measured structure` | `tests/settings/WavesSection.test.ts` |
 | AC-21 | manual: the page opens with `vivaldi.prefs` | checklist T10 |
@@ -270,10 +270,10 @@ name and `spec: '075'` of its criterion. Each is written and seen red before the
 | AC-32 | auto: `draws an on/off choice as a switch` | `tests/settings/widgets.test.ts` |
 | AC-33 | auto: `a disabled switch keeps its state and shows its reason` | `tests/settings/widgets.test.ts` |
 | AC-34 | auto: `draws the rows of a group in one card with separators` | `tests/settings/widgets.test.ts` |
-| AC-35 | auto: `colors the feature icon by the group of its module` | `tests/settings/FeaturesSection.test.ts` |
+| AC-35 | auto: `keeps the features of a group in one card` | `tests/settings/FeaturesSection.test.ts` (124) |
 | AC-36 | auto: `lists the application icons as radio cards` | `tests/settings/IconSection.test.ts` |
 | AC-37 | auto: `shows the command for the chosen application icon and applies nothing` | `tests/settings/IconSection.test.ts` |
-| AC-38 | auto: `styles the switch and the group card from Vivaldi's variables` | `tests/styles/settings-page.test.ts` |
+| AC-38 | live: `the settings page is readable on every theme` | live lab (124) |
 
 The scenario of AC-28 sets the preference with the window's `vivaldi.prefs`, the same call the bridge
 makes (it needs no page file), reads the button through the selectors `workspaceButton`,
