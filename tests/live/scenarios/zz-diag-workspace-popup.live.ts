@@ -13,7 +13,11 @@ const INSTALL_WRAP = `(() => {
     if (!descriptor || typeof descriptor.value !== 'function') return;
     const originalFn = descriptor.value;
     const wrapper = function (...args) {
-      window.__probeCalls.push({ path, args: JSON.stringify(safe(args).slice(0, 2)).slice(0, 1500) });
+      window.__probeCalls.push({ path, args: JSON.stringify(safe(args).slice(0, 2)).slice(0, 3000) });
+      if (/menubarMenu\\.show|contextMenu\\.show/.test(path)) {
+        window.__probeMenuCallback = typeof args[1] === 'function' ? 'fn' : typeof args[1];
+        return undefined;
+      }
       return originalFn.apply(this, args);
     };
     try {
@@ -28,20 +32,6 @@ const INSTALL_WRAP = `(() => {
       for (const sub of Object.keys(value)) wrap('vivaldi.' + name + '.' + sub, value, sub);
     }
   }
-  window.__probeMenu = (() => {
-    const found = [];
-    const walk = (root) => {
-      for (const el of root.querySelectorAll('*')) {
-        if (el.shadowRoot) walk(el.shadowRoot);
-      }
-      const text = root.body ? root.body.innerText : '';
-      for (const label of ['Delete Workspace', 'Edit Workspace', 'Hibernate', 'Open in a New Window']) {
-        if (text.includes(label)) found.push(label);
-      }
-    };
-    try { walk(document); } catch {}
-    return found;
-  })();
   return true;
 })()`;
 
@@ -49,28 +39,19 @@ const SCAN = `(() => {
   const labels = ['Delete Workspace', 'Edit Workspace', 'Hibernate', 'Open in a New Window'];
   const bodyText = document.body.innerText || '';
   const found = labels.filter((label) => bodyText.includes(label));
-  const menus = [...document.querySelectorAll('[role="menu"], [class*="menu"], [class*="Menu"], [class*="context"], [class*="Context"]')]
-    .filter((el) => !el.closest('.WorkspacePopup') && !el.closest('#browser'))
-    .map((el) => el.tagName + '.' + String(el.className || '').slice(0, 60) + ' :: ' + (el.textContent || '').trim().slice(0, 100)).slice(0, 20);
-  const bodyKids = [...document.body.children].map((el) => el.tagName + '#' + el.id + '.' + String(el.className || '').slice(0, 40));
-  return JSON.stringify({ found, menus, bodyKids, calls: window.__probeCalls || [] });
-})()`;
-
-const TRIGGER_REAL = `(() => {
-  const row = document.querySelector('.WorkspacePopup button.workspace-item-wrapper');
-  const box = row.getBoundingClientRect();
-  row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
-  return true;
+  return JSON.stringify({ found, menuCallback: window.__probeMenuCallback || null, calls: window.__probeCalls || [], popup: document.querySelector('.WorkspacePopup') !== null });
 })()`;
 
 const TRIGGER_HANDLER = `(() => {
   const row = document.querySelector('.WorkspacePopup button.workspace-item-wrapper');
+  if (!row) return 'no row';
   const key = Object.keys(row).find((k) => k.startsWith('__reactFiber$'));
-  const handler = row[key].memoizedProps.onContextMenu;
+  const handler = row[key] && row[key].memoizedProps.onContextMenu;
+  if (typeof handler !== 'function') return 'no handler';
   const box = row.getBoundingClientRect();
   const event = { persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false; }, isPropagationStopped() { return false; }, currentTarget: row, target: row, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, nativeEvent: { button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
-  handler(event);
-  return true;
+  try { handler(event); } catch (error) { return 'error ' + String(error); }
+  return 'called';
 })()`;
 
 const scenario: Scenario = {
@@ -87,18 +68,12 @@ const scenario: Scenario = {
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
       await driver.evaluate(INSTALL_WRAP);
-      driver.note(`diag ws menu before: ${await driver.evaluate<string>(SCAN)}`);
-      await driver.evaluate(TRIGGER_REAL);
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-      driver.note(`diag ws menu real: ${await driver.evaluate<string>(SCAN)}`);
-      await driver.press('Escape');
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await driver.evaluate(TRIGGER_HANDLER);
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const called = await driver.evaluate<string>(TRIGGER_HANDLER);
+      driver.note(`diag ws handler called: ${called}`);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       driver.note(`diag ws menu handler: ${await driver.evaluate<string>(SCAN)}`);
       await driver.press('Escape');
       await driver.evaluate('(window.__probeRestore || []).forEach((restore) => restore())');
-      await driver.press('Escape');
       await driver.waitFor(`!document.querySelector(${JSON.stringify(driver.selector('workspacePopup'))})`, 1000).catch(() => undefined);
     } finally {
       await toolbars.write(original);
