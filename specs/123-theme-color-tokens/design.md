@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Approved | Tore, 2026-12-30 (in chat: "si, puoi continuare", to the design with the proposal of Q-3) |
 
 It says **how**; the spec says **what**. File references are those of `089b4700` (0.122.1). The design
-follows the proposal of [Q-3](spec.md#open-questions).
+follows the answer to [Q-3](spec.md#open-questions).
 
 ## Approach
 

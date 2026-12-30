@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): Q-1 and Q-2 as proposed. Q-3 was opened after that by a measurement, so the status stays `Draft` until it is answered |
+| Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): Q-1 and Q-2 as proposed. Q-3, opened after that by a measurement, as proposed on the same day, with the design |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -113,11 +113,12 @@ override each other. The compiled Settings page was identical.
   `address-actions.scss`. Proposal: this one waits until the code of Marea is merged. Alternative:
   this one first, and Marea is written with the new names.
   Answered (Tore, 2026-12-30): after the code of Marea is merged, as proposed.
-- [ ] **Q-3. The Settings page.** Q-1 was answered before the measurement showed that this page paints
+- [x] **Q-3. The Settings page.** Q-1 was answered before the measurement showed that this page paints
   its fallbacks. Proposal: the page keeps its own three colors and their tints, and takes only the
   shared focus ring, in its own highlight, so it looks exactly as today. Alternative: it takes the
   light fallbacks too; its background becomes white like its cards, its text a little lighter and its
   highlight a darker blue.
+  Answered (Tore, 2026-12-30): the page keeps its own colors, as proposed.
 
 ## References
 
