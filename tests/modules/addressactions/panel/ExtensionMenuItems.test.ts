@@ -24,7 +24,8 @@ test('extension menu offers the items of its state', async () => {
 });
 
 test('turn off and on call set enabled', async () => {
-  const setup = await filledGrid({ list: [installed('a')] });
+  const setup = await filledGrid({ list: [installed('a'), installed('z', { enabled: false })] });
+  setup.slot.querySelector('button[data-vivarcdi-extension-fold]')?.click();
   setup.open('a');
   setup.item('turn-off').focus();
   setup.item('turn-off').click();

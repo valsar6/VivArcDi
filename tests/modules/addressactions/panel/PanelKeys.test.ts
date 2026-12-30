@@ -24,7 +24,7 @@ test('arrow keys move among the tiles by one and by a row and stop at the ends',
     [7, 'ArrowUp', 1],
     [0, 'ArrowLeft', 0],
     [7, 'ArrowRight', 7],
-    [3, 'ArrowDown', 3],
+    [3, 'ArrowDown', 7],
     [2, 'ArrowUp', 2],
   ];
   for (const [from, key, to] of steps) {
@@ -41,4 +41,34 @@ test('arrow keys leave other controls and other keys alone', () => {
   assert.equal(tiles[0]?.fire('keydown', { key: 'Tab' }).prevented, false);
   keys.stop();
   assert.equal(grid.listenerCount(), 0);
+});
+
+test('each shown grid starts a row and a hidden one is skipped', () => {
+  const document = new PanelDocument();
+  const section = new PanelNode('section', document);
+  const grids = [2, 3, 1].map((count) => {
+    const grid = document.createElement('div');
+    grid.setAttribute('data-vivarcdi-extension-grid', '');
+    const tiles = Array.from({ length: count }, () => document.createElement('button'));
+    tiles.forEach((tile) => tile.setAttribute('data-tile', ''));
+    grid.append(...tiles);
+    section.append(grid);
+    return { grid, tiles };
+  });
+  new PanelKeys(handle(section), '[data-tile]').start();
+  const press = (from: PanelNode, key: string): PanelNode | null => {
+    from.focus();
+    from.fire('keydown', { key });
+    return document.activeElement;
+  };
+  const tile = (row: number, column: number): PanelNode => {
+    const node = grids[row]?.tiles[column];
+    assert.ok(node);
+    return node;
+  };
+  assert.equal(press(tile(0, 1), 'ArrowDown'), tile(1, 1));
+  assert.equal(press(tile(1, 2), 'ArrowUp'), tile(0, 1));
+  assert.equal(press(tile(0, 1), 'ArrowRight'), tile(1, 0));
+  grids[1]?.grid.setAttribute('hidden', '');
+  assert.equal(press(tile(0, 1), 'ArrowDown'), tile(2, 0));
 });

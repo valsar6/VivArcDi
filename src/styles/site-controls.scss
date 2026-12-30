@@ -163,11 +163,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-#{$root} #{$site-controls} #{$panel-extensions} > :not(h2, #{$panel-extension-add}) {
+#{$root} #{$site-controls} #{$panel-extensions} > :not(h2, #{$panel-extension-manage}) {
   grid-column: 1 / -1;
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-add},
+#{$root} #{$site-controls} button#{$panel-extension-manage},
 #{$root} #{$site-controls} button#{$panel-more} {
   display: grid;
   flex: none;
@@ -177,7 +177,7 @@
   border-radius: $site-controls-control-radius;
 }
 
-#{$root} #{$site-controls} button#{$panel-extension-add} {
+#{$root} #{$site-controls} button#{$panel-extension-manage} {
   margin-right: $site-controls-tile-gap;
   color: var(--vivarcdi-panel-faded);
 }

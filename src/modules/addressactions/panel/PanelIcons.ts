@@ -24,8 +24,6 @@ const CAPTURE_PATHS = [
   'M5.5 5.5h5v5h-5z',
 ];
 
-const ADD_PATHS = ['M8 3v10', 'M3 8h10'];
-
 const JAVASCRIPT_PATHS = ['M5.5 4.5L2 8l3.5 3.5', 'M10.5 4.5L14 8l-3.5 3.5'];
 
 const POPUPS_PATHS = ['M5.5 2.5h8v8h-8z', 'M10.5 13.5h-8v-8'];
@@ -83,9 +81,6 @@ export class PanelIcons {
 
   /** The capture page action. */
   public static readonly capture = svg(CAPTURE_PATHS);
-
-  /** The button that adds extensions. */
-  public static readonly add = svg(ADD_PATHS);
 
   /** The JavaScript row. */
   public static readonly javascript = svg(JAVASCRIPT_PATHS);

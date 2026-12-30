@@ -159,7 +159,7 @@ export function startSection(
   const host: PanelHost = {
     document: document.handle(),
     anchor: handle(new PanelNode('button', document)),
-    menu: new PanelMenu(document.handle()),
+    menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
     status,
     close: (): void => void closes.push(1),
     tab: async () => (noTab === true ? undefined : ({ id: TAB_ID, url } as chrome.tabs.Tab)),

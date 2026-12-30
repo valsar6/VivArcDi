@@ -29,7 +29,7 @@ function control(attribute: string, value: string, label: string): Draw {
 }
 
 function tiles(host: PanelHost, slot: PanelNode, section: FakeSection): void {
-  control('data-vivarcdi-extension-add', '', PANEL_TEXTS.addExtensions)(host, slot, section);
+  control('data-vivarcdi-extension-manage', '', PANEL_TEXTS.manage)(host, slot, section);
   ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].forEach((id) => {
     control('data-vivarcdi-extension-tile', id, id)(host, slot, section);
   });

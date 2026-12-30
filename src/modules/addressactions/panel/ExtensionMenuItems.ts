@@ -2,7 +2,8 @@ import type { BrowserExtensions, InstalledExtension } from '../../../core/browse
 import type { Logger } from '../../../core/support/Logger.js';
 import type { PinnedExtensions } from '../PinnedExtensions.js';
 import type { PanelMenuItem } from './PanelMenu.js';
-import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS } from './PanelTexts.js';
+import type { PanelStatus } from './PanelStatus.js';
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS } from './PanelTexts.js';
 
 export interface ExtensionMenuParts {
   extensions: Pick<BrowserExtensions, 'setEnabled' | 'showExtensionOptions'>;
@@ -11,6 +12,7 @@ export interface ExtensionMenuParts {
   /** Called after an extension was turned on or off. */
   changed: () => void;
   logger: Logger;
+  status: PanelStatus;
 }
 
 type ItemId = keyof typeof PANEL_ITEMS;
@@ -67,6 +69,7 @@ export class ExtensionMenuItems {
       await this.#parts.extensions.setEnabled(extension.id, enabled);
       extension.enabled = enabled;
       this.#parts.changed();
+      this.#parts.status.clear();
     } catch (error) {
       this.#fail(extension.id, enabled, error);
     }
@@ -74,6 +77,7 @@ export class ExtensionMenuItems {
   }
 
   #fail(id: string, enabled: boolean, error: unknown): void {
+    this.#parts.status.say(PANEL_FAILURES.turn);
     if (this.#failed.has(id)) return;
     this.#failed.add(id);
     this.#parts.logger.error(PANEL_LOGS.extensionNotTurned(enabled ? 'on' : 'off', id), error);
@@ -83,8 +87,10 @@ export class ExtensionMenuItems {
     const { extensions, windowId, logger } = this.#parts;
     try {
       await extensions.showExtensionOptions(id, await windowId());
+      this.#parts.status.clear();
     } catch (error) {
       logger.error(`could not open the options of extension ${id}`, error);
+      this.#parts.status.say(PANEL_FAILURES.options);
     }
   }
 }

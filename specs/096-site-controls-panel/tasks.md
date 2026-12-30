@@ -216,7 +216,7 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
 
   Status line and visible reason are the shell's: T22 to T24 wire their own failures and disabled controls.
 - [x] **T22. Site settings (AC-30 to AC-32).** `PermissionSwitch`, `BlockingSegments`, `ReloadBand`, Reset.
-- [ ] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
+- [x] **T23. Extensions (AC-7, AC-8, AC-14, AC-33 to AC-35).** `ExtensionList.groups`, the fold, the heading,
   Manage, `PanelKeys` across groups, `menuPlace` and the overlay. Rename the test of AC-14.
 - [ ] **T24. Page actions and footer (AC-16, AC-36, AC-37).** QR toggle and `dismiss`, "Copied", the failures
   of the page actions, the footer. Rename the test of AC-16.

@@ -81,9 +81,9 @@ export class SiteControlsPanel implements PanelView {
    * @param parts The document, the button, how to close, how to read the tab and what fills each section.
    */
   constructor(parts: SiteControlsPanelParts) {
-    this.#menu = new PanelMenu(parts.document);
     this.#status = new PanelStatus(parts.document);
     this.element = parts.document.createElement('div');
+    this.#menu = new PanelMenu(parts.document, this.element);
     this.element.setAttribute(PANEL_ATTRIBUTE, '');
     this.element.setAttribute('role', 'dialog');
     this.element.setAttribute('aria-label', PANEL_TEXTS.panel);

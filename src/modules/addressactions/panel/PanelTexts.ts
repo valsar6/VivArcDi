@@ -9,7 +9,6 @@ export const PANEL_TEXTS = {
   showOriginal: 'Show original',
   capture: 'Capture',
   copyImage: 'Copy image',
-  addExtensions: 'Add extensions',
   more: 'More',
   javascript: 'JavaScript',
   popups: 'Pop-ups',
