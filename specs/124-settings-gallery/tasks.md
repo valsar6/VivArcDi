@@ -36,13 +36,16 @@ depend on T3 to T6.
   drawings. Satisfies AC-19 (FR-12, NFR-2, NFR-4). Done when `the settings page keeps still with reduced
   motion` and all of `tests/styles` pass, and the page built from the branch matches the chosen sketch at
   1400 px.
-- [ ] **T8.** The live scenarios: the five of the spec, and the existing ones that click outside Look. The
+- [x] **T8.** The live scenarios: the five of the spec, and the existing ones that click outside Look. The
   one on the change of theme also opens a second window on a workspace of another color and checks that the page
   keeps the colors of its own. The one on contrast measures text, icons, rings and switches on the five
   themes and with the Vivaldi skin. Satisfies AC-7, AC-8, AC-9, AC-15 and AC-16 (NFR-6). Done when they
   pass in the GitHub lab on Debian or Ubuntu and on Windows, with the other scenarios of the settings page.
   macOS has no runner: the pull request says so.
-- [ ] **T9.** Docs and version: `docs/manual/settings.md`, `docs/manual/tab-bar.md`,
+  Runs of 2026-12-30: Ubuntu (Vivaldi 8.3.4191.69) 52761055879, 52762076585 and 52762854076; Windows
+  (8.3.4191.57) 52762082396 and 52762861685. The first run failed AC-16 at 480 px, in Look and in the import:
+  fixed in the stylesheet, and the scenario passes on both since then.
+- [x] **T9.** Docs and version: `docs/manual/settings.md`, `docs/manual/tab-bar.md`,
   `docs/manual/README.md`, `docs/architecture.md`, `README.md`; the replaced criteria in
   [075](../075-settings-page/spec.md); the row of `docs/not-yet.md`; statuses to `Implemented`;
   `CHANGELOG.md`; the minor bump in `package.json` and `installer/vivarcdi/__init__.py`. Done when the
