@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PopupGaveUp, ROOT_CHECK_NAME } from '../../scripts/live/checks/RootGate.js';
 import type { CheckResult } from '../../scripts/live/Report.js';
-import { ScenarioCatalog } from '../../scripts/live/scenarios/ScenarioCatalog.js';
+import { NotCheckedHere, ScenarioCatalog, ScenarioCheck } from '../../scripts/live/scenarios/ScenarioCatalog.js';
 import type { Scenario } from '../../scripts/live/scenarios/ScenarioCatalog.js';
 import { scenarioChecks } from '../../scripts/live/scenarios/ScenarioChecks.js';
 import type { Session } from '../../scripts/live/Session.js';
@@ -83,4 +83,10 @@ test('every dependent name is a scenario', async () => {
   assert.deepEqual(EXTENSION_POPUP_DEPENDENTS.filter((name) => !names.includes(name)), []);
   assert.ok(names.includes(ROOT_CHECK_NAME));
   assert.ok(!EXTENSION_POPUP_DEPENDENTS.includes(ROOT_CHECK_NAME));
+});
+
+test('a scenario that cannot run on this machine is not checked', async () => {
+  const session = { driver: { reset: (): Promise<void> => Promise.resolve() } } as unknown as Session;
+  const scenario: Scenario = { name: 'drag', spec: '087', run: () => Promise.reject(new NotCheckedHere('needs a pointer')) };
+  assert.deepEqual(await new ScenarioCheck(scenario).run(session), [{ name: 'drag', outcome: 'not checked', detail: 'needs a pointer' }]);
 });
