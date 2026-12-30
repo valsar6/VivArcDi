@@ -8,6 +8,7 @@
 | Approved | Tore, 2026-12-28 (in chat): Q-1 yes, the bookmark button leaves the sidebar address bar and Translate takes its place; Q-2 option A, our own Translate button in the address bar, and the Translate row of the 096 panel stays; the three points confirmed: Translate only while Vivaldi offers it with the other icons never moving, the `translate` option on by default, and Copy link copying the active tab's address without closing the address or taking its focus |
 | Amends | [082](../082-address-edit-popup/spec.md): FR-5 and AC-6, the info icon gets a drawing; FR-10 and AC-11, Copy link stays visible and usable in the open panel while the other buttons hide and take no room. [078](../078-url-pill-actions/spec.md): FR-1, Translate joins the group and comes first, and the bookmark button leaves the field. [096](../096-site-controls-panel/spec.md): FR-4, the hidden Translate item takes no room. |
 | Amendment | 2026-12-29: AC-11 replaces the manual checklist with a live check: at rest and with the address open, in the light and dark themes, the icons keep one 16 px drawing and equal steps, stand out from the field at 3:1 or more, and the lit Translate button stands out at 3:1 or more from its accent background. Approved by Tore, 2026-12-29 (in chat). |
+| Amendment | 2026-12-30: the site information icon is an "i" drawn as a lighthouse (FR-1, AC-1 and AC-11 changed). Tore's idea and choice. Approved by Tore, 2026-12-30, in chat; not yet implemented |
 | Relates to | [104](../104-pill-page-actions/spec.md) (Draft): its Translate part moves here (Q-2); Reader Mode stays there. |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
@@ -48,9 +49,10 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 | State | Icons at the right, in order |
 |---|---|
 | At rest | Translate, pinned extensions, Copy link, Site controls (sliders) |
-| Address open | Translate, Copy link, Site information (an "i" in a circle) |
+| Address open | Translate, Copy link, Site information (an "i" drawn as a lighthouse; amended 2026-12-30) |
 
-- The icons share one size, one stroke and one step, with no hole between them.
+- The icons share one size, one stroke and one step, with no hole between them; the tower and the lamp of the
+  lighthouse are filled.
 - **Translate** opens Vivaldi's own dialog, with the target language and "Always translate", as the site
   controls panel does. While the page is translated the icon is lit in the accent color, reads "Show
   original", and a click brings the original back.
@@ -65,6 +67,16 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 
 - **FR-1.** THE site information button of the open address SHALL draw an "i" inside a circle, with the look
   of the other icons and no browser default border or background. Its label and its action SHALL NOT change.
+  Amended 2026-12-30: the "i" SHALL be a lighthouse instead of an "i" in a circle. Its stem is a
+  tapered tower with a gallery sticking out at the top left (the top serif of the "i"), its foot is the base (the
+  bottom serif), and its dot is the lamp, with one ray on each side. The label stays on hover, through the `title`
+  the button already has.
+
+  | Part | Drawing in the 16 px box |
+  |---|---|
+  | Tower, filled | `M5 6.2h4.4v1.6l.9 6H5.9l.8-6H5z` |
+  | Base and rays, stroke 1.5 | `M2.3 3h2.2M11.5 3h2.2M4.5 14.2h7` |
+  | Lamp, filled | circle at 8, 3 with radius 1.8 |
 - **FR-2.** WHILE Vivaldi offers Translate for the page, THE field SHALL draw a Translate button of ours as
   the first icon, at rest and while the address is open; otherwise it SHALL NOT draw it.
 - **FR-3.** WHEN Translate is pressed, THE module SHALL do what the Translate action of 096 does: open
@@ -94,7 +106,7 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 
 | ID | Criterion | Check |
 |---|---|---|
-| AC-1 | THE site information button SHALL hold the drawing of an "i" in a circle and keep its label. | auto: `the site information button draws its icon` |
+| AC-1 | THE site information button SHALL hold the drawing of an "i" as a lighthouse (amended 2026-12-30) and keep its label. | auto: `the site information button draws its icon` |
 | AC-2 | WHILE Vivaldi offers Translate, THE Translate button SHALL be the first of the group; otherwise it SHALL NOT be drawn. | auto: `translate is the first address button while vivaldi offers it` |
 | AC-3 | WHEN Translate is pressed, THE address SHALL close if open and the native Translate button SHALL be pressed. | auto: `translate in the address bar opens the native dialog` |
 | AC-4 | WHILE the tab is translated, THE button SHALL be lit, read "Show original" and revert the page when pressed. | auto: `translate in the address bar shows the original of a translated page` |
@@ -104,7 +116,7 @@ Read in the code of `main` at 0.115.1 and in Tore's screenshot; not measured on 
 | AC-8 | WHEN Translate is pressed in a narrow sidebar on a page in another language, THE dialog SHALL be fully visible. | live: `the translate dialog is visible from the address bar` |
 | AC-9 | WHILE the address is open, ITS border SHALL be 1 px and it SHALL NOT overlap the Back, Forward and Reload row. | live: `the open address keeps clear of the navigation row` |
 | AC-10 | WHERE the option `translate` is off, THE Translate button SHALL NOT be drawn. | auto: `translate is not drawn when its option is off` |
-| AC-11 | At rest and with the address open, in the light and dark themes, THE visible icons SHALL hold one 16 px drawing with one stroke and equal steps between them, SHALL stand out from the field at a contrast of at least 3:1, and the lit Translate button SHALL stand out from its accent background at a contrast of at least 3:1. | live: `the address bar icons stay clear in light and dark` |
+| AC-11 | At rest and with the address open, in the light and dark themes, THE visible icons SHALL hold one 16 px drawing with one stroke and equal steps between them, SHALL stand out from the field at a contrast of at least 3:1, and the lit Translate button SHALL stand out from its accent background at a contrast of at least 3:1. Amended 2026-12-30: the filled parts of the lighthouse take the color of the strokes. | live: `the address bar icons stay clear in light and dark` |
 
 ## Out of scope
 
