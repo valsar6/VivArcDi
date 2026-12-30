@@ -13,6 +13,22 @@ $text-2xl: 17px;
 $text-3xl: 18px;
 $text-4xl: 20px;
 $text-5xl: 22px;
+$ink-fallback: #212121;
+$surface-fallback: #fff;
+$accent-fallback: #3159ab;
+$ink: var(--colorFg, #{$ink-fallback});
+$surface: var(--colorBg, #{$surface-fallback});
+$highlight: var(--colorHighlightBg, #{$accent-fallback});
+$focus-ring-width: 2px;
+
+@function ink($tint) {
+  @return color-mix(in srgb, $ink $tint, transparent);
+}
+
+@function highlight($tint) {
+  @return color-mix(in srgb, $highlight $tint, transparent);
+}
+
 $arc-shadow-edge: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 10%);
 
 @function elevation($level, $color: null) {
@@ -118,7 +134,7 @@ $anchor-top: '[data-vivarcdi-anchor="top"]';
 $fixed-top-layer: 4;
 $fixed-tiles-layer: 3;
 $fixed-bottom-layer: 2;
-$fixed-fill: var(--vivarcdi-space, var(--colorBg));
+$fixed-fill: var(--vivarcdi-space, $surface);
 $frame-basis: 100000px;
 $folders-tint-hover: 10%;
 $folders-tint-current: 18%;
@@ -298,7 +314,7 @@ $bottom-menu-row-inset: 8px;
 $bottom-menu-icon-size: 16px;
 $bottom-menu-font-size: $text-base;
 $bottom-menu-heading-size: $text-2xs;
-$bottom-menu-ring-width: 2px;
+$bottom-menu-ring-width: $focus-ring-width;
 $dialog: '[data-vivarcdi-dialog]';
 $dialog-box: '[data-vivarcdi-dialog-box]';
 $dialog-layer: 78;
@@ -385,10 +401,7 @@ $connect-button-padding: 14px;
 $connect-button-radius: 8px;
 $connect-button-font-size: $text-base;
 $connect-button-tint: 6%;
-$accent-fallback: #3159ab;
 $accent-ink: #fff;
-$surface-fallback: #fff;
-$ink-fallback: #212121;
 $arc-saturation: 160%;
 $toast-height: 34px;
 $toast-radius: 999px;
@@ -459,15 +472,13 @@ $address-radius: 6px;
 $address-rest-tint: 70%;
 $address-hover-tint: 12%;
 $address-disabled-opacity: 0.4;
-$address-outline-width: 2px;
 $address-panel: '[data-vivarcdi-popup="address"]';
 $address-panel-info: '[data-vivarcdi-address-edit-info]';
 $address-panel-info-z-index: 3;
 $address-panel-inset: 4px;
 $address-panel-dropdown: '.OmniDropdown';
 $address-panel-radius: 12px;
-$address-panel-shadow: elevation(3, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 24%, transparent));
-$paper-fallback: #fff;
+$address-panel-shadow: elevation(3, ink(24%));
 $popup-window: '[data-vivarcdi-popup]';
 $popup-extension: '[data-vivarcdi-popup="extension"]';
 $popup-enter: 120ms;

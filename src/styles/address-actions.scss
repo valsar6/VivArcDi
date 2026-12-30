@@ -1,3 +1,4 @@
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 #{$root} #{$address-group} {
@@ -19,19 +20,19 @@
     border: 0;
     border-radius: $address-radius;
     background: transparent;
-    color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-rest-tint, transparent);
+    color: ink($address-rest-tint);
     cursor: pointer;
     -webkit-app-region: no-drag;
 
     &:hover {
-      background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-hover-tint, transparent);
-      color: var(--colorFg, #{$ink-fallback});
+      background: ink($address-hover-tint);
+      color: $ink;
     }
 
     &:focus-visible {
-      outline: $address-outline-width solid var(--colorHighlightBg, #{$accent-fallback});
-      outline-offset: 0;
-      color: var(--colorFg, #{$ink-fallback});
+      @include focus-ring(0);
+
+      color: $ink;
     }
 
     &:disabled {
@@ -84,8 +85,8 @@
 }
 
 #{$root} #{$address-group} #{$address-translate}[aria-pressed="true"] {
-  color: var(--colorHighlightBg, #{$accent-fallback});
-  background: color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $address-hover-tint, transparent);
+  color: $highlight;
+  background: highlight($address-hover-tint);
 }
 
 #{$root} #{$address-site-info} .button-popup {
@@ -140,8 +141,8 @@
 }
 
 #{$root} #{$address-panel} {
-  background: var(--colorBg, #{$paper-fallback});
-  border: 1px solid var(--colorBorder, color-mix(in srgb, var(--colorFg, #{$ink-fallback}) 12%, transparent));
+  background: $surface;
+  border: 1px solid var(--colorBorder, ink(12%));
   border-radius: $address-panel-radius;
   box-shadow: $address-panel-shadow;
   outline: none;
@@ -194,19 +195,19 @@
   border: 0;
   border-radius: $address-radius;
   background: transparent;
-  color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-rest-tint, transparent);
+  color: ink($address-rest-tint);
   cursor: pointer;
   -webkit-app-region: no-drag;
 
   &:hover {
-    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-hover-tint, transparent);
-    color: var(--colorFg, #{$ink-fallback});
+    background: ink($address-hover-tint);
+    color: $ink;
   }
 
   &:focus-visible {
-    outline: $address-outline-width solid var(--colorHighlightBg, #{$accent-fallback});
-    outline-offset: 0;
-    color: var(--colorFg, #{$ink-fallback});
+    @include focus-ring(0);
+
+    color: $ink;
   }
 
   svg {
@@ -271,7 +272,7 @@
   border: 0;
   border-radius: $address-radius;
   background: transparent;
-  color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-rest-tint, transparent);
+  color: ink($address-rest-tint);
   cursor: pointer;
   transition: opacity $popup-enter ease-out;
   -webkit-app-region: no-drag;
@@ -284,8 +285,8 @@
 
   &:hover,
   &:focus-visible {
-    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $address-hover-tint, transparent);
-    color: var(--colorFg, #{$ink-fallback});
+    background: ink($address-hover-tint);
+    color: $ink;
   }
 
   &[data-vivarcdi-popup-state='entering'] {

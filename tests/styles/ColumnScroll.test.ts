@@ -171,7 +171,7 @@ test('the fixed ends of the sidebar continue the gradient of the window', () => 
   const css = compiled();
   for (const selector of ['> [data-vivarcdi-fixed-top]', '> [data-vivarcdi-anchor=top]', '> [data-vivarcdi-fixed-bottom]']) {
     const declarations = declarationsOf(css, `${MARK} ${selector}`);
-    assert.match(declarations, /background-color:\s*var\(--vivarcdi-space, var\(--colorBg\)\)/);
+    assert.match(declarations, /background-color:\s*var\(--vivarcdi-space, var\(--colorBg, #fff\)\)/);
     assert.match(declarations, /background-image:\s*var\(--vivarcdi-grain, none\), var\(--vivarcdi-gradient, none\)/);
     assert.match(declarations, /background-size:\s*128px 128px, auto/);
     assert.match(declarations, /background-attachment:\s*fixed/);

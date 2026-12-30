@@ -19,9 +19,9 @@
     max-width: 90vw;
     padding: $dialog-padding;
     border-radius: $dialog-radius;
-    background-color: var(--colorBg, #{$surface-fallback});
+    background-color: $surface;
     box-shadow: $dialog-shadow;
-    color: var(--colorFg, #{$ink-fallback});
+    color: $ink;
   }
 
   h2 {
@@ -45,7 +45,7 @@
     box-sizing: border-box;
     height: $dialog-field-height;
     padding: 0 $dialog-gap;
-    border: 1px solid color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $tint-separator, transparent);
+    border: 1px solid ink($tint-separator);
     border-radius: $menu-radius;
     background: transparent;
     color: inherit;
@@ -72,13 +72,13 @@
     padding: 0 $dialog-padding;
     border: 0;
     border-radius: $menu-radius;
-    background-color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $tint-hover, transparent);
+    background-color: ink($tint-hover);
     color: inherit;
     cursor: default;
   }
 
   [data-vivarcdi-dialog-confirm] {
-    background-color: var(--colorHighlightBg, #{$accent-fallback});
+    background-color: $highlight;
     color: var(--colorHighlightFg, #fff);
   }
 }

@@ -1,19 +1,16 @@
+@use 'floating-surface' as *;
 @use 'tokens' as *;
 
 #{$root} #{$picker} {
-  position: fixed;
+  @include floating-surface($picker-radius, $picker-shadow);
+
   z-index: $picker-layer;
   display: flex;
   flex-direction: column;
   gap: $picker-gap;
-  box-sizing: border-box;
   width: $picker-width;
   height: $picker-height;
   padding: $picker-padding;
-  border-radius: $picker-radius;
-  background-color: var(--colorBg, #{$surface-fallback});
-  box-shadow: $picker-shadow;
-  color: var(--colorFg, #{$ink-fallback});
   font-size: $row-font-size;
   -webkit-app-region: no-drag;
 
@@ -30,7 +27,7 @@
     cursor: default;
 
     &:hover {
-      background-color: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) #{$tint-hover}, transparent);
+      background-color: ink($tint-hover);
     }
   }
 
@@ -99,7 +96,7 @@
     width: 100%;
     height: $picker-field-height;
     padding: 0 $gap;
-    border: 1px solid color-mix(in srgb, var(--colorFg, #{$ink-fallback}) #{$tint-separator}, transparent);
+    border: 1px solid ink($tint-separator);
     border-radius: $picker-button-radius;
     background: transparent;
     color: inherit;

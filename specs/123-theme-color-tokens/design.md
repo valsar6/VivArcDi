@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-30 (in chat: "si, puoi continuare", to the design with the proposal of Q-3) |
 
@@ -118,7 +118,7 @@ read it.
 | `address-actions.scss:32`, `207` | `0` |
 | `settings-button.scss:123`, `202`, `332` | `-$ring-width` |
 | `settings-button.scss:307` | `$ring-width` |
-| `settings-page.scss:243` | `2px`, with the color `$highlight` of the page |
+| `settings-page.scss:77` | `2px`, with the color `$highlight` of the page |
 | `single-column.scss:139` | `-$bottom-menu-ring-width` |
 | `space-theme.scss:73` | `2px` |
 
@@ -144,8 +144,9 @@ other declaration of these rules sets one of the six properties or a shorthand o
 
 ### Settings page
 
-`settings-page.scss` keeps `$fg`, `$bg`, `$highlight`, `$faded`, `$soft` and `$hover` as they are. Only
-line 243 changes. Its compiled CSS must be identical to the one before.
+`settings-page.scss` keeps its own names, which since [124](../124-settings-gallery/design.md) read the
+`--page-*` properties of the page. Only its `:focus-visible` ring changes, line 77. Its compiled CSS must
+be identical to the one before.
 
 ## Tests
 
@@ -185,6 +186,6 @@ floating surfaces only.
 | Risk | Mitigation |
 |---|---|
 | A name without `#{}` in a custom property loses the color without an error | AC-2 looks for the names in the compiled CSS |
-| Marea ([082](../082-address-edit-popup/spec.md), [119](../119-address-bar-icons/spec.md)) changes `address-actions.scss` first | Q-2: start from `origin/main` after its code is merged. Read the lines, the ring table and the expected counts again there |
+| Marea ([082](../082-address-edit-popup/spec.md), [119](../119-address-bar-icons/spec.md)) changes `address-actions.scss` too | Q-2, as changed on 2026-12-30: this one is merged first, and Marea uses the new names |
 | Another branch adds a color by hand meanwhile | AC-1 fails on it |
 | A theme color is missing in the window, and a panel of today with a dark fallback becomes light | Accepted with Q-1: background and ink now change together, so the text stays readable |

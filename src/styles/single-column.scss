@@ -1,4 +1,5 @@
 @use 'bottom-button' as *;
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 $column: '#{$browser}[data-vivarcdi-single-column]#{$vertical-tabs}';
@@ -75,7 +76,7 @@ $border-width: 1px;
   border-radius: $menu-radius;
   background: var(--colorBgIntense, #{$surface-fallback});
   box-shadow: $menu-shadow;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font-size: $bottom-menu-font-size;
   -webkit-app-region: no-drag;
 }
@@ -95,7 +96,7 @@ $border-width: 1px;
   border: 0;
   border-radius: $menu-radius - $menu-padding;
   background: transparent;
-  color: var(--colorFg, #{$ink-fallback});
+  color: $ink;
   font: inherit;
   text-align: left;
   white-space: nowrap;
@@ -109,11 +110,11 @@ $border-width: 1px;
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--colorFg, #{$ink-fallback}) $hover-tint, transparent);
+    background: ink($hover-tint);
   }
 
   &#{$checked} {
-    background: color-mix(in srgb, var(--colorHighlightBg, #{$accent-fallback}) $checked-tint, transparent);
+    background: highlight($checked-tint);
 
     &::after {
       content: '';
@@ -136,8 +137,7 @@ $border-width: 1px;
   }
 
   &:focus-visible {
-    outline: $bottom-menu-ring-width solid var(--colorHighlightBg, #{$accent-fallback});
-    outline-offset: -$bottom-menu-ring-width;
+    @include focus-ring(-$bottom-menu-ring-width);
   }
 }
 

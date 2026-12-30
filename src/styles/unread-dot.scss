@@ -8,6 +8,6 @@
   width: $unread-dot-size;
   height: $unread-dot-size;
   border-radius: 50%;
-  background-color: var(--colorHighlightBg, #{$accent-fallback});
+  background-color: $highlight;
   pointer-events: none;
 }
