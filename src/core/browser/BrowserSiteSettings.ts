@@ -26,6 +26,12 @@ export interface EffectiveBlocking {
   selected_category: BlockingChoice;
 }
 
+/** A domain with a blocking level of its own; its subdomains take it too. */
+export interface BlockingException {
+  domain: string;
+  selected_category: BlockingChoice;
+}
+
 export interface SecurityInfo {
   connectionStatus: string;
   identityStatus: string;
@@ -57,6 +63,7 @@ export interface SitePermissionsApi {
 }
 
 export interface ContentBlockingApi {
+  getAllBlockingCategoryOverrides(group: string, callback: (list: BlockingException[]) => void): void;
   getEffectiveBlockingCategories(url: string, callback: (list: EffectiveBlocking[]) => void): void;
   overrideBlockingCategoryForDomain(
     group: string,
@@ -157,6 +164,11 @@ export class BrowserSiteSettings {
    */
   public blockingCategories(url: string): Promise<EffectiveBlocking[]> {
     return this.#answer((callback) => this.#blocking().getEffectiveBlockingCategories(url, callback));
+  }
+
+  /** @returns Every domain that has an ad blocking level of its own. */
+  public blockingExceptions(): Promise<BlockingException[]> {
+    return this.#answer((callback) => this.#blocking().getAllBlockingCategoryOverrides(BLOCKING_GROUP, callback));
   }
 
   /**

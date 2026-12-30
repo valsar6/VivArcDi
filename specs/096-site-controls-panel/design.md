@@ -810,15 +810,20 @@ The panel is `position: fixed`, so it is the containing block.
 ```ts
 setPermission(origin, permission, setting): Promise<void>;   // rejects on runtime.lastError
 removeBlocking(domain: string): Promise<boolean>;
-blockingExceptions(): Promise<BlockingException[]>;          // shape measured by T18
+blockingExceptions(): Promise<BlockingException[]>;          // { domain, selected_category }
 showSiteData(tabId: number): Promise<void>;
 ```
 
-Read in the bundle of Vivaldi 8.3.4191.69, not measured: Vivaldi lists the exceptions with
-`getAllBlockingCategoryOverrides` and removes one with `overrideBlockingCategoryForDomain` and two
-arguments. **Not measured:** the shape of an entry, whether a subdomain matches its parent's entry, and
-whether `"default"` removes a permission exception (Q-9). T18 measures them; a result against this design
-stops for Tore.
+Measured by T18 on the GitHub lab, Vivaldi 8.3.4191.69 on Linux (run 52815300006, 2026-12-30):
+
+- `setSitePermission(origin, "*", permission, "default", …)` removes the exception of JavaScript, Pop-ups and
+  Sound: `getOverridesForSite` is empty again (Q-9 answered as recommended).
+- `getAllBlockingCategoryOverrides("ad_blocking")` returns `[{ domain, selected_category }]`. "Off" written
+  as `{}` is listed with an empty `selected_category`; `overrideBlockingCategoryForDomain` with two arguments
+  removes the entry and the global level applies again.
+- A subdomain takes the level of its parent's entry. Reset looks for the exact hostname only, the one the
+  panel writes: removing the parent's entry from a subdomain would change other sites. So on a subdomain
+  that only inherits, Reset is not offered for blocking.
 
 ### Failures and reasons (FR-25, FR-26)
 

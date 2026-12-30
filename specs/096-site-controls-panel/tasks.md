@@ -195,15 +195,17 @@ T22, T23, T24 -> T25 look -> T26 lab, docs, version -> T27 polish and audit
 
 T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21).
 
-- [ ] **T18. Measure Q-9 and the blocking exceptions.** A temporary scenario on a throwaway branch, run on
+- [x] **T18. Measure Q-9 and the blocking exceptions.** A temporary scenario on a throwaway branch, run on
   GitHub (`gh workflow run live-lab.yml`), never committed to the feature branch: set a permission
   exception, set `"default"`, read `getOverridesForSite`; set a blocking level for a hostname, read
   `getAllBlockingCategoryOverrides("ad_blocking")` (shape of an entry, also from a subdomain), remove it
   with two arguments, read again. Record the results in `design.md`. A result against the design stops for
   Tore.
+
+  Done on 2026-12-30 (run 52815300006): all as designed; results in the design.
 - [ ] **T19. Live scenarios (red), AC-39 to AC-41,** and the fold in
   `site-controls-panel-manages-the-fixture-extension.live.ts`; helpers in `siteControls.ts`.
-- [ ] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
+- [x] **T20. Services.** `BrowserSiteSettings`: `setPermission` and `showSiteData` return promises that
   reject on `lastError`; `removeBlocking`, `blockingExceptions`. Tests first.
 - [ ] **T21. Shell and site section (AC-2, AC-28, AC-29, AC-36 to AC-38).** Five slots, `SiteHeader`,
   `PanelStatus`, `PanelReason`, `dismissInner`, `AddressIcons.unlit`, every new text and icon,

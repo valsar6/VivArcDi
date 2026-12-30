@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { BrowserSiteSettings } from '../../../src/core/browser/BrowserSiteSettings.js';
 import type {
+  BlockingException,
   EffectiveBlocking,
   SecurityInfo,
   SiteChromeHost,
@@ -13,6 +14,8 @@ import type {
 const OVERRIDE: SiteOverride = { origin: 'https://example.com:443', permission: 'javascript', setting: 'block' };
 
 const BLOCKING: EffectiveBlocking = { group: 'ad_blocking', selected_category: { blocking_category: 'ad_blocking_1' } };
+
+const EXCEPTION: BlockingException = { domain: 'example.com', selected_category: {} };
 
 const SECURITY: SecurityInfo = {
   connectionStatus: 'encrypted',
@@ -51,6 +54,8 @@ function vivaldiOf(record: Recorder): VivaldiSiteHost {
       showSiteDataDialog: (tabId, callback) => record('showSiteDataDialog', [tabId], undefined, callback),
     },
     contentBlocking: {
+      getAllBlockingCategoryOverrides: (group, callback) =>
+        record('getAllBlockingCategoryOverrides', [group], [EXCEPTION], callback),
       getEffectiveBlockingCategories: (url, callback) =>
         record('getEffectiveBlockingCategories', [url], [BLOCKING], callback),
       overrideBlockingCategoryForDomain: (group: string, domain: string, ...rest: unknown[]): void => {
@@ -121,6 +126,12 @@ test('reads the security of a tab and shows its site data', async () => {
   assert.deepEqual(calls, [['getSecurityInfo', 4], ['showSiteDataDialog', 4]]);
 });
 
+test('lists the domains with an ad blocking level of their own', async () => {
+  const { settings, calls } = setUp();
+  assert.deepEqual(await settings.blockingExceptions(), [EXCEPTION]);
+  assert.deepEqual(calls, [['getAllBlockingCategoryOverrides', 'ad_blocking']]);
+});
+
 test('removes the ad blocking level of a domain without a category', async () => {
   const { settings, calls } = setUp();
   assert.equal(await settings.removeBlocking('example.com'), true);
@@ -144,6 +155,7 @@ test('rejects the reads and writes with the last error of the api', async () => 
   await assert.rejects(settings.setPermission('https://example.com', 'javascript', 'allow'), /boom/);
   await assert.rejects(settings.showSiteData(4), /boom/);
   await assert.rejects(settings.removeBlocking('example.com'), /boom/);
+  await assert.rejects(settings.blockingExceptions(), /boom/);
 });
 
 test('is not available and calls nothing without the apis', async () => {
@@ -158,6 +170,7 @@ test('is not available and calls nothing without the apis', async () => {
   await assert.rejects(settings.setPermission('https://example.com', 'sound', 'block'), /not available/);
   await assert.rejects(settings.showSiteData(4), /not available/);
   await assert.rejects(settings.removeBlocking('example.com'), /not available/);
+  await assert.rejects(settings.blockingExceptions(), /not available/);
   assert.throws(() => settings.siteSettingsUrl('https://example.com'), /not available/);
 });
 

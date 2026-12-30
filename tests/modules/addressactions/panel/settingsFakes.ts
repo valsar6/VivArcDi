@@ -1,6 +1,7 @@
 import { BrowserSiteSettings } from '../../../../src/core/browser/BrowserSiteSettings.js';
 import type {
   BlockingChoice,
+  BlockingException,
   ContentSetting,
   EffectiveBlocking,
   SecurityInfo,
@@ -82,6 +83,10 @@ export class SiteBrowser {
         },
       },
       contentBlocking: {
+        getAllBlockingCategoryOverrides: (group: string, callback: (list: BlockingException[]) => void): void => {
+          this.#record('getAllBlockingCategoryOverrides', group);
+          callback([]);
+        },
         getEffectiveBlockingCategories: (url: string, callback: (list: EffectiveBlocking[]) => void): void => {
           this.#record('getEffectiveBlockingCategories', url);
           const selected = this.category === undefined ? {} : { blocking_category: this.category };
