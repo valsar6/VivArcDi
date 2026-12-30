@@ -49,6 +49,7 @@ export async function openThemePanel(driver: Driver): Promise<void> {
   await openTileMenu(driver, { row: HEADER });
   await driver.click(ITEM, LABEL);
   await driver.waitForElement(PANEL);
+  await driver.evaluate(`focusMark('panel open')`);
 }
 
 /**
@@ -57,8 +58,15 @@ export async function openThemePanel(driver: Driver): Promise<void> {
  * @param driver The lab driver.
  */
 export async function closeThemePanel(driver: Driver): Promise<void> {
+  await driver.evaluate(`focusMark('before escape')`);
   await driver.press('Escape');
-  await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(PANEL)}) === null`);
+  const read = (): Promise<string> => driver.evaluate<string>('focusLog.join(" | ")');
+  try {
+    await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(PANEL)}) === null`);
+  } catch (error) {
+    throw new Error(`FOCUS ${await read()}`, { cause: error });
+  }
+  driver.note(`FOCUS ${await read()}`);
 }
 
 /**
