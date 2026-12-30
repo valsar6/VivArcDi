@@ -19,6 +19,7 @@ export const ADDRESS_IN_TAB_BAR: ToolbarLists = {
 };
 
 export const START_PAGE = 'chrome://vivaldi-webui/startpage';
+const VIVALDI_NEW_TAB = 'chrome://newtab';
 const BUTTONS_WAIT_MS = 3000;
 const POLL_MS = 100;
 const NAVIGATE_WAIT_MS = 10_000;
@@ -53,9 +54,24 @@ export async function navigate(driver: Driver, url: string): Promise<void> {
   }
 }
 
+const ACTIVE_NEW_TAB = `new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => resolve(Boolean(tab) && String(tab.url || tab.pendingUrl || '').startsWith(${JSON.stringify(VIVALDI_NEW_TAB)}))))`;
+
+async function replaceActiveTab(driver: Driver): Promise<void> {
+  await driver.evaluate(`(async () => {
+    const [old] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.tabs.create({ active: true });
+    if (old) {
+      await chrome.tabs.remove(old.id);
+    }
+    return true;
+  })()`);
+}
+
 /**
  * Puts the address field in the tab bar and a page with an address in the active tab, runs the check, then
- * puts the toolbar lists and the tab back.
+ * puts the toolbar lists and the tab back. Vivaldi resets a New Tab tab back to its start page when the tab
+ * bar moves back to the left, so when the active tab is one the check runs in a fresh tab and a New Tab
+ * takes its place afterwards.
  *
  * @param driver The lab driver.
  * @param check What to look at; it receives the toolbars helper.
@@ -65,13 +81,21 @@ export async function withAddressInTabBar(driver: Driver, check: (toolbars: Tool
   await toolbars.ready();
   const original = await toolbars.read();
   const startUrl = (await activeUrl(driver)) || START_PAGE;
+  const newTab = startUrl.startsWith(VIVALDI_NEW_TAB);
   try {
     await toolbars.write(ADDRESS_IN_TAB_BAR);
     await driver.waitForElement(TAB_BAR_FIELD);
+    if (newTab) {
+      await replaceActiveTab(driver);
+    }
     await navigate(driver, ADDRESS_URL);
     await check(toolbars);
   } finally {
-    await navigate(driver, startUrl).catch(() => undefined);
+    if (newTab) {
+      await replaceActiveTab(driver).then(() => driver.waitFor(ACTIVE_NEW_TAB, NAVIGATE_WAIT_MS)).catch(() => undefined);
+    } else {
+      await navigate(driver, startUrl).catch(() => undefined);
+    }
     await toolbars.restore(original);
   }
 }

@@ -26,25 +26,26 @@ async function expectFolder(driver: Driver): Promise<void> {
 const scenario: Scenario = {
   name: 'an imported Arc space shows its folders and favorites',
   spec: '118',
-  run: async (driver) => {
+  run: async (first, lab) => {
     const seed = { name: SPACE_NAME, url: '' };
+    const live = { current: first };
     try {
-      await withSeededWorkspace(driver, seed, async () => {
-        await pressSettingsShortcut(driver);
-        const tab = await waitForSettingsTab(driver);
-        await waitForSettingsContent(driver, tab);
-        await openSettingsSection(driver, 'import-from-arc');
-        await importMadeUpFile(driver, tab);
-        await driver.waitFor(`${WORKSPACE_NAMES}.then((names) => names.includes(${quoteForJavaScriptSource(SPACE_NAME)}))`, LISTED_WAIT_MS);
-        seed.url = (await spaceEntryUrl(driver)) ?? '';
-        await expectShown(driver, FAVORITE_LINK, 'data-vivarcdi-tile');
-        await expectFolder(driver);
-        await expectShown(driver, FOLDER_LINK, 'data-vivarcdi-link-id');
-        await driver.waitFor(SHOWS_OWN_COLOR, SHOWN_WAIT_MS);
+      await withSeededWorkspace(live, lab, seed, async () => {
+        await pressSettingsShortcut(first);
+        const tab = await waitForSettingsTab(first);
+        await waitForSettingsContent(first, tab);
+        await openSettingsSection(first, 'import-from-arc');
+        await importMadeUpFile(first, tab);
+        await first.waitFor(`${WORKSPACE_NAMES}.then((names) => names.includes(${quoteForJavaScriptSource(SPACE_NAME)}))`, LISTED_WAIT_MS);
+        seed.url = (await spaceEntryUrl(first)) ?? '';
+        await expectShown(first, FAVORITE_LINK, 'data-vivarcdi-tile');
+        await expectFolder(first);
+        await expectShown(first, FOLDER_LINK, 'data-vivarcdi-link-id');
+        await first.waitFor(SHOWS_OWN_COLOR, SHOWN_WAIT_MS);
       });
     } finally {
-      await removeImported(driver);
-      await closeSettingsTabs(driver);
+      await removeImported(live.current).catch((error: unknown) => first.note(`could not remove the import: ${String(error)}`));
+      await closeSettingsTabs(live.current).catch((error: unknown) => first.note(`could not close the settings tabs: ${String(error)}`));
     }
   },
 };
