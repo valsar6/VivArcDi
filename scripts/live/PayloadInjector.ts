@@ -1,4 +1,3 @@
-import { MOVES_SOURCE } from './scenarios/SilentTab.js';
 import type { CdpConnection } from './cdp/CdpConnection.js';
 
 const DEPLOYED_LOADER = 'vivarcdi/loader.js';
@@ -24,11 +23,6 @@ export class PayloadInjector {
    */
   public async start(): Promise<void> {
     await this.#cdp.send('Page.enable');
-    await this.#cdp.send('Runtime.evaluate', {
-      expression: `(${MOVES_SOURCE}).then((text) => { window.stockMoves = text; }, (error) => { window.stockMoves = 'error ' + error; })`,
-      awaitPromise: true,
-      returnByValue: true,
-    });
     const loader = `new URL(${JSON.stringify(DEPLOYED_LOADER)}, location.href).href`;
     const reply = await this.#cdp.send('Runtime.evaluate', {
       expression: `import(${loader}).then(() => 'loaded', (error) => 'refused: ' + String(error))`,
