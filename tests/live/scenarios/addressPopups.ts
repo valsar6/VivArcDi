@@ -493,17 +493,30 @@ async function pointerOffBar(driver: Driver): Promise<void> {
 async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Promise<void>): Promise<void> {
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
   const width = await getPref<number>(driver, WIDTH_PREF);
+  const snap = async (label: string): Promise<void> => {
+    const tabs = await driver.evaluate<string>(`chrome.tabs.query({}).then((all) => JSON.stringify(all.map((t) => (t.active ? '*' : '') + (t.url || t.pendingUrl || ''))))`).catch(() => 'unreadable');
+    driver.note(`diag compact ${label}: ${tabs}`);
+  };
   try {
     await leaveBar(driver);
+    await snap('after leaveBar');
     await toolbars.choose(COMPACT_WAVE);
+    await snap('after choose');
     await toolbars.write(COMPACT_LISTS);
+    await snap('after write');
     await driver.waitFor(`document.body.getAttribute(${quoteForJavaScriptSource(WAVE_ATTRIBUTE)}) === ${quoteForJavaScriptSource(COMPACT_WAVE)}`);
     await setPref(driver, NARROW_PREF, true);
+    await snap('after narrow pref');
     await setPref(driver, WIDTH_PREF, COMPACT_WIDTH);
+    await snap('after width pref');
     await pointerOffBar(driver);
+    await snap('after pointerOffBar');
     await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))}).getBoundingClientRect().width <= ${COMPACT_WIDTH}`);
+    await snap('after width wait');
     await waitForGroup(driver, toolbars, `${TAB_BAR_FIELD} ${GROUP}`, [COPY_BUTTON, SITE_BUTTON]);
+    await snap('after group');
     await settle(driver);
+    await snap('after settle');
     await check();
   } finally {
     await setPref(driver, NARROW_PREF, narrow);
