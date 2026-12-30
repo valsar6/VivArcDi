@@ -29,6 +29,10 @@ Tabs > Tab Bar Position and the sections leave or return at once, with no restar
 such a bar shows all its buttons: Translate while Vivaldi offers it, copy link, the pinned extensions
 and site controls; only a narrow bar on the left or on the right keeps site controls alone.
 
+Save what you are writing in a page before you move the bar from the right to the left: Vivaldi reloads
+the open tabs, and they need to be opened again; see the
+[known problems](../compatibility.md#known-problems).
+
 The icons at the right of the sidebar's address field share one size and one step. **Translate** comes
 first while Vivaldi offers it for the page, lights up as **Show original** while the page is translated
 and brings the original back when clicked; turn it off with the `translate` option of
