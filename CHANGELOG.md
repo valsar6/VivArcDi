@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.122.1"></a>
+## [0.122.1] - 2026-12-30
+
+### Fixed
+- The address edit popup sits on the pill again when another row of buttons shares the navigation row's class: the panel clears only the Back, Forward and Reload row (spec 119, spec 082).
+
 <a id="0.122.0"></a>
 ## [0.122.0] - 2026-12-29
 

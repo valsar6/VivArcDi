@@ -17,6 +17,7 @@ import type { SiteControlsPopupWindow } from './popups/SiteControlsPopupWindow.j
 import { SiteSettingsPopupWindow } from './popups/SiteSettingsPopupWindow.js';
 import type { PopupCloser } from './NativePopupEscape.js';
 import { NativePageButtons } from './NativePageButtons.js';
+import { NavigationRow } from './NavigationRow.js';
 import { SiteControlsAction } from './SiteControlsAction.js';
 import { SiteControlsWindowBuilder } from './SiteControlsWindowBuilder.js';
 import { TranslateAction } from './TranslateAction.js';
@@ -197,7 +198,7 @@ export class AddressActionSet {
       page: (): HTMLElement | null => this.#visiblePage(),
       site: this.#siteWindow,
       dropdown: selectors.get('omniDropdown'),
-      navigation: (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('nestedButtons')),
+      navigation: (): HTMLElement | null => NavigationRow.find(document, selectors.get('nestedButtons')),
     });
   }
 
