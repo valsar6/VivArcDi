@@ -28,7 +28,7 @@ export class ScenarioCheck implements Check {
   #scenario: Scenario;
 
   /**
-   * Runs one scenario from a single tab in the first workspace.
+   * Runs one scenario from a single new tab in the first workspace.
    *
    * @param scenario The scenario.
    */
