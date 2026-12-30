@@ -8,14 +8,40 @@ const PANEL_TEXTS = {
   showOriginal: "Show original",
   capture: "Capture",
   copyImage: "Copy image",
-  addExtensions: "Add extensions",
   more: "More",
   javascript: "JavaScript",
   popups: "Pop-ups",
   sound: "Sound",
   blocking: "Ads and trackers",
   secure: "Secure connection",
-  notSecure: "Not secure"
+  notSecure: "Not secure",
+  vivaldiPage: "Vivaldi page",
+  localFile: "Local file",
+  manage: "Manage",
+  turnedOff: (count) => `${count} turned off`,
+  pinnedState: "pinned",
+  turnedOffState: "turned off",
+  tileHint: "right-click for options",
+  reloadToApply: "Reload to apply",
+  reload: "Reload",
+  reset: "Reset",
+  siteData: "Cookies and site data",
+  copied: "Copied"
+};
+const PANEL_FAILURES = {
+  share: "Could not share the page",
+  email: "Could not open the email",
+  qrCode: "Could not make the QR code",
+  copyImage: "Could not copy the image",
+  extensions: "Could not read the extensions",
+  turn: "Could not change this extension",
+  options: "Could not open the options",
+  extensionsPage: "Could not open the extensions page",
+  settingRead: "Could not read the site settings",
+  settingChange: "Could not change the setting",
+  reload: "Could not reload the page",
+  siteData: "Could not show the site data",
+  siteSettings: "Could not open the site settings"
 };
 const PANEL_ITEMS = {
   pin: "Pin to the address field",
@@ -25,7 +51,6 @@ const PANEL_ITEMS = {
   options: "Options",
   "copy-link": "Copy link",
   email: "Send by email",
-  "site-data": "Cookies and site data",
   "all-settings": "All site settings"
 };
 const PERMISSION_VALUES = {
@@ -59,6 +84,7 @@ const PANEL_LOGS = {
 };
 export {
   BLOCKING_VALUES,
+  PANEL_FAILURES,
   PANEL_ITEMS,
   PANEL_LOGS,
   PANEL_REASONS,

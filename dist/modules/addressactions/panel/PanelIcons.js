@@ -18,14 +18,11 @@ const CAPTURE_PATHS = [
   "M5 13.5H2.5V11",
   "M5.5 5.5h5v5h-5z"
 ];
-const ADD_PATHS = ["M8 3v10", "M3 8h10"];
 const JAVASCRIPT_PATHS = ["M5.5 4.5L2 8l3.5 3.5", "M10.5 4.5L14 8l-3.5 3.5"];
 const POPUPS_PATHS = ["M5.5 2.5h8v8h-8z", "M10.5 13.5h-8v-8"];
 const SOUND_PATHS = ["M2.5 6h2L8 3v10l-3.5-3h-2z", "M10.5 5.5a3.5 3.5 0 0 1 0 5", "M12 3.5a6 6 0 0 1 0 9"];
 const BLOCKING_PATHS = ["M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z", "M5.5 8h5"];
-const LOCK_PATHS = ["M3.5 7h9v6.5h-9z", "M5.5 7V5a2.5 2.5 0 0 1 5 0v2"];
 const MORE_PATHS = ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"];
-const CHEVRON_PATHS = ["M6.5 4l4 4-4 4"];
 const PIN_PATHS = ["M6 2.5h4l-.5 4 2.2 2.5H4.3l2.2-2.5z", "M8 9v4.5"];
 const POWER_PATHS = ["M8 2.5v5", "M5 4.4a4.7 4.7 0 1 0 6 0"];
 const OPTIONS_PATHS = ["M2.5 4.5h11", "M2.5 8h11", "M2.5 11.5h7"];
@@ -45,7 +42,6 @@ const ITEM_ICONS = {
   options: svg(OPTIONS_PATHS),
   "copy-link": AddressIcons.copyLink,
   email: svg(EMAIL_PATHS),
-  "site-data": svg(SITE_DATA_PATHS),
   "all-settings": AddressIcons.siteControls
 };
 class PanelIcons {
@@ -57,8 +53,8 @@ class PanelIcons {
   static translate = AddressIcons.translate;
   /** The capture page action. */
   static capture = svg(CAPTURE_PATHS);
-  /** The button that adds extensions. */
-  static add = svg(ADD_PATHS);
+  /** The Cookies and site data button. */
+  static siteData = svg(SITE_DATA_PATHS);
   /** The JavaScript row. */
   static javascript = svg(JAVASCRIPT_PATHS);
   /** The pop-ups row. */
@@ -67,12 +63,8 @@ class PanelIcons {
   static sound = svg(SOUND_PATHS);
   /** The ad and tracker blocking row. */
   static blocking = svg(BLOCKING_PATHS);
-  /** The lock of the connection state. */
-  static lock = svg(LOCK_PATHS);
   /** The three dots of the More button. */
   static more = svg(MORE_PATHS);
-  /** The arrow of a setting row under the pointer. */
-  static chevron = svg(CHEVRON_PATHS);
   /** The menu items, by item id. */
   static items = ITEM_ICONS;
 }

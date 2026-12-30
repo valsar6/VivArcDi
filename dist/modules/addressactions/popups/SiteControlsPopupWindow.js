@@ -104,6 +104,7 @@ class SiteControlsPopupWindow extends PopupWindow {
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
+    if (this.#view?.dismissInner() === true) return;
     this.#dismissed = true;
     this.close();
   };

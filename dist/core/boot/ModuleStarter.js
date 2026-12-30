@@ -22,7 +22,7 @@ class ModuleStarter {
         search: services.search ?? new BrowserSearch(void 0),
         extensions: services.extensions ?? new BrowserExtensions(void 0, void 0),
         pageTools: services.pageTools ?? new BrowserPageTools(void 0, void 0),
-        siteSettings: services.siteSettings ?? new BrowserSiteSettings(void 0, void 0, logger)
+        siteSettings: services.siteSettings ?? new BrowserSiteSettings(void 0, void 0)
       },
       logger
     );

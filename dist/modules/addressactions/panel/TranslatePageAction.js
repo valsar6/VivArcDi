@@ -1,5 +1,6 @@
 import { nativeClick } from "../NativeClick.js";
 import { setPanelDisabled } from "./PanelMenu.js";
+import { showPanelReason } from "./PanelReason.js";
 import { PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
 const MISSING_API = "vivaldi.tabsPrivate.revertTranslatePage";
 const MISSING_BUTTON = "the native Translate button";
@@ -63,7 +64,7 @@ class TranslatedTabs {
 class TranslatePageAction {
   id = "translate";
   #parts;
-  #button = null;
+  #place = null;
   /**
    * Opens Vivaldi's translate dialog, or shows the original of a translated page.
    *
@@ -91,8 +92,8 @@ class TranslatePageAction {
   /**
    * @param place The button, turned off when Vivaldi refuses.
    */
-  mount({ button }) {
-    this.#button = button;
+  mount(place) {
+    this.#place = place;
   }
   /**
    * @param tab The tab of the panel.
@@ -113,8 +114,14 @@ class TranslatePageAction {
     } catch (error) {
       this.#parts.logger.error(PANEL_LOGS.revertError(error.message));
     }
-    if (this.#button !== null) setPanelDisabled(this.#button, PANEL_REASONS.revertRefused);
+    this.#refuse();
     return "stay";
+  }
+  #refuse() {
+    if (this.#place === null) return;
+    const { button, slot } = this.#place;
+    setPanelDisabled(button, PANEL_REASONS.revertRefused);
+    showPanelReason(button, PANEL_REASONS.revertRefused, slot);
   }
   #isTranslated({ id }) {
     return id !== void 0 && this.#parts.translated.has(id);

@@ -1,4 +1,4 @@
-import { PANEL_ITEMS, PANEL_TEXTS } from "./PanelTexts.js";
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_TEXTS } from "./PanelTexts.js";
 const CANCELLED = "AbortError";
 const SHARE_FAILED = "could not share the page";
 const EMAIL_FAILED = "could not open the email";
@@ -50,7 +50,7 @@ class SharePageAction {
     try {
       await share(data);
     } catch (error) {
-      if (error.name !== CANCELLED) this.#parts.logger.error(SHARE_FAILED, error);
+      if (error.name !== CANCELLED) this.#fail(SHARE_FAILED, PANEL_FAILURES.share, error);
     }
   }
   #offer(title, url) {
@@ -72,8 +72,14 @@ class SharePageAction {
   }
   #email(title, url) {
     const address = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
-    this.#parts.tabs.create({ url: address }).catch((error) => this.#parts.logger.error(EMAIL_FAILED, error));
-    this.#parts.close();
+    this.#parts.tabs.create({ url: address }).then(
+      () => this.#parts.close(),
+      (error) => this.#fail(EMAIL_FAILED, PANEL_FAILURES.email, error)
+    );
+  }
+  #fail(log, said, error) {
+    this.#parts.logger.error(log, error);
+    this.#parts.status.say(said);
   }
 }
 export {

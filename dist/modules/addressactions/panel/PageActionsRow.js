@@ -1,6 +1,7 @@
 import { CapturePageAction } from "./CapturePageAction.js";
 import { PanelIcons } from "./PanelIcons.js";
 import { panelButton, setPanelDisabled } from "./PanelMenu.js";
+import { showPanelReason } from "./PanelReason.js";
 import { PANEL_LOGS, PANEL_TEXTS } from "./PanelTexts.js";
 import { QrCodePageAction } from "./QrCodePageAction.js";
 import { SharePageAction } from "./SharePageAction.js";
@@ -20,10 +21,17 @@ function actionsOf(host, parts) {
   const close = () => host.close();
   const { pageTools, logger, captureButton } = parts;
   return [
-    new SharePageAction({ ...parts, share: navigator?.share?.bind(navigator), menu: host.menu, close }),
+    new SharePageAction({
+      ...parts,
+      share: navigator?.share?.bind(navigator),
+      menu: host.menu,
+      status: host.status,
+      close
+    }),
     new QrCodePageAction({
       document: host.document,
       pageTools,
+      status: host.status,
       clipboard: navigator?.clipboard,
       clipboardItem: view?.ClipboardItem,
       logger
@@ -37,6 +45,7 @@ class PageActionsRow {
   #actions;
   #log;
   #tab = null;
+  #slot = null;
   #stopped = false;
   /**
    * The page actions section of the panel: one button per action, ready once the tab is read.
@@ -63,6 +72,7 @@ class PageActionsRow {
       row.setAttribute(PAGE_ACTIONS_ROW_ATTRIBUTE, "");
     }
     slot.append(row);
+    this.#slot = slot;
     drawn.forEach(({ action, button }) => {
       action.mount?.({ button, slot });
       this.#turnOffIfUnavailable(action, button);
@@ -75,6 +85,12 @@ class PageActionsRow {
   stop() {
     this.#stopped = true;
     this.#actions.forEach((action) => action.unmount?.());
+  }
+  /**
+   * @returns Whether an action had something open under the row, now closed.
+   */
+  dismissInner() {
+    return this.#actions.some((action) => action.dismiss?.() === true);
   }
   #draw(action) {
     const { name: label, icon } = LOOKS[action.id];
@@ -113,6 +129,7 @@ class PageActionsRow {
     const reason = action.unavailable();
     if (reason === null) return false;
     setPanelDisabled(button, reason.tooltip);
+    if (this.#slot !== null) showPanelReason(button, reason.tooltip, this.#slot);
     if (!this.#log.warned.has(action.id)) {
       this.#log.warned.add(action.id);
       this.#log.logger.warn(PANEL_LOGS.pageActionOff(action.id, reason.missing));

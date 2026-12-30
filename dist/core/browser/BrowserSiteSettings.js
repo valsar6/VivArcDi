@@ -6,7 +6,6 @@ const SETTINGS_PAGE = "components/settings/settings.html";
 class BrowserSiteSettings {
   #chrome;
   #vivaldi;
-  #logger;
   /**
    * The settings of a site: `vivaldi.sitePermissions`, `vivaldi.contentBlocking` and the defaults of
    * `chrome.contentSettings`, which is only read. An `origin` argument may come without a port: the
@@ -14,21 +13,18 @@ class BrowserSiteSettings {
    *
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
    * @param vivaldiApi The global `vivaldi` object, or undefined where it does not exist.
-   * @param logger Logger for the writes that have no result to reject.
    */
-  constructor(chromeApi, vivaldiApi, logger) {
+  constructor(chromeApi, vivaldiApi) {
     this.#chrome = chromeApi;
     this.#vivaldi = vivaldiApi;
-    this.#logger = logger;
   }
   /**
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
-   * @param logger Logger for the writes that have no result to reject.
    * @returns The site settings of the running window, with the global `vivaldi` object.
    */
-  static fromGlobals(chromeApi, logger) {
+  static fromGlobals(chromeApi) {
     const { vivaldi } = globalThis;
-    return new BrowserSiteSettings(chromeApi, vivaldi, logger);
+    return new BrowserSiteSettings(chromeApi, vivaldi);
   }
   /**
    * @returns Whether the permissions, the blocking levels and the defaults can all be reached.
@@ -69,8 +65,9 @@ class BrowserSiteSettings {
    * @throws {Error} When the api is not available.
    */
   setPermission(origin, permission, setting) {
-    const site = this.#withPort(origin);
-    this.#permissions().setSitePermission(site, ANY_SECONDARY_ORIGIN, permission, setting, () => this.#report(`could not change the setting ${permission}`));
+    return this.#answer((callback) => {
+      this.#permissions().setSitePermission(this.#withPort(origin), ANY_SECONDARY_ORIGIN, permission, setting, callback);
+    });
   }
   /**
    * @param url The address of the page.
@@ -79,6 +76,10 @@ class BrowserSiteSettings {
    */
   blockingCategories(url) {
     return this.#answer((callback) => this.#blocking().getEffectiveBlockingCategories(url, callback));
+  }
+  /** @returns Every domain that has an ad blocking level of its own. */
+  blockingExceptions() {
+    return this.#answer((callback) => this.#blocking().getAllBlockingCategoryOverrides(BLOCKING_GROUP, callback));
   }
   /**
    * Stores the ad and tracker blocking level of a domain.
@@ -90,6 +91,15 @@ class BrowserSiteSettings {
    */
   setBlocking(domain, choice) {
     return this.#answer((callback) => this.#blocking().overrideBlockingCategoryForDomain(BLOCKING_GROUP, domain, choice, callback));
+  }
+  /**
+   * Removes the blocking level of a domain, so the global one applies again.
+   *
+   * @param domain The hostname.
+   * @returns Whether Vivaldi stored the change.
+   */
+  removeBlocking(domain) {
+    return this.#answer((callback) => this.#blocking().overrideBlockingCategoryForDomain(BLOCKING_GROUP, domain, callback));
   }
   /**
    * @param tabId Tab id.
@@ -106,7 +116,7 @@ class BrowserSiteSettings {
    * @throws {Error} When the api is not available.
    */
   showSiteData(tabId) {
-    this.#permissions().showSiteDataDialog(tabId, () => this.#report("could not show the site data"));
+    return this.#answer((callback) => this.#permissions().showSiteDataDialog(tabId, callback));
   }
   /**
    * @param origin The origin of the site.
@@ -127,12 +137,6 @@ class BrowserSiteSettings {
   }
   #answer(call) {
     return answerOf(this.#chrome?.runtime, call);
-  }
-  #report(failure) {
-    const message = this.#chrome?.runtime?.lastError?.message;
-    if (message !== void 0) {
-      this.#logger.warn(failure, message);
-    }
   }
   #permissions() {
     const api = this.#vivaldi?.sitePermissions;

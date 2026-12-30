@@ -1,4 +1,4 @@
-import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS } from "./PanelTexts.js";
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS } from "./PanelTexts.js";
 const item = (id, run) => ({ id, label: PANEL_ITEMS[id], run });
 class ExtensionMenuItems {
   #parts;
@@ -44,12 +44,14 @@ class ExtensionMenuItems {
       await this.#parts.extensions.setEnabled(extension.id, enabled);
       extension.enabled = enabled;
       this.#parts.changed();
+      this.#parts.status.clear();
     } catch (error) {
       this.#fail(extension.id, enabled, error);
     }
     redraw();
   }
   #fail(id, enabled, error) {
+    this.#parts.status.say(PANEL_FAILURES.turn);
     if (this.#failed.has(id)) return;
     this.#failed.add(id);
     this.#parts.logger.error(PANEL_LOGS.extensionNotTurned(enabled ? "on" : "off", id), error);
@@ -58,8 +60,10 @@ class ExtensionMenuItems {
     const { extensions, windowId, logger } = this.#parts;
     try {
       await extensions.showExtensionOptions(id, await windowId());
+      this.#parts.status.clear();
     } catch (error) {
       logger.error(`could not open the options of extension ${id}`, error);
+      this.#parts.status.say(PANEL_FAILURES.options);
     }
   }
 }

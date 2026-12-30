@@ -46,10 +46,17 @@ secure stays visible at the start.
 
 ### The extensions in the site controls
 
-The site controls button opens a panel with your extensions. Click one to run it; its popup opens under
-the button. Right-click it to pin it to the address field, to turn it off or to open its options. A click
-on an extension that is turned off, shown in gray, opens the same menu, with **Turn on**. An extension that has no
-icon shows a small island. The **+** beside the title opens Vivaldi's extensions page.
+The site controls button opens a panel about the site: a lighthouse, the hostname and whether the
+connection is secure, then the page actions, your extensions and the settings of the site.
+
+Click an extension to run it; its popup opens under the button. Right-click it to pin it to the address
+field, to turn it off or to open its options. Pinned extensions come first. The ones that are turned off are
+folded under **Turned off**; a click on one, shown gray and crossed, opens the same menu, with **Turn on**. An
+extension that has no icon shows a small island. **Manage** beside the title opens Vivaldi's extensions page.
+
+Each permission of the site is a switch, and the ad and tracker blocking has four levels. When a change needs
+the page again, **Reload** appears; **Reset** gives the site the default settings back. **Cookies and site
+data** is at the bottom of the panel.
 
 ## Favorites
 

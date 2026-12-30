@@ -97,7 +97,7 @@ class VivArcDi {
       registry,
       logger,
       document,
-      ...BrowserApis.fromGlobals(chromeApi, logger),
+      ...BrowserApis.fromGlobals(chromeApi),
       ...await WindowServices.openStorages(document, chromeApi, logger),
       overrides
     });

@@ -12,10 +12,9 @@ import { BrowserWindows } from "../browser/BrowserWindows.js";
 class BrowserApis {
   /**
    * @param chromeApi The global `chrome` object, or undefined where it does not exist.
-   * @param logger The application logger.
    * @returns The wrappers of the browser apis of the running window.
    */
-  static fromGlobals(chromeApi, logger) {
+  static fromGlobals(chromeApi) {
     return {
       tabs: new BrowserTabs(chromeApi),
       bookmarks: new BrowserBookmarks(chromeApi),
@@ -27,7 +26,7 @@ class BrowserApis {
       prefs: new BrowserPrefs(BrowserApis.#prefsApi(chromeApi)),
       extensions: BrowserExtensions.fromGlobals(chromeApi),
       pageTools: BrowserPageTools.fromGlobals(chromeApi),
-      siteSettings: BrowserSiteSettings.fromGlobals(chromeApi, logger.child("site-settings"))
+      siteSettings: BrowserSiteSettings.fromGlobals(chromeApi)
     };
   }
   static #prefsApi(chromeApi) {

@@ -1,12 +1,13 @@
 import { PanelIcons } from "./PanelIcons.js";
-import { panelButton } from "./PanelMenu.js";
-import { PANEL_ITEMS, PANEL_LOGS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
+import { panelButton, setPanelDisabled } from "./PanelMenu.js";
+import { showPanelReason } from "./PanelReason.js";
+import { PANEL_FAILURES, PANEL_ITEMS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
 import { webPageOf } from "./SiteSettingsRows.js";
 const PANEL_FOOTER_ATTRIBUTE = "data-vivarcdi-panel-footer";
-const CONNECTION_ATTRIBUTE = "data-vivarcdi-connection";
 const MORE_ATTRIBUTE = "data-vivarcdi-more";
-const item = (id, run) => {
-  const shown = { id, label: PANEL_ITEMS[id] };
+const SITE_DATA_ATTRIBUTE = "data-vivarcdi-site-data";
+const settingsItem = (run) => {
+  const shown = { id: "all-settings", label: PANEL_ITEMS["all-settings"] };
   return run === null ? { ...shown, run: () => void 0, disabledReason: PANEL_REASONS.noOrigin } : { ...shown, run };
 };
 class PanelFooter {
@@ -15,8 +16,7 @@ class PanelFooter {
   #stopped = false;
   #tab = null;
   /**
-   * The footer of the panel: the connection state of the page and the More menu with the site data and
-   * the settings of the site.
+   * The footer of the panel: Cookies and site data, and the More menu with the settings of the site.
    *
    * @param host The panel of this opening.
    * @param parts The settings of a site, the tabs and the logger.
@@ -26,7 +26,7 @@ class PanelFooter {
     this.#parts = parts;
   }
   /**
-   * Draws the More button at once, and the connection state when it is read.
+   * Draws both buttons at once; they work once the tab is read.
    *
    * @param slot The section of the panel.
    */
@@ -34,22 +34,28 @@ class PanelFooter {
     const { document } = this.#host;
     const bar = document.createElement("div");
     bar.setAttribute(PANEL_FOOTER_ATTRIBUTE, "");
-    const pill = document.createElement("span");
-    pill.setAttribute(CONNECTION_ATTRIBUTE, "");
-    pill.toggleAttribute("hidden", true);
-    const lock = document.createElement("span");
-    lock.innerHTML = PanelIcons.lock;
-    const state = document.createElement("span");
-    pill.append(lock, state);
-    bar.append(pill, this.#moreButton(bar));
+    const siteData = this.#siteDataButton();
+    bar.append(siteData, this.#moreButton(bar));
     slot.append(bar);
-    void this.#fill(pill, state);
+    void this.#fill(siteData, bar);
   }
   /**
    * Drops the answers still on their way.
    */
   stop() {
     this.#stopped = true;
+  }
+  #siteDataButton() {
+    const button = panelButton(this.#host.document, PANEL_TEXTS.siteData, () => {
+      const tabId = this.#tab?.read?.id;
+      if (tabId !== void 0) void this.#showSiteData(tabId);
+    });
+    button.setAttribute(SITE_DATA_ATTRIBUTE, "");
+    const name = this.#host.document.createElement("span");
+    name.textContent = PANEL_TEXTS.siteData;
+    button.innerHTML = PanelIcons.siteData;
+    button.append(name);
+    return button;
   }
   #moreButton(bar) {
     const { document, menu } = this.#host;
@@ -63,42 +69,26 @@ class PanelFooter {
     more.innerHTML = PanelIcons.more;
     return more;
   }
-  async #fill(pill, state) {
+  async #fill(siteData, bar) {
     const tab = await this.#host.tab().catch(() => void 0);
     if (this.#stopped) return;
     this.#tab = { read: tab };
-    try {
-      const text = await this.#connection(tab);
-      if (this.#stopped || text === null) return;
-      state.textContent = text;
-      pill.toggleAttribute("hidden", false);
-    } catch (error) {
-      this.#parts.logger.error(PANEL_LOGS.settingFailed("read", "connection"), error);
-    }
-  }
-  async #connection(tab) {
-    const page = webPageOf(tab);
-    if (page !== null) {
-      const { isSecure } = await this.#parts.siteSettings.securityInfo(page.tabId);
-      return isSecure ? PANEL_TEXTS.secure : PANEL_TEXTS.notSecure;
-    }
-    const url = tab?.url ?? "";
-    return URL.canParse(url) ? new URL(url).protocol.slice(0, -1) : null;
+    if (tab?.id !== void 0) return;
+    setPanelDisabled(siteData, PANEL_REASONS.noOrigin);
+    showPanelReason(siteData, PANEL_REASONS.noOrigin, bar);
   }
   #items(tab) {
-    const tabId = tab?.id;
     const page = webPageOf(tab);
-    return [
-      item("site-data", tabId === void 0 ? null : () => this.#showSiteData(tabId)),
-      item("all-settings", page === null ? null : () => void this.#openSettings(page.origin))
-    ];
+    return [settingsItem(page === null ? null : () => void this.#openSettings(page.origin))];
   }
-  #showSiteData(tabId) {
+  async #showSiteData(tabId) {
     this.#host.menu.close();
     try {
-      this.#parts.siteSettings.showSiteData(tabId);
+      await this.#parts.siteSettings.showSiteData(tabId);
+      this.#host.status.clear();
     } catch (error) {
       this.#parts.logger.error("could not show the site data", error);
+      this.#host.status.say(PANEL_FAILURES.siteData);
     }
   }
   async #openSettings(origin) {
@@ -106,8 +96,10 @@ class PanelFooter {
     this.#host.menu.close();
     try {
       await tabs.create({ url: siteSettings.siteSettingsUrl(origin) });
+      this.#host.status.clear();
     } catch (error) {
       logger.error("could not open the site settings", error);
+      this.#host.status.say(PANEL_FAILURES.siteSettings);
     }
   }
 }

@@ -3,6 +3,7 @@ import { ExtensionGrid } from "./panel/ExtensionGrid.js";
 import { pageActionsSection } from "./panel/PageActionsRow.js";
 import { PanelFooter } from "./panel/PanelFooter.js";
 import { SiteControlsPanel } from "./panel/SiteControlsPanel.js";
+import { SiteHeader } from "./panel/SiteHeader.js";
 import { SiteSettingsRows } from "./panel/SiteSettingsRows.js";
 import { SiteControlsPopupWindow } from "./popups/SiteControlsPopupWindow.js";
 class SiteControlsWindowBuilder {
@@ -28,6 +29,7 @@ class SiteControlsWindowBuilder {
     const translateButton = () => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
     return {
+      site: (host) => new SiteHeader(host, settings),
       pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),
