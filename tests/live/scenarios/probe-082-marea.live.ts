@@ -8,7 +8,6 @@ import { movedRects, sidebarRects } from './addressPopups.js';
 import { keepingBarWidth } from './compactBar.js';
 import { BLANK_PAGE } from './fixturePages.js';
 import { atPosition } from './popupWindows.js';
-import { openTranslatePage, startTranslatePage } from './translatePage.js';
 import { LIGHT_THEME, setTheme, withThemeCatalog } from './vivaldiSkin.js';
 
 const SELECT = `document.querySelector(${quoteForJavaScriptSource(`${TAB_BAR_FIELD} input.UrlBar-UrlField`)})?.select()`;
@@ -50,7 +49,6 @@ const MAREA = `
 const RISES = `
   ${FIELD} { top: auto !important; bottom: 41px !important; align-items: flex-end !important; }
   ${FIELD} .UrlBar-UrlFieldWrapper :has(> .UrlField) { display: flex !important; flex-direction: column-reverse !important; }
-  ${FIELD} .UrlField > input { flex: 0 0 60px !important; }
   ${FIELD} .OmniDropdown { padding: 16px 10px 4px !important; max-height: 600px !important; }
   ${FIELD} [data-vivarcdi-address-actions], ${FIELD} [data-vivarcdi-address-edit-info] { top: auto !important; bottom: 19px !important; }
   ${FIELD} .UrlBar-UrlFieldWrapper::before { top: auto !important; bottom: 22px !important; }
@@ -131,7 +129,6 @@ const scenario: Scenario = {
       reading['after'] = await driver.evaluate(RECTS);
       return reading;
     };
-    const page = await startTranslatePage();
     try {
       await keepingBarWidth(driver, () => withAddressInTabBar(driver, async () => {
         for (let row = 1; row <= 14; row++) {
@@ -141,31 +138,12 @@ const scenario: Scenario = {
         await withThemeCatalog(driver, async () => {
           await setTheme(driver, LIGHT_THEME);
           await wear(driver, MAREA);
-          await attempt('warning', async () => {
-            await openTranslatePage(driver, page.url);
-            return states('warning', openPanel, 'blank');
-          });
-          await navigate(driver, `${BLANK_PAGE}?row=1`);
-          await attempt('click-kept', async () => {
-            await driver.evaluate(`(() => { window.probeKeep = (event) => { if (event.target.closest?.(${quoteForJavaScriptSource(TAB_BAR_FIELD)})) event.preventDefault(); }; document.addEventListener('mousedown', window.probeKeep, true); return true; })()`);
-            const kept: unknown[] = [];
-            for (let round = 0; round < 6; round++) {
-              await openPanel(driver);
-              await pause(400);
-              kept.push(await driver.evaluate(FIELD_STATE));
-              await driver.press('Escape');
-              await pause(700);
-            }
-            await driver.evaluate(`document.removeEventListener('mousedown', window.probeKeep, true)`);
-            return kept;
-          });
           await wear(driver, `${MAREA}${RISES}`);
           await attempt('bottom', () => atPosition(driver, 'bottom', async () => { result['bottom-reading'] = await states('bottom', openPanelByFocus); }));
         });
       }));
     } finally {
       await driver.evaluate(`document.getElementById('probe-082')?.remove()`).catch(() => undefined);
-      await page.close();
     }
     writeFileSync('build/live/probe-082.json', JSON.stringify(result, null, 1));
     throw new Error(`PROBE082 ${JSON.stringify(result).slice(0, 60000)}`);
