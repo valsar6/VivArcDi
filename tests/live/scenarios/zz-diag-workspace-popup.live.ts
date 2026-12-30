@@ -6,58 +6,51 @@ const PROBE = `(async () => {
   if (!popup) return 'no popup';
   const row = popup.querySelector('button.workspace-item-wrapper');
   if (!row) return 'no row';
-  const out = { location: String(location.href), scripts: [...document.querySelectorAll('script')].map((s) => s.src || 'inline:' + (s.textContent || '').length).slice(0, 20) };
-
-  const calls = [];
-  const restorers = [];
+  const out = {};
+  const key = Object.keys(row).find((k) => k.startsWith('__reactFiber$'));
+  let fiber = key ? row[key] : null;
+  const sources = [];
+  const values = [];
   const safe = (value) => {
     try { return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'function' ? 'fn:' + (v.name || 'anon') : v))); } catch { return String(value); }
   };
-  const wrap = (path, holder, name) => {
-    const descriptor = Object.getOwnPropertyDescriptor(holder, name);
-    if (!descriptor || typeof descriptor.value !== 'function') return;
-    const originalFn = descriptor.value;
-    const wrapper = function (...args) {
-      calls.push({ path, args: JSON.stringify(safe(args).slice(0, 2)).slice(0, 1200) });
-      return originalFn.apply(this, args);
-    };
-    try {
-      Object.defineProperty(holder, name, { value: wrapper, configurable: true, writable: true });
-      restorers.push(() => { try { Object.defineProperty(holder, name, { value: originalFn, configurable: true, writable: true }); } catch {} });
-    } catch {}
-  };
-  for (const name of Object.keys(vivaldi)) {
-    let value;
-    try { value = vivaldi[name]; } catch { continue; }
-    if (value && typeof value === 'object') {
-      for (const sub of Object.keys(value)) wrap('vivaldi.' + name + '.' + sub, value, sub);
+  for (let depth = 0; fiber && depth < 25; depth += 1, fiber = fiber.return) {
+    const type = fiber.type;
+    if (typeof type === 'function' && sources.length < 6) {
+      sources.push({ depth, kind: 'fn', name: type.name || 'anon', source: String(type).slice(0, 9000) });
+    } else if (type && typeof type === 'object' && type.render && sources.length < 6) {
+      sources.push({ depth, kind: 'fwd', name: type.render.name || 'anon', source: String(type.render).slice(0, 9000) });
+    }
+    const props = fiber.memoizedProps;
+    if (props && typeof props === 'object' && 'value' in props && 'children' in props && props.value && typeof props.value === 'object') {
+      const entry = { depth, keys: Object.keys(props.value).slice(0, 60) };
+      const fns = {};
+      for (const name of Object.keys(props.value)) {
+        if (typeof props.value[name] === 'function') fns[name] = String(props.value[name]).slice(0, 1200);
+      }
+      entry.fns = fns;
+      values.push(entry);
     }
   }
-  try {
-    const box = row.getBoundingClientRect();
-    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  } catch (error) { out.dispatchError = String(error); }
-  restorers.forEach((restore) => restore());
-  out.calls = calls;
-  out.domMenus = document.querySelectorAll('[role="menu"], [class*="Menu"]').length;
-  out.popupStill = document.querySelector('.WorkspacePopup') !== null;
+  out.sources = sources;
+  out.values = values;
 
-  try {
-    const url = 'chrome-extension://mpognobbkildjkofajifpdfhcoklimli/bundle.js';
-    const response = await fetch(url);
-    const text = await response.text();
-    out.bundle = { status: response.status, size: text.length };
-    const at = text.indexOf('workspace-item-wrapper');
-    out.workspaceSnippet = at < 0 ? 'no match' : text.slice(Math.max(0, at - 2000), at + 3000);
-    const hits = [];
-    const pattern = /deleteWorkspace|removeWorkspace|workspaceDelete|delete-workspace|remove-workspace|Delete Workspace|delete_workspace|workspaces\\.list/g;
-    let match;
-    while ((match = pattern.exec(text)) !== null && hits.length < 6) {
-      hits.push({ at: match.index, text: text.slice(Math.max(0, match.index - 250), match.index + 700) });
+  const text = await (await fetch('chrome-extension://mpognobbkildjkofajifpdfhcoklimli/bundle.js')).text();
+  const around = (needle, before, after, limit) => {
+    const found = [];
+    let from = 0;
+    while (found.length < limit) {
+      const at = text.indexOf(needle, from);
+      if (at < 0) break;
+      found.push(text.slice(Math.max(0, at - before), at + after));
+      from = at + needle.length;
     }
-    out.hits = hits;
-  } catch (error) { out.bundleError = String(error); }
+    return found;
+  };
+  out.commandDelete = around('CONTEXT_WORKSPACE_DELETE', 700, 1200, 5);
+  out.remove = around('removeWorkspace(', 250, 450, 8);
+  out.dialog = around('dialog-delete-workspace', 600, 1400, 3);
+  out.popupComp = around('hidePopup', 2500, 2500, 2);
   return JSON.stringify(out);
 })()`;
 
@@ -76,7 +69,6 @@ const scenario: Scenario = {
       await driver.waitForElement(driver.selector('workspacePopup'));
       const probe = await driver.evaluate<string>(PROBE);
       driver.note(`diag ws probe: ${probe}`);
-      await driver.press('Escape');
       await driver.press('Escape');
       await driver.waitFor(`!document.querySelector(${JSON.stringify(driver.selector('workspacePopup'))})`, 1000).catch(() => undefined);
     } finally {
