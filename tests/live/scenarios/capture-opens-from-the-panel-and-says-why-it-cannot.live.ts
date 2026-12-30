@@ -6,18 +6,32 @@ import { addedAndShown, clickInPanel, expectClosed, pageAction, watchAdded } fro
 import { closeSiteControls, CONTROLS_PANEL, expectThat, openSiteControls } from './siteControls.js';
 
 const STATUS_PREF = 'vivaldi.status_bar.display';
+const AREA = '#capture-area';
+const PRESSES = 5;
+const GONE_WAIT_MS = 1000;
+
+/** The overlay covers the whole window: every later step needs it gone, and it takes the focus late. */
+async function closeSelection(driver: Driver): Promise<void> {
+  for (let press = 0; press < PRESSES && (await driver.exists(AREA)); press++) {
+    await driver.press('Escape');
+    await driver.waitFor(`!document.querySelector('${AREA}')`, GONE_WAIT_MS).catch(() => undefined);
+  }
+  if (await driver.exists(AREA)) {
+    throw new Error('the capture selection stays open after Escape');
+  }
+}
 
 async function selection(driver: Driver): Promise<void> {
   await openSiteControls(driver);
   await watchAdded(driver);
   await clickInPanel(driver, pageAction('capture'));
   await expectClosed(driver, 'the panel stays open over the capture selection');
-  const added = await addedAndShown(driver);
-  driver.note(`added by Capture: ${JSON.stringify(added)}`);
-  if (!added.some((name) => /captur/i.test(name))) {
-    throw new Error(`Capture opened no selection: ${JSON.stringify(added)}`);
+  try {
+    await driver.waitForElement(AREA);
+    driver.note(`added by Capture: ${JSON.stringify(await addedAndShown(driver))}`);
+  } finally {
+    await closeSelection(driver);
   }
-  await driver.press('Escape');
 }
 
 async function reason(driver: Driver): Promise<void> {
