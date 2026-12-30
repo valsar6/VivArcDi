@@ -59,6 +59,11 @@ const send = (target: ThemeNode, type: string, event: Record<string, unknown> = 
   target.bubble({ type, target, button: 0, pointerId: 1, preventDefault: () => (seen.prevented = true), stopPropagation: () => (seen.stopped = true), ...event } as unknown as Event);
   return seen;
 };
+const pressEscape = ({ document }: Setup, target: unknown): { prevented: boolean; stopped: boolean } => {
+  const seen = { prevented: false, stopped: false };
+  document.emit('keydown', { key: 'Escape', target, preventDefault: () => (seen.prevented = true), stopPropagation: () => (seen.stopped = true) });
+  return seen;
+};
 const handlesOf = ({ find }: Setup): ThemeNode[] => find('data-vivarcdi-theme-handle');
 const button = ({ find }: Setup, label: string): ThemeNode => only(find('aria-label', label));
 
@@ -126,6 +131,14 @@ test('the arrow keys move the handle and store when the key is released', () => 
   assert.deepEqual(send(handle, 'keydown', { key: 'Tab' }), { prevented: false, stopped: true });
 });
 
+test('Escape closes the panel also when a field outside it has the keyboard', () => {
+  const setup = setUp({ stored: BLUE });
+  assert.deepEqual(pressEscape(setup, setup.document.list), { prevented: true, stopped: true });
+  assert.equal(setup.closed(), 1);
+  assert.deepEqual(setup.find('data-vivarcdi-theme-panel'), []);
+  assert.deepEqual(pressEscape(setup, setup.document.list), { prevented: false, stopped: false });
+});
+
 test('Escape and a press outside close the panel and keep the color', () => {
   for (const leave of ['Escape', 'press'] as const) {
     const setup = setUp({ stored: BLUE });
@@ -135,7 +148,7 @@ test('Escape and a press outside close the panel and keep the color', () => {
     send(only(setup.find('data-vivarcdi-theme-slider', 'grain')), 'keydown', { key: 'ArrowRight' });
     setup.editor.slide('grain', 35);
     if (leave === 'Escape') {
-      send(handle, 'keydown', { key: 'Escape' });
+      pressEscape(setup, handle);
     } else {
       setup.document.emit('mousedown', { target: setup.document.list });
     }
