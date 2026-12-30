@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Phase | 3 |
 | Owner | Tore |
-| Approved | Tore, 2026-12-30 (in chat: "approvo la 124"): Q-1 to Q-4 as proposed. The status changes with the design and the tasks |
+| Approved | Tore, 2026-12-30 (in chat: "approvo la 124"): Q-1 to Q-4 as proposed. Design and tasks approved on the same day |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -175,7 +175,7 @@ their names.
 
 ## What changes in 075
 
-On approval, 075 gets a note that points here. This spec replaces:
+075 has a note that points here. This spec replaces:
 
 - 075/FR-1 and AC-39: the navigation list on the left becomes the four tabs.
 - 075/FR-2 and AC-18: the page no longer copies the look of Vivaldi's settings.

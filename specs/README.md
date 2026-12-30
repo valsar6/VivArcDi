@@ -129,7 +129,7 @@ its approval gates are in [CONTRIBUTING.md](../CONTRIBUTING.md#spec-driven-workf
 | [120 Vivaldi theme skin and a readable sidebar](120-vivaldi-skin/spec.md) | 3 | Implemented |
 | [121 Sea marks in the quiet moments](121-sea-moments/spec.md) | 3 | Implemented |
 | [122 Text sizes and shadows in tokens](122-type-and-shadow-tokens/spec.md) | 3 | Implemented |
-| [124 Settings gallery](124-settings-gallery/spec.md) | 3 | Draft |
+| [124 Settings gallery](124-settings-gallery/spec.md) | 3 | Approved |
 
 ## Layout
 

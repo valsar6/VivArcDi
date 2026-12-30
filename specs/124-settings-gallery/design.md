@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
+| Approved | Tore, 2026-12-30 (in chat: "approvo design e task della 124") |
 
 It says **how**; the spec says **what**. File references are those of `089b4700` (0.122.1).
 

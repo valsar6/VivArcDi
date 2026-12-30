@@ -9,6 +9,7 @@
 | Amended | 2026-11-29, confirmed by Tore: switches instead of checkboxes, grouped cards with feature icons, an Icon section (display only); AC-32 to AC-38, FR-17 to FR-22, T20 to T22. Criteria and test names that existed are kept |
 | Amendment | 2026-12-04, [089](../089-website-appearance/spec.md): the allow-list of FR-13 also holds `vivaldi.PreferredColorScheme` |
 | Amendment | Q-13 (the shortcut from a web page), 2026-12-05: **approved by Tore, 2026-12-05**. See [Amendment Q-13](#amendment-q-13-the-shortcut-works-while-a-web-page-has-the-focus). |
+| Amendment | 2026-12-30, [124](../124-settings-gallery/spec.md#what-changes-in-075): the layout and the colors of the page. It replaces FR-1, FR-2, FR-19, AC-2, AC-7, AC-18, AC-35, AC-38 and AC-39 when it is implemented |
 | Related | [074 Toolbar waves](../074-toolbar-waves/spec.md) (a sibling Draft: it defines the tab bar section); [076 Compact Breaking wave](../076-compact-breaking-wave/spec.md) (a separate Draft); 079 Application icon (a separate Draft, not in this branch: it applies the icon, see Out of scope) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
