@@ -28,7 +28,7 @@ export interface AddressFieldPanelDependencies {
   watchAttributes?: SubtreeWatcher;
 }
 
-export const MIN_PANEL_WIDTH = 240;
+export const MIN_PANEL_WIDTH = 560;
 
 export const PANEL_ROOM_PROPERTY = '--vivarcdi-address-panel-room';
 
