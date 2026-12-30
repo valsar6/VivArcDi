@@ -1,3 +1,4 @@
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 @mixin bottom-button {
@@ -37,8 +38,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid $highlight;
-      outline-offset: -2px;
+      @include focus-ring(-2px);
     }
   }
 }

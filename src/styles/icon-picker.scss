@@ -1,19 +1,16 @@
+@use 'floating-surface' as *;
 @use 'tokens' as *;
 
 #{$root} #{$picker} {
-  position: fixed;
+  @include floating-surface($picker-radius, $picker-shadow);
+
   z-index: $picker-layer;
   display: flex;
   flex-direction: column;
   gap: $picker-gap;
-  box-sizing: border-box;
   width: $picker-width;
   height: $picker-height;
   padding: $picker-padding;
-  border-radius: $picker-radius;
-  background-color: $surface;
-  box-shadow: $picker-shadow;
-  color: $ink;
   font-size: $row-font-size;
   -webkit-app-region: no-drag;
 

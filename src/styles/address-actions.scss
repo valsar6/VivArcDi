@@ -1,3 +1,4 @@
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 #{$root} #{$address-group} {
@@ -29,8 +30,8 @@
     }
 
     &:focus-visible {
-      outline: $address-outline-width solid $highlight;
-      outline-offset: 0;
+      @include focus-ring(0);
+
       color: $ink;
     }
 
@@ -204,8 +205,8 @@
   }
 
   &:focus-visible {
-    outline: $address-outline-width solid $highlight;
-    outline-offset: 0;
+    @include focus-ring(0);
+
     color: $ink;
   }
 

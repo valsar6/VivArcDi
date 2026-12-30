@@ -1,3 +1,4 @@
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 $container: '[data-vivarcdi-settings-button]';
@@ -120,8 +121,8 @@ $preview-radius: 1px;
 #{$bottom-menu} #{$container} #{$open}:focus-visible,
 #{$bottom-menu} #{$container} #{$caret}:focus-visible {
   color: $ink;
-  outline: $ring-width solid $highlight;
-  outline-offset: -$ring-width;
+
+  @include focus-ring(-$ring-width);
 }
 
 #{$panels} #{$container}:hover #{$caret},
@@ -199,8 +200,7 @@ $preview-radius: 1px;
   }
 
   &:focus-visible {
-    outline: $ring-width solid $highlight;
-    outline-offset: -$ring-width;
+    @include focus-ring(-$ring-width);
   }
 }
 
@@ -304,8 +304,7 @@ $preview-radius: 1px;
   cursor: pointer;
 
   &:focus-visible {
-    outline: $ring-width solid $highlight;
-    outline-offset: $ring-width;
+    @include focus-ring($ring-width);
   }
 }
 
@@ -329,7 +328,6 @@ $preview-radius: 1px;
   }
 
   &:focus-visible {
-    outline: $ring-width solid $highlight;
-    outline-offset: -$ring-width;
+    @include focus-ring(-$ring-width);
   }
 }

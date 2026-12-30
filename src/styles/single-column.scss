@@ -1,4 +1,5 @@
 @use 'bottom-button' as *;
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 $column: '#{$browser}[data-vivarcdi-single-column]#{$vertical-tabs}';
@@ -136,8 +137,7 @@ $border-width: 1px;
   }
 
   &:focus-visible {
-    outline: $bottom-menu-ring-width solid $highlight;
-    outline-offset: -$bottom-menu-ring-width;
+    @include focus-ring(-$bottom-menu-ring-width);
   }
 }
 

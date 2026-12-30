@@ -1,4 +1,5 @@
 @use 'bottom-button' as *;
+@use 'floating-surface' as *;
 @use 'tokens' as *;
 
 $archive: '[data-vivarcdi-archive]';
@@ -19,19 +20,15 @@ $clear-max-width: 60px;
   --vivarcdi-archive-highlight: #{ink($preview-tint-highlight)};
   --vivarcdi-archive-field: #{ink($preview-tint-field)};
 
-  position: fixed;
+  @include floating-surface($preview-radius, $preview-shadow);
+
   z-index: $preview-layer;
   display: flex;
   flex-direction: column;
   gap: $gap;
-  box-sizing: border-box;
   width: $archive-width;
   max-height: $archive-max-height;
   padding: $gap;
-  border-radius: $preview-radius;
-  background-color: $surface;
-  box-shadow: $preview-shadow;
-  color: $ink;
   font-size: $text-base;
 
   .vivarcdi-archive-header {

@@ -20,7 +20,7 @@ The tasks run in order: T2 uses the names of T1 and touches the same stylesheets
   `FavoriteTiles.test.ts` and `ColumnScroll.test.ts`. Satisfies AC-1 and AC-2 (FR-1, FR-2, NFR-1,
   NFR-3). Done when `only the tokens name the theme colors`, `each theme color has one fallback` and
   all of `tests/styles` pass, and the compiled CSS differs only in fallbacks.
-- [ ] **T2.** The [focus ring](design.md#focus-rings) and the
+- [x] **T2.** The [focus ring](design.md#focus-rings) and the
   [floating surface](design.md#floating-surfaces): add `_focus-ring.scss` and `_floating-surface.scss`;
   use them in the ten rings and the six surfaces; remove `$address-outline-width`; update
   `shadowValues`; add the tests of AC-3 and AC-4. Satisfies AC-3 and AC-4 (FR-3, FR-4, NFR-1). Done when

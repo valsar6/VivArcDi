@@ -1,3 +1,4 @@
+@use 'floating-surface' as *;
 @use 'tokens' as *;
 
 #{$root} #{$folders} {
@@ -70,18 +71,14 @@
 }
 
 #{$root} #{$repository-editor} {
-  position: fixed;
+  @include floating-surface($menu-radius, $menu-shadow);
+
   z-index: $repository-editor-layer;
   display: flex;
   flex-wrap: wrap;
   gap: $gap;
-  box-sizing: border-box;
   width: $repository-editor-width;
   padding: $gap;
-  border-radius: $menu-radius;
-  background-color: $surface;
-  box-shadow: $menu-shadow;
-  color: $ink;
   font-size: $row-font-size;
   -webkit-app-region: no-drag;
 

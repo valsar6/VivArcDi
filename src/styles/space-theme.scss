@@ -1,3 +1,5 @@
+@use 'floating-surface' as *;
+@use 'focus-ring' as *;
 @use 'tokens' as *;
 
 #{$look}[data-vivarcdi-palette='space'] {
@@ -33,18 +35,14 @@
   --vivarcdi-theme-fill: #{ink($preview-tint-field)};
   --vivarcdi-theme-chosen: #{ink($preview-tint-highlight)};
 
-  position: fixed;
+  @include floating-surface($preview-radius, $preview-shadow);
+
   z-index: $preview-layer;
   display: flex;
   flex-direction: column;
   gap: $gap * 1.5;
-  box-sizing: border-box;
   width: $theme-panel-width;
   padding: $gap * 1.5;
-  border-radius: $preview-radius;
-  background-color: $surface;
-  box-shadow: $preview-shadow;
-  color: $ink;
   font-size: $text-base;
   -webkit-app-region: no-drag;
 
@@ -70,8 +68,7 @@
   }
 
   :is(button, input, #{$theme-handle}):focus-visible {
-    outline: 2px solid $highlight;
-    outline-offset: 2px;
+    @include focus-ring(2px);
   }
 
   .vivarcdi-theme-schemes {
