@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { FRESH_TAB_SOURCE } from '../../scripts/live/FreshTab.js';
+import { FRESH_TAB_SOURCE, START_PAGE } from '../../scripts/live/FreshTab.js';
 
 interface FakeTab {
   id: number;
   active: boolean;
+  url?: string;
   vivExtData: string;
 }
 
@@ -34,10 +35,10 @@ async function resetTabs(tabs: FakeTab[], landsIn?: number): Promise<{ id: numbe
   return { id, left };
 }
 
-test('the reset keeps no tab of the scenario before and leaves one new active tab', async () => {
+test('the reset keeps no tab of the scenario before and leaves one new active tab on the start page', async () => {
   const { id, left } = await resetTabs([inWorkspace(7, 1), inWorkspace(3, 1)], 1);
 
-  assert.deepEqual(left.map((tab) => [tab.id, tab.active]), [[id, true]]);
+  assert.deepEqual(left.map((tab) => [tab.id, tab.active, tab.url]), [[id, true, START_PAGE]]);
 });
 
 test('the new tab of the reset is in the workspace of the oldest tab', async () => {
