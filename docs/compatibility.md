@@ -37,11 +37,17 @@ involve the popups around the address field, or the tab bar at the right, at the
 | The site info popup does not open in one check | stable | [#490](https://github.com/valsar6/VivArcDi/issues/490) |
 | The Library menu does not open with the panel bar hidden | snapshot | none yet |
 | In compact mode the toolbar shifts a few pixels when the address popup opens | snapshot | none yet |
+| Moving the tab bar from the right to the left reloads the open tabs and leaves them without Peek and the page shortcuts of VivArcDi | stable | [#742](https://github.com/valsar6/VivArcDi/issues/742) |
 | The Windows installer is unsigned: SmartScreen warns on first run | Windows (stable) | [#575](https://github.com/valsar6/VivArcDi/pull/575) |
 | The macOS build is not notarized: Gatekeeper warns on first run | macOS (stable) | [#575](https://github.com/valsar6/VivArcDi/pull/575) |
 
 The last two rows are properties of the builds, not failures of the live checks: spec 108 decided to
 ship them unsigned (Q-1).
+
+The row about moving the tab bar is a fault of Vivaldi, which does the same without VivArcDi. In those
+tabs Vivaldi's site badge also keeps its last state, so "Not Secure" can be missing on a page over `http`.
+Open the page again in a new tab: new tabs work. Moving the bar from the right to the top, then to the
+bottom and then to the left avoids it.
 
 Two more checks fail because of how they are written, not because of VivArcDi:
 [#488](https://github.com/valsar6/VivArcDi/issues/488) and
