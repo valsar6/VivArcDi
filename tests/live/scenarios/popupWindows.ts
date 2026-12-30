@@ -319,11 +319,14 @@ export async function gridProblem(driver: Driver, css: string): Promise<string |
   const { hits, total } = await driver.evaluate<{ hits: number; total: number }>(`(() => {
     const popup = document.querySelector(${JSON.stringify(css)});
     const box = popup.getBoundingClientRect();
+    const style = getComputedStyle(popup);
+    const radii = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((corner) => parseFloat(style['border' + corner + 'Radius']) || 0);
+    const inset = Math.max(6, Math.ceil(Math.max(...radii)) + 2);
     let hits = 0;
     let total = 0;
     for (let row = 0; row < ${GRID}; row++) {
       for (let col = 0; col < ${GRID}; col++) {
-        const hit = document.elementFromPoint(box.left + 6 + ((box.width - 12) * col) / ${GRID - 1}, box.top + 6 + ((box.height - 12) * row) / ${GRID - 1});
+        const hit = document.elementFromPoint(box.left + inset + ((box.width - 2 * inset) * col) / ${GRID - 1}, box.top + inset + ((box.height - 2 * inset) * row) / ${GRID - 1});
         if (hit && hit.closest('[data-vivarcdi-popup-close]')) continue;
         total++;
         if (hit && popup.contains(hit)) hits++;

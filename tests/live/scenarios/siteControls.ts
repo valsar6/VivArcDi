@@ -10,6 +10,7 @@ export const FIXTURE_NAME = 'VivArcDi fixture extension';
 export const EXTENSION_MENU = `${CONTROLS_PANEL} [data-vivarcdi-panel-menu="extension"]`;
 export const EXTENSION_FOLD = `${CONTROLS_PANEL} button[data-vivarcdi-extension-fold]`;
 const PINS_KEY = quoteForJavaScriptSource('vivarcdi.pinnedExtensions');
+const INNER_BOX = `${CONTROLS_PANEL} :is([data-vivarcdi-panel-menu], [data-vivarcdi-qr])`;
 const GONE_WAIT_MS = 3000;
 
 export interface Fixture {
@@ -79,6 +80,16 @@ export async function openSiteControls(driver: Driver): Promise<void> {
   await afterOpen(driver);
 }
 
+/** Escape closes a box open inside the panel before the panel itself. */
+async function closeInnerBox(driver: Driver): Promise<void> {
+  if (await driver.exists(INNER_BOX)) {
+    await driver.press('Escape');
+    await driver
+      .waitFor(`!document.querySelector(${quoteForJavaScriptSource(INNER_BOX)})`, GONE_WAIT_MS)
+      .catch(() => Promise.reject(new Error('the box open inside the site controls panel did not close on Escape')));
+  }
+}
+
 /**
  * Closes the site controls panel with Escape, if it is open, and moves the pointer off the bar.
  *
@@ -87,6 +98,7 @@ export async function openSiteControls(driver: Driver): Promise<void> {
  */
 export async function closeSiteControls(driver: Driver): Promise<void> {
   if (await driver.exists(CONTROLS_PANEL)) {
+    await closeInnerBox(driver);
     await driver.press('Escape');
     await driver
       .waitFor(`!document.querySelector(${quoteForJavaScriptSource(CONTROLS_PANEL)})`, GONE_WAIT_MS)
