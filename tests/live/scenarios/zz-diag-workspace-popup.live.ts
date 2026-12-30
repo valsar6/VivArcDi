@@ -37,17 +37,18 @@ const scenario: Scenario = {
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
       driver.note(`diag ws popup: ${await driver.evaluate<string>(DUMP)}`);
-      const menu = await driver.evaluate<string>(`(async () => {
-        const row = document.querySelector('.WorkspacePopup button.workspace-item-wrapper');
-        if (!row) return 'no row';
-        const box = row.getBoundingClientRect();
-        const init = { bubbles: true, cancelable: true, composed: true, button: 2, buttons: 2, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
-        row.dispatchEvent(new MouseEvent('contextmenu', init));
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        const nodes = [...document.body.querySelectorAll('*')].filter((el) => !el.closest('.WorkspacePopup') && (el.className || '').toString().toLowerCase().includes('menu'));
-        return JSON.stringify({ menus: nodes.map((el) => (el.className || '').toString() + ' :: ' + (el.textContent || '').trim().slice(0, 200)), popupStill: document.querySelector('.WorkspacePopup') !== null, active: document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : 'none' });
+      await driver.rightClick('.WorkspacePopup button.workspace-item-wrapper');
+      await driver.evaluate('new Promise((resolve) => setTimeout(resolve, 600))');
+      const menu = await driver.evaluate<string>(`(() => {
+        const items = [...document.querySelectorAll('[role="menu"], [role="menuitem"], .menu, .ContextMenu, [class*="context"], [class*="Context"]')]
+          .filter((el) => !el.closest('.WorkspacePopup'))
+          .map((el) => el.tagName + '.' + String(el.className || '').slice(0, 50) + ' :: ' + (el.textContent || '').trim().slice(0, 120));
+        const popupStill = document.querySelector('.WorkspacePopup') !== null;
+        const bodyKids = [...document.body.children].map((el) => el.tagName + '#' + el.id + '.' + String(el.className || '').slice(0, 40));
+        return JSON.stringify({ items: items.slice(0, 40), popupStill, bodyKids: bodyKids.slice(-10) });
       })()`);
       driver.note(`diag ws contextmenu: ${menu}`);
+      await driver.press('Escape');
       await driver.press('Escape');
       await driver.waitFor(`!document.querySelector(${JSON.stringify(driver.selector('workspacePopup'))})`, 1000).catch(() => undefined);
     } finally {
