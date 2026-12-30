@@ -7,6 +7,22 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.126.0"></a>
+## [0.126.0] - 2026-12-30
+
+### Added
+- The site controls panel starts with the site: a lighthouse, the hostname and the state of the connection, so a page that is not secure is told apart at once (spec 096).
+- A Reset button gives the site its default settings back, and a change that needs it offers Reload (spec 096).
+
+### Changed
+- The site controls panel is wider and rounder, with still water at its bottom (spec 096).
+- Permissions are switches, and the level of the ad and tracker blocking is chosen in one click (spec 096).
+- Pinned extensions come first and turned off ones are folded away. The menu of an extension opens next to it, and Manage takes the place of the + button (spec 096).
+- Cookies and site data is at the bottom of the panel (spec 096).
+
+### Fixed
+- An action that fails, or a control that is off, says why in the panel (spec 096).
+
 <a id="0.125.0"></a>
 ## [0.125.0] - 2026-12-30
 

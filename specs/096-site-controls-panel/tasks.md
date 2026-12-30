@@ -223,7 +223,7 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
 - [x] **T25. Look (AC-26, AC-27, FR-17, FR-27, FR-28).** `_water.scss` shared with `address-actions.scss`
   (its compiled rules do not change), `site-controls.scss`, tokens, `tests/styles/SiteControls.test.ts`
   (width 300 and the new hooks).
-- [ ] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
+- [x] **T26. Lab, docs, version.** `live-lab.yml` with `only=096;082;119`, read with `lab_result.py`;
   `docs/architecture.md`, the manual and `CHANGELOG.md`; the spec's amendment row loses "not yet
   implemented"; bump the minor in `package.json`, `package-lock.json`, `installer/vivarcdi/__init__.py`;
   `.claude/automation/pr-ready.sh`.
