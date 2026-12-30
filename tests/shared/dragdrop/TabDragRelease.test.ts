@@ -11,8 +11,9 @@ const rowOf = (tabId: number): unknown => {
   return { closest: (): unknown => wrapper, querySelector: (): unknown => wrapper };
 };
 
-function setup(): { dom: DomDocument; log: string[]; release: TabDragRelease<string> } {
+function setup(view: EventTarget | null = null): { dom: DomDocument; log: string[]; release: TabDragRelease<string> } {
   const dom = new DomDocument();
+  dom.defaultView = view as DomDocument['defaultView'];
   const log: string[] = [];
   const release = new TabDragRelease<string>({
     document: asDocument(dom),
@@ -64,6 +65,57 @@ test('does not release a drop outside every target', () => {
   html5(dom, 'dragover', 300);
   html5(dom, 'drop', 300);
   assert.deepEqual(log, ['clear', 'clear']);
+});
+
+function dropOf(ids: number[], x: number): { event: Record<string, unknown>; calls: string[] } {
+  const calls: string[] = [];
+  const event = {
+    clientX: x,
+    clientY: 0,
+    dataTransfer: { types: [TAB_ENTRIES_TYPE], getData: (): string => JSON.stringify({ ids }) },
+    preventDefault: (): void => void calls.push('prevent'),
+    stopPropagation: (): void => void calls.push('stop'),
+  };
+  return { event, calls };
+}
+
+function vivaldiWindow(): { view: EventTarget; heard: Event[] } {
+  const view = new EventTarget();
+  const heard: Event[] = [];
+  view.addEventListener('drop', (event) => heard.push(event));
+  return { view, heard };
+}
+
+test('tells Vivaldi that a taken drop was handled', () => {
+  const { view, heard } = vivaldiWindow();
+  const { dom, log } = setup(view);
+  const { event, calls } = dropOf([3, 5], 50);
+  press(dom, 3);
+  dom.emit('drop', event);
+  assert.deepEqual(calls, ['prevent', 'stop']);
+  assert.equal(heard.length, 1);
+  assert.equal('dataTransfer' in (heard[0] as Event), false);
+  assert.ok(log.includes('release 3 here'));
+});
+
+test('leaves a drop outside the targets to Vivaldi', () => {
+  const { view, heard } = vivaldiWindow();
+  const { dom } = setup(view);
+  const { event, calls } = dropOf([3], 300);
+  press(dom, 3);
+  dom.emit('drop', event);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(heard, []);
+});
+
+test('leaves the drop of a tab of another window to Vivaldi', () => {
+  const { view, heard } = vivaldiWindow();
+  const { dom } = setup(view);
+  const { event, calls } = dropOf([9], 50);
+  press(dom, 3);
+  dom.emit('drop', event);
+  assert.deepEqual(calls, ['prevent']);
+  assert.deepEqual(heard, []);
 });
 
 test('removes the marks and stops listening on stop', () => {
