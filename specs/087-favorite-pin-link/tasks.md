@@ -78,3 +78,13 @@ Order and parallel work, for `vivarcdi-implementer` agents (one worktree and one
   `npm run release -- check --base origin/main --branch fix/favorite-pin-link`. Last, alone, owned by
   the lead. No `manual` criterion exists, so there is no Italian checklist; AC-7 is the live check of
   T4.
+
+## Amendment of 2026-12-30 (issue #380)
+
+On `fix/dropped-tab-stays-in-window`, in order:
+
+- [x] **T6. Keep a taken drop from Vivaldi (AC-8, AC-9).** Red tests first, then `TabDragRelease` and
+  `TabEntries.includes`.
+- [x] **T7. The live scenarios (AC-10 to AC-12).** `systemDrag.ts`, the three scenarios, `NotCheckedHere`, `xdotool` in
+  `live-lab-job.yml` and `snapshot-watch.yml`; green on the GitHub lab.
+- [x] **T8. Version and changelog.** Patch bump.

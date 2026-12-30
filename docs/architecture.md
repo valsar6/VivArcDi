@@ -282,7 +282,7 @@ Vivaldi without touching the user's one. It is development tooling in `scripts/l
 | `CrashReports` | Before the lab profile is deleted, copies the browser's Crashpad dumps and, on macOS, its `.ips` diagnostic reports from the run's time window into `build/live/crashes/`; never symbolises them |
 | `ExtensionPinner` | Before the first check, pins the extensions loaded with `--extension`, and no other, to the toolbar of the lab profile with `vivaldi.extensionActionUtils.setOnToolbar`; where Vivaldi has no such call, or the pin fails, logs it and lets the checks run |
 | `BootCheck`, `SelectorCheck` | The active line and the module list; every selector of the matching catalog, in the state it needs (`tests/live/selector-states.json`) |
-| `ScenarioCheck` | One `tests/live/scenarios/*.live.ts` file, named after the `live:` criterion it proves |
+| `ScenarioCheck` | One `tests/live/scenarios/*.live.ts` file, named after the `live:` criterion it proves; one that throws `NotCheckedHere`, such as a drag with the pointer of the system outside Linux, is `not checked` |
 | `RootCheck`, `GatedCheck`, `RootGate` | The check `extension popup opens` runs first; when it fails because the popup selector matched nothing or the popup did not attach, each scenario of `EXTENSION_POPUP_DEPENDENTS` is reported `skipped` and not run |
 | `Report` | `build/live/report.json`, `report.md` (outcomes `pass`, `fail`, `not checked`, `skipped`, counted apart) and a screenshot per failed check; names `vivaldi.log` and, after a crash, the files in `crashes/` |
 

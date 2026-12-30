@@ -206,3 +206,32 @@ None. No new option, selector, permission or storage key (NFR-2).
 | AC-7 has no precedent and drags a tab out of the tab list | `TabDragRelease` follows `TabPointerDrag`'s `mousedown`/`mousemove`/`mouseup`; the scenario dispatches them with `buttons: 1` through `driver.evaluate`, because `driver.drag` sends no `buttons` and `TabPointerDrag` ends the drag on `buttons === 0`. The events are untrusted, so they do not drive Vivaldi's own drag; the module's pointer path is what is under test. If Vivaldi turns it into an HTML5 drag, the same class accepts the `drop`. Written but run only with Tore's agreement |
 | The AC-7 drag never starts because the synthetic pointer does not pass Vivaldi's own drag | The scenario fails loudly with the drop's state; it is the one live check, kept out of `make check` (NFR-4) |
 | `LinkedTabs` grows past the 200-line limit | The new members add under 30 lines; `#linked` replaces the body of `link` |
+
+## Amendment of 2026-12-30: a dropped tab stays in its window (issue #380)
+
+The change is in `TabDragRelease`, which the Favorites and the folders share, so both places get it.
+
+- **What Vivaldi does.** Its `drop` listener on the window sets a flag and, for a tab of its own window, moves the
+  tab to a new window. At the end of the drag it reads the flag: when it is set, it clears it and stops; when it is
+  not, it moves the tab too. Read in the bundle of 8.3.4191.69.
+- **The step.** After `release` took the pressed tab, `#keepFromVivaldi` stops the propagation of the drop and
+  dispatches `new Event('drop')` on the window. That event has no `dataTransfer`, so Vivaldi's listener sets the flag
+  and returns. The end of the drag then clears the flag, which is what FR-10 needs.
+- **When not.** `TabEntries.includes` reads the ids of the drop. When the pressed tab is not one of them, the drag
+  came from another window and Vivaldi gets the drop as before. The same holds outside every target (FR-11).
+- **Risk.** The step depends on Vivaldi's own listener. If a version changes it, the tab goes to a new window again
+  and AC-10 to AC-12 fail in the lab.
+
+### Tests of the amendment
+
+| AC | Test | File |
+|---|---|---|
+| AC-8 | `tells Vivaldi that a taken drop was handled` | `tests/shared/dragdrop/TabDragRelease.test.ts` |
+| AC-9 | `leaves a drop outside the targets to Vivaldi` | `tests/shared/dragdrop/TabDragRelease.test.ts` |
+| AC-10 | `a tab dragged sideways into the favorites stays in its window` | `tests/live/scenarios/`, one file per scenario |
+| AC-11 | `a tab dragged sideways into the folders stays in its window` | the same |
+| AC-12 | `a second tab dragged sideways also stays in its window` | the same |
+
+The scenarios share `systemDrag.ts`, which moves the pointer of the system with `xdotool`: both workflows that run the
+lab on Linux install it. On another system the scenario throws `NotCheckedHere` and the report says `not checked`, so
+a missing pointer is neither a pass nor a failure.

@@ -17,6 +17,9 @@ export interface ScenarioFile {
   scenario: Scenario;
 }
 
+/** Thrown by a scenario that cannot run on this machine; its check is `not checked`, neither passed nor failed. */
+export class NotCheckedHere extends Error {}
+
 const SCENARIO_SUFFIX = '.live.ts';
 const NO_RESTART: LabControl = {
   restart: () => Promise.reject(new Error('this run cannot restart Vivaldi')),
@@ -39,7 +42,7 @@ export class ScenarioCheck implements Check {
   /**
    * @param session The running lab Vivaldi; a restart replaces its driver.
    * @param lab What the scenario may ask of the lab; a run that cannot restart Vivaldi refuses.
-   * @returns One result named after the scenario.
+   * @returns One result named after the scenario; `not checked` when it cannot run on this machine.
    */
   public async run(session: Session, lab: LabControl = NO_RESTART): Promise<CheckResult[]> {
     const { name, spec } = this.#scenario;
@@ -48,7 +51,8 @@ export class ScenarioCheck implements Check {
       await this.#scenario.run(session.driver, lab);
       return [{ name, outcome: 'pass', detail: `spec ${spec}` }];
     } catch (error) {
-      return [{ name, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }];
+      const outcome = error instanceof NotCheckedHere ? 'not checked' : 'fail';
+      return [{ name, outcome, detail: error instanceof Error ? error.message : String(error) }];
     }
   }
 }

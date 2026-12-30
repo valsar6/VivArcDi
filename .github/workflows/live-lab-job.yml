@@ -31,13 +31,13 @@ jobs:
           path: subject
       - run: npm ci --ignore-scripts
         working-directory: subject
-      - name: Install xvfb and the libraries Vivaldi depends on, not Vivaldi
+      - name: Install xvfb, xdotool and the libraries Vivaldi depends on, not Vivaldi
         if: runner.os == 'Linux'
         env:
           DEPENDS: ${{ inputs.depends }}
         run: |
           sudo apt-get update
-          sudo apt-get satisfy -y --no-install-recommends "xvfb, ${DEPENDS}"
+          sudo apt-get satisfy -y --no-install-recommends "xvfb, xdotool, ${DEPENDS}"
       - name: Install Vivaldi 8.3.4191.57 with Chocolatey, not Xvfb
         if: runner.os == 'Windows'
         shell: pwsh
