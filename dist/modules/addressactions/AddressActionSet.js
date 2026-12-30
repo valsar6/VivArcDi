@@ -10,6 +10,7 @@ import { POPUP_ATTRIBUTE } from "./popups/PopupWindow.js";
 import { PopupWindows } from "./popups/PopupWindows.js";
 import { SiteSettingsPopupWindow } from "./popups/SiteSettingsPopupWindow.js";
 import { NativePageButtons } from "./NativePageButtons.js";
+import { NavigationRow } from "./NavigationRow.js";
 import { SiteControlsAction } from "./SiteControlsAction.js";
 import { SiteControlsWindowBuilder } from "./SiteControlsWindowBuilder.js";
 import { TranslateAction } from "./TranslateAction.js";
@@ -157,7 +158,7 @@ class AddressActionSet {
       page: () => this.#visiblePage(),
       site: this.#siteWindow,
       dropdown: selectors.get("omniDropdown"),
-      navigation: () => document.querySelector(selectors.get("nestedButtons"))
+      navigation: () => NavigationRow.find(document, selectors.get("nestedButtons"))
     });
   }
   #buildTrigger(window) {
