@@ -53,6 +53,7 @@ export class ThemePanel {
     this.#element.append(this.#schemes(), area.element, presets.element, this.#slider('intensity'), this.#slider('grain'), this.#reset());
     this.#renders.push(() => area.render(), () => presets.render());
     this.#element.addEventListener('keydown', (event) => this.#key(event));
+    this.#document.addEventListener('keydown', this.#onEscape, true);
     this.#document.addEventListener('mousedown', this.#onPress, true);
     this.#editor.follow(() => this.#render());
     parent.append(this.#element);
@@ -67,6 +68,7 @@ export class ThemePanel {
   public close(): void {
     if (this.#element.isConnected) {
       this.#document.removeEventListener('mousedown', this.#onPress, true);
+      this.#document.removeEventListener('keydown', this.#onEscape, true);
       this.#editor.follow(() => undefined);
       this.#element.remove();
       this.#editor.commit();
@@ -110,6 +112,12 @@ export class ThemePanel {
     this.#renders.push(() => (button.disabled = !this.#editor.colored));
     return button;
   }
+
+  #onEscape = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      this.#key(event);
+    }
+  };
 
   #key(event: KeyboardEvent): void {
     event.stopPropagation();
