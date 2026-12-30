@@ -6,8 +6,8 @@
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
-Branch `features/theme-color-tokens` from `origin/main`, after the design is approved and the code of
-Marea is merged (Q-2). It is a feature branch: minor bump. The checks are written red first. All four
+Branch `features/theme-color-tokens` from `origin/main`, after the design is approved and before the code
+of Marea (Q-2, as changed on 2026-12-30). It is a feature branch: minor bump. The checks are written red first. All four
 criteria are `auto:` tests, so there is no live-lab task.
 
 The tasks run in order: T2 uses the names of T1 and touches the same stylesheets.
