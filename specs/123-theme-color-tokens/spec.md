@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-30 (in chat: "approvo la 123"): Q-1 and Q-2 as proposed. Q-3, opened after that by a measurement, as proposed on the same day, with the design |

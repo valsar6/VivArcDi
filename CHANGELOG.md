@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.124.0"></a>
+## [0.124.0] - 2026-12-30
+
+### Changed
+- The styles take the text, background and highlight colors of the theme from one place, and share one focus ring and one panel surface. Nothing looks different under a theme that sets these colors, as Vivaldi's do (spec 123).
+
 <a id="0.123.0"></a>
 ## [0.123.0] - 2026-12-30
 

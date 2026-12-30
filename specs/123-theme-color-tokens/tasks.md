@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Design | [design.md](design.md) |
 
@@ -26,9 +26,9 @@ The tasks run in order: T2 uses the names of T1 and touches the same stylesheets
   `shadowValues`; add the tests of AC-3 and AC-4. Satisfies AC-3 and AC-4 (FR-3, FR-4, NFR-1). Done when
   `every highlight focus ring comes from the shared ring`, `the floating panels share one surface` and
   all of `tests/styles` pass, and the compiled `settings-page.css` is identical to the one before.
-- [ ] **T3.** The [comparison](design.md#comparison-of-the-compiled-css) of the compiled CSS between
+- [x] **T3.** The [comparison](design.md#comparison-of-the-compiled-css) of the compiled CSS between
   the base and the branch, written in the pull request. Satisfies NFR-2. Done when every difference is a
   fallback or the order in one of the six floating surfaces.
-- [ ] **T4.** Docs and version: remove the 123 row from `docs/not-yet.md`, set the status to
+- [x] **T4.** Docs and version: remove the 123 row from `docs/not-yet.md`, set the status to
   `Implemented` here, in the spec, in the design and in `specs/README.md`, add the `CHANGELOG.md` entry,
   bump `package.json` and `installer/vivarcdi/__init__.py`. Done when the pull request checks pass.

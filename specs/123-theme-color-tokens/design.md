@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Approved |
+| Status | Implemented |
 | Spec | [spec.md](spec.md) |
 | Approved | Tore, 2026-12-30 (in chat: "si, puoi continuare", to the design with the proposal of Q-3) |
 
