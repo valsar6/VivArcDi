@@ -5,6 +5,7 @@ import type { Driver } from '../Driver.js';
 import type { LabControl } from '../LabRestart.js';
 import type { CheckResult } from '../Report.js';
 import type { Check, Session } from '../Session.js';
+import { sslTrace } from './SslTrace.js';
 
 export interface Scenario {
   name: string;
@@ -45,10 +46,11 @@ export class ScenarioCheck implements Check {
     const { name, spec } = this.#scenario;
     try {
       await session.driver.reset();
+      await sslTrace(session.driver);
       await this.#scenario.run(session.driver, lab);
-      return [{ name, outcome: 'pass', detail: `spec ${spec}` }];
+      return [{ name, outcome: 'pass', detail: `spec ${spec} TRACE ${await sslTrace(session.driver)}` }];
     } catch (error) {
-      return [{ name, outcome: 'fail', detail: error instanceof Error ? error.message : String(error) }];
+      return [{ name, outcome: 'fail', detail: `${error instanceof Error ? error.message : String(error)} TRACE ${await sslTrace(session.driver)}` }];
     }
   }
 }
