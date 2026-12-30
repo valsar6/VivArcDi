@@ -238,7 +238,7 @@ lab runs on GitHub only. The tasks run in order, one commit each.
   `AddressEditPopupWindow`. Satisfies AC-32 (FR-18).
 - [x] **T26. The press that opens.** `AddressEditTrigger` prevents the first `mousedown` after the press that opened the
   panel, and only that one. Satisfies AC-34 (FR-5).
-- [ ] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
+- [x] **T27. Leaving.** Escape not prevented, with the 0 ms timeout; `dismiss()` closes Vivaldi's list, except after a
   choice or a submit. Satisfies AC-10 and AC-18 (FR-7, FR-8).
 - [ ] **T28. Lab.** The scenarios of 082 and 119, and those of 078, 080, 081 and 096 that open the address, on stable and
   snapshot. Screenshots of both themes, of a bar at the bottom and of a warning page are looked at. Record the runs here.
