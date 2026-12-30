@@ -12,3 +12,12 @@ const STATE = `(async () => {
 export async function diagState(driver: Driver): Promise<string> {
   return driver.evaluate<string>(STATE).catch((error: unknown) => `unreadable: ${String(error)}`);
 }
+
+export async function diagTabs(driver: Driver, label: string): Promise<void> {
+  const tabs = await driver.evaluate<string>(`chrome.tabs.query({}).then((all) => JSON.stringify(all.map((t) => {
+    let ws = null;
+    try { ws = JSON.parse(t.vivExtData || '{}').workspaceId ?? null; } catch {}
+    return (t.active ? '*' : '') + (t.url || t.pendingUrl || '') + '@' + ws;
+  })))`).catch(() => 'unreadable');
+  driver.note(`diag[${Date.now()}] ${label}: ${tabs}`);
+}

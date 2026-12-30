@@ -11,6 +11,7 @@ import { column, openTabs, TOLERANCE } from './column.js';
 import { BREAKING_WAVE, Toolbars, WAVE_ATTRIBUTE } from './toolbar.js';
 import type { ToolbarLists } from './toolbar.js';
 import { settleLayout } from './waits.js';
+import { diagTabs } from './diagState.js';
 
 export type Placement = 'left' | 'right' | 'top' | 'bottom' | 'compact';
 
@@ -475,8 +476,10 @@ export async function scrollColumn(driver: Driver, offset: number): Promise<numb
 }
 
 async function applyPosition(driver: Driver, position: string): Promise<void> {
+  await diagTabs(driver, `applyPosition ${position} before`);
   await setPref(driver, POSITION_PREF, position);
   await driver.waitFor(`document.querySelector(${quoteForJavaScriptSource(driver.selector('tabsContainer'))})?.classList.contains(${quoteForJavaScriptSource(position)}) || document.querySelector(${quoteForJavaScriptSource(driver.selector('tabBar'))})?.classList.contains(${quoteForJavaScriptSource(position)})`);
+  await diagTabs(driver, `applyPosition ${position} after`);
 }
 
 async function pointerOffBar(driver: Driver): Promise<void> {
@@ -493,10 +496,7 @@ async function pointerOffBar(driver: Driver): Promise<void> {
 async function enterCompact(driver: Driver, toolbars: Toolbars, check: () => Promise<void>): Promise<void> {
   const narrow = await getPref<boolean>(driver, NARROW_PREF);
   const width = await getPref<number>(driver, WIDTH_PREF);
-  const snap = async (label: string): Promise<void> => {
-    const tabs = await driver.evaluate<string>(`chrome.tabs.query({}).then((all) => JSON.stringify(all.map((t) => (t.active ? '*' : '') + (t.url || t.pendingUrl || ''))))`).catch(() => 'unreadable');
-    driver.note(`diag compact ${label}: ${tabs}`);
-  };
+  const snap = (label: string): Promise<void> => diagTabs(driver, `compact ${label}`);
   try {
     await leaveBar(driver);
     await snap('after leaveBar');
@@ -542,6 +542,7 @@ async function inCompact(driver: Driver, check: () => Promise<void>): Promise<vo
  */
 export async function inPlacement(driver: Driver, placement: Placement, check: () => Promise<void>): Promise<void> {
   const original = await getPref<string>(driver, POSITION_PREF);
+  driver.note(`diag[${Date.now()}] inPlacement ${placement} start original=${JSON.stringify(original)}`);
   try {
     await applyPosition(driver, placement === 'compact' ? POSITION_LEFT : placement);
     await (placement === 'compact' ? inCompact(driver, check) : check());
@@ -549,6 +550,8 @@ export async function inPlacement(driver: Driver, placement: Placement, check: (
     throw new Error(`[${placement}] ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   } finally {
     await setPref(driver, POSITION_PREF, original);
+    await diagTabs(driver, `inPlacement ${placement} after restore pref`);
     await leaveBar(driver).catch(() => undefined);
+    await diagTabs(driver, `inPlacement ${placement} after leaveBar`);
   }
 }

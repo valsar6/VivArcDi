@@ -238,7 +238,8 @@ export async function clickInPage(driver: Driver): Promise<void> {
   await driver.evaluate(RECORD_FOCUS);
   const url = await activeUrl(driver);
   const names = await driver.evaluate<unknown>(`new Promise((resolve) => vivaldi.prefs.get('vivaldi.workspaces.list', (r) => resolve((r.value ?? r ?? []).map((e) => e.name))))`).catch(() => 'unreadable');
-  driver.note(`diag clickInPage tab=${url} names=${JSON.stringify(names)}`);
+  const ws = await driver.evaluate<string | null>(`chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => { try { return String(JSON.parse(t.vivExtData || '{}').workspaceId ?? null); } catch { return 'unreadable'; } })`).catch(() => 'unreadable');
+  driver.note(`diag[${Date.now()}] clickInPage tab=${url} ws=${String(ws)} names=${JSON.stringify(names)}`);
   await driver.clickInTab(url, PAGE_HEADING);
 }
 
