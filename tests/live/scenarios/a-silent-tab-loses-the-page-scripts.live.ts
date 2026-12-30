@@ -12,7 +12,7 @@ async function scriptsIn(driver: Driver, id: number): Promise<string> {
     const view = document.querySelector(${JSON.stringify(webviewOf(driver, id))});
     const late = setTimeout(() => resolve('no answer'), 3000);
     try {
-      view.executeScript({ code: "location.pathname + ' ' + Object.getOwnPropertyNames(globalThis).filter((name) => name.startsWith('VivArcDi')).join(',')" }, (result) => {
+      view.executeScript({ code: "location.pathname + ' born ' + Math.round(performance.timeOrigin % 1e7) + ' ' + Object.getOwnPropertyNames(globalThis).filter((name) => name.startsWith('VivArcDi')).join(',')" }, (result) => {
         clearTimeout(late);
         resolve(JSON.stringify(result) + (chrome.runtime.lastError ? ' error ' + chrome.runtime.lastError.message : ''));
       });
@@ -36,33 +36,47 @@ async function peekOpens(driver: Driver, page: string, link: string): Promise<st
   return open ? 'peek opens' : 'NO PEEK';
 }
 
-async function follow(driver: Driver, { base, link }: { base: string; link: string }, name: string, moves: string[]): Promise<string[]> {
+const REMEDIES: Record<string, string> = {
+  nothing: 'null',
+  reload: 'await chrome.tabs.reload(id)',
+  discard: `const other = await chrome.tabs.create({ url: 'about:blank', active: true }); await pause(800);
+    const gone = await chrome.tabs.discard(id); await pause(800);
+    await chrome.tabs.update(gone?.id ?? id, { active: true }); await pause(1500); await chrome.tabs.remove(other.id);
+    return 'id ' + id + ' -> ' + gone?.id`,
+  apis: `const code = 'document.title';
+    const old = await new Promise((resolve) => { try { chrome.tabs.executeScript(id, { code }, (result) => resolve(JSON.stringify(result) + ' ' + (chrome.runtime.lastError?.message ?? ''))); } catch (error) { resolve('threw ' + error); } });
+    const fresh = await (async () => JSON.stringify(await chrome.scripting.executeScript({ target: { tabId: id }, func: () => document.title })))().catch((error) => 'threw ' + error);
+    return 'tabs.executeScript ' + old + ' ; scripting ' + fresh`,
+  again: `const view = document.querySelector('webview[tab_id="' + id + '"]'); const { parentNode, nextSibling } = view;
+    view.remove(); await pause(300); parentNode.insertBefore(view, nextSibling)`,
+};
+
+async function follow(driver: Driver, { base, link }: { base: string; link: string }, name: string): Promise<string[]> {
   const lines: string[] = [];
-  const id = await driver.evaluate<number>(`chrome.tabs.create({ url: '${base}/one-${name}', active: true }).then((tab) => tab.id)`);
+  const back = await driver.evaluate<number>(`chrome.tabs.create({ url: '${base}/back-${name}', active: true }).then((tab) => tab.id)`);
+  await pause(2000);
+  let id = await driver.evaluate<number>(`chrome.tabs.create({ url: '${base}/one-${name}', active: true }).then((tab) => tab.id)`);
+  await pause(2500);
   const say = async (mark: string, page: string): Promise<void> =>
     void lines.push(`${name}, ${mark}: ${await scriptsIn(driver, id)} | ${await peekOpens(driver, page, link).catch((error: unknown) => `error ${String(error)}`)}`);
-  const go = async (page: string): Promise<void> => {
-    await driver.evaluate(`chrome.tabs.update(${id}, { url: '${base}${page}' }).then(() => true)`);
-    await pause(2500);
-  };
-  await pause(2500);
-  await say('first page', `/one-${name}`);
-  for (const position of moves) {
+  lines.push(`${name}, first page: ${await scriptsIn(driver, id)}`);
+  for (const position of ['right', 'left']) {
     await driver.evaluate(`(() => { vivaldi.prefs.set({ path: '${POSITION}', value: '${position}' }); return true; })()`);
     await pause(1000);
+    lines.push(`${name}, bar on the ${position}: ${await scriptsIn(driver, id)} ; background tab ${await scriptsIn(driver, back)}`);
   }
-  await say('same page after the moves', `/one-${name}`);
-  await go(`/two-${name}`);
-  await say('next page', `/two-${name}`);
-  await driver.evaluate(`(() => {
-    const event = new Event('loadcommit');
-    event.isTopLevel = true;
-    document.querySelector(${JSON.stringify(webviewOf(driver, id))}).dispatchEvent(event);
-    return true;
+  const did = await driver.evaluate<string>(`(async () => {
+    const id = ${id}; const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    try { return String(await (async () => { ${REMEDIES[name]} })()); } catch (error) { return 'threw ' + error; }
   })()`);
-  await pause(1500);
-  await say('same page, scripts put again by hand', `/two-${name}`);
-  await driver.evaluate(`chrome.tabs.remove(${id}).then(() => true)`);
+  await pause(2500);
+  id = await driver.evaluate<number>(`chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab.id)`);
+  lines.push(`${name}, remedy said: ${did}, active tab ${id}`);
+  await say('after the remedy', `/one-${name}`);
+  await driver.evaluate(`chrome.tabs.update(${id}, { url: '${base}/two-${name}' }).then(() => true)`);
+  await pause(2500);
+  await say('next page', `/two-${name}`);
+  await driver.evaluate(`chrome.tabs.remove([${id}, ${back}]).then(() => true)`);
   return lines;
 }
 
@@ -79,8 +93,8 @@ const scenario: Scenario = {
     const link = `http://localhost:${port}/link`;
     const lines: string[] = [];
     try {
-      for (const [name, moves] of [['control', []], ['top', ['top', 'left']], ['right', ['right', 'left']]] as Array<[string, string[]]>) {
-        lines.push(...(await follow(driver, { base, link }, name, moves).catch((error: unknown) => [`${name} ERROR ${String(error)}`])));
+      for (const name of Object.keys(REMEDIES)) {
+        lines.push(...(await follow(driver, { base, link }, name).catch((error: unknown) => [`${name} ERROR ${String(error)}`])));
       }
     } finally {
       server.closeAllConnections();
