@@ -1,9 +1,12 @@
 import type { Driver, Modifier } from '../../../scripts/live/Driver.js';
+import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 
 export const SETTINGS_PATH = '/vivarcdi/settings/settings.html';
 export const SETTINGS_KEY = 'vivarcdi.settings';
 const TAB_WAIT_MS = 10_000;
 export const SETTINGS_SHORTCUT_KEY = ',';
+
+const isSettings = ({ url }: PageTab): boolean => url.replace(/#.*$/, '').endsWith(SETTINGS_PATH);
 
 export interface PageTab {
   id: number;
@@ -87,7 +90,7 @@ export async function waitForSettingsTab(driver: Driver): Promise<PageTab> {
   const deadline = Date.now() + TAB_WAIT_MS;
   for (;;) {
     const tabs = await openTabs(driver);
-    const found = tabs.find((tab) => tab.url.endsWith(SETTINGS_PATH));
+    const found = tabs.find(isSettings);
     if (found) {
       return found;
     }
@@ -104,7 +107,7 @@ export async function waitForSettingsTab(driver: Driver): Promise<PageTab> {
  * @param driver The lab driver.
  */
 export async function closeSettingsTabs(driver: Driver): Promise<void> {
-  const tabs = (await openTabs(driver)).filter((tab) => tab.url.endsWith(SETTINGS_PATH));
+  const tabs = (await openTabs(driver)).filter(isSettings);
   await driver.evaluate(`chrome.tabs.remove(${JSON.stringify(tabs.map((tab) => tab.id))}).catch(() => undefined)`);
 }
 
@@ -150,6 +153,27 @@ export async function waitForSettingsContent(driver: Driver, tab: PageTab): Prom
       throw new Error(`the settings page in tab ${tab.id} did not render its content: ${JSON.stringify(found)}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+/**
+ * Opens the tab of the page that holds a section, by the address of the section.
+ *
+ * @param driver The lab driver.
+ * @param section The id of the section.
+ * @throws {Error} When the section does not show in time.
+ */
+export async function openSettingsSection(driver: Driver, section: string): Promise<void> {
+  const id = quoteForJavaScriptSource(section);
+  const shown = await driver.evaluateInTab<boolean>(SETTINGS_PATH, `(async () => {
+    location.hash = ${id};
+    for (const end = Date.now() + ${TAB_WAIT_MS}; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 50))) {
+      if (document.getElementById(${id})?.closest('[role="tabpanel"]')?.hidden === false) return true;
+    }
+    return false;
+  })()`);
+  if (!shown) {
+    throw new Error(`the settings page does not show the section ${section} at its address`);
   }
 }
 

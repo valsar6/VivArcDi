@@ -6,7 +6,7 @@ import { Driver } from './Driver.js';
 import { LAB_WINDOW_SIZE } from './LabWindow.js';
 import type { LabWindowControl } from './LabWindow.js';
 import { PrivateWindows } from './PrivateWindows.js';
-import type { PrivateWindow } from './PrivateWindows.js';
+import type { PrivateWindow, WindowKind } from './PrivateWindows.js';
 import type { LabProcess, Opened, RestartParts, RunningVivaldi } from './RestartParts.js';
 import { PayloadInjector } from './PayloadInjector.js';
 import { PROFILE_WAIT_MS, waitForFreeProfile } from './ProfileWait.js';
@@ -25,6 +25,7 @@ export type { LabProcess, Opened, RestartParts, RunningVivaldi } from './Restart
 export interface LabControl {
   restart(): Promise<Driver>;
   privateWindow(): Promise<PrivateWindow>;
+  secondWindow(): Promise<PrivateWindow>;
 }
 
 type StageRunner = <T>(stage: RestartStage, work: () => Promise<T>) => Promise<T>;
@@ -134,12 +135,27 @@ export class LabRestart {
    * @throws {Error} Starting `private window: <stage>:` when a stage fails.
    */
   public privateWindow(): Promise<PrivateWindow> {
-    return new PrivateWindows({
+    return this.#openWindow('private');
+  }
+
+  /**
+   * Opens a second normal window as `privateWindow` opens a private one (spec 124 AC-8).
+   *
+   * @returns The driver of the second window and the way to close it.
+   * @throws {Error} Starting `second window: <stage>:` when a stage fails.
+   */
+  public secondWindow(): Promise<PrivateWindow> {
+    return this.#openWindow('second');
+  }
+
+  #openWindow(kind: WindowKind): Promise<PrivateWindow> {
+    const parts = {
       endpoint: (this.#vivaldi as RunningVivaldi).endpoint,
       selectors: this.#selectors,
-      normal: () => this.#cdp as CdpConnection,
+      normal: (): CdpConnection => this.#cdp as CdpConnection,
       settings: this.#parts,
-    }).open();
+    };
+    return new PrivateWindows(parts, kind).open();
   }
 
   async #quit(number: number): Promise<void> {

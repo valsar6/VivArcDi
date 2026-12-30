@@ -3,7 +3,7 @@ import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.j
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import { FAVORITE_LINK, FOLDER_LINK, FOLDER_NAME, SPACE_NAME, bookmarkIdOf, importMadeUpFile, removeImported, spaceEntryUrl } from './arcImport.js';
 import { WORKSPACE_NAMES, withSeededWorkspace } from './seededWorkspace.js';
-import { closeSettingsTabs, pressSettingsShortcut, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
+import { closeSettingsTabs, openSettingsSection, pressSettingsShortcut, waitForSettingsContent, waitForSettingsTab } from './settingsPage.js';
 
 const LISTED_WAIT_MS = 40_000;
 const SHOWN_WAIT_MS = 15_000;
@@ -33,6 +33,7 @@ const scenario: Scenario = {
         await pressSettingsShortcut(driver);
         const tab = await waitForSettingsTab(driver);
         await waitForSettingsContent(driver, tab);
+        await openSettingsSection(driver, 'import-from-arc');
         await importMadeUpFile(driver, tab);
         await driver.waitFor(`${WORKSPACE_NAMES}.then((names) => names.includes(${quoteForJavaScriptSource(SPACE_NAME)}))`, LISTED_WAIT_MS);
         seed.url = (await spaceEntryUrl(driver)) ?? '';
