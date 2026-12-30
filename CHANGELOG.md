@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.126.2"></a>
+## [0.126.2] - 2026-12-30
+
+### Fixed
+- A tab dragged sideways out of the tab list and released on the Favorites or on the folders stays in its window. Before, Vivaldi moved it to a new window, where it lost its link and showed as an extra tab (spec 087, issue #380).
+
 <a id="0.126.1"></a>
 ## [0.126.1] - 2026-12-30
 
