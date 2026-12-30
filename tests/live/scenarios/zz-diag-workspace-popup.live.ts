@@ -87,15 +87,15 @@ const scenario: Scenario = {
       await driver.click(driver.selector('workspaceMenuButton'));
       await driver.waitForElement(driver.selector('workspacePopup'));
       await driver.evaluate(INSTALL_WRAP);
-      driver.note(`diag ws menu before: ${await driver.evaluate(SCAN)}`);
+      driver.note(`diag ws menu before: ${await driver.evaluate<string>(SCAN)}`);
       await driver.evaluate(TRIGGER_REAL);
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      driver.note(`diag ws menu real: ${await driver.evaluate(SCAN)}`);
+      driver.note(`diag ws menu real: ${await driver.evaluate<string>(SCAN)}`);
       await driver.press('Escape');
       await new Promise((resolve) => setTimeout(resolve, 300));
       await driver.evaluate(TRIGGER_HANDLER);
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      driver.note(`diag ws menu handler: ${await driver.evaluate(SCAN)}`);
+      driver.note(`diag ws menu handler: ${await driver.evaluate<string>(SCAN)}`);
       await driver.press('Escape');
       await driver.evaluate('(window.__probeRestore || []).forEach((restore) => restore())');
       await driver.press('Escape');
