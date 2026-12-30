@@ -36,7 +36,7 @@ async function peekOpens(driver: Driver, page: string, link: string): Promise<st
   return open ? 'peek opens' : 'NO PEEK';
 }
 
-async function follow(driver: Driver, base: string, link: string, name: string, moves: string[]): Promise<string[]> {
+async function follow(driver: Driver, { base, link }: { base: string; link: string }, name: string, moves: string[]): Promise<string[]> {
   const lines: string[] = [];
   const id = await driver.evaluate<number>(`chrome.tabs.create({ url: '${base}/one-${name}', active: true }).then((tab) => tab.id)`);
   const say = async (mark: string, page: string): Promise<void> =>
@@ -80,7 +80,7 @@ const scenario: Scenario = {
     const lines: string[] = [];
     try {
       for (const [name, moves] of [['control', []], ['top', ['top', 'left']], ['right', ['right', 'left']]] as Array<[string, string[]]>) {
-        lines.push(...(await follow(driver, base, link, name, moves).catch((error: unknown) => [`${name} ERROR ${String(error)}`])));
+        lines.push(...(await follow(driver, { base, link }, name, moves).catch((error: unknown) => [`${name} ERROR ${String(error)}`])));
       }
     } finally {
       server.closeAllConnections();
