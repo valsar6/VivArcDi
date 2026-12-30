@@ -1,7 +1,7 @@
 import type { Driver } from '../../../scripts/live/Driver.js';
 import { quoteForJavaScriptSource } from '../../../scripts/live/JavaScriptSource.js';
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
-import { withAddressInTabBar } from './addressActions.js';
+import { TAB_BAR_FIELD, withAddressInTabBar } from './addressActions.js';
 import { PANEL, closePanel, openPanel } from './addressEdit.js';
 import { rectOf } from './addressPopups.js';
 import { ADDRESS_INPUT, ROW_TOLERANCE, SEARCH_ICON, failOn, isDrawn, typeForSuggestions } from './openAddress.js';
@@ -9,6 +9,7 @@ import { openTranslatePage, startTranslatePage } from './translatePage.js';
 
 const BADGE = `${PANEL} .SiteInfoButton`;
 const WARNING = `${BADGE}:is(.warning, .insecure)`;
+const RESTING_WARNING = `${TAB_BAR_FIELD} .SiteInfoButton:is(.warning, .insecure)`;
 const BADGE_TEXT = `${WARNING} .button-badge`;
 const BADGE_SIZE = 22;
 
@@ -63,8 +64,8 @@ const scenario: Scenario = {
       await withAddressInTabBar(driver, async () => {
         await openTranslatePage(driver, page.url);
         try {
+          await driver.waitForElement(RESTING_WARNING);
           await openPanel(driver);
-          await driver.waitForElement(WARNING);
           failOn(await warningProblems(driver), 'the open address of an http page');
           failOn(await editedProblems(driver), 'the open address with text typed');
         } finally {
