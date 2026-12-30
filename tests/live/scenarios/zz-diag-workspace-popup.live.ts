@@ -1,6 +1,17 @@
 import type { Scenario } from '../../../scripts/live/scenarios/ScenarioCatalog.js';
 import { Toolbars } from './toolbar.js';
 
+interface MenuItem {
+  id?: string;
+  action?: string;
+  name?: string;
+}
+
+interface MenuNode {
+  item?: MenuItem;
+  children?: MenuNode[];
+}
+
 const INSTALL = `(() => {
   window.__probeShows = [];
   window.__probeRestore = [];
@@ -64,19 +75,19 @@ const scenario: Scenario = {
       await driver.evaluate(TRIGGER_HANDLER);
       await new Promise((resolve) => setTimeout(resolve, 900));
       driver.note(`diag ws show: ${await driver.evaluate<string>(READ_SHOW)}`);
-      const shows = JSON.parse(await driver.evaluate<string>(READ_SHOW)).shows;
-      const children = shows[0] && shows[0].params ? shows[0].params.children : [];
-      const flat = [];
-      const walk = (nodes) => {
-        for (const node of nodes || []) {
-          if (node && node.item) flat.push(node.item);
-          if (node && node.children) walk(node.children);
+      const shows = (JSON.parse(await driver.evaluate<string>(READ_SHOW)) as { shows: Array<{ params?: { children?: MenuNode[] } }> }).shows;
+      const children = shows[0]?.params?.children ?? [];
+      const flat: MenuItem[] = [];
+      const walk = (nodes: MenuNode[]): void => {
+        for (const node of nodes) {
+          if (node.item) flat.push(node.item);
+          if (node.children) walk(node.children);
         }
       };
       walk(children);
-      const del = flat.find((item) => /delete/i.test(String(item.action || '')) || /delete/i.test(String(item.name || '')));
+      const del = flat.find((item) => /delete/i.test(String(item.action ?? '')) || /delete/i.test(String(item.name ?? '')));
       driver.note(`diag ws delete item: ${JSON.stringify(del)}`);
-      if (del) {
+      if (del !== undefined && del.id !== undefined) {
         await driver.evaluate(`vivaldi.menubarMenu.onAction.dispatch(${JSON.stringify(del.id)})`);
         await new Promise((resolve) => setTimeout(resolve, 600));
         driver.note(`diag ws after dispatch: ${await driver.evaluate<string>(READ_SHOW)}`);
