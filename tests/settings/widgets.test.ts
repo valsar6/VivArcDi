@@ -40,6 +40,15 @@ test('marks only the chosen card', () => {
   assert.equal(cardsOf(host)[1]?.getAttribute('aria-pressed'), 'false');
 });
 
+test('puts a drawn check mark before the name of the chosen card', () => {
+  const host = new DomNode('div', new DomDocument());
+  new CardGroup().render(asElement(host), CARDS, 'ripple', (): void => undefined);
+  const [, check, name] = cardsOf(host)[1]?.children as [DomNode, DomNode, DomNode];
+  assert.ok(check.hasAttribute(CHECK_ATTRIBUTE));
+  assert.equal(check.textContent, '', 'the check mark is drawn, not written');
+  assert.equal(name.textContent, 'Name of ripple');
+});
+
 const switchOf = (host: DomNode): DomNode => host.descendants().find((node) => node.getAttribute('role') === 'switch') as DomNode;
 const marked = (host: DomNode, name: string): DomNode | undefined => host.descendants().find((node) => node.hasAttribute(`data-vivarcdi-${name}`));
 

@@ -26,6 +26,7 @@ import { TroubleshootingSection } from './sections/TroubleshootingSection.js';
 import { StoredDiagnostic } from './StoredDiagnostic.js';
 import type { PageAddress } from './PageAddress.js';
 import type { SettingsSection } from './SettingsSection.js';
+import { CurrentLayout } from './look/CurrentLayout.js';
 import type { PageLook } from './look/PageLook.js';
 import type { SettingsServices } from './SettingsServices.js';
 import { WavesSection } from './sections/WavesSection.js';
@@ -104,19 +105,24 @@ export class PageStarter {
   #register(registry: SettingsRegistry, document: Document, caller: BridgeCaller | null, arcImport: ArcImportSection): void {
     const windowPrefs = caller === null ? null : new WindowPrefsClient(caller);
     const copier = TextCopier.for(document, document.defaultView?.navigator.clipboard);
-    registry.register(new ThemesSection());
-    registry.expect({ tab: 'look', arrives: this.#tabBar(caller, windowPrefs) });
-    registry.register(new WebsiteAppearanceSection(windowPrefs));
+    const layout = new CurrentLayout();
+    registry.register(new ThemesSection(layout));
+    registry.expect({ tab: 'look', arrives: this.#tabBar(caller, windowPrefs, layout) });
+    registry.register(new WebsiteAppearanceSection(windowPrefs, layout));
     registry.register(new IconSection(copier));
     registry.register(new FeaturesSection(new FeatureCatalog(this.#payload(document))));
     registry.register(arcImport);
     registry.register(new TroubleshootingSection(copier));
   }
 
-  async #tabBar(caller: BridgeCaller | null, windowPrefs: WindowPrefsClient | null): Promise<SettingsSection | null> {
+  async #tabBar(caller: BridgeCaller | null, windowPrefs: WindowPrefsClient | null, layout: CurrentLayout): Promise<SettingsSection | null> {
     const client = caller === null ? null : new WavesClient(caller);
     const option = windowPrefs === null ? null : new WorkspaceIconOption(windowPrefs);
-    return client !== null && (await client.available().catch(() => false)) ? new WavesSection(client, option) : option;
+    if (client === null || !(await client.available().catch(() => false))) {
+      return option;
+    }
+    layout.follow(client).catch((error: unknown) => this.#logger.warn('the current tab bar layout is not known', error));
+    return new WavesSection(client, option);
   }
 
   #arcImport(chrome: ChromeApi, document: Document, services: SettingsServices, caller: BridgeCaller | null): ArcImportSection {

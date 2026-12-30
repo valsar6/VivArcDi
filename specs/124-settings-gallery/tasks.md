@@ -23,7 +23,7 @@ depend on T3 to T6.
 - [x] **T3.** The [tabs](design.md#tabs): `tab` in `SettingsSection` and in each section, `SettingsTabs`,
   the panels in `SettingsApp`, the new titles, `settings.html`. Satisfies AC-1 to AC-4 (FR-1 to FR-3).
   Done when their four checks pass, and a section that fails still leaves the others.
-- [ ] **T4.** The [drawing of a window](design.md#the-drawing-of-a-window) in the three kinds of card, the
+- [x] **T4.** The [drawing of a window](design.md#the-drawing-of-a-window) in the three kinds of card, the
   ring and the SVG check mark. Satisfies AC-5 and AC-6 (FR-4, FR-5). Done when `draws a window in every
   look card`, `draws each tab bar layout from its wave` and the tests of the three sections pass.
 - [ ] **T5.** The [feature names](design.md#feature-names) and the icon without a color of its own.
