@@ -5,6 +5,7 @@ import type {
   ContentSetting,
   EffectiveBlocking,
   SecurityInfo,
+  SiteDataSummary,
   SiteOverride,
   SitePermission,
 } from '../../../../src/core/browser/BrowserSiteSettings.js';
@@ -28,6 +29,16 @@ export class SiteBrowser {
   public stored = true;
   public exceptions: BlockingException[] = [];
   public missing = false;
+  public summary: SiteDataSummary = {
+    cookieCount: 3,
+    storageCount: 2,
+    totalSize: 0,
+    thirdPartyCookiesAllowed: true,
+    cookieSetting: 'allow',
+  };
+  public readFails = false;
+  public clearFails = false;
+  public hasBrowsingData = true;
   public calls: unknown[][] = [];
   public contentWrites: string[] = [];
 
@@ -55,10 +66,29 @@ export class SiteBrowser {
       set: (): void => void this.contentWrites.push(`set ${permission}`),
       clear: (): void => void this.contentWrites.push(`clear ${permission}`),
     });
-    return {
+    const host = {
       runtime: { getURL: (path: string): string => `chrome-extension://vivaldi/${path}` },
       contentSettings: { javascript: setting('javascript'), popups: setting('popups'), sound: setting('sound') },
     } as ConstructorParameters<typeof BrowserSiteSettings>[0];
+    Object.defineProperty(host, 'browsingData', {
+      enumerable: true,
+      get: () => {
+        if (!this.hasBrowsingData) return undefined;
+        return {
+          remove: (
+            options: { origins: string[] },
+            dataToRemove: Readonly<Record<string, boolean>>,
+            callback: () => void,
+          ): void => {
+            this.#record('browsingData.remove', options, dataToRemove);
+            if (this.clearFails) throw new Error('browsingData.remove failed');
+            this.summary = { ...this.summary, cookieCount: 0, storageCount: 0 };
+            callback();
+          },
+        };
+      },
+    });
+    return host;
   }
 
   #vivaldi(): ConstructorParameters<typeof BrowserSiteSettings>[1] {
@@ -82,6 +112,11 @@ export class SiteBrowser {
         showSiteDataDialog: (tabId: number, callback: () => void): void => {
           this.#record('showSiteDataDialog', tabId);
           callback();
+        },
+        getSiteData: (tabId: number, callback: (summary: SiteDataSummary) => void): void => {
+          this.#record('getSiteData', tabId);
+          if (this.readFails) throw new Error('getSiteData failed');
+          callback({ ...this.summary });
         },
       },
       contentBlocking: {
@@ -112,6 +147,7 @@ export class SiteBrowser {
 
 export interface SectionSetup {
   document: PanelDocument;
+  root: PanelNode;
   slot: PanelNode;
   section: PanelSection;
   browser: SiteBrowser;
@@ -128,6 +164,8 @@ export interface SectionOptions {
   noTab?: boolean;
   prepare?: (browser: SiteBrowser) => void;
   tabsFail?: boolean;
+  reloadFails?: boolean;
+  platform?: string;
 }
 
 export interface SectionParts {
@@ -137,14 +175,16 @@ export interface SectionParts {
     create: (properties: chrome.tabs.CreateProperties) => Promise<chrome.tabs.Tab>;
   };
   logger: Logger;
+  platform: string;
 }
 
 /** A started section on a fake panel host, without waiting for its reads. */
 export function startSection(
   create: (host: PanelHost, parts: SectionParts) => PanelSection,
-  { url = PAGE_URL, noTab, prepare, tabsFail }: SectionOptions = {},
+  { url = PAGE_URL, noTab, prepare, tabsFail, reloadFails, platform = 'MacIntel' }: SectionOptions = {},
 ): SectionSetup {
   const document = new PanelDocument();
+  const root = new PanelNode('div', document);
   const slot = new PanelNode('section', document);
   const logger = new FakeLogger();
   const browser = new SiteBrowser();
@@ -161,6 +201,7 @@ export function startSection(
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
     status,
+    root: handle(root),
     close: (): void => void closes.push(1),
     tab: async () => (noTab === true ? undefined : ({ id: TAB_ID, url } as chrome.tabs.Tab)),
   };
@@ -169,6 +210,7 @@ export function startSection(
     tabs: {
       reload: async (tabId): Promise<void> => {
         fail();
+        if (reloadFails === true) throw new Error('reload failed');
         reloaded.push(tabId);
       },
       create: async (properties): Promise<chrome.tabs.Tab> => {
@@ -178,11 +220,13 @@ export function startSection(
       },
     },
     logger: logger as unknown as Logger,
+    platform,
   });
   section.start(handle(slot));
   return {
     status: () => status.element.textContent ?? '',
     document,
+    root,
     slot,
     section,
     browser,

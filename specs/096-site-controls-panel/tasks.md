@@ -217,3 +217,45 @@ T22 to T24 may run in parallel; they add no style (T25) and no text or icon (T21
   and dark. What they change goes in the same branch, within the spec.
 
 T14 is still open: its items for the panel are read against the amended panel.
+
+## Amendment of 2026-12-31: the site data dialog on Linux
+
+From [the amended design](design.md#amendment-of-2026-12-31-the-site-data-dialog-on-linux). Branch
+`features/site-data-dialog` from `origin/main`; minor bump read late. Test-first, one commit per task.
+
+```text
+T28 measure -> T29 docs -> T30 tests (red) -> T31 services -> T32 dialog and footer -> T33 look -> T34 lab, docs, version -> T35 polish
+```
+
+- [x] **T28. Measure the site data API on Linux.** A temporary scenario on a throwaway branch, run on GitHub
+  (`gh workflow run live-lab.yml`), never committed to the feature branch: `showSiteDataDialog` from the
+  Vivaldi popup button, `getSiteData` with cookies and storages, `chrome.browsingData.remove` with `origins`,
+  `vivaldi://settings/content/siteData`, `navigator.platform`; record the results in `design.md`. A result
+  against the design stops for Tore.
+
+  Done on 2026-12-30 and 2026-12-31 (runs 52850676261, 52853914186, 52866320747): all as designed; results in
+  the design.
+- [x] **T29. Spec, design and tasks.** This amendment, approved by Tore in chat on 2026-12-31.
+- [x] **T30. Tests first (red).** `SiteDataDialog.test.ts` (AC-43 to AC-46), the Linux and other-platform
+  cases in `PanelFooter.test.ts` (AC-42), the services in `tests/core/browser/BrowserSiteSettings.test.ts`,
+  the style rules in `tests/styles/SiteControls.test.ts`, the live scenario of AC-47, and the dialog steps
+  added to the readability and water scenarios (AC-48, AC-49); fakes updated for `getSiteData`, browsingData
+  and the panel root.
+- [x] **T31. Services (FR-32, NFR-7).** `BrowserSiteSettings`: `SiteDataSummary`, `siteData`, `clearSiteData`,
+  `canClearSiteData`, the `browsingData` host; tests green.
+- [x] **T32. Dialog, footer and builder (FR-30, FR-31, FR-33, FR-34).** `SiteDataDialog`, `PanelFooter` with
+  the Linux choice, `PanelHost.root`, `SiteControlsWindowBuilder`, texts, icons, `dismissInner`.
+- [x] **T33. Look (FR-35).** `site-controls.scss` and tokens: overlay, rows, buttons, reason, status, water,
+  focus rings; style test.
+- [x] **T34. Lab, docs, version.** `only=096`, read with `lab_result.py`; `CHANGELOG.md`, manual,
+  `docs/architecture.md`; bump the minor in `package.json`, `package-lock.json`,
+  `installer/vivarcdi/__init__.py`; tasks ticked; `pr-ready.sh`.
+
+  Done on 2026-12-31 (run 52877263826): 13 scenarios, 61 checks passed. `pr-ready.sh` checks done by hand
+  on minipicci (no Node there): version policy, lint, typecheck, tests of the touched sections, Python
+  suites; 0.127.0.
+- [x] **T35. `/impeccable polish` and `audit`** on the dialog as built: 4.5:1 text, 3:1 icons, light and dark.
+
+  Done on 2026-12-31: states rendered from the compiled CSS and reviewed; alert text mix lowered to 60% so
+  the 12 px alert status text reaches 4.5:1 in both themes (light 8.51:1, dark 4.92:1), measured live in the
+  readability scenario; icons and all dialog text measured in light and dark.

@@ -5,6 +5,15 @@ const BLOCKING_GROUP = 'ad_blocking';
 const ANY_SECONDARY_ORIGIN = '*';
 const DEFAULT_PORTS: Readonly<Record<string, string>> = { 'http:': '80', 'https:': '443' };
 const SETTINGS_PAGE = 'components/settings/settings.html';
+const SITE_DATA_TYPES: Readonly<Record<string, boolean>> = {
+  cookies: true,
+  localStorage: true,
+  indexedDB: true,
+  cacheStorage: true,
+  serviceWorkers: true,
+  fileSystems: true,
+  webSQL: true,
+};
 
 export type SitePermission = 'javascript' | 'popups' | 'sound';
 
@@ -40,6 +49,25 @@ export interface SecurityInfo {
   safeBrowsingStatus: string;
 }
 
+/** How cookies are kept for a site. */
+export type CookieSetting = 'allow' | 'session_only' | 'block';
+
+/** What a site has stored on the device, as Vivaldi summarizes it for a tab. */
+export interface SiteDataSummary {
+  cookieCount: number;
+  storageCount: number;
+  totalSize: number;
+  thirdPartyCookiesAllowed: boolean;
+  thirdPartyCookiesBypassActive?: boolean;
+  thirdPartyCookiesBypassExpiration?: number;
+  cookieSetting: CookieSetting;
+}
+
+/** The part of `chrome.browsingData` that clears the data of an origin. */
+export interface BrowsingDataApi {
+  remove(options: { origins: string[] }, dataToRemove: Readonly<Record<string, boolean>>, callback: () => void): void;
+}
+
 interface ReadableContentSetting {
   get(details: { primaryUrl: string }, callback: (result: { setting: ContentSetting }) => void): void;
 }
@@ -47,6 +75,7 @@ interface ReadableContentSetting {
 export interface SiteChromeHost {
   runtime?: (LastErrorHost & { getURL?: ((path: string) => string) | undefined }) | undefined;
   contentSettings?: Partial<Record<SitePermission, ReadableContentSetting>> | undefined;
+  browsingData?: BrowsingDataApi | undefined;
 }
 
 export interface SitePermissionsApi {
@@ -60,6 +89,7 @@ export interface SitePermissionsApi {
   ): void;
   getSecurityInfo(tabId: number, callback: (info: SecurityInfo) => void): void;
   showSiteDataDialog(tabId: number, callback: () => void): void;
+  getSiteData?: ((tabId: number, callback: (summary: SiteDataSummary) => void) => void) | undefined;
 }
 
 export interface ContentBlockingApi {
@@ -215,6 +245,37 @@ export class BrowserSiteSettings {
   }
 
   /**
+   * @param tabId Tab id.
+   * @returns The cookies and storages a site has on the device.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  public siteData(tabId: number): Promise<SiteDataSummary> {
+    return this.#answer((callback) => {
+      const api = this.#permissions();
+      const read = api.getSiteData;
+      if (read === undefined) {
+        throw new Error('vivaldi.sitePermissions.getSiteData is not available');
+      }
+      read.call(api, tabId, callback);
+    });
+  }
+
+  /** @returns Whether the cookies and site data of a site can be cleared. */
+  public canClearSiteData(): boolean {
+    return typeof this.#chrome?.browsingData?.remove === 'function';
+  }
+
+  /**
+   * Clears the cookies and site data of an origin, and of no other origin.
+   *
+   * @param origin The origin of the page, as `URL.origin` gives it.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  public clearSiteData(origin: string): Promise<void> {
+    return this.#answer((callback) => this.#browsingData().remove({ origins: [origin] }, SITE_DATA_TYPES, callback));
+  }
+
+  /**
    * @param origin The origin of the site.
    * @returns The address of Vivaldi's settings page of that site.
    * @throws {Error} When `chrome.runtime.getURL` is not available.
@@ -249,6 +310,14 @@ export class BrowserSiteSettings {
     const api = this.#vivaldi?.contentBlocking;
     if (api === undefined) {
       throw new Error('vivaldi.contentBlocking is not available');
+    }
+    return api;
+  }
+
+  #browsingData(): BrowsingDataApi {
+    const api = this.#chrome?.browsingData;
+    if (typeof api?.remove !== 'function') {
+      throw new Error('chrome.browsingData.remove is not available');
     }
     return api;
   }

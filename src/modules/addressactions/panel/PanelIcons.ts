@@ -49,6 +49,20 @@ const SITE_DATA_PATHS = [
   'M10 10h.01',
 ];
 
+const BACK_PATHS = ['M9.5 3.5L5 8l4.5 4.5'];
+
+const STORAGE_PATHS = ['M2.5 4.5h11v2h-11z', 'M3.5 6.5v6h9v-6', 'M6.5 9.5h3'];
+
+const TRASH_PATHS = [
+  'M3 4.5h10',
+  'M6.5 4.5V3h3v1.5',
+  'M4.5 4.5l.5 8.5h6l.5-8.5',
+  'M6.5 7v3.5',
+  'M9.5 7v3.5',
+];
+
+const EXTERNAL_PATHS = ['M6.5 3.5h-3v9h9v-3', 'M9 3.5h3.5V7', 'M12.5 3.5L7.5 8.5'];
+
 const svg = (paths: readonly string[]): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" fill="none" ` +
   `stroke="currentColor" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
@@ -81,6 +95,18 @@ export class PanelIcons {
 
   /** The Cookies and site data button. */
   public static readonly siteData = svg(SITE_DATA_PATHS);
+
+  /** The Back button of the site data dialog. */
+  public static readonly back = svg(BACK_PATHS);
+
+  /** The Storages row of the site data dialog. */
+  public static readonly storage = svg(STORAGE_PATHS);
+
+  /** The Clear site data button. */
+  public static readonly trash = svg(TRASH_PATHS);
+
+  /** The All site data button. */
+  public static readonly external = svg(EXTERNAL_PATHS);
 
   /** The JavaScript row. */
   public static readonly javascript = svg(JAVASCRIPT_PATHS);

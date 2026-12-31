@@ -6,7 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-07, 22:13 Europe/Rome (in chat): the spec with the amendment that followed the second and third probes (page actions through Vivaldi's APIs, Capture in, Install as app out, site permissions written with `vivaldi.sitePermissions`). Q-2, Q-4 and Q-5 answered as proposed the same day. Q-6 stays open: task T1 answers it. Amended and approved by Tore, 2026-12-08 (in chat), after T1: FR-3, FR-4, FR-8, FR-11, FR-13, FR-15, AC-4b, AC-15, AC-17, AC-21, Q-2, Q-4; Q-6 answered. Amended again by Tore, 2026-12-08 (in chat), after the lab run of T12: FR-3 (Translate from an unknown language), FR-13 and AC-17 (the focus returns to the button only after a keyboard opening). Amended and approved by Tore, 2026-12-08 (in chat): Translate opens Vivaldi's translate dialog (FR-3, FR-4, AC-4b, AC-21); Q-7 and Q-8 answered as proposed. Amended by Tore, 2026-12-28 (in chat): a click on a tile runs the extension with no Run to press, and every extension shows its icon (FR-5, FR-6, FR-7, FR-13, AC-9, AC-10, AC-24, AC-25). Look amended and approved by Tore, 2026-12-28 (in chat): the calm look A, with an island in place of the puzzle for an extension with no icon (Expected behavior, FR-5, FR-10, FR-14, AC-7, AC-14, AC-24b, AC-26, AC-27) |
-| Amendment | 2026-12-30, "Faro": a new look and behavior of the panel (FR-2, FR-5, FR-12, AC-2, AC-7, AC-8, AC-14 and AC-16 changed; FR-16 to FR-29 and AC-28 to AC-41 added). See [the amendment](#amendment-of-2026-12-30-faro). Approved by Tore, 2026-12-30, in chat, with Q-9, Q-10 and Q-11 answered as recommended. Asked by Tore, 2026-12-30, in chat: AC-21 to AC-23 are checked by the lab instead of by hand (Linux; no macOS runner) |
+| Amendment | 2026-12-30, "Faro": a new look and behavior of the panel (FR-2, FR-5, FR-12, AC-2, AC-7, AC-8, AC-14 and AC-16 changed; FR-16 to FR-29 and AC-28 to AC-41 added). See [the amendment](#amendment-of-2026-12-30-faro). Approved by Tore, 2026-12-30, in chat, with Q-9, Q-10 and Q-11 answered as recommended. Asked by Tore, 2026-12-30, in chat: AC-21 to AC-23 are checked by the lab instead of by hand (Linux; no macOS runner). 2026-12-31: VivArcDi's own site data dialog on Linux (FR-30 to FR-35 added, NFR-6 amended, AC-42 to AC-49 added). See [the amendment](#amendment-of-2026-12-31-the-site-data-dialog-on-linux). Approved by Tore, 2026-12-31, in chat |
 | Amends | [078](../078-url-pill-actions/spec.md) FR-3 (the site-controls button opens this panel, not Vivaldi's site info popup) and FR-4a (every pinned extension gets a button, not one); [093](../093-site-controls-focus/spec.md) keeps its fix for the press of the button |
 | Builds on | [081](../081-popup-window/spec.md): the panel is a `PopupWindow` |
 | Design | Canvas <https://claude.ai/artifact/8S6zmitonFsiBBPUjgbqg1>, artboard "A · Controlli del sito come in Arc"; direction A chosen by Tore on 2026-12-07. The look of the panel since 2026-12-28: canvas <https://claude.ai/artifact/JFpPj7E9yuE3Qx5jKVsq6s>, artboards "A · Acqua calma" and "A · Stati" |
@@ -420,6 +420,78 @@ A neutral theme built on mockup A: a separate spec, if Tore asks for it.
 - [x] **Q-11.** Does the turned-off group remember that it was opened? **Recommendation:** no, closed at each
   opening, so nothing new is stored.
   Answer (Tore, 2026-12-30): as recommended.
+
+## Amendment of 2026-12-31: the site data dialog on Linux
+
+Approved by Tore, 2026-12-31, in chat ("vai con la 2, la parte di UI falla disegnare a impeccable. prepara dei
+TDD per assicurarti che su linux funzioni tutto"). Issue #747.
+
+On Linux a click on **Cookies and site data** of the Footer showed nothing: `vivaldi.sitePermissions.showSiteDataDialog`
+calls back with no argument and no `runtime.lastError`, and opens no window. Measured on the GitHub lab on
+2026-12-30, Vivaldi 8.3.4191.69 and snapshot 8.4.4255.6, under Xvfb with and without a window manager: Vivaldi's
+own site info popup does the same on its "Manage On-Device Site Data" button, Vivaldi without VivArcDi does the
+same on the API, and `xwininfo -root -tree` shows the same windows before and after (not even a 1x1 one). Vivaldi's
+binary calls Chromium's `PageSpecificSiteDataDialog` controller, which on Linux creates no native window. The
+same data is reachable on Linux: `vivaldi.sitePermissions.getSiteData(tabId)` returns `cookieCount`,
+`storageCount`, `thirdPartyCookiesAllowed`, `cookieSetting` and `totalSize` (`totalSize` stayed 0 with 10 kB of
+local storage), `chrome.browsingData.remove` takes an `origins` list, and `vivaldi://settings/content/siteData`
+("On-device site data") opens. Measured on 2026-12-31 (run 52866320747): with 3 cookies and local and session
+storage, `getSiteData` returns 3 and 2; after `chrome.browsingData.remove({ origins: [origin] }, …)` the
+cookies, local storage and session storage are empty at once, `getSiteData` reports zero only after the tab
+reloads, and a failed `getSiteData` for an unknown tab reports "Tab not found".
+
+Where the Expected behavior above differs from this section, this section wins.
+
+### Requirements of the amendment
+
+- **FR-30.** WHERE `navigator.platform` starts with "Linux", WHEN **Cookies and site data** of the Footer is
+  chosen, THE module SHALL open VivArcDi's own site data dialog inside the panel and SHALL NOT call
+  `vivaldi.sitePermissions.showSiteDataDialog`; on every other platform it SHALL call `showSiteDataDialog` as
+  before. WHERE the tab has no web origin (`http` or `https`), the Linux dialog SHALL NOT open and the status
+  line SHALL say "Not available on this page".
+- **FR-31.** THE dialog SHALL cover the panel, rounded like it, and SHALL show a **Back** button, the title
+  **Cookies and site data**, the hostname of the page, and two rows, **Cookies** and **Storages**, with the
+  counts `vivaldi.sitePermissions.getSiteData(tabId)` returns. WHILE the counts are read, the values SHALL read
+  "…" and Clear SHALL be off with the visible reason "Reading the site data…". WHERE both counts are zero,
+  Clear SHALL be off with the visible reason "Nothing stored for this site.". IF the read fails, the dialog's
+  status line SHALL say "Could not read the site data", the failure SHALL be logged, and Clear SHALL be off
+  with that reason.
+- **FR-32.** THE dialog SHALL show **Clear site data**. WHEN it is clicked, THE module SHALL call
+  `chrome.browsingData.remove` with `origins: [the origin of the page]` and `cookies`, `localStorage`,
+  `indexedDB`, `cacheStorage`, `serviceWorkers`, `fileSystems` and `webSQL` true, so that only that origin is
+  cleared (cookies go for the whole registrable domain, as Chromium documents). WHILE the call runs, the
+  button SHALL read "Clearing…" and ignore clicks. WHEN it succeeds, the
+  status line SHALL read "Site data cleared", the tab SHALL reload, both counts SHALL read 0, and Clear SHALL
+  be off with the reason "Nothing stored for this site.". IF it fails, the status line SHALL say "Could not
+  clear the site data", the failure SHALL be logged, and Clear SHALL work again. WHERE `chrome.browsingData.remove`
+  is missing, Clear SHALL be off with the visible reason "Not available in this Vivaldi".
+- **FR-33.** THE dialog SHALL show **All site data**, which opens `vivaldi://settings/content/siteData` in a
+  new tab.
+- **FR-34.** WHEN Escape is pressed with the dialog open, or Back is clicked, or **Cookies and site data** is
+  clicked again, THE dialog SHALL close, the panel SHALL stay, and the focus SHALL return to **Cookies and site
+  data**. Opening the dialog SHALL give the focus to Back.
+- **FR-35.** Every control of the dialog SHALL be a button, reachable with Tab and operable with Enter and
+  Space, with an `aria-label`; every focus ring SHALL be drawn inside its control. THE dialog SHALL draw the
+  two still layers of water of FR-17 at its bottom, behind its controls, without animation and without taking
+  the pointer, and its text and icons SHALL reach the contrast of AC-48 in the light and dark themes.
+- **NFR-6 (amended).** macOS and Windows SHALL behave the same. The only code that depends on the platform is
+  the choice of FR-30: on Linux, where Vivaldi's dialog creates no window, VivArcDi opens its own dialog;
+  elsewhere it calls Vivaldi's.
+- **NFR-7.** Every call to `vivaldi.sitePermissions.getSiteData` and `chrome.browsingData.remove` SHALL go
+  through `BrowserSiteSettings`.
+
+### Acceptance criteria of the amendment
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-42 | WHERE the platform is Linux, a click on Cookies and site data SHALL open VivArcDi's dialog in the panel and SHALL NOT call `showSiteDataDialog`; elsewhere it SHALL call `showSiteDataDialog`. WHERE the page has no web origin on Linux, the status line SHALL say "Not available on this page" and the dialog SHALL NOT open. | auto: `cookies and site data opens our dialog on Linux` |
+| AC-43 | THE dialog SHALL show Back, the title, the hostname, and the Cookies and Storages counts from `getSiteData(tabId)`, with the reading, empty and failed states of FR-31. | auto: `site data dialog shows the cookies and storages of the site` |
+| AC-44 | WHEN Clear site data is clicked, THE module SHALL call `chrome.browsingData.remove` with the origin of the page and the seven data types of FR-32, reload the tab, show zero for both counts and "Site data cleared", leave Clear off with its reason, and handle the running, failed and missing-API states of FR-32. | auto: `clear removes the data of the site` |
+| AC-45 | WHEN All site data is clicked, THE module SHALL open `vivaldi://settings/content/siteData` in a new tab. | auto: `all site data opens Vivaldi's on-device site data page` |
+| AC-46 | Escape, Back and a second click on Cookies and site data SHALL close only the dialog, returning the focus to Cookies and site data; opening SHALL focus Back. | auto: `escape closes the site data dialog first` |
+| AC-47 | On the lab on Linux, with a cookie and local storage on the page, the dialog opens, shows the counts, clears them, reloads the page and shows the empty state; Escape closes only the dialog. | live: `the site data dialog clears the data of the site` |
+| AC-48 | In light and dark, every text of the dialog SHALL reach 4.5:1 and every icon 3:1. | live: `the lighthouse panel stays readable in light and dark` |
+| AC-49 | THE dialog SHALL show two still water layers at its bottom, not hit by `elementFromPoint` and without animation. | live: `the lighthouse panel shows still water at its bottom` |
 
 ## References
 
