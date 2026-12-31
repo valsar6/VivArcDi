@@ -7,6 +7,7 @@ import type {
   EffectiveBlocking,
   SecurityInfo,
   SiteChromeHost,
+  SiteDataSummary,
   SiteOverride,
   VivaldiSiteHost,
 } from '../../../src/core/browser/BrowserSiteSettings.js';
@@ -23,6 +24,24 @@ const SECURITY: SecurityInfo = {
   issuerName: 'Issuer',
   isSecure: true,
   safeBrowsingStatus: 'none',
+};
+
+const SITE_DATA: SiteDataSummary = {
+  cookieCount: 3,
+  storageCount: 2,
+  totalSize: 0,
+  thirdPartyCookiesAllowed: true,
+  cookieSetting: 'allow',
+};
+
+const SITE_DATA_TYPES = {
+  cookies: true,
+  localStorage: true,
+  indexedDB: true,
+  cacheStorage: true,
+  serviceWorkers: true,
+  fileSystems: true,
+  webSQL: true,
 };
 
 interface Setup {
@@ -52,6 +71,7 @@ function vivaldiOf(record: Recorder): VivaldiSiteHost {
         record('setSitePermission', [origin, secondary, permission, setting], undefined, callback),
       getSecurityInfo: (tabId, callback) => record('getSecurityInfo', [tabId], SECURITY, callback),
       showSiteDataDialog: (tabId, callback) => record('showSiteDataDialog', [tabId], undefined, callback),
+      getSiteData: (tabId, callback) => record('getSiteData', [tabId], SITE_DATA, callback),
     },
     contentBlocking: {
       getAllBlockingCategoryOverrides: (group, callback) =>
@@ -66,7 +86,7 @@ function vivaldiOf(record: Recorder): VivaldiSiteHost {
   };
 }
 
-function setUp(lastError?: string): Setup {
+function setUp(lastError?: string, browsingData = true): Setup {
   const calls: unknown[][] = [];
   const record: Recorder =(name, args, value, callback) => {
     calls.push([name, ...args]);
@@ -78,6 +98,12 @@ function setUp(lastError?: string): Setup {
       getURL: (path) => `chrome-extension://vivaldi/${path}`,
     },
     contentSettings: contentSettingsOf(record),
+    browsingData: browsingData
+      ? {
+          remove: (options, dataToRemove, callback) =>
+            record('browsingData.remove', [options, dataToRemove], undefined, callback),
+        }
+      : undefined,
   };
   const settings = new BrowserSiteSettings(chromeApi, vivaldiOf(record));
   return { settings, calls };
@@ -126,6 +152,33 @@ test('reads the security of a tab and shows its site data', async () => {
   assert.deepEqual(calls, [['getSecurityInfo', 4], ['showSiteDataDialog', 4]]);
 });
 
+test('reads the site data of a tab', async () => {
+  const { settings, calls } = setUp();
+  assert.deepEqual(await settings.siteData(4), SITE_DATA);
+  assert.deepEqual(calls, [['getSiteData', 4]]);
+});
+
+test('clears the cookies and site data of an origin', async () => {
+  const { settings, calls } = setUp();
+  assert.equal(settings.canClearSiteData(), true);
+  await settings.clearSiteData('https://example.com');
+  assert.deepEqual(calls, [['browsingData.remove', { origins: ['https://example.com'] }, SITE_DATA_TYPES]]);
+});
+
+test('cannot clear the site data without the browsing data api', async () => {
+  const { settings } = setUp(undefined, false);
+  assert.equal(settings.canClearSiteData(), false);
+  await assert.rejects(settings.clearSiteData('https://example.com'), /browsingData\.remove is not available/);
+});
+
+test('reports the missing site data api', async () => {
+  const vivaldi = vivaldiOf(() => undefined);
+  const permissions = vivaldi.sitePermissions as { getSiteData?: unknown };
+  delete permissions.getSiteData;
+  const settings = new BrowserSiteSettings(undefined, vivaldi);
+  await assert.rejects(settings.siteData(4), /getSiteData is not available/);
+});
+
 test('lists the domains with an ad blocking level of their own', async () => {
   const { settings, calls } = setUp();
   assert.deepEqual(await settings.blockingExceptions(), [EXCEPTION]);
@@ -156,6 +209,8 @@ test('rejects the reads and writes with the last error of the api', async () => 
   await assert.rejects(settings.showSiteData(4), /boom/);
   await assert.rejects(settings.removeBlocking('example.com'), /boom/);
   await assert.rejects(settings.blockingExceptions(), /boom/);
+  await assert.rejects(settings.siteData(4), /boom/);
+  await assert.rejects(settings.clearSiteData('https://example.com'), /boom/);
 });
 
 test('is not available and calls nothing without the apis', async () => {
@@ -171,6 +226,9 @@ test('is not available and calls nothing without the apis', async () => {
   await assert.rejects(settings.showSiteData(4), /not available/);
   await assert.rejects(settings.removeBlocking('example.com'), /not available/);
   await assert.rejects(settings.blockingExceptions(), /not available/);
+  await assert.rejects(settings.siteData(4), /not available/);
+  await assert.rejects(settings.clearSiteData('https://example.com'), /not available/);
+  assert.equal(settings.canClearSiteData(), false);
   assert.throws(() => settings.siteSettingsUrl('https://example.com'), /not available/);
 });
 
