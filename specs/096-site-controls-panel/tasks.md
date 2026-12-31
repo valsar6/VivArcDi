@@ -236,7 +236,7 @@ T28 measure -> T29 docs -> T30 tests (red) -> T31 services -> T32 dialog and foo
   Done on 2026-12-30 and 2026-12-31 (runs 52850676261, 52853914186, 52866320747): all as designed; results in
   the design.
 - [x] **T29. Spec, design and tasks.** This amendment, approved by Tore in chat on 2026-12-31.
-- [ ] **T30. Tests first (red).** `SiteDataDialog.test.ts` (AC-43 to AC-46), the Linux and other-platform
+- [x] **T30. Tests first (red).** `SiteDataDialog.test.ts` (AC-43 to AC-46), the Linux and other-platform
   cases in `PanelFooter.test.ts` (AC-42), the services in `tests/core/browser/BrowserSiteSettings.test.ts`,
   the style rules in `tests/styles/SiteControls.test.ts`, the live scenario of AC-47, and the dialog steps
   added to the readability and water scenarios (AC-48, AC-49); fakes updated for `getSiteData`, browsingData

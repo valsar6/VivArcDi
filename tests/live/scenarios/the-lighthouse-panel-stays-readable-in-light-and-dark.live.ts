@@ -4,6 +4,12 @@ import { navigate, START_PAGE } from './addressActions.js';
 import { FOOTER, onWebPageWithFixture, openTileMenu, WEB_PAGE } from './lighthousePanel.js';
 import { closeSiteControls, CONTROLS_PANEL, openSiteControls } from './siteControls.js';
 import type { Fixture } from './siteControls.js';
+import {
+  closeSiteDataDialog,
+  openSiteDataDialog,
+  showsOwnSiteDataDialog,
+  siteDataLoaded,
+} from './siteDataDialog.js';
 import { contrast, DARK_THEME, LIGHT_THEME, nextFrames, overBackground, setTheme, withThemeCatalog } from './vivaldiSkin.js';
 import type { Rgba } from './vivaldiSkin.js';
 
@@ -103,6 +109,12 @@ async function measureTheme(driver: Driver, fixture: Fixture, theme: string): Pr
   await driver.waitForElement(`${FOOTER} button`);
   await driver.waitForElement(fixture.tile);
   const problems = await problemsOf(driver, `${theme}, web page`);
+  if (await showsOwnSiteDataDialog(driver)) {
+    await openSiteDataDialog(driver);
+    await siteDataLoaded(driver);
+    problems.push(...(await problemsOf(driver, `${theme}, site data dialog`)));
+    await closeSiteDataDialog(driver);
+  }
   await openTileMenu(driver, fixture);
   problems.push(...(await problemsOf(driver, `${theme}, turned off and menu`)));
   await closeSiteControls(driver);
