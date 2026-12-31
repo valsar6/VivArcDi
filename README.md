@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/vivarcdi-icon.png" alt="VivArcDi icon: a band-aid over a white V on a red disc, with a sextant on its pad and two waves below" width="96">
+  <img src="docs/assets/vivarcdi-preview.png" alt="VivArcDi. Arc castaways, meet your Vivaldi crew. The unofficial mod that brings Arc’s sidebar, spaces and Peek to Vivaldi. Watercolor of two castaways on a sinking browser window, one of them holding the line of two sailors in a boat with a red V on the sail" width="100%">
 </p>
 
 <h1 align="center">VivArcDi</h1>
