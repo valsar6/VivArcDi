@@ -886,3 +886,133 @@ Three scenarios, `spec: '096'`, on the hooks above; contrast reuses `settingsCon
   value until the next load.
 - **Menu on a short window.** A panel lower than the menu scrolls; the menu goes to the bottom edge.
 - **Critique F6** (actions of a tile only on right-click) is only partly solved (Q-10).
+
+## Amendment of 2026-12-31: the site data dialog on Linux
+
+For FR-30 to FR-35 (spec amendment "the site data dialog on Linux"). Where the sections above differ, this one
+wins.
+
+### Measured
+
+On the GitHub lab, Vivaldi 8.3.4191.69 and snapshot 8.4.4255.6 on Linux under Xvfb (2026-12-30 and 2026-12-31;
+runs 52850676261, 52852695461, 52853914186, 52866320747):
+
+- `vivaldi.sitePermissions.showSiteDataDialog(tabId, cb)` calls back with no argument and no `runtime.lastError`
+  and creates no X window; the same from Vivaldi's own "Manage On-Device Site Data" button in its site info
+  popup, the same without VivArcDi, the same with openbox and the same with a DBus session bus. The X tree
+  before and after is identical (4 windows, including a 1x1 helper).
+- `vivaldi://settings/content/siteData` and `chrome://settings/content/siteData` load "Settings - On-device site
+  data" on Linux; `chrome.windows.create({ type: 'popup', url })` opens a window 640x720. The dialog does not
+  use them (FR-30 chooses our own dialog); they stay the page of AC-45.
+- `getSiteData(tabId)` returns `{ cookieCount, storageCount, totalSize, thirdPartyCookiesAllowed, cookieSetting }`:
+  with 3 cookies, 2 local storage keys and 1 session storage key it returned `cookieCount: 3`,
+  `storageCount: 2`, `totalSize: 0`, `cookieSetting: "allow"`; `totalSize` stayed 0 with 10 kB in local
+  storage. An unknown tab reports the lastError "Tab not found".
+- `chrome.browsingData.remove({ origins: [origin] }, { cookies, localStorage, indexedDB, cacheStorage,
+  serviceWorkers, fileSystems, webSQL })` calls back in about 4 ms with no error; `document.cookie`,
+  `localStorage` and `sessionStorage` are empty at once; `getSiteData` reports the old numbers until the tab
+  reloads, then 0 and 0. Chromium documents that the `origins` filter clears cookies of the whole registrable
+  domain.
+- `setSiteData(origin, { thirdPartyCookiesAllowed })` wrote without error and the summary did not change
+  (`thirdPartyCookiesAllowed` stayed true); the dialog has no such switch.
+- `navigator.platform` in `window.html` is "Linux x86_64"; `chrome.runtime.getPlatformInfo` exists.
+
+### Platform choice (FR-30)
+
+`PanelFooter` takes `platform` (from `document.defaultView?.navigator.platform ?? ''` in
+`SiteControlsWindowBuilder`). On Linux a click opens `SiteDataDialog` after `webPageOf(tab)`; a page without a
+web origin puts `PANEL_REASONS.noOrigin` in the panel's status line and opens nothing. Elsewhere the click
+calls `showSiteData(tabId)` as before. The platform string is the only platform-dependent value in the module.
+
+### Dialog structure (FR-31 to FR-35)
+
+`SiteDataDialog` is a section-owned box appended to the panel root (`PanelHost.root`, new, passed by
+`SiteControlsPanel`). It is `position: absolute; inset: 0` in the panel, with the panel's background and 32 px
+radius, so it covers the panel; it scrolls inside itself on a short window and draws the water of FR-17 at its
+bottom (`@include water(…, $site-controls-radius)`). Sections and the menu underneath do not move.
+
+| Hook | What it is |
+|---|---|
+| `[data-vivarcdi-site-data-dialog]` | The overlay: `role="group"`, `aria-label="Cookies and site data"` |
+| `[data-vivarcdi-site-data-back]` | `button`, 28x28 pill, chevron left, `aria-label="Back"`, `title="Back"`; takes the focus on opening |
+| `[data-vivarcdi-site-data-host]` | The hostname of the page, 14 px 600, ellipsis |
+| `[data-vivarcdi-site-data-stats]` | Tinted box (12 px radius, `fill`) with the two rows |
+| `[data-vivarcdi-site-data-row]` | `data-vivarcdi-site-data-row="cookies"` or `"storages"`: 16 px icon, label, count |
+| `[data-vivarcdi-site-data-count]` | The count, 12 px, tabular numerals; reads `…` while loading |
+| `[data-vivarcdi-site-data-reason]` | Visible reason of the off Clear button, `aria-describedby` of it; hidden when empty |
+| `[data-vivarcdi-site-data-status]` | `role="status"`; `data-vivarcdi-site-data-status="cleared"` in faded text, `"failed"` in the alert text |
+| `[data-vivarcdi-site-data-actions]` | At the bottom: **Clear site data** (`[data-vivarcdi-site-data-clear]`, 34 px pill, fill, trash icon) above **All site data** (`[data-vivarcdi-site-data-all]`, 32 px pill, faded text, external-link icon) |
+
+Copy and states: heading **Cookies and site data**; rows **Cookies** and **Storages**; **Clear site data**;
+**All site data**. Opening: counts `…`, Clear off with reason "Reading the site data…". Loaded: counts from
+`getSiteData`; Clear on when either count is above 0; off with "Nothing stored for this site." when both are 0.
+Failure to read: status "Could not read the site data", log `could not read the site data`, Clear off with the
+same reason. Clear: the button reads "Clearing…" and ignores clicks; success sets both counts to 0, status
+"Site data cleared", reloads the tab (a failed reload is logged alone, not shown as a clear failure), Clear off
+with the reason; failure sets status "Could not clear the site data", logs `could not clear the site data` and
+makes Clear usable again. Without `chrome.browsingData.remove`, Clear is off at once with "Not available in this
+Vivaldi". **All site data** calls `tabs.create({ url: 'vivaldi://settings/content/siteData' })`; a failure goes
+to the status line and the log as for the settings page. Back, Escape (through `PanelFooter.dismissInner`) and
+a second click on Cookies and site data close the dialog and focus the footer button; the panel stays.
+`stop()` removes the dialog and drops the answers still on their way.
+
+### Services (FR-32, NFR-7)
+
+`BrowserSiteSettings` adds:
+
+```ts
+interface SiteDataSummary {
+  cookieCount: number;
+  storageCount: number;
+  totalSize: number;
+  thirdPartyCookiesAllowed: boolean;
+  thirdPartyCookiesBypassActive?: boolean;
+  thirdPartyCookiesBypassExpiration?: number;
+  cookieSetting: 'allow' | 'session_only' | 'block';
+}
+siteData(tabId: number): Promise<SiteDataSummary>;   // getSiteData; rejects on lastError or missing api
+clearSiteData(origin: string): Promise<void>;        // browsingData.remove({ origins: [origin] }, …); origin as URL.origin (no default port added)
+canClearSiteData(): boolean;                         // chrome.browsingData.remove is a function
+```
+
+`SiteChromeHost` gets `browsingData?: { remove(options, dataToRemove, callback) }`. The seven data types are
+one constant. `siteData` and `clearSiteData` reject when their api is missing.
+
+### Look (FR-35)
+
+- Inherits the panel surface and tokens: `--vivarcdi-panel-bg`, `--vivarcdi-panel-fg`,
+  `--vivarcdi-panel-fill`, `--vivarcdi-panel-hover`, `--vivarcdi-panel-faded`, `--vivarcdi-panel-disabled`,
+  `--vivarcdi-panel-alert-text`.
+- Geometry: overlay padding 14 px 14 px 24 px, gap 8 px; top row 28 px; host 14 px; stats box radius 12 px,
+  rows 34 px; Clear 34 px pill; All site data 32 px pill; water 24 px high, `pointer-events: none`, no
+  animation; focus rings `focus-ring(-$focus-ring-width, var(--vivarcdi-panel-accent))` from the panel rule.
+- Icons (16 px, stroke 1.5, same family as the panel): cookie (`PanelIcons.siteData`), storage drawers,
+  chevron left, trash can, external link.
+- Text contrast and icon contrast are those of AC-40/AC-48; the water sits under the 24 px bottom padding and
+  never under a control.
+
+### Tests and live checks
+
+| AC | Test name | File |
+|---|---|---|
+| AC-42 | `cookies and site data opens our dialog on Linux` | `tests/modules/addressactions/panel/PanelFooter.test.ts` |
+| AC-43 | `site data dialog shows the cookies and storages of the site` | `tests/modules/addressactions/panel/SiteDataDialog.test.ts` |
+| AC-44 | `clear removes the data of the site` | `tests/modules/addressactions/panel/SiteDataDialog.test.ts` |
+| AC-45 | `all site data opens Vivaldi's on-device site data page` | `tests/modules/addressactions/panel/SiteDataDialog.test.ts` |
+| AC-46 | `escape closes the site data dialog first` | `tests/modules/addressactions/panel/SiteDataDialog.test.ts` |
+| AC-47 | `the site data dialog clears the data of the site` | `tests/live/scenarios/the-site-data-dialog-clears-the-data-of-the-site.live.ts` |
+| AC-48 | `the lighthouse panel stays readable in light and dark` (extended to the dialog) | `tests/live/scenarios/the-lighthouse-panel-stays-readable-in-light-and-dark.live.ts` |
+| AC-49 | `the lighthouse panel shows still water at its bottom` (extended to the dialog) | `tests/live/scenarios/the-lighthouse-panel-shows-still-water-at-its-bottom.live.ts` |
+
+Services are tested in `tests/core/browser/BrowserSiteSettings.test.ts`; the dialog styles in
+`tests/styles/SiteControls.test.ts`.
+
+### Risks of the amendment
+
+- **A Vivaldi fix.** If a later Vivaldi shows its dialog on Linux, FR-30 still picks ours there. Revisit then.
+- **Stale counts.** `getSiteData` reports the old numbers until the tab reloads; the dialog shows zero after
+  Clear and reloads the tab, so a later opening reads zero.
+- **No size.** `totalSize` is always 0 on 8.3/8.4; the dialog shows counts only.
+- **Registrable domain.** Chromium clears cookies of the whole registrable domain for the origins filter, so
+  sibling subdomains lose their cookies too; the spec and the copy say "this site".
+- **Reload and the page.** Clear reloads the page, discarding what the user typed, as the settings reload does.
