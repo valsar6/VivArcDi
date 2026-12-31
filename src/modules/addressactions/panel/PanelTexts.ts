@@ -27,6 +27,14 @@ export const PANEL_TEXTS = {
   reload: 'Reload',
   reset: 'Reset',
   siteData: 'Cookies and site data',
+  back: 'Back',
+  cookies: 'Cookies',
+  storages: 'Storages',
+  clearSiteData: 'Clear site data',
+  clearing: 'Clearing…',
+  allSiteData: 'All site data',
+  siteDataLoading: '…',
+  siteDataCleared: 'Site data cleared',
   copied: 'Copied',
 } as const;
 
@@ -44,6 +52,8 @@ export const PANEL_FAILURES = {
   settingChange: 'Could not change the setting',
   reload: 'Could not reload the page',
   siteData: 'Could not show the site data',
+  siteDataRead: 'Could not read the site data',
+  siteDataClear: 'Could not clear the site data',
   siteSettings: 'Could not open the site settings',
 } as const;
 
@@ -84,6 +94,8 @@ export const PANEL_REASONS = {
   cannotTurnOff: 'This extension cannot be turned off',
   changeFailed: 'Could not change this extension',
   noOrigin: 'Not available on this page',
+  siteDataReading: 'Reading the site data…',
+  siteDataEmpty: 'Nothing stored for this site.',
 } as const;
 
 /** The messages the panel logs. */
@@ -94,4 +106,7 @@ export const PANEL_LOGS = {
   revertError: (error: string): string => `could not show the original page: ${error}`,
   extensionNotTurned: (turn: 'on' | 'off', id: string): string => `could not turn ${turn} extension ${id}`,
   settingFailed: (what: 'read' | 'change', name: string): string => `could not ${what} the setting ${name}`,
+  siteDataRead: 'could not read the site data',
+  siteDataClear: 'could not clear the site data',
+  siteDataReload: 'could not reload the page after clearing the site data',
 } as const;

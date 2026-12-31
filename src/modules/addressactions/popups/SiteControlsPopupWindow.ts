@@ -24,6 +24,11 @@ export interface SiteControlsWindowParts {
   onTabActivated: (listener: () => void) => () => void;
 }
 
+interface FocusTarget {
+  readonly isConnected: boolean;
+  focus(options?: FocusOptions): void;
+}
+
 export class SiteControlsPopupWindow extends PopupWindow {
   #parts: SiteControlsWindowParts;
   #view: PanelView | null = null;
@@ -31,6 +36,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
   #stopTabs: (() => void) | null = null;
   #byKeyboard = false;
   #dismissed = false;
+  #focusAfterPage: FocusTarget | null = null;
 
   /**
    * The site controls panel: the popup window whose node is our own. The focus goes back to the button
@@ -108,6 +114,16 @@ export class SiteControlsPopupWindow extends PopupWindow {
     this.#view?.element.remove();
   }
 
+  protected override onPageFocus(): void {
+    const focused = this.#focusAfterPage;
+    if (focused !== null && focused.isConnected) {
+      this.#focusAfterPage = null;
+      focused.focus({ preventScroll: true });
+      return;
+    }
+    super.onPageFocus();
+  }
+
   protected override releaseContent(): void {
     const view = this.#view;
     const button = this.#button;
@@ -117,6 +133,7 @@ export class SiteControlsPopupWindow extends PopupWindow {
     this.#button = null;
     this.#byKeyboard = false;
     this.#dismissed = false;
+    this.#focusAfterPage = null;
     this.dependencies.document.removeEventListener('keydown', this.#onKeydown, true);
     this.#stopTabs?.();
     this.#stopTabs = null;
@@ -137,11 +154,20 @@ export class SiteControlsPopupWindow extends PopupWindow {
     if (this.#view === view) this.close();
   }
 
+  #rememberInnerFocus(): void {
+    const focused = this.dependencies.document.activeElement;
+    const body = this.dependencies.document.body;
+    this.#focusAfterPage = focused !== null && focused !== body ? (focused as unknown as FocusTarget) : null;
+  }
+
   readonly #onKeydown = (event: Event): void => {
     if ((event as KeyboardEvent).key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    if (this.#view?.dismissInner() === true) return;
+    if (this.#view?.dismissInner() === true) {
+      this.#rememberInnerFocus();
+      return;
+    }
     this.#dismissed = true;
     this.close();
   };

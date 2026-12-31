@@ -48,12 +48,14 @@ export class SiteControlsWindowBuilder {
     const captureButton = (): HTMLElement | null => document.querySelector<HTMLElement>(selectors.get('captureButton'));
     const translateButton = (): HTMLElement | null => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
+    const navigator = document.defaultView?.navigator as { platform?: string } | undefined;
+    const platform = navigator?.platform ?? '';
     return {
       site: (host) => new SiteHeader(host, settings),
       pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),
-      footer: (host) => new PanelFooter(host, settings),
+      footer: (host) => new PanelFooter(host, { ...settings, platform }),
     };
   }
 

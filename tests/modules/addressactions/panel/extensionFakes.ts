@@ -137,6 +137,7 @@ export function startGrid({ list = [], order = [], pins = [], prepare, createFai
     anchor: handle(anchor),
     menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
     status,
+    root: handle(new PanelNode('div', document)),
     close: (): void => void events.push('close'),
     tab: async (): Promise<undefined> => undefined,
   };

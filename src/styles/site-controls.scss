@@ -544,6 +544,149 @@
   stroke-width: $site-controls-dots-stroke;
 }
 
+#{$root} #{$site-controls} #{$panel-site-data-dialog} {
+  position: absolute;
+  inset: 0;
+  z-index: $site-controls-dialog-layer;
+  display: flex;
+  flex-direction: column;
+  gap: $site-controls-gap;
+  box-sizing: border-box;
+  padding: $site-controls-padding $site-controls-padding $site-controls-dialog-bottom;
+  overflow-y: auto;
+  border-radius: $site-controls-radius;
+  background: var(--vivarcdi-panel-bg);
+  color: var(--vivarcdi-panel-fg);
+  font-size: $site-controls-font-size;
+  line-height: $site-controls-line-height;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-dialog} > * {
+  position: relative;
+  z-index: 1;
+}
+
+@include water('#{$root} #{$site-controls} #{$panel-site-data-dialog}', $site-controls-radius);
+
+#{$root} #{$site-controls} #{$panel-site-data-top} {
+  display: flex;
+  align-items: center;
+  gap: $site-controls-gap;
+}
+
+#{$root} #{$site-controls} button#{$panel-site-data-back} {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: $site-controls-button-size;
+  height: $site-controls-button-size;
+  border-radius: $site-controls-pill-radius;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-top} h2 {
+  overflow: hidden;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+  font-weight: $site-controls-strong-weight;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-host} {
+  margin: $site-controls-small-gap $site-controls-inset 0;
+  overflow: hidden;
+  font-size: $text-md;
+  font-weight: $site-controls-strong-weight;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-stats} {
+  display: flex;
+  flex-direction: column;
+  padding: $site-controls-small-gap;
+  border-radius: $site-controls-box-radius;
+  background: var(--vivarcdi-panel-fill);
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-row} {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: $site-controls-gap;
+  min-height: $site-controls-row-height;
+  padding: 0 $site-controls-inset;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-row} > span:first-child {
+  display: flex;
+  color: var(--vivarcdi-panel-faded);
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-count} {
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+  font-variant-numeric: tabular-nums;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-reason} {
+  padding: 0 $site-controls-inset;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-status} {
+  padding: 0 $site-controls-inset;
+  font-size: $site-controls-secondary-font-size;
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-status}[data-vivarcdi-site-data-status='cleared'] {
+  color: var(--vivarcdi-panel-faded);
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-status}[data-vivarcdi-site-data-status='failed'] {
+  color: var(--vivarcdi-panel-alert-text);
+}
+
+#{$root} #{$site-controls} #{$panel-site-data-actions} {
+  display: flex;
+  flex-direction: column;
+  gap: $site-controls-small-gap;
+  margin-top: auto;
+}
+
+#{$root} #{$site-controls} button#{$panel-site-data-clear} {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $site-controls-gap;
+  width: 100%;
+  min-height: $site-controls-row-height;
+  padding: 0 $site-controls-gap;
+  border-radius: $site-controls-pill-radius;
+  background: var(--vivarcdi-panel-fill);
+  font-weight: $site-controls-strong-weight;
+}
+
+#{$root} #{$site-controls} button#{$panel-site-data-all} {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $site-controls-inset;
+  width: 100%;
+  min-height: $site-controls-item-height;
+  padding: 0 $site-controls-gap;
+  border-radius: $site-controls-pill-radius;
+  color: var(--vivarcdi-panel-faded);
+  font-size: $site-controls-secondary-font-size;
+  font-weight: $site-controls-strong-weight;
+}
+
+#{$root} #{$site-controls} button#{$panel-site-data-all} svg {
+  width: $site-controls-all-glyph-size;
+  height: $site-controls-all-glyph-size;
+}
+
 #{$root} #{$site-controls} [hidden] {
   display: none;
 }

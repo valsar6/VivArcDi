@@ -6,6 +6,7 @@ import { POPUP_CLOSE_ATTRIBUTE } from '../../../../src/modules/addressactions/po
 import { SiteControlsPopupWindow } from '../../../../src/modules/addressactions/popups/SiteControlsPopupWindow.js';
 import type { PanelView } from '../../../../src/modules/addressactions/popups/SiteControlsPopupWindow.js';
 import { handle, PanelNode, PanelScene } from '../panel/fakes.js';
+import { ManualTimers } from '../../copyurl/fakes.js';
 
 class FakeView implements PanelView {
   public starts = 0;
@@ -58,6 +59,7 @@ interface Built {
   anchors: HTMLElement[];
   tabListeners: Set<() => void>;
   anchor: HTMLElement;
+  timers: ManualTimers;
 }
 
 function built(): Built {
@@ -65,8 +67,9 @@ function built(): Built {
   const views: FakeView[] = [];
   const anchors: HTMLElement[] = [];
   const tabListeners = new Set<() => void>();
+  const timers = new ManualTimers();
   scene.anchor.setRect(100, 40, 24, 24);
-  const window = new SiteControlsPopupWindow(scene.dependencies(), {
+  const window = new SiteControlsPopupWindow({ ...scene.dependencies(), timers }, {
     create: (close, anchor): PanelView => {
       const view = new FakeView(scene, close);
       views.push(view);
@@ -78,7 +81,7 @@ function built(): Built {
       return () => tabListeners.delete(listener);
     },
   });
-  return { scene, window, views, anchors, tabListeners, anchor: handle(scene.anchor) };
+  return { scene, window, views, anchors, tabListeners, anchor: handle(scene.anchor), timers };
 }
 
 type Closing = (setup: Built) => unknown;
@@ -209,6 +212,27 @@ test('escape closes the inner box first', () => {
   setup.scene.document.key('Escape');
   leftNothing(setup);
   assert.equal(setup.scene.document.activeElement, setup.scene.anchor);
+});
+
+test('the focus the page takes after Escape returns to the opener', () => {
+  const setup = built();
+  setup.window.toggle(setup.anchor, true);
+  const view = setup.views[0];
+  assert.ok(view);
+  view.inner = 1;
+  setup.scene.document.key('Escape');
+  assert.equal(setup.window.isOpen(), true);
+  const page = new PanelNode('WEBVIEW', setup.scene.document);
+  setup.scene.document.activeElement = page;
+  setup.scene.document.defaultView.fire('blur');
+  setup.timers.fire();
+  assert.equal(setup.window.isOpen(), true);
+  assert.equal(panelsOf(setup), 1);
+  assert.equal(setup.scene.document.activeElement, view.first);
+  setup.scene.document.activeElement = page;
+  setup.scene.document.defaultView.fire('blur');
+  setup.timers.fire();
+  leftNothing(setup);
 });
 
 test('focus does not return to a button that left the page', () => {

@@ -114,6 +114,46 @@ test('site controls panel does not move for a user who asks for less motion', ()
   assert.match(compiled(), /prefers-reduced-motion: reduce\) \{[^}]*transition: none/);
 });
 
+test('site data dialog covers the panel and draws still water at its bottom', () => {
+  const dialog = `${PANEL} [data-vivarcdi-site-data-dialog]`;
+  const overlay = bodyOf(dialog);
+  [
+    /position: absolute/,
+    /inset: 0/,
+    /z-index: 3/,
+    /padding: 14px 14px 24px/,
+    /border-radius: 32px/,
+    /background: var\(--vivarcdi-panel-bg\)/,
+    /overflow-y: auto/,
+    /flex-direction: column/,
+  ].forEach((declaration) => assert.match(overlay, declaration));
+  const water = bodyOf(`${dialog}::after`);
+  [/mask: url\(/, /pointer-events: none/, /background: var\(--colorHighlightBg/, /height: 24px/].forEach((declaration) =>
+    assert.match(water, declaration),
+  );
+  assert.doesNotMatch(water, /animation|transition/);
+});
+
+test('site data dialog sizes its back button, rows, count and actions', () => {
+  assert.match(bodyOf(`${PANEL} button[data-vivarcdi-site-data-back]`), /width: 28px/);
+  assert.match(bodyOf(`${PANEL} button[data-vivarcdi-site-data-back]`), /height: 28px/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-host]`), /font-size: 14px/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-stats]`), /border-radius: 12px/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-stats]`), /background: var\(--vivarcdi-panel-fill\)/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-row]`), /min-height: 34px/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-count]`), /font-variant-numeric: tabular-nums/);
+  assert.match(bodyOf(`${PANEL} button[data-vivarcdi-site-data-clear]`), /min-height: 34px/);
+  assert.match(bodyOf(`${PANEL} button[data-vivarcdi-site-data-clear]`), /border-radius: 999px/);
+  assert.match(bodyOf(`${PANEL} button[data-vivarcdi-site-data-all]`), /min-height: 32px/);
+  assert.match(bodyOf(`${PANEL} [data-vivarcdi-site-data-actions]`), /margin-top: auto/);
+});
+
+test('site data dialog shows the cleared and failed status in their colors', () => {
+  const status = `${PANEL} [data-vivarcdi-site-data-status]`;
+  assert.match(bodyOf(`${status}[data-vivarcdi-site-data-status=cleared]`), /color: var\(--vivarcdi-panel-faded\)/);
+  assert.match(bodyOf(`${status}[data-vivarcdi-site-data-status=failed]`), /color: var\(--vivarcdi-panel-alert-text\)/);
+});
+
 test('site controls stylesheet is part of the payload', () => {
   const config = JSON.parse(readFileSync(CONFIG, 'utf8')) as { styles: string[] };
   assert.ok(config.styles.includes('styles/site-controls.css'));

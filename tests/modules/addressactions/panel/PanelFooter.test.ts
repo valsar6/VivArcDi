@@ -115,6 +115,32 @@ test('a settings page that does not open is logged', async () => {
   );
 });
 
+test('cookies and site data opens our dialog on Linux', async () => {
+  const linux = await filled({ platform: 'Linux x86_64' });
+  assert.equal(linux.root.querySelector('[data-vivarcdi-site-data-dialog]'), null);
+  siteData(linux).click();
+  await settle();
+  assert.ok(linux.root.querySelector('[data-vivarcdi-site-data-dialog]'));
+  assert.deepEqual(linux.browser.named('showSiteDataDialog'), []);
+  siteData(linux).click();
+  assert.equal(linux.root.querySelector('[data-vivarcdi-site-data-dialog]'), null);
+  assert.deepEqual(linux.browser.named('showSiteDataDialog'), []);
+
+  const local = await filled({ platform: 'Linux x86_64', url: 'file:///tmp/a.html' });
+  siteData(local).click();
+  await settle();
+  assert.equal(local.status(), PANEL_REASONS.noOrigin);
+  assert.equal(local.root.querySelector('[data-vivarcdi-site-data-dialog]'), null);
+  assert.deepEqual(local.browser.named('showSiteDataDialog'), []);
+  assert.deepEqual(local.browser.named('getSiteData'), []);
+
+  const mac = await filled({ platform: 'MacIntel' });
+  siteData(mac).click();
+  await settle();
+  assert.deepEqual(mac.browser.named('showSiteDataDialog'), [[TAB_ID]]);
+  assert.equal(mac.root.querySelector('[data-vivarcdi-site-data-dialog]'), null);
+});
+
 test('the panel footer marks itself', async () => {
   const setup = await filled();
   const bar = setup.slot.children.find((child) => child.querySelector('button[data-vivarcdi-more]') !== null);

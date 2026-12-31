@@ -114,6 +114,7 @@ function hostOf(document: PanelDocument, events: string[], options: RowOptions, 
     anchor: handle(new PanelNode('button', document)),
     menu: new PanelMenu(document.handle(), handle(new PanelNode('div', document))),
     status,
+    root: handle(new PanelNode('div', document)),
     close: (): void => void events.push('close'),
     tab: options.tab ?? (async (): Promise<chrome.tabs.Tab> => TAB),
   };
