@@ -60,7 +60,9 @@ extension that has no icon shows a small island. **Manage** beside the title ope
 
 Each permission of the site is a switch, and the ad and tracker blocking has four levels. When a change needs
 the page again, **Reload** appears; **Reset** gives the site the default settings back. **Cookies and site
-data** is at the bottom of the panel.
+data** is at the bottom of the panel. On Linux it opens VivArcDi's dialog with the cookies and storages of the
+site: **Clear site data** removes them and reloads the page, and **All site data** opens Vivaldi's on-device
+site data page. Back, Escape or a second click closes the dialog and leaves the panel open.
 
 ## Favorites
 
