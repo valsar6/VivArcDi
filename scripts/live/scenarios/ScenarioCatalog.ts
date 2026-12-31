@@ -29,14 +29,17 @@ const NO_RESTART: LabControl = {
 
 export class ScenarioCheck implements Check {
   #scenario: Scenario;
+  #start: (driver: Driver) => Promise<void>;
 
   /**
    * Runs one scenario from a single new tab in the first workspace.
    *
    * @param scenario The scenario.
+   * @param start What to do before it, the reset of the driver by default.
    */
-  constructor(scenario: Scenario) {
+  constructor(scenario: Scenario, start = (driver: Driver): Promise<void> => driver.reset()) {
     this.#scenario = scenario;
+    this.#start = start;
   }
 
   /**
@@ -47,7 +50,7 @@ export class ScenarioCheck implements Check {
   public async run(session: Session, lab: LabControl = NO_RESTART): Promise<CheckResult[]> {
     const { name, spec } = this.#scenario;
     try {
-      await session.driver.reset();
+      await this.#start(session.driver);
       await this.#scenario.run(session.driver, lab);
       return [{ name, outcome: 'pass', detail: `spec ${spec}` }];
     } catch (error) {

@@ -6,6 +6,9 @@ import type { Check, Session } from '../Session.js';
 import { ROOT_CHECK_NAME } from './RootGate.js';
 import type { RootGate } from './RootGate.js';
 
+/** Vivaldi has just started: its only tab is new, and closing it would log an error that the boot check, which comes next, would read. */
+const keepFirstTab = (): Promise<void> => Promise.resolve();
+
 export class RootCheck implements Check {
   #scenario: Scenario;
   #gate: RootGate;
@@ -40,7 +43,7 @@ export class RootCheck implements Check {
         }
       },
     };
-    return new ScenarioCheck(watched).run(session, lab);
+    return new ScenarioCheck(watched, keepFirstTab).run(session, lab);
   }
 }
 
