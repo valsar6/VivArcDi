@@ -83,6 +83,11 @@ const READ = `(() => {
   for (const tile of panel.querySelectorAll('[data-vivarcdi-extension-tile][data-vivarcdi-off]')) {
     if (tile.checkVisibility()) add(tile, 'the cross of ' + name(tile), ${MARK}, getComputedStyle(tile, '::before').backgroundColor);
   }
+  const alert = document.createElement('span');
+  alert.style.color = 'var(--vivarcdi-panel-alert-text)';
+  panel.append(alert);
+  add(alert, 'the alert text', ${TEXT}, getComputedStyle(alert).color);
+  alert.remove();
   return found;
 })()`;
 
