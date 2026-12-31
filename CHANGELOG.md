@@ -7,6 +7,12 @@ All notable changes to VivArcDi are recorded here. The format is
 Versions before 0.88.0 are not listed here; their notes are in the
 [GitHub releases](https://github.com/valsar6/VivArcDi/releases).
 
+<a id="0.126.3"></a>
+## [0.126.3] - 2026-12-31
+
+### Fixed
+- Escape always closes the "Edit Theme Color" panel. Before, on the start page, Vivaldi could give the keyboard to the search field just before the key arrived, and the panel stayed open (spec 019).
+
 <a id="0.126.2"></a>
 ## [0.126.2] - 2026-12-30
 
