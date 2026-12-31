@@ -19,6 +19,13 @@ class ThemePanel {
       this.close();
     }
   };
+  #onKey = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+    }
+  };
   /**
    * The panel where the color of a workspace is chosen. Key presses stop here, so Vivaldi's
    * shortcuts do not see them. Escape and a press outside close it and keep the color.
@@ -44,8 +51,9 @@ class ThemePanel {
     const presets = new PresetPages(this.#document, this.#editor);
     this.#element.append(this.#schemes(), area.element, presets.element, this.#slider("intensity"), this.#slider("grain"), this.#reset());
     this.#renders.push(() => area.render(), () => presets.render());
-    this.#element.addEventListener("keydown", (event) => this.#key(event));
+    this.#element.addEventListener("keydown", (event) => event.stopPropagation());
     this.#document.addEventListener("mousedown", this.#onPress, true);
+    this.#document.addEventListener("keydown", this.#onKey, true);
     this.#editor.follow(() => this.#render());
     parent.append(this.#element);
     this.#render();
@@ -58,6 +66,7 @@ class ThemePanel {
   close() {
     if (this.#element.isConnected) {
       this.#document.removeEventListener("mousedown", this.#onPress, true);
+      this.#document.removeEventListener("keydown", this.#onKey, true);
       this.#editor.follow(() => void 0);
       this.#element.remove();
       this.#editor.commit();
@@ -96,13 +105,6 @@ class ThemePanel {
     button.textContent = "Reset color";
     this.#renders.push(() => button.disabled = !this.#editor.colored);
     return button;
-  }
-  #key(event) {
-    event.stopPropagation();
-    if (event.key === "Escape") {
-      event.preventDefault();
-      this.close();
-    }
   }
 }
 export {
