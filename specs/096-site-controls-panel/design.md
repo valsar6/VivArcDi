@@ -956,6 +956,12 @@ to the status line and the log as for the settings page. Back, Escape (through `
 a second click on Cookies and site data close the dialog and focus the footer button; the panel stays.
 `stop()` removes the dialog and drops the answers still on their way.
 
+**Focus and reload.** A successful Clear reloads the tab, and the reload can leave Vivaldi's native keyboard
+focus on the page while the dialog still shows Back as active. The dialog moves the focus to Back again (blur
+then focus) when the reload returns, so Escape reaches the panel. Should the page take the focus right after
+Escape closed an inner box, `PopupWindow.onPageFocus` lets `SiteControlsPopupWindow` give it back to the element
+that had it, the opener, instead of closing the panel; a later page focus closes the panel as before.
+
 ### Services (FR-32, NFR-7)
 
 `BrowserSiteSettings` adds:
@@ -989,7 +995,8 @@ one constant. `siteData` and `clearSiteData` reject when their api is missing.
 - Icons (16 px, stroke 1.5, same family as the panel): cookie (`PanelIcons.siteData`), storage drawers,
   chevron left, trash can, external link.
 - Text contrast and icon contrast are those of AC-40/AC-48; the water sits under the 24 px bottom padding and
-  never under a control.
+  never under a control. `--vivarcdi-panel-alert-text` mixes the alert colour at 60% with the foreground, so
+  the 12 px alert status text reaches 4.5:1 in both themes.
 
 ### Tests and live checks
 

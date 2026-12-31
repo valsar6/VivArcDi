@@ -247,7 +247,15 @@ T28 measure -> T29 docs -> T30 tests (red) -> T31 services -> T32 dialog and foo
   the Linux choice, `PanelHost.root`, `SiteControlsWindowBuilder`, texts, icons, `dismissInner`.
 - [x] **T33. Look (FR-35).** `site-controls.scss` and tokens: overlay, rows, buttons, reason, status, water,
   focus rings; style test.
-- [ ] **T34. Lab, docs, version.** `only=096`, read with `lab_result.py`; `CHANGELOG.md`, manual,
+- [x] **T34. Lab, docs, version.** `only=096`, read with `lab_result.py`; `CHANGELOG.md`, manual,
   `docs/architecture.md`; bump the minor in `package.json`, `package-lock.json`,
   `installer/vivarcdi/__init__.py`; tasks ticked; `pr-ready.sh`.
-- [ ] **T35. `/impeccable polish` and `audit`** on the dialog as built: 4.5:1 text, 3:1 icons, light and dark.
+
+  Done on 2026-12-31 (run 52877263826): 13 scenarios, 61 checks passed. `pr-ready.sh` checks done by hand
+  on minipicci (no Node there): version policy, lint, typecheck, tests of the touched sections, Python
+  suites; 0.127.0.
+- [x] **T35. `/impeccable polish` and `audit`** on the dialog as built: 4.5:1 text, 3:1 icons, light and dark.
+
+  Done on 2026-12-31: states rendered from the compiled CSS and reviewed; alert text mix lowered to 60% so
+  the 12 px alert status text reaches 4.5:1 in both themes (light 8.51:1, dark 4.92:1), measured live in the
+  readability scenario; icons and all dialog text measured in light and dark.
