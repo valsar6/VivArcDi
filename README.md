@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/vivarcdi-preview.png" alt="Arc castaways, meet your Vivaldi crew: two people on a raft made of tabs, with the sidebar as a sail, catch the lifebuoy thrown from a red ship. A band-aid on the bow reads VivArcDi" width="100%">
+  <img src="docs/assets/vivarcdi-preview.png" alt="VivArcDi. Arc castaways, meet your Vivaldi crew. The unofficial mod that brings Arc’s sidebar, spaces and Peek to Vivaldi. Watercolor of two castaways on a sinking browser window, one of them holding the line of two sailors in a boat with a red V on the sail" width="100%">
 </p>
 
 <h1 align="center">VivArcDi</h1>
