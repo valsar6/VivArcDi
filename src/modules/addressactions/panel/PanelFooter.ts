@@ -6,6 +6,7 @@ import { panelButton, setPanelDisabled } from './PanelMenu.js';
 import type { PanelMenuItem } from './PanelMenu.js';
 import { showPanelReason } from './PanelReason.js';
 import { PANEL_FAILURES, PANEL_ITEMS, PANEL_REASONS, PANEL_TEXTS } from './PanelTexts.js';
+import { SiteDataDialog } from './SiteDataDialog.js';
 import type { PanelHost, PanelSection } from './SiteControlsPanel.js';
 import { webPageOf } from './SiteSettingsRows.js';
 
@@ -14,9 +15,14 @@ const MORE_ATTRIBUTE = 'data-vivarcdi-more';
 const SITE_DATA_ATTRIBUTE = 'data-vivarcdi-site-data';
 
 export interface PanelFooterParts {
-  siteSettings: Pick<BrowserSiteSettings, 'showSiteData' | 'siteSettingsUrl'>;
-  tabs: Pick<BrowserTabs, 'create'>;
+  siteSettings: Pick<
+    BrowserSiteSettings,
+    'showSiteData' | 'siteSettingsUrl' | 'siteData' | 'clearSiteData' | 'canClearSiteData'
+  >;
+  tabs: Pick<BrowserTabs, 'create' | 'reload'>;
   logger: Logger;
+  /** The platform of the running Vivaldi, as `navigator.platform` gives it. */
+  platform: string;
 }
 
 const settingsItem = (run: (() => void) | null): PanelMenuItem => {
@@ -31,6 +37,7 @@ export class PanelFooter implements PanelSection {
   #parts: PanelFooterParts;
   #stopped = false;
   #tab: { read: chrome.tabs.Tab | undefined } | null = null;
+  #dialog: SiteDataDialog | null = null;
 
   /**
    * The footer of the panel: Cookies and site data, and the More menu with the settings of the site.
@@ -63,12 +70,28 @@ export class PanelFooter implements PanelSection {
    */
   public stop(): void {
     this.#stopped = true;
+    this.#dialog?.stop();
+  }
+
+  /**
+   * Closes the site data dialog when it is open.
+   *
+   * @returns Whether it was open, so that the panel itself stays.
+   */
+  public dismissInner(): boolean {
+    return this.#dialog?.dismiss() ?? false;
   }
 
   #siteDataButton(): HTMLElement {
     const button = panelButton(this.#host.document, PANEL_TEXTS.siteData, () => {
-      const tabId = this.#tab?.read?.id;
-      if (tabId !== undefined) void this.#showSiteData(tabId);
+      const tab = this.#tab?.read;
+      if (tab?.id === undefined) return;
+      if (this.#dialog?.dismiss() === true) return;
+      if (this.#isLinux()) {
+        this.#openDialog(tab, button);
+        return;
+      }
+      void this.#showSiteData(tab.id);
     });
     button.setAttribute(SITE_DATA_ATTRIBUTE, '');
     const name = this.#host.document.createElement('span');
@@ -76,6 +99,27 @@ export class PanelFooter implements PanelSection {
     button.innerHTML = PanelIcons.siteData;
     button.append(name);
     return button;
+  }
+
+  #isLinux(): boolean {
+    return this.#parts.platform.startsWith('Linux');
+  }
+
+  #openDialog(tab: chrome.tabs.Tab, opener: HTMLElement): void {
+    const page = webPageOf(tab);
+    if (page === null) {
+      this.#host.status.say(PANEL_REASONS.noOrigin);
+      return;
+    }
+    this.#host.menu.close();
+    this.#host.status.clear();
+    this.#dialog ??= new SiteDataDialog(this.#host, {
+      siteSettings: this.#parts.siteSettings,
+      tabs: this.#parts.tabs,
+      logger: this.#parts.logger,
+      opener,
+    });
+    this.#dialog.open(page);
   }
 
   #moreButton(bar: HTMLElement): HTMLElement {

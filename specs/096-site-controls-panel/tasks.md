@@ -241,9 +241,9 @@ T28 measure -> T29 docs -> T30 tests (red) -> T31 services -> T32 dialog and foo
   the style rules in `tests/styles/SiteControls.test.ts`, the live scenario of AC-47, and the dialog steps
   added to the readability and water scenarios (AC-48, AC-49); fakes updated for `getSiteData`, browsingData
   and the panel root.
-- [ ] **T31. Services (FR-32, NFR-7).** `BrowserSiteSettings`: `SiteDataSummary`, `siteData`, `clearSiteData`,
+- [x] **T31. Services (FR-32, NFR-7).** `BrowserSiteSettings`: `SiteDataSummary`, `siteData`, `clearSiteData`,
   `canClearSiteData`, the `browsingData` host; tests green.
-- [ ] **T32. Dialog, footer and builder (FR-30, FR-31, FR-33, FR-34).** `SiteDataDialog`, `PanelFooter` with
+- [x] **T32. Dialog, footer and builder (FR-30, FR-31, FR-33, FR-34).** `SiteDataDialog`, `PanelFooter` with
   the Linux choice, `PanelHost.root`, `SiteControlsWindowBuilder`, texts, icons, `dismissInner`.
 - [ ] **T33. Look (FR-35).** `site-controls.scss` and tokens: overlay, rows, buttons, reason, status, water,
   focus rings; style test.

@@ -21,6 +21,8 @@ export interface PanelHost {
   readonly document: Document;
   /** The Site controls button. */
   readonly anchor: HTMLElement;
+  /** The root of the panel, where a box that covers the panel is appended. */
+  readonly root: HTMLElement;
   /** The one inline menu of the panel. */
   readonly menu: PanelMenu;
   /** The one line of the panel that says what failed. */
@@ -132,7 +134,15 @@ export class SiteControlsPanel implements PanelView {
   }
 
   #host({ document, anchor, close, activeTab }: SiteControlsPanelParts): PanelHost {
-    return { document, anchor, menu: this.#menu, status: this.#status, close, tab: () => (this.#tab ??= activeTab()) };
+    return {
+      document,
+      anchor,
+      root: this.element,
+      menu: this.#menu,
+      status: this.#status,
+      close,
+      tab: () => (this.#tab ??= activeTab()),
+    };
   }
 
   #build({ document, sections }: SiteControlsPanelParts, host: PanelHost): void {
