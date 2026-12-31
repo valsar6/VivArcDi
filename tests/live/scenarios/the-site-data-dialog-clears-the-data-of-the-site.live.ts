@@ -23,35 +23,40 @@ import {
 } from './siteDataDialog.js';
 
 const PAGE_PATH = '/vivarcdi-site-data';
-const PAGE = `<!doctype html>
+const TITLE = 'VivArcDi site data lab';
+const PAGE = (title: string): string => `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>VivArcDi site data lab</title></head>
+<head><meta charset="utf-8"><title>${title}</title></head>
 <body><p>This page keeps a cookie and a local storage entry for the site data dialog.</p></body>
 </html>`;
 const POLL_MS = 100;
 const LOAD_WAIT_MS = 10_000;
-const RELOAD_WAIT_MS = 10_000;
 
 interface LabPage {
   url: string;
+  hits(): number;
   close(): Promise<void>;
 }
 
 /**
  * Serves, on the loopback address, a plain page of its own origin, so that its cookie and storage start empty.
+ * The title counts the loads, so the scenario can wait for the reload without touching the page.
  *
- * @returns The address of the page and a way to stop the server.
+ * @returns The address of the page, its load count and a way to stop the server.
  */
 async function startPage(): Promise<LabPage> {
+  let hits = 0;
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
     const status = path === PAGE_PATH ? 200 : 404;
-    response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' }).end(status === 200 ? PAGE : '');
+    if (status === 200) hits += 1;
+    response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' }).end(status === 200 ? PAGE(`${TITLE} ${hits}`) : '');
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}${PAGE_PATH}`,
+    hits: (): number => hits,
     close: () =>
       new Promise<void>((done) => {
         server.close(() => done());
@@ -72,6 +77,15 @@ async function waitForLoad(driver: Driver, url: string): Promise<void> {
   }
 }
 
+async function waitForTitle(driver: Driver, title: string): Promise<void> {
+  const source = quoteForJavaScriptSource(title);
+  await expectThat(
+    driver,
+    `new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => resolve(tab?.status === 'complete' && tab?.title === ${source})))`,
+    `the active tab did not reload as ${title}`,
+  );
+}
+
 async function seed(driver: Driver, url: string): Promise<void> {
   const seeded = await driver.evaluateInTab<boolean>(
     url,
@@ -85,25 +99,6 @@ async function seed(driver: Driver, url: string): Promise<void> {
   if (!seeded) {
     throw new Error('the page did not keep its cookie and local storage entry');
   }
-}
-
-async function waitForCleared(driver: Driver, url: string): Promise<void> {
-  const deadline = Date.now() + RELOAD_WAIT_MS;
-  let last = '';
-  while (Date.now() < deadline) {
-    try {
-      const state = await driver.evaluateInTab<{ mark: boolean; cookie: string; stored: number }>(
-        url,
-        `({ mark: window.vivarcdiLabMark === true, cookie: document.cookie, stored: localStorage.length })`,
-      );
-      if (!state.mark && state.cookie === '' && state.stored === 0) return;
-      last = JSON.stringify(state);
-    } catch {
-      last = 'the page was reloading';
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-  throw new Error(`the page did not reload with its cookie and local storage cleared: ${last}`);
 }
 
 async function dialogShows(driver: Driver, cookies: string, storages: string): Promise<void> {
@@ -129,6 +124,7 @@ const scenario: Scenario = {
       await withAddressInTabBar(driver, async () => {
         await navigate(driver, page.url);
         await waitForLoad(driver, page.url);
+        await waitForTitle(driver, `${TITLE} 1`);
         await seed(driver, page.url);
         await openSiteControls(driver);
         await openSiteDataDialog(driver);
@@ -150,6 +146,7 @@ const scenario: Scenario = {
           'the dialog does not say that the site data was cleared',
         );
         await dialogShows(driver, '0', '0');
+        await waitForTitle(driver, `${TITLE} 2`);
         const empty = await driver.evaluate<boolean>(`(() => {
           const dialog = document.querySelector(${quoteForJavaScriptSource(SITE_DATA_DIALOG)});
           const clear = dialog?.querySelector('button[data-vivarcdi-site-data-clear]');
@@ -159,13 +156,19 @@ const scenario: Scenario = {
         if (!empty) {
           throw new Error('the dialog does not show the empty state with Clear off after clearing');
         }
-        await waitForCleared(driver, page.url);
         await closeSiteDataDialog(driver);
         await expectThat(
           driver,
           `document.querySelector(${quoteForJavaScriptSource(CONTROLS_PANEL)}) !== null && document.activeElement === document.querySelector(${quoteForJavaScriptSource(SITE_DATA_BUTTON)})`,
           'Escape closed the panel or did not return the focus to Cookies and site data',
         );
+        const cleared = await driver.evaluateInTab<boolean>(
+          page.url,
+          `window.vivarcdiLabMark !== true && document.cookie === '' && localStorage.length === 0`,
+        );
+        if (!cleared) {
+          throw new Error('the page kept its cookie or its local storage after Clear site data');
+        }
       });
     } finally {
       await closeSiteControls(driver).catch(() => undefined);
