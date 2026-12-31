@@ -207,8 +207,10 @@ uses it on its own background.
   two sliders.
 - The area takes `pointerdown`, then `pointermove` and `pointerup` with `setPointerCapture`; the handle follows the
   pointer. Arrow keys move the focused handle by 1% (10% with Shift) and the sliders by 5. `keydown` stops at the
-  panel, as in `PreviewPanelView.#key`, so Vivaldi's shortcuts do not see it. Escape and a `mousedown` outside (a
-  capture listener on the document, as in `ContextMenu.ts:77`) close the panel and keep the color.
+  panel, as in `PreviewPanelView.#key`, so Vivaldi's shortcuts do not see it. Escape and a `mousedown` outside
+  close the panel and keep the color; both are capture listeners on the document, as in `ContextMenu.ts:76`. On the
+  start page Vivaldi can give the keyboard to the page's search field just before Escape arrives, so a listener on
+  the panel alone misses it (lab, 8.3.4191.69: 6 runs of 10).
 - A move calls `ThemeEditor.change(...)`, which updates the state and `FrameTask.request()`; the frame writes
   `setOverride` once (NFR-1, AC-12). `pointerup`, a key release, a swatch, a mode button, "+", "−" and "Reset color"
   call `store.set` or `store.clear` once (AC-6, AC-10, AC-11). "+" is disabled at 3 handles, "−" at 1, and

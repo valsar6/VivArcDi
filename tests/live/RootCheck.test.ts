@@ -77,6 +77,16 @@ test('the root check passes and runs first, and the others run', async () => {
   assert.equal(run.results[0]?.name, ROOT_CHECK_NAME);
 });
 
+test('the root check keeps the tab Vivaldi started with and every other scenario resets it', async () => {
+  const ran: string[] = [];
+  const { root, others } = scenarioChecks([scenario(ROOT_CHECK_NAME, ran), scenario('unrelated', ran)], []);
+  const reset = async (): Promise<void> => void ran.push('reset');
+  for (const check of [...root, ...others]) {
+    await check.run({ driver: { reset } } as unknown as Session);
+  }
+  assert.deepEqual(ran, [ROOT_CHECK_NAME, 'reset', 'unrelated']);
+});
+
 test('every dependent name is a scenario', async () => {
   const names = (await ScenarioCatalog.load(SCENARIOS)).map(({ name }) => name);
   assert.equal(new Set(EXTENSION_POPUP_DEPENDENTS).size, 12);

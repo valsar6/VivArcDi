@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { CdpConnection, CdpParams } from './cdp/CdpConnection.js';
 import { isRemoteTruthy, throwIfThrown } from './cdp/RemoteValue.js';
 import { FailureShot } from './FailureShot.js';
-import { FRESH_TAB_SOURCE } from './FreshTab.js';
+import { OPEN_FRESH_TAB, keepOnlyTabSource } from './FreshTab.js';
 import { clickFrameSource } from './ClickFrame.js';
 import type { ClickFrame } from './ClickFrame.js';
 import { quoteForJavaScriptSource } from './JavaScriptSource.js';
@@ -297,8 +297,12 @@ export class Driver {
    * Returns to the first workspace with a single new tab, so that no tab of an earlier scenario is used again.
    */
   public async reset(): Promise<void> {
-    const id = await this.evaluate<number>(FRESH_TAB_SOURCE);
-    await this.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.active && tab.status === 'complete')`);
+    const id = await this.evaluate<number>(OPEN_FRESH_TAB);
+    await this.waitFor(`chrome.tabs.get(${id}).then((tab) => tab.status === 'complete')`);
+    const closed = await this.evaluate<string | null>(keepOnlyTabSource(id));
+    if (closed !== null) {
+      await this.waitFor(`document.querySelector(${quoteForJavaScriptSource(closed)}) === null`);
+    }
   }
 
   /**
