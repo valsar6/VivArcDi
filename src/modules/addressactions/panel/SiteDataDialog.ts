@@ -73,14 +73,15 @@ export class SiteDataDialog {
   }
 
   /**
-   * Closes the dialog and gives the focus back to the button that opened it.
+   * Closes the dialog and gives the focus back to the button that opened it. The focus moves before the box
+   * is removed, so it never falls back to the page, whose focus closes the panel.
    *
    * @returns Whether the dialog was open.
    */
   public dismiss(): boolean {
     if (this.#view === null) return false;
-    this.#close();
     this.#parts.opener.focus();
+    this.#close();
     return true;
   }
 
