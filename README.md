@@ -90,6 +90,25 @@ Privacy & Security > App Management, then click **Try again** in the VivArcDi wi
 the first `.deb`, `sudo apt update` and `sudo apt upgrade` keep VivArcDi current.
 `sudo apt purge vivarcdi` removes the source and the key.
 
+To start from the repository instead of a `.deb`, download its key and its source, and read them before you
+install them:
+
+```sh
+cd "$(mktemp -d)"
+base=https://raw.githubusercontent.com/valsar6/VivArcDi/main/packaging
+wget "$base/apt/vivarcdi-archive-keyring.gpg" "$base/debian/templates/vivarcdi.sources"
+gpg --show-keys --with-fingerprint vivarcdi-archive-keyring.gpg
+cat vivarcdi.sources
+```
+
+The fingerprint must be `14F2 6498 A373 4D90 F764  A7BD 4BEB 68BE C7B4 1C8F`. Then:
+
+```sh
+sudo install -m 644 vivarcdi-archive-keyring.gpg /usr/share/keyrings/
+sudo install -m 644 vivarcdi.sources /etc/apt/sources.list.d/
+sudo apt update && sudo apt install vivarcdi
+```
+
 ## Uninstall
 
 To remove VivArcDi, uninstall it from the
