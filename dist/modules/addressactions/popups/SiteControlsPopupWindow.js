@@ -7,6 +7,7 @@ class SiteControlsPopupWindow extends PopupWindow {
   #stopTabs = null;
   #byKeyboard = false;
   #dismissed = false;
+  #focusAfterPage = null;
   /**
    * The site controls panel: the popup window whose node is our own. The focus goes back to the button
    * only when the keyboard opened the panel and Escape or the button closes it; after a pointer opening no
@@ -74,6 +75,15 @@ class SiteControlsPopupWindow extends PopupWindow {
   dismiss() {
     this.#view?.element.remove();
   }
+  onPageFocus() {
+    const focused = this.#focusAfterPage;
+    if (focused !== null && focused.isConnected) {
+      this.#focusAfterPage = null;
+      focused.focus({ preventScroll: true });
+      return;
+    }
+    super.onPageFocus();
+  }
   releaseContent() {
     const view = this.#view;
     const button = this.#button;
@@ -83,6 +93,7 @@ class SiteControlsPopupWindow extends PopupWindow {
     this.#button = null;
     this.#byKeyboard = false;
     this.#dismissed = false;
+    this.#focusAfterPage = null;
     this.dependencies.document.removeEventListener("keydown", this.#onKeydown, true);
     this.#stopTabs?.();
     this.#stopTabs = null;
@@ -100,11 +111,19 @@ class SiteControlsPopupWindow extends PopupWindow {
   #closeFrom(view) {
     if (this.#view === view) this.close();
   }
+  #rememberInnerFocus() {
+    const focused = this.dependencies.document.activeElement;
+    const body = this.dependencies.document.body;
+    this.#focusAfterPage = focused !== null && focused !== body ? focused : null;
+  }
   #onKeydown = (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    if (this.#view?.dismissInner() === true) return;
+    if (this.#view?.dismissInner() === true) {
+      this.#rememberInnerFocus();
+      return;
+    }
     this.#dismissed = true;
     this.close();
   };

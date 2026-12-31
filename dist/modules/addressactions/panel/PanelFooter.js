@@ -2,6 +2,7 @@ import { PanelIcons } from "./PanelIcons.js";
 import { panelButton, setPanelDisabled } from "./PanelMenu.js";
 import { showPanelReason } from "./PanelReason.js";
 import { PANEL_FAILURES, PANEL_ITEMS, PANEL_REASONS, PANEL_TEXTS } from "./PanelTexts.js";
+import { SiteDataDialog } from "./SiteDataDialog.js";
 import { webPageOf } from "./SiteSettingsRows.js";
 const PANEL_FOOTER_ATTRIBUTE = "data-vivarcdi-panel-footer";
 const MORE_ATTRIBUTE = "data-vivarcdi-more";
@@ -15,6 +16,7 @@ class PanelFooter {
   #parts;
   #stopped = false;
   #tab = null;
+  #dialog = null;
   /**
    * The footer of the panel: Cookies and site data, and the More menu with the settings of the site.
    *
@@ -44,11 +46,26 @@ class PanelFooter {
    */
   stop() {
     this.#stopped = true;
+    this.#dialog?.stop();
+  }
+  /**
+   * Closes the site data dialog when it is open.
+   *
+   * @returns Whether it was open, so that the panel itself stays.
+   */
+  dismissInner() {
+    return this.#dialog?.dismiss() ?? false;
   }
   #siteDataButton() {
     const button = panelButton(this.#host.document, PANEL_TEXTS.siteData, () => {
-      const tabId = this.#tab?.read?.id;
-      if (tabId !== void 0) void this.#showSiteData(tabId);
+      const tab = this.#tab?.read;
+      if (tab?.id === void 0) return;
+      if (this.#dialog?.dismiss() === true) return;
+      if (this.#isLinux()) {
+        this.#openDialog(tab, button);
+        return;
+      }
+      void this.#showSiteData(tab.id);
     });
     button.setAttribute(SITE_DATA_ATTRIBUTE, "");
     const name = this.#host.document.createElement("span");
@@ -56,6 +73,25 @@ class PanelFooter {
     button.innerHTML = PanelIcons.siteData;
     button.append(name);
     return button;
+  }
+  #isLinux() {
+    return this.#parts.platform.startsWith("Linux");
+  }
+  #openDialog(tab, opener) {
+    const page = webPageOf(tab);
+    if (page === null) {
+      this.#host.status.say(PANEL_REASONS.noOrigin);
+      return;
+    }
+    this.#host.menu.close();
+    this.#host.status.clear();
+    this.#dialog ??= new SiteDataDialog(this.#host, {
+      siteSettings: this.#parts.siteSettings,
+      tabs: this.#parts.tabs,
+      logger: this.#parts.logger,
+      opener
+    });
+    this.#dialog.open(page);
   }
   #moreButton(bar) {
     const { document, menu } = this.#host;

@@ -26,6 +26,14 @@ const PANEL_TEXTS = {
   reload: "Reload",
   reset: "Reset",
   siteData: "Cookies and site data",
+  back: "Back",
+  cookies: "Cookies",
+  storages: "Storages",
+  clearSiteData: "Clear site data",
+  clearing: "Clearing\u2026",
+  allSiteData: "All site data",
+  siteDataLoading: "\u2026",
+  siteDataCleared: "Site data cleared",
   copied: "Copied"
 };
 const PANEL_FAILURES = {
@@ -41,6 +49,8 @@ const PANEL_FAILURES = {
   settingChange: "Could not change the setting",
   reload: "Could not reload the page",
   siteData: "Could not show the site data",
+  siteDataRead: "Could not read the site data",
+  siteDataClear: "Could not clear the site data",
   siteSettings: "Could not open the site settings"
 };
 const PANEL_ITEMS = {
@@ -72,7 +82,9 @@ const PANEL_REASONS = {
   revertRefused: "Vivaldi could not show the original page",
   cannotTurnOff: "This extension cannot be turned off",
   changeFailed: "Could not change this extension",
-  noOrigin: "Not available on this page"
+  noOrigin: "Not available on this page",
+  siteDataReading: "Reading the site data\u2026",
+  siteDataEmpty: "Nothing stored for this site."
 };
 const PANEL_LOGS = {
   extensionsUnread: "could not read the extensions",
@@ -80,7 +92,10 @@ const PANEL_LOGS = {
   translationError: (error) => `could not translate the page: ${error}`,
   revertError: (error) => `could not show the original page: ${error}`,
   extensionNotTurned: (turn, id) => `could not turn ${turn} extension ${id}`,
-  settingFailed: (what, name) => `could not ${what} the setting ${name}`
+  settingFailed: (what, name) => `could not ${what} the setting ${name}`,
+  siteDataRead: "could not read the site data",
+  siteDataClear: "could not clear the site data",
+  siteDataReload: "could not reload the page after clearing the site data"
 };
 export {
   BLOCKING_VALUES,

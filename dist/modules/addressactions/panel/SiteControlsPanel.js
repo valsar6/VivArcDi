@@ -70,7 +70,15 @@ class SiteControlsPanel {
     this.element.focus();
   }
   #host({ document, anchor, close, activeTab }) {
-    return { document, anchor, menu: this.#menu, status: this.#status, close, tab: () => this.#tab ??= activeTab() };
+    return {
+      document,
+      anchor,
+      root: this.element,
+      menu: this.#menu,
+      status: this.#status,
+      close,
+      tab: () => this.#tab ??= activeTab()
+    };
   }
   #build({ document, sections }, host) {
     for (const { key, id, heading } of SLOTS) {

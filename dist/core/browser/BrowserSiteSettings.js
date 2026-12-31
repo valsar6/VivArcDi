@@ -3,6 +3,15 @@ const BLOCKING_GROUP = "ad_blocking";
 const ANY_SECONDARY_ORIGIN = "*";
 const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
 const SETTINGS_PAGE = "components/settings/settings.html";
+const SITE_DATA_TYPES = {
+  cookies: true,
+  localStorage: true,
+  indexedDB: true,
+  cacheStorage: true,
+  serviceWorkers: true,
+  fileSystems: true,
+  webSQL: true
+};
 class BrowserSiteSettings {
   #chrome;
   #vivaldi;
@@ -119,6 +128,34 @@ class BrowserSiteSettings {
     return this.#answer((callback) => this.#permissions().showSiteDataDialog(tabId, callback));
   }
   /**
+   * @param tabId Tab id.
+   * @returns The cookies and storages a site has on the device.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  siteData(tabId) {
+    return this.#answer((callback) => {
+      const api = this.#permissions();
+      const read = api.getSiteData;
+      if (read === void 0) {
+        throw new Error("vivaldi.sitePermissions.getSiteData is not available");
+      }
+      read.call(api, tabId, callback);
+    });
+  }
+  /** @returns Whether the cookies and site data of a site can be cleared. */
+  canClearSiteData() {
+    return typeof this.#chrome?.browsingData?.remove === "function";
+  }
+  /**
+   * Clears the cookies and site data of an origin, and of no other origin.
+   *
+   * @param origin The origin of the page, as `URL.origin` gives it.
+   * @throws {Error} When the api is not available or reports an error.
+   */
+  clearSiteData(origin) {
+    return this.#answer((callback) => this.#browsingData().remove({ origins: [origin] }, SITE_DATA_TYPES, callback));
+  }
+  /**
    * @param origin The origin of the site.
    * @returns The address of Vivaldi's settings page of that site.
    * @throws {Error} When `chrome.runtime.getURL` is not available.
@@ -149,6 +186,13 @@ class BrowserSiteSettings {
     const api = this.#vivaldi?.contentBlocking;
     if (api === void 0) {
       throw new Error("vivaldi.contentBlocking is not available");
+    }
+    return api;
+  }
+  #browsingData() {
+    const api = this.#chrome?.browsingData;
+    if (typeof api?.remove !== "function") {
+      throw new Error("chrome.browsingData.remove is not available");
     }
     return api;
   }

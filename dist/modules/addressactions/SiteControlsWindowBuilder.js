@@ -28,12 +28,14 @@ class SiteControlsWindowBuilder {
     const captureButton = () => document.querySelector(selectors.get("captureButton"));
     const translateButton = () => NativePageButtons.find(document);
     const settings = { siteSettings, tabs, logger };
+    const navigator = document.defaultView?.navigator;
+    const platform = navigator?.platform ?? "";
     return {
       site: (host) => new SiteHeader(host, settings),
       pageActions: pageActionsSection({ pageTools, translated, tabs, copyLink, captureButton, translateButton, logger }),
       extensions: SiteControlsWindowBuilder.#grid(parts),
       siteSettings: (host) => new SiteSettingsRows(host, settings),
-      footer: (host) => new PanelFooter(host, settings)
+      footer: (host) => new PanelFooter(host, { ...settings, platform })
     };
   }
   static #grid({ context, extensions, window }) {

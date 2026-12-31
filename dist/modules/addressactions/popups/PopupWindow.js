@@ -103,7 +103,7 @@ class PopupWindow {
     const pageFocus = new PopupPageFocus(
       document,
       (element) => this.#owns(element),
-      () => this.#guard(() => this.#closeOnPageFocus()),
+      () => this.#guard(() => this.onPageFocus()),
       this.dependencies.timers
     );
     document.addEventListener("pointerdown", this.#onPress, true);
@@ -116,7 +116,10 @@ class PopupWindow {
     this.reveal(anchor);
     this.#sync();
   }
-  #closeOnPageFocus() {
+  /**
+   * Handles a page that takes the focus while the window is open; closes the window by default.
+   */
+  onPageFocus() {
     if (this.#engaged !== null) this.close();
   }
   #expire() {
