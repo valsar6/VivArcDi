@@ -172,6 +172,14 @@ export class SiteDataDialogView {
   }
 
   /**
+   * Moves the focus back to Back, so that the keyboard stays in the panel after the page reloads.
+   */
+  public focusBack(): void {
+    if (this.#back.ownerDocument.activeElement === this.#back) this.#back.blur();
+    this.#back.focus({ preventScroll: true });
+  }
+
+  /**
    * @param cookies The cookie count.
    * @param storages The storage count.
    */

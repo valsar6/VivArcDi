@@ -189,6 +189,7 @@ export class SiteDataDialog {
     } catch (error) {
       this.#parts.logger.error(PANEL_LOGS.siteDataReload, error);
     }
+    if (this.#isCurrent(page)) this.#view?.focusBack();
   }
 
   async #openAll(): Promise<void> {

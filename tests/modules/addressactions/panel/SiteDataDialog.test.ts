@@ -129,6 +129,8 @@ test('site data dialog shows the cookies and storages of the site', async () => 
 test('clear removes the data of the site', async () => {
   const setup = await loaded();
   assert.equal(setup.browser.named('getSiteData').length, 1);
+  clear(setup).focus();
+  assert.equal(setup.document.activeElement, clear(setup));
   clear(setup).click();
   assert.equal(setup.browser.named('browsingData.remove').length, 1);
   assert.equal(clear(setup).getAttribute('aria-disabled'), 'true');
@@ -149,6 +151,7 @@ test('clear removes the data of the site', async () => {
   assert.equal(buttonText(clear(setup)), 'Clear site data');
   assert.equal(reason(setup).textContent, 'Nothing stored for this site.');
   assert.equal(reason(setup).hasAttribute('hidden'), false);
+  assert.equal(setup.document.activeElement, back(setup));
   assert.deepEqual(setup.logger.errors, []);
 
   const failed = await loaded({ prepare: (browser) => void (browser.clearFails = true) });
