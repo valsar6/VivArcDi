@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/vivarcdi-icon.png" alt="VivArcDi icon: a band-aid over a white V on a red disc, with a sextant on its pad and two waves below" width="96">
+  <img src="docs/assets/vivarcdi-preview.png" alt="Arc castaways, meet your Vivaldi crew: two people on a raft made of tabs, with the sidebar as a sail, catch the lifebuoy thrown from a red ship. A band-aid on the bow reads VivArcDi" width="100%">
 </p>
 
 <h1 align="center">VivArcDi</h1>
