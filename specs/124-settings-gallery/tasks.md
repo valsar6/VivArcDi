@@ -50,3 +50,36 @@ depend on T3 to T6.
   [075](../075-settings-page/spec.md); the row of `docs/not-yet.md`; statuses to `Implemented`;
   `CHANGELOG.md`; the minor bump in `package.json` and `installer/vivarcdi/__init__.py`. Done when the
   structure tests pass and the checks of the pull request are green.
+
+## Amendment of 2027-01-02: the tide and the animated features
+
+Approved with the
+[design](design.md#amendment-of-2027-01-02-the-tide-and-the-animated-features) (Tore, 2027-01-02). Branch
+`features/settings-tide` from the newest `origin/main`: minor bump. The checks are
+written red first. T10 and T11 do not depend on the others; T12 to T15 run in order.
+
+- [ ] **T10.** The [window marker](design.md#the-window-marker): out of `FeatureCatalog`, `FeatureGroups` and
+  `FeatureTexts`, skipped in `SettingsOverrides`; the two new names and explanations. Satisfies AC-14,
+  AC-28 and AC-29 (FR-10, FR-18). Done when `names the features by what they do`, `leaves the window marker
+  out of the features` and `runs the window marker whatever was saved` pass.
+- [ ] **T11.** The [header and the tide](design.md#the-header-and-the-tide): `settings.html`, `main.ts`,
+  `--page-beam` in `PageColors`, `_settings-tide.scss`. Satisfies FR-13 and FR-14. Done when the test on the
+  32 sets of colors also passes on the beam, all of `tests/styles` passes, and the page built from the branch
+  matches the chosen sketch at 1400, 900 and 480 px.
+- [ ] **T12.** The [scenes](design.md#the-scenes) as data, moved from the prototype. Satisfies AC-20 and AC-27
+  (FR-11, NFR-4, NFR-7). Done when `draws a scene of its own for every feature` and `keeps the scenes short
+  and light` pass.
+- [ ] **T13.** The [cards](design.md#the-cards): `FeatureScene` in place of `FeatureIcon`, the grid,
+  `_feature-scenes.scss`, the search that skips the drawings. Satisfies AC-21 (FR-15, FR-17). Done when
+  `shows the group glyph for a feature without a scene` and all of `tests/settings` pass.
+- [ ] **T14.** The [player](design.md#the-scenes) and its calls. Satisfies AC-19 and AC-22 to AC-26 (FR-16).
+  Done when `plays the scene when a feature goes on`, `stops the scene when a feature goes off`, `plays the
+  scene under a resting mouse`, `keeps the scenes still when the tab opens` and `keeps the scenes still with
+  reduced motion` pass.
+- [ ] **T15.** The live scenarios: the two new ones and the contrast on the beam. Satisfies AC-15, AC-16,
+  AC-30 and AC-31. Done when they pass in the GitHub lab on Ubuntu and on Windows, with the other scenarios
+  of the settings page. macOS has no runner: the pull request says so.
+- [ ] **T16.** Docs and version: `docs/manual/settings.md`, `docs/architecture.md`, the note in
+  [075](../075-settings-page/spec.md), the row of the amendment in the spec, `CHANGELOG.md`, the minor bump in
+  `package.json` and `installer/vivarcdi/__init__.py`. Done when the structure tests pass and the checks of
+  the pull request are green.

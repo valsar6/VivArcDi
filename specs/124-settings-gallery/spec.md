@@ -6,6 +6,7 @@
 | Phase | 3 |
 | Owner | Tore |
 | Approved | Tore, 2026-12-30 (in chat: "approvo la 124"): Q-1 to Q-4 as proposed. Design and tasks approved on the same day |
+| Amendment | 2027-01-02: the tide header, a gallery of animated scenes in Features, and the window marker out of the list (FR-10, FR-11 and NFR-4 replaced, FR-13 to FR-18, NFR-7, AC-20 to AC-31, Q-5 to Q-7): Approved by Tore, 2027-01-02 (in chat: "approvo, grazie!"); not yet implemented. [Amendment](#amendment-of-2027-01-02-the-tide-and-the-animated-features) |
 
 Status is one of `Draft`, `Approved`, `Implemented`, `Superseded`. See [specs/README.md](../README.md).
 
@@ -212,3 +213,132 @@ order.
 - [x] **Q-4.** Are the feature names of the table right?
   - *Recommendation:* yes, as written.
   - Answered (Tore, 2026-12-30): yes, the names of the table.
+
+## Amendment of 2027-01-02: the tide and the animated features
+
+Approved by Tore, 2027-01-02 (in chat: "approvo, grazie!"), with the answers below. The Look tab shows its choices, but the page around them is a plain rounded panel
+and the Features tab is a list of rows. Its 25 icons are five glyphs, one per group, so the icon does not
+say which feature the switch changes. Tore asked for a bolder page on 2027-01-02, chose the panel "The
+tide" among three sketches and the gallery among three versions of the Features tab, and asked for
+small animations that show the feature being switched on.
+
+### Measured
+
+| What | Where |
+|---|---|
+| The icon of a feature is the glyph of its group: eight features of Sidebar have the same one | `src/settings/FeatureGroups.ts`, `FeatureIcon.ts` |
+| "Window marker" is not a feature. The stylesheets of the others apply only under its mark, so switching it off takes their look away at the next start | `src/modules/ActivationMarker.ts`, `src/styles/_tokens.scss` |
+| A switch saved on the page wins over `config.json` at every start, also for a module that the page no longer lists | `src/settings/SettingsOverrides.ts` |
+| "Scrolls the tab columns with the pointer" is wrong: everything below the favorites scrolls as one list | [053](../053-single-scroll/spec.md) |
+| "Reopens a pinned tab at its saved address" is wrong: a new tab that opens a site already pinned goes to the pinned tab | [007](../007-reopen-pinned-tabs/spec.md) |
+| The 24 scenes of the prototype last 1.1 to 1.85 seconds and change only transform, opacity, clip path and stroke offset | prototype of 2027-01-02, Firefox |
+
+### After
+
+```text
++--------------------------------------------------------------------+
+|   /\     VivArcDi     Look  Features  Import from Arc  Help  [find] |
+|  |##|=========================== beam ============================  |
+|  |  |                      ~~~~                                     |
+| ~~~~~~~~~~~~~~~~~~~~~~~~~~~ tide ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ |
+|  Sidebar                                                           |
+|  [ scene      ]  [ scene      ]  [ scene      ]  [ scene      ]    |
+|  Favorites  (o)  Unread dot (o)  Pinned     (o)  Workspace  (o)    |
+|  Shows your...   Shows a dot...  Draws pin...    Shows the...      |
++--------------------------------------------------------------------+
+```
+
+**The tide.** The header is a stretch of the window's color, with a lighthouse and its beam. The panel
+rises from below with a wave as its edge and fills the page to the sides and the bottom, in every tab. The
+name, the tabs and the search field stay where they are. Below 1100 px the lighthouse is smaller and moves
+to the right. Header and tide stand still.
+
+**A scene for each feature.** In Features, each feature is a card: a drawing of what it does, then its
+name, explanation and switch. The groups of today stay as titles. There are four cards in a row at 1440
+px, and one at 480 px. The scene of a feature that is off is gray and faint.
+
+**The scene moves.** It starts from the window without the feature and ends on the still drawing. It plays
+once when the feature is switched on, and when the mouse rests on the drawing. Nothing moves when the page
+opens, and nothing repeats by itself. The scenes are drawn by the page and not GIF files, so they have the
+colors of the window and stay sharp.
+
+**Window marker leaves the list.** It always runs, also for a user who had switched it off.
+
+Two features change name and explanation:
+
+| Module | Name today | Name after | Explanation after |
+|---|---|---|---|
+| `column-scroll` | Scroll the tab columns | One scroll for the sidebar | Scrolls everything below your favorites as one list. |
+| `reopen-pinned` | Reopen pinned tabs | Go to the pinned tab | When a new tab opens a site you already pinned, goes to that tab instead. |
+
+### Requirements
+
+- **FR-10** (replaces the requirement): The features have the names of the first table, with the two
+  changes above and without `activation-marker`. A module that is not in the tables keeps a name made from
+  its id.
+- **FR-11** (replaces the requirement): Each feature has a scene of its own, drawn with the colors of the
+  page. A module without a scene shows the glyph of its group in the same frame.
+- **FR-13.** The header has the lighthouse, its beam and the tide, in the colors of the window. They are
+  decoration: assistive technology does not meet them, and they never cover the name, the tabs or the search
+  field.
+- **FR-14.** The panel fills the page below the tide, in the four tabs and in the results of a search.
+- **FR-15.** The features of a group are cards in a grid, with the scene above the name, the explanation and
+  the switch.
+- **FR-16.** The scene plays once when its feature is switched on, with the mouse or the keyboard, and when
+  the mouse rests on it for 150 ms. Switching the feature off, or a failed save, stops it on the still
+  drawing.
+- **FR-17.** The scene of a feature that is off is gray and faint. The switch alone carries the state for
+  assistive technology.
+- **FR-18.** `activation-marker` has no switch, and a choice saved for it in the past has no effect.
+- **NFR-4** (replaces the requirement): Motion only answers an action. It is at most 220 ms, except for the
+  scenes of the features, which last at most 2 seconds and never repeat by themselves. With reduced motion
+  there is none, and the scenes stay still.
+- **NFR-7.** A scene changes only transform, opacity, clip path and stroke offset, so it never moves the
+  rest of the page.
+
+### Acceptance criteria
+
+| ID | Criterion | Check |
+|---|---|---|
+| AC-20 | THE Features tab SHALL draw a different scene for each module of `config.json` except `activation-marker`. | auto: `draws a scene of its own for every feature` |
+| AC-21 | WHERE a module has no scene, THE page SHALL show the glyph of its group in the frame. | auto: `shows the group glyph for a feature without a scene` |
+| AC-22 | WHEN the user switches a feature on, THE page SHALL play its scene once. | auto: `plays the scene when a feature goes on` |
+| AC-23 | WHEN the user switches a feature off, or the save fails, THE page SHALL stop its scene on the still drawing. | auto: `stops the scene when a feature goes off` |
+| AC-24 | WHEN the mouse rests on a scene for 150 ms, THE page SHALL play it, and SHALL NOT when the mouse leaves earlier. | auto: `plays the scene under a resting mouse` |
+| AC-25 | WHEN the Features tab opens, THE page SHALL play no scene. | auto: `keeps the scenes still when the tab opens` |
+| AC-26 | WHERE reduced motion is asked for, THE page SHALL play no scene. | auto: `keeps the scenes still with reduced motion` |
+| AC-27 | THE scenes SHALL end within 2 seconds, never repeat, and change only transform, opacity, clip path and stroke offset. | auto: `keeps the scenes short and light` |
+| AC-28 | THE Features tab SHALL NOT list `activation-marker`. | auto: `leaves the window marker out of the features` |
+| AC-29 | WHEN the window starts with `activation-marker` saved as off, THE window SHALL run it. | auto: `runs the window marker whatever was saved` |
+| AC-30 | WHERE the page is 480, 900 or 1400 px wide, THE lighthouse SHALL NOT overlap the name, the tabs or the search field. | live: `the lighthouse leaves the settings header free` |
+| AC-31 | WHEN a feature is switched on in Vivaldi, THE scene SHALL run, keep the size of its card and end on the still drawing. | live: `a feature scene plays in the settings page` |
+
+AC-14 follows the new FR-10, and AC-19 also holds for the new styles. AC-15 and AC-16 keep their checks:
+the text on the header is measured against the ground and the beam, and the feature cards count among those
+that must not overlap.
+
+### What else changes
+
+- "The content lies on one rounded panel" of [After](#after) gives way to the tide.
+- "Drawing the effect of each feature" leaves [Out of scope](#out-of-scope).
+- 075/FR-18: the features of a group are a grid of cards, no longer one card of rows.
+
+### Out of scope
+
+- Motion in the Look tab, in the header and in the tide.
+- Scenes that show the real tabs, favorites or workspaces of the user.
+- Names and explanations other than the two above.
+
+### Open questions of this amendment
+
+- [x] **Q-5. May the scenes last longer than the 220 ms of NFR-4?** At 220 ms a scene is a flash and does
+  not explain the feature.
+  - *Recommendation:* yes, up to 2 seconds, only in answer to an action.
+  - Answered (Tore, 2027-01-02): yes, as proposed.
+- [x] **Q-6. Does "Window marker" leave the list, and run also for those who switched it off?** Without the
+  second part, they could not switch it on again.
+  - *Recommendation:* yes to both.
+  - Answered (Tore, 2027-01-02): yes, as proposed.
+- [x] **Q-7. Are the two new names and explanations right?**
+  - *Recommendation:* yes, as written.
+  - Answered (Tore, 2027-01-02): yes, as proposed.
