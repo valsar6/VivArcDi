@@ -256,3 +256,136 @@ ones and those on features.
 | The body stays hidden | `PageLook` starts before the sections and its timer does not depend on the window; AC-10 covers it. If the script itself does not load, the page is empty, where today it shows its title alone |
 | A workspace with a gradient of its own makes the header hard to read | `SpacePalette` already chooses the ink on the worst point of the gradient |
 | Another branch changes `settings-page.scss` | 123 leaves this file alone. The implementation starts from the newest `origin/main` |
+
+## Amendment of 2027-01-02: the tide and the animated features
+
+| | |
+|---|---|
+| Status | Draft, waits for Tore's approval |
+| Spec | [amendment](spec.md#amendment-of-2027-01-02-the-tide-and-the-animated-features) |
+
+File references are those of `0b9ddf0b`. The drawings, the measures and the timings come from the prototype
+that Tore approved.
+
+### Approach
+
+The sections, the services, the search and the color channel stay. Four things change:
+
+1. The header gets a decoration layer, and the top edge of the panel becomes a wave.
+2. `FeaturesSection` draws cards, each with a scene, in place of rows with a glyph.
+3. A scene is data: an SVG and a list of steps. One player runs the steps of every scene.
+4. `activation-marker` leaves the list and ignores the saved choices.
+
+Rejected:
+
+- **GIF or video files.** They have fixed colors, so they would need one set per theme and would still be
+  wrong with the Vivaldi skin. They also blur on sharp screens and cannot stop on the still drawing.
+- **CSS keyframes.** A scene has up to 19 steps with their own delays. As rules they would be hundreds of
+  lines far from the drawing, and a second quick click could not restart them cleanly.
+- **Hide the marker's row with the stylesheet.** The saved choice would still switch it off.
+
+### The header and the tide
+
+`settings.html` gets a first child in the header, `#settings-horizon`, `aria-hidden` and without pointer
+events: the beam, the far wave, the lighthouse and the near wave. The small lighthouse that `main.ts` puts
+in the heading goes away. The near wave has the color of the panel and a mask with the wave of the
+prototype, 262 px long and 45 px high, written in the stylesheet as a `data:` address.
+
+| Width of the page | Header | Lighthouse |
+|---|---|---|
+| 1100 px and more | 186 px, one line | 187 px high, 44 px from the left, beam to the right |
+| 700 to 1099 px | 170 px, name and search, then tabs | 110 px high, 36 px from the right, beam to the left |
+| under 700 px | the same, tabs in their own strip | 96 px high, 22 px from the right |
+
+The header stays in view while the panel scrolls, as today. In a window less than 640 px high it is 64 px
+shorter and the lighthouse shrinks with it, so that the options keep the room. `#settings-main` loses its
+margins and radius and takes the whole width; its content keeps a maximum of 1304 px.
+
+The beam is a light layer over the ground, and the name, the tabs and the wave of the open tab can be on
+it. `PageColors` adds `--page-beam`: white at 42% on a light ground and at 9% on a dark one. When that
+leaves the ink of the header under 4.5:1, it takes the strongest white that does not. The unit test on the
+32 sets of colors covers it.
+
+### The cards
+
+`FeaturesSection` makes one grid per group, under the title of today. Each card is still the row of
+`SwitchRow`, with `FeatureScene` in the place of the icon, so the search, the switch, the disabled state in
+a private window and the click on the whole card stay as they are. The grid is
+`repeat(auto-fill, minmax(min(100%, 280px), 1fr))`.
+
+`FeatureScene` draws the frame with the SVG of the module, or the glyph of its group when there is none. The
+frame is `aria-hidden`. An off scene gets `grayscale(1)` and an opacity of 45%, from the `aria-checked` of
+the switch in the same card.
+
+Some scenes contain words, such as "Work" and "Copied". `SettingsSearch` skips what is `aria-hidden`, or a
+search for "work" would find them.
+
+### The scenes
+
+`src/settings/scenes/` has one file per group with its scenes, and `Scenes.ts` that joins them by module id:
+
+```ts
+export interface SceneStep {
+  readonly part: string;
+  readonly from: Keyframe | readonly Keyframe[];
+  readonly delay: number;
+  readonly duration: number;
+  readonly easing?: string;
+}
+
+export interface Scene {
+  readonly drawing: string;
+  readonly steps: readonly SceneStep[];
+}
+```
+
+The SVG is the final drawing. A step says where a part comes from, so a stopped or missing animation always
+leaves the right picture. Parts are found by `data-part`. The colors are classes that the stylesheet fills
+with the properties of the page; the fixed ones, such as those of the site icons, are in the same partial
+and apply only under `[data-vivarcdi-scene]`.
+
+`ScenePlayer` runs a scene with `Element.animate`:
+
+| Call | What it does |
+|---|---|
+| `play(card)` | Cancels what runs in the card and starts the steps. Does nothing with reduced motion or without `animate` |
+| `stop(card)` | Cancels what runs, which leaves the still drawing |
+| `follow(card)` | Plays after the mouse has rested on the frame for 150 ms, unless the scene already runs |
+
+`main.ts` gives it `calm`, which reads `prefers-reduced-motion` at each call, as it does today for
+`prefersDark`. `FeaturesSection` calls `play` when a switch goes on, and `stop` when it goes off and in the
+`restore` of a failed save.
+
+### The window marker
+
+`FeatureCatalog` leaves out `MARKING_MODULE` of `src/core/boot/BootReport.ts`, and `SettingsOverrides` skips
+it among the saved switches. The stored choice stays where it is and nobody reads it: no migration. Its
+name and its place among the groups are removed.
+
+### Stylesheet
+
+`settings-page.scss` has 907 lines, so the new rules go in two partials: `_settings-tide.scss` and
+`_feature-scenes.scss`. The gray of an off scene fades in 200 ms, inside the one block for motion. The
+steps of the scenes are not in the stylesheet: AC-26 and AC-27 check them on the player and on the data.
+
+### Tests that change
+
+- `keeps the features of a group in one card` keeps its name; the card becomes the grid of the group.
+- `names the features by what they do` has the new names, and no marker.
+- `takes its colors from the properties of the page` also leaves out `[data-vivarcdi-scene]`.
+- `the settings page is readable on every theme` also adds the beam to what is behind the text of the
+  header.
+- `the settings page fits its width` already measures the rows, so it covers the cards.
+
+The scenario `a feature scene plays in the settings page` uses Unread dot, which starts off: it switches it
+on, reads `getAnimations()`, waits for the end, compares the size of the card before, during and after, then
+puts the saved choice back.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| Many scenes at once make the page slow | Only the card the user acts on moves. The lab scenario also reports the longest frame |
+| The lab asks for reduced motion and no scene runs | The scenario reads the setting first and fails with that reason |
+| A new module has no scene | AC-20 fails in the unit tests until one is drawn |
+| A Vivaldi theme makes a scene hard to read | The scenes use the colors that `PageColors` already checks, and the name and the switch say it all |
