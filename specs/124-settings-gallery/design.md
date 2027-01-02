@@ -261,8 +261,9 @@ ones and those on features.
 
 | | |
 |---|---|
-| Status | Draft, waits for Tore's approval |
+| Status | Approved |
 | Spec | [amendment](spec.md#amendment-of-2027-01-02-the-tide-and-the-animated-features) |
+| Approved | Tore, 2027-01-02 (in chat: "approvo! inizia a scrivere") |
 
 File references are those of `0b9ddf0b`. The drawings, the measures and the timings come from the prototype
 that Tore approved.

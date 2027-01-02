@@ -53,9 +53,9 @@ depend on T3 to T6.
 
 ## Amendment of 2027-01-02: the tide and the animated features
 
-Draft, waits for Tore's approval with the
-[design](design.md#amendment-of-2027-01-02-the-tide-and-the-animated-features). Branch
-`features/settings-tide` from the newest `origin/main`, after the approval: minor bump. The checks are
+Approved with the
+[design](design.md#amendment-of-2027-01-02-the-tide-and-the-animated-features) (Tore, 2027-01-02). Branch
+`features/settings-tide` from the newest `origin/main`: minor bump. The checks are
 written red first. T10 and T11 do not depend on the others; T12 to T15 run in order.
 
 - [ ] **T10.** The [window marker](design.md#the-window-marker): out of `FeatureCatalog`, `FeatureGroups` and
